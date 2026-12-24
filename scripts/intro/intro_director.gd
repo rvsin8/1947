@@ -12,6 +12,7 @@ const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
+const TitleFont: FontFile = preload("res://assets/fonts/CrimsonPro.ttf")
 
 const TOTAL := 86.0
 const CHILD_EYE_HEIGHT := 1.40
@@ -25,6 +26,19 @@ const BRUSH_START := 24.0
 const ROOFS_START := 36.5
 const ROOFS_FADE_START := 56.6
 const ROOFS_FADE_END := 59.2
+# The way down from the roofs into the courtyard, flown as one smooth curve: time, position,
+# [yaw, pitch] in degrees, field of view. The first key looks out as the rooftops picture does,
+# with the horizon at the same height, so the dissolve joins up.
+const COURT_KEYS: Array = [
+	[54.0, Vector3(-1.75, 7.65, 12.3), Vector2(0.0, -4.9), 55.0],
+	[58.6, Vector3(-1.25, 7.35, 10.4), Vector2(0.0, -6.5), 55.0],
+	[62.6, Vector3(0.0, 6.15, 6.6), Vector2(-13.0, -26.0), 56.5],
+	[66.6, Vector3(0.95, 3.9, 3.5), Vector2(-41.0, -30.0), 60.0],
+	[70.5, Vector3(1.2, 2.3, 2.1), Vector2(-49.9, -13.5), 62.0],
+	[74.5, Vector3(1.2, 1.5, 1.9), Vector2(-51.0, -2.0), 62.0],
+]
+# While the eyes are shut the sky turns, so that the tallest smoke stands over the child's wall.
+const CHILD_SKY_TURN := 54.0
 const TITLE_START := 76.0
 const TITLE_END := 83.5
 
@@ -138,8 +152,8 @@ func _build() -> void:
 	captions.name = "Captions"
 	_ui_layer.add_child(captions)
 
-	_title = _make_label("PUNJAB, 1947", 78, 0.34)
-	_subtitle = _make_label("The Crossing", 44, 0.5)
+	_title = _make_label("PUNJAB, 1947", 92, 0.33, 9)
+	_subtitle = _make_label("The Crossing", 48, 0.5, 3)
 	_skip_hint = Label.new()
 	_skip_hint.text = "Space / Enter / Esc: skip"
 	_skip_hint.add_theme_font_size_override("font_size", 16)
@@ -174,17 +188,23 @@ func _lid_poly(c: Color) -> Polygon2D:
 	return p
 
 
-func _make_label(text: String, font_size: int, top_anchor: float) -> Label:
+## Lettering for the title card, in the same face as the map's titles.
+func _make_label(text: String, font_size: int, top_anchor: float, spacing: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var face := FontVariation.new()
+	face.base_font = TitleFont
+	face.variation_opentype = {"wght": 560}
+	face.spacing_glyph = spacing
+	l.add_theme_font_override("font", face)
 	l.anchor_top = top_anchor
 	l.anchor_bottom = top_anchor + 0.15
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", Color(0.97, 0.88, 0.68))
-	l.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.1))
-	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color(0.11, 0.07, 0.05, 0.75))
+	l.add_theme_constant_override("outline_size", 9)
 	l.modulate.a = 0.0
 	_ui_layer.add_child(l)
 	return l
@@ -315,32 +335,37 @@ func _apply_rooftops(t: float) -> void:
 	var opacity := 0.0 if t < ROOFS_START else 1.0 - _seg(t, ROOFS_FADE_START, ROOFS_FADE_END)
 	# Holds on the picture while the map clears, then glides until the dissolve is over.
 	rooftops.show_at(t - ROOFS_START, _seg(t, 38.5, ROOFS_FADE_END + 1.0), opacity)
+	# The courtyard stands under the same smoke, at the same moment of its drift.
+	stage.smoke_clock = maxf(t - ROOFS_START, 0.0)
 
 
 func _apply_camera(t: float) -> void:
-	if t < 68.0 + 2.5:
-		var pos: Vector3
-		var look: Vector3
-		if t < 58.0:
-			var u := _seg(t, 38.0, 58.0)
-			pos = Vector3(-26, 9.0, 26).lerp(Vector3(-4, 8.5, 12), u)
-			look = Vector3(0, 6.0, -10).lerp(Vector3(0, 5.5, -14), u)
-		elif t < 64.0:
-			var u := _seg(t, 58.0, 64.0)
-			pos = Vector3(-4, 8.5, 12).lerp(Vector3(0.5, 6.5, 3.0), u)
-			look = Vector3(0, 5.5, -14).lerp(Vector3(2.0, 3.0, 0.0), u)
-		else:
-			var u := _seg(t, 64.0, 70.5)
-			pos = Vector3(0.5, 6.5, 3.0).lerp(Vector3(1.3, 2.4, 1.6), u)
-			look = Vector3(2.0, 3.0, 0.0).lerp(stage.radio_pos, u)
-		camera.position = pos
-		camera.look_at(look, Vector3.UP)
-	else:
+	# Behind closed eyelids the view changes over to the child's.
+	if t >= LID_KEYS[1][0]:
 		_place_child_camera(t)
+		return
+	stage.sky_turn = 0.0
+	var last := COURT_KEYS.size() - 1
+	var i := 0
+	while i < last - 1 and t > COURT_KEYS[i + 1][0]:
+		i += 1
+	var before: Array = COURT_KEYS[maxi(i - 1, 0)]
+	var a: Array = COURT_KEYS[i]
+	var b: Array = COURT_KEYS[i + 1]
+	var after: Array = COURT_KEYS[mini(i + 2, last)]
+	var span: float = b[0] - a[0]
+	var u := clampf((t - a[0]) / span, 0.0, 1.0)
+	var times := [span, before[0] - a[0], after[0] - a[0]]
+	camera.position = (a[1] as Vector3).cubic_interpolate_in_time(b[1], before[1], after[1], u, times[0], times[1], times[2])
+	var turn := (a[2] as Vector2).cubic_interpolate_in_time(b[2], before[2], after[2], u, times[0], times[1], times[2])
+	camera.rotation_degrees = Vector3(turn.y, turn.x, 0.0)
+	camera.fov = cubic_interpolate_in_time(a[3], b[3], before[3], after[3], u, times[0], times[1], times[2])
 
 
 func _place_child_camera(t: float) -> void:
 	camera.position = CHILD_POS + Vector3(0, sin(t * 1.3) * 0.006, 0)
+	camera.fov = 62.0
+	stage.sky_turn = CHILD_SKY_TURN
 	if is_finished:
 		return
 	camera.look_at(stage.radio_pos + Vector3(0, 0.2, 0), Vector3.UP)
@@ -378,11 +403,12 @@ func lid_closure(t: float) -> float:
 func _apply_overlays(t: float) -> void:
 	_black.color.a = 1.0 - _seg(t, 0.0, 2.5)
 	_set_lids(lid_closure(t))
-	# The rooftop picture carries its own light, so the paper grain and dark corners ease off for it.
-	var roofs := _seg(t, MAP_FADE_START, MAP_FADE_END) * (1.0 - _seg(t, ROOFS_FADE_START, ROOFS_FADE_END))
+	# Paper grain and dark corners belong to the map. They ease off for the rooftop picture, which
+	# carries its own light, and stay faint in the courtyard.
+	var after_map := _seg(t, MAP_FADE_START, MAP_FADE_END)
 	var finish := _post.material as ShaderMaterial
-	finish.set_shader_parameter("vignette", lerpf(lerpf(0.20, 0.32, _seg(t, 50.0, 60.0)), 0.04, roofs))
-	finish.set_shader_parameter("grain", lerpf(0.030, 0.012, roofs))
+	finish.set_shader_parameter("vignette", lerpf(lerpf(0.20, 0.04, after_map), 0.16, _seg(t, ROOFS_FADE_START, 66.0)))
+	finish.set_shader_parameter("grain", lerpf(0.030, 0.012, after_map))
 	var title_a := _seg(t, TITLE_START, TITLE_START + 1.4) * (1.0 - _seg(t, TITLE_END, TOTAL - 0.5))
 	_title.modulate.a = title_a
 	_subtitle.modulate.a = _seg(t, TITLE_START + 0.8, TITLE_START + 2.4) * (1.0 - _seg(t, TITLE_END, TOTAL - 0.5))

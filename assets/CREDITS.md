@@ -6,6 +6,11 @@ the courtyard. The picture was enlarged and split into five depth layers and thr
 each layer hides was filled in by software. Where the picture came from and its licence are **not
 recorded here**: the project owner needs to confirm both.
 
+## Courtyard and streets (`textures/materials/`)
+Made for this project by software: plaster, brick, earth, wood, clay, rope weave, checked cotton and
+leaves. Their colours are matched to the rooftops picture; none of it was copied into them. The sky over
+the courtyard is the far layer of that picture.
+
 ## Map (`textures/map/`)
 Drawn for this project from public data, in the style of the same reference picture:
 - Coasts, borders, provinces, rivers and lakes: Natural Earth, public domain (naturalearthdata.com).

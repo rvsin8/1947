@@ -93,10 +93,10 @@
     },
     {
       "id": "map_punjab_extent",
-      "claim": "The undivided province shown in one colour is Punjab as it was before the split.",
+      "claim": "The undivided province shown in one colour is Punjab as it was before the split, with the princely states inside it.",
       "date": "1947",
       "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/wash_whole.webp"],
-      "to_check": "Drawn as today's Pakistani Punjab and Islamabad plus Indian Punjab, Haryana, Himachal Pradesh and Chandigarh. Check the real 1947 extent, including Delhi, the princely states inside it and the hill states.",
+      "to_check": "Drawn as today's Pakistani Punjab and Islamabad plus Indian Punjab, Haryana, Himachal Pradesh and Chandigarh. Check the real 1947 extent, including Delhi and the hill states. Bahawalpur and the eastern princely states are coloured together with each half; district maps of the partition show them apart, because they joined by their own choice.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -126,24 +126,24 @@
       "claim": "Lahore houses had flat, walled roofs with stair-head rooms, round beam ends, thin-brick courses and mud-plastered walls with brick showing through.",
       "date": "1947",
       "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
-      "to_check": "The rooftops shot follows a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
+      "to_check": "The rooftops shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "stage_courtyard",
-      "claim": "A family home could have an enclosed brick courtyard about 9 m square with a carved wooden door.",
+      "claim": "A family home could have an enclosed courtyard about 9 m square, with mud-plastered brick walls, a trodden-earth floor and plank doors.",
       "date": "1947",
       "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
-      "to_check": "Confirm the size, brickwork and door are plausible for this family.",
+      "to_check": "Confirm the size, plaster, floor and doors are plausible for this family, and for the city of Lahore rather than a village.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "stage_radio",
-      "claim": "The family owns a wooden table radio with a lit dial, kept in a wall alcove.",
+      "claim": "The family owns a wooden table radio with a lit dial, kept in a limewashed wall niche.",
       "date": "1947",
       "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
       "to_check": "Confirm a set like this was plausible in a Lahore home, including how it was powered.",
@@ -153,10 +153,10 @@
     },
     {
       "id": "stage_courtyard_objects",
-      "claim": "Rope-strung cots, clay water pots and sprinkled ground belong in a summer courtyard.",
+      "claim": "Rope-strung beds, clay water pots, a brass pot, a tin trunk with folded bedding, a checked cotton spread, a ladder, firewood, cloths hung over walls and sprinkled ground belong in and around a summer courtyard.",
       "date": "1947",
       "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
-      "to_check": "Confirm the objects and the custom of sprinkling the ground. Their names are tracked in data/language_review.md.",
+      "to_check": "Confirm the objects and the custom of sprinkling the ground. The checked cloth follows photographs of refugee families, not of Lahore homes. The names are tracked in data/language_review.md.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -175,7 +175,7 @@
       "id": "stage_skyline",
       "claim": "The distant tower on the skyline is generic: no real building, and nothing built after 1947.",
       "date": "1947",
-      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
+      "used_in": ["scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
       "to_check": "Confirm nothing on the skyline reads as a real or later landmark.",
       "source": "",
       "status": "UNVERIFIED",

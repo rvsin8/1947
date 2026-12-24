@@ -35,10 +35,15 @@ const PEOPLE_SLOT := 3.0
 var world: SubViewport
 var camera: Camera3D
 
-var _focal := PICTURE.y * 0.5 / tan(deg_to_rad(FOV * 0.5))
+var _focal := focal()
 var _widest_fov := FOV
 var _materials: Array[ShaderMaterial] = []
 var _people: Array[MeshInstance3D] = []
+
+
+## The picture's focal length, in picture pixels.
+static func focal() -> float:
+	return PICTURE.y * 0.5 / tan(deg_to_rad(FOV * 0.5))
 
 
 func _ready() -> void:

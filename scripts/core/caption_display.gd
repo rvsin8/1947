@@ -1,6 +1,8 @@
 extends Control
 ## Bottom-centre caption strip. Spoken lines are shown as captions until recordings exist.
 
+const CaptionFont: FontFile = preload("res://assets/fonts/SourceSans3.ttf")
+
 var _label: Label
 var text: String:
 	get:
@@ -22,9 +24,13 @@ func _ready() -> void:
 	_label.anchor_right = 0.88
 	_label.anchor_top = 0.74
 	_label.anchor_bottom = 0.92
-	_label.add_theme_font_size_override("font_size", 30)
+	var face := FontVariation.new()
+	face.base_font = CaptionFont
+	face.variation_opentype = {"wght": 560}
+	_label.add_theme_font_override("font", face)
+	_label.add_theme_font_size_override("font_size", 32)
 	_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.80))
-	_label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.14))
+	_label.add_theme_color_override("font_outline_color", Color(0.10, 0.07, 0.05))
 	_label.add_theme_constant_override("outline_size", 8)
 	_label.modulate.a = 0.0
 	add_child(_label)

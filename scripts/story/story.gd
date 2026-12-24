@@ -280,7 +280,7 @@ func _physics_process(delta: float) -> void:
 	if ambience != null:
 		ambience.duck = player.attention
 	if family != null:
-		family.advance(player.global_position)
+		family.advance(player.global_position, delta)
 	_offer(delta)
 	ticked.emit(delta)
 
@@ -950,7 +950,7 @@ func _open_way(way: String, id: String) -> void:
 
 ## The family falls in behind the child, one after the other.
 func lead_family() -> void:
-	family = Procession.new(Places.BEHIND_THE_LAMP)
+	family = Procession.new(Places.BEHIND_THE_LAMP, Lane.HOME_DOOR, Places.at_home)
 	family.add(person("father"), 2.3, 0.0)
 	family.add(person("mother"), 3.5, -0.28)
 	family.add(person("sister"), 3.6, 0.36)

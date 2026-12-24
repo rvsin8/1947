@@ -74,6 +74,8 @@ func _quiet_door() -> void:
 	var lane: Lane = story.stage.lane
 	var hud: Node = story.hud
 	story.player.can_move = false
+	# They may already have been following the child towards the gate.
+	story.family = null
 	hud.aim("")
 	hud.drop_hint()
 	_noise(0.45, 20.0)
@@ -173,7 +175,7 @@ func _behind_the_lamp() -> void:
 	family.add(lampman, -3.4)
 	story.player.can_move = true
 	hud.aim(Text.AIMS["path_lamp"])
-	var gate := family.nearest(Lane.DYERS_GATE)
+	var gate := family.mark(Lane.DYERS_GATE)
 	var words: Array = Text.SCENES["gate_way"]
 	var marks: Array[float] = [gate + 5.0, gate + 9.5, gate + 13.5, gate + 20.0]
 	for i in words.size():
@@ -190,11 +192,16 @@ func _behind_the_lamp() -> void:
 	await story.until(func() -> bool: return family.come > family.length - 4.2)
 	hud.aim("")
 	family.remove(lampman)
+	var past := _past_the_child()
 	for role: String in Places.AT_CARTS:
 		var p: Person = story.person(role)
+		# Whoever was left behind by a child in a hurry first comes the rest of the way.
+		var there := family.on_to(p, Places.BEFORE_CARTS)
+		var hurry := there.size() > 1
+		there.append_array(past)
+		there.append(Places.AT_CARTS[role][0])
 		family.remove(p)
-		var there: Array[Vector3] = [Places.ROUND_THE_CHILD, Places.AT_CARTS[role][0]]
-		p.walk(there, 1.5)
+		p.walk(there, 2.4 if hurry else 1.5)
 	var aside: Array[Vector3] = [Places.LAMPMAN_ASIDE]
 	lampman.walk(aside, 1.2)
 	await story.until(func() -> bool: return not lampman.walking, 6.0)
@@ -208,6 +215,24 @@ func _behind_the_lamp() -> void:
 	story.look_ahead()
 	await story.wait(6.0)
 	await _close_eyes()
+
+
+## The way round the child that leaves more room.
+func _past_the_child() -> Array:
+	var child := Vector2(story.player.global_position.x, story.player.global_position.z)
+	var best: Array = []
+	var most := -1.0
+	for points: Array in Places.ROUND_THE_CHILD:
+		var room := INF
+		var from := Places.BEFORE_CARTS
+		for to: Vector3 in points + [Places.AT_CARTS["mother"][0]]:
+			var near := Geometry2D.get_closest_point_to_segment(child, Vector2(from.x, from.z), Vector2(to.x, to.z))
+			room = minf(room, near.distance_to(child))
+			from = to
+		if room > most:
+			most = room
+			best = points
+	return best
 
 
 # ---------------------------------------------------------------- until first light
@@ -226,10 +251,18 @@ func _until_dawn() -> void:
 	hud.aim(Text.AIMS["path_bar"])
 	var barred := [false]
 	story.add_spot("bar_door", "bar the door", Lane.HOME_DOOR + Vector3(0.1, 1.05, 0), func() -> void: barred[0] = true).reaching(1.9).holding(1.4).only(
-			func() -> bool: return story.player.position.x > -4.35)
+			func() -> bool: return story.player.position.x > -4.35 and _all_home())
 	var father: Person = story.person("father")
 	var by_door: Array[Vector3] = [Places.FATHER_BY_DOOR]
-	father.walk(by_door, 1.2)
+	if story.family != null:
+		# They had been following the child towards the gate: everybody comes home again.
+		var family: Procession = story.family
+		by_door = family.back_to(father, Places.FATHER_BY_DOOR)
+		by_door.append(Places.FATHER_BY_DOOR)
+		for role: String in ["mother", "sister", "grandfather"]:
+			family.send_home(story.person(role), 2.0)
+		story.family = null
+	father.walk(by_door, 1.2 if by_door.size() < 2 else 2.0)
 	await story.until(func() -> bool: return barred[0])
 	story.drop_spot("bar_door")
 	if lane.home_door.is_open:
@@ -275,6 +308,14 @@ func _until_dawn() -> void:
 	await story.say(lines.slice(3))
 	await story.wait(3.0)
 	await _close_eyes()
+
+
+## Nobody is barred out.
+func _all_home() -> bool:
+	for role: String in ["father", "mother", "sister", "grandfather"]:
+		if not Places.at_home(story.person(role).position):
+			return false
+	return true
 
 
 func _close_eyes() -> void:

@@ -131,8 +131,10 @@ func father_asks() -> void:
 	await r.until(func() -> bool: return main.hud.aim_text != "" and main.story.beat == "august" and not main.story.speaking, 70.0, "Father's question in August")
 
 
-func quiet_door() -> void:
-	await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05), Vector2(-6.6, 3.9), Vector2(-7.15, 4.4)])
+func quiet_door(from_lane := false) -> void:
+	if not from_lane:
+		await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05)])
+	await r.go([Vector2(-6.6, 3.9), Vector2(-7.15, 4.4)])
 	r.press(KEY_CTRL)
 	await r.rest(0.6)
 	await r.use("knock")
@@ -153,6 +155,13 @@ func behind_the_lamp(ahead := false) -> void:
 		return
 	await r.go([Vector2(-1.78, -13.4), Vector2(-1.78, -15.2), Vector2(-1.25, -16.4), Vector2(-2.35, -18.6), Vector2(-2.1, -20.9), Vector2(-0.4, -22.7),
 			Vector2(2.4, -22.3), Vector2(5.3, -23.0), Vector2(8.6, -23.1), Vector2(12.0, -22.6), Vector2(15.6, -21.6), Vector2(18.0, -20.4)])
+
+
+## Out of the house and down the lane with the family behind, as if to the gate, and then not.
+func set_out_and_turn_back() -> void:
+	await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05), Vector2(-6.5, 1.5), Vector2(-6.4, -8.0)])
+	await r.rest(2.0)
+	await r.go([Vector2(-6.4, 1.5)])
 
 
 ## Lamp, bar, and down on the ground. `from_corner` if Father stands in the far corner by now.

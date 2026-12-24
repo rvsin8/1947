@@ -217,7 +217,7 @@ func _keep_up(delta: float) -> void:
 	# Sets off when the gap has grown, hurries if it is wide, and comes to rest softly.
 	var want := 0.0
 	if left > (0.12 if _pace > 0.1 else 0.45):
-		want = clampf(left * 1.5, 0.5, 2.7)
+		want = clampf(left * 2.3, 0.5, 2.7)
 	_pace = move_toward(_pace, want, delta * 3.0)
 	if _pace <= 0.02 or left < 0.01:
 		return

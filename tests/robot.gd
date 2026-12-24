@@ -2,6 +2,8 @@ extends RefCounted
 ## Plays the game for the tests: presses real keys and walks the child through the real collisions.
 ## Only the mouse is replaced, by turning the child's eyes, because there is no mouse without a window.
 
+const Solid := preload("res://scripts/world/solid.gd")
+
 const STEP := 1.0 / 60.0
 
 var tree: SceneTree
@@ -12,6 +14,9 @@ var troubles: Array[String] = []
 var heard: Array[String] = []
 
 var _last := ""
+var _steps := 0
+## Who has already been noted for walking through something.
+var _ghosts: Array[String] = []
 
 
 func _init(t: SceneTree, m: Node) -> void:
@@ -36,6 +41,26 @@ func step() -> void:
 		_last = main.hud.spoken
 		if _last != "":
 			heard.append(_last)
+	_steps += 1
+	if _steps % 6 == 0:
+		_look_for_ghosts()
+
+
+## Nobody walks through a wall, whatever the child does.
+func _look_for_ghosts() -> void:
+	if main.story == null or not main.player.is_inside_tree():
+		return
+	var space: PhysicsDirectSpaceState3D = main.player.get_world_3d().direct_space_state
+	for role: String in main.story.people:
+		var who: Node3D = main.story.person(role)
+		if not who.visible or role in _ghosts:
+			continue
+		var spot := PhysicsPointQueryParameters3D.new()
+		spot.position = who.global_position + Vector3(0, 1.0, 0)
+		spot.collision_mask = Solid.Layer.WORLD
+		if not space.intersect_point(spot, 1).is_empty():
+			_ghosts.append(role)
+			trouble("%s stands inside a wall at (%.2f, %.2f) in the part “%s”" % [role, who.global_position.x, who.global_position.z, main.story.beat])
 
 
 ## Waits for something, at most `limit` seconds of the game's time.

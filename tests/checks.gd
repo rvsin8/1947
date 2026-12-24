@@ -18,7 +18,8 @@ const Story := preload("res://scripts/story/story.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "july", "silent",
-		"door", "gate", "dawn", "late_door", "late_gate", "late_stay", "wild_july", "wild_august"]
+		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
+		"turned_door", "turned_dawn", "hurried_gate", "wild_july", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -756,6 +757,86 @@ func late_stay() -> void:
 	await plays.until_dawn(true)
 	await plays.last_pages()
 	t.same(SaveGame.read().get("seen"), ["dawn"], "ways seen")
+
+
+## The family follows the child towards the gate already, and then the child knocks at the neighbour's.
+func turned_door() -> void:
+	await _wavering("quiet_door")
+	await plays.set_out_and_turn_back()
+	await plays.quiet_door(true)
+	await robot.until(func() -> bool: return _child_at(Places.CHILD_SEAT_IN_ROOM), 40.0, "sitting in the neighbour's room")
+	await robot.rest(6.0)
+	_all_at(Places.SITTING_IN_ROOM)
+	await plays.last_pages()
+	t.same(SaveGame.read().get("seen"), ["door"], "ways seen")
+
+
+## The same, but the child runs home and puts out the lamp.
+func turned_dawn() -> void:
+	await _wavering("noise_passes")
+	# Along the wall between the courtyard and the lane: nobody takes that for setting out.
+	await robot.go([Vector2(1.3, 0.7), Vector2(0.8, -1.7), Vector2(0.4, -2.75), Vector2(-4.0, -2.75)])
+	await robot.rest(4.0)
+	for role: String in FAMILY:
+		t.check(Places.at_home(main.story.person(role).position), "%s is still at home" % role)
+	await robot.go([Vector2(0.4, -2.75), Vector2(0.8, -1.7), Vector2(1.3, 0.7)])
+	await plays.set_out_and_turn_back()
+	robot.press(KEY_SHIFT)
+	await robot.go([Vector2(-5.6, 3.05), Vector2(-3.4, 3.05), Vector2(-1.9, 3.35), Vector2(0.6, 3.2)])
+	robot.release(KEY_SHIFT)
+	await plays.until_dawn()
+	for role: String in FAMILY:
+		t.check(Places.at_home(main.story.person(role).position), "%s is not shut out" % role)
+	await robot.until(func() -> bool: return _child_at(Places.CHILD_SEAT_AT_HOME), 20.0, "sitting at home")
+	await robot.rest(6.0)
+	_all_at(Places.SITTING_STILL)
+	await plays.last_pages()
+	t.same(SaveGame.read().get("seen"), ["dawn"], "ways seen")
+
+
+## A child who runs all the way does not lose the family, and nobody cuts through a wall to catch up.
+func hurried_gate() -> void:
+	await _wavering("")
+	robot.press(KEY_SHIFT)
+	await plays.behind_the_lamp(true)
+	robot.release(KEY_SHIFT)
+	await robot.until(func() -> bool: return main.story.reading(), 200.0, "the last pages")
+	_all_at(Places.AT_CARTS)
+	await plays.last_pages()
+	t.same(SaveGame.read().get("seen"), ["gate"], "ways seen")
+
+
+const FAMILY: Array[String] = ["father", "mother", "sister", "grandfather"]
+
+
+## Father has agreed to the gate, and to one way more.
+func _wavering(other: String) -> void:
+	var tied: Array = ["lamp_man", "dyers_gate"]
+	if other != "":
+		tied.append(other)
+	await start_game(night_with(tied))
+	await robot.rest(2.4)
+	await robot.tap(KEY_ENTER)
+	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the night")
+	await plays.father_asks()
+	await plays.show("dyers_gate")
+	t.check(main.story.ways["gate"], "the gate is a way")
+	if other != "":
+		await plays.show(other)
+	t.same(main.story.ways.values().count(true), 1 if other == "" else 2, "ways the family agrees to")
+
+
+func _child_at(place: Vector3) -> bool:
+	return main.player.global_position.distance_to(place) < 0.3
+
+
+## Places are [figure, position, …] or [position, …].
+func _all_at(places: Dictionary) -> void:
+	for role: String in places:
+		var there: Array = places[role]
+		var place: Vector3 = there[0] if there[0] is Vector3 else there[1]
+		var off := Vector2(main.story.person(role).position.x - place.x, main.story.person(role).position.z - place.z).length()
+		t.check(off < 0.35, "%s is at the right place (%.2f m off)" % [role, off])
 
 
 func _sent_out(tied: Array) -> void:

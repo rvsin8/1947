@@ -17,6 +17,12 @@ const LANE_IN_JULY := {
 	"reader": ["reader", Vector3(-8.62, LANE, -0.42), -148.0],
 }
 
+
+## True inside the family's walls, false out in the lanes.
+static func at_home(p: Vector3) -> bool:
+	return p.x > -4.62 and p.z > -5.0
+
+
 ## For each part: who is there. Anyone not named is away.
 const CAST := {
 	"radio": [FAMILY_AT_RADIO],
@@ -99,8 +105,12 @@ const AT_CARTS := {
 	"sister": [Vector3(20.1, LANE, -19.4), 78.0],
 	"grandfather": [Vector3(19.3, LANE, -18.0), 75.0],
 }
-## They go round the child on the way there.
-const ROUND_THE_CHILD := Vector3(15.5, LANE, -19.4)
+## From this corner on they go round the child, on the side that leaves more room.
+const BEFORE_CARTS := Vector3(12.0, LANE, -22.6)
+const ROUND_THE_CHILD: Array[Array] = [
+	[Vector3(16.9, LANE, -21.0), Vector3(17.3, LANE, -19.6)],
+	[Vector3(16.6, LANE, -22.4), Vector3(18.4, LANE, -21.2)],
+]
 const LAMPMAN_ASIDE := Vector3(19.3, LANE, -21.6)
 const LAMPMAN_GOES_BACK: Array[Vector3] = [Vector3(17.2, LANE, -23.6), Vector3(12.0, LANE, -22.6), Vector3(8.6, LANE, -23.1), Vector3(5.3, LANE, -23.0), Vector3(2.4, LANE, -22.3)]
 ## People already waiting by the carts for first light.

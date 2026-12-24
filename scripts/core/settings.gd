@@ -81,10 +81,19 @@ static func apply(window: Window) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(smooth)
 	RenderingServer.positional_soft_shadow_filter_set_quality(smooth)
 	for light: Node in window.get_tree().get_nodes_in_group(SHADOWS):
-		(light as Light3D).shadow_blur = shadow_blur()
+		fit_shadows(light as Light3D)
 
 
-## How far the edges of shadows melt. The coarser filter leaves dots if they melt far. Lights that
-## throw shadows start with this and join the group SHADOWS, so that they follow the setting.
-static func shadow_blur() -> float:
-	return 1.8 if picture == 0 else 1.0
+## Every light that throws shadows gets them through here and joins the group SHADOWS, so that it
+## follows the setting. The coarser filter leaves dots if the edges melt far.
+static func fit_shadows(light: Light3D) -> void:
+	light.add_to_group(SHADOWS)
+	light.shadow_enabled = true
+	light.shadow_blur = 1.8 if picture == 0 else 1.0
+	if light is DirectionalLight3D:
+		# The sun draws the whole neighbourhood once more for each split.
+		var sun := light as DirectionalLight3D
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if picture == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_max_distance = [52.0, 44.0, 36.0][picture]
+		# The first split holds what is near: with only two, the whole courtyard.
+		sun.directional_shadow_split_1 = 0.30 if picture == 2 else 0.13

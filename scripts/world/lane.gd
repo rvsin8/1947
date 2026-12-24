@@ -259,9 +259,7 @@ func glow(at: Node3D, strength: float, reach: float, height := 0.16) -> OmniLigh
 	light.light_energy = strength
 	light.omni_range = reach
 	light.omni_attenuation = 1.3
-	light.shadow_enabled = true
-	light.shadow_blur = Settings.shadow_blur()
-	light.add_to_group(Settings.SHADOWS)
+	Settings.fit_shadows(light)
 	light.shadow_bias = 0.06
 	light.visible = false
 	at.add_child(light)

@@ -143,10 +143,14 @@ func quiet_door() -> void:
 	await r.go([Vector2(-7.6, 4.4), Vector2(-9.9, 4.3)])
 
 
-func behind_the_lamp() -> void:
+## Through the gate and after the lamp: well behind it all the way, or ahead of everybody.
+func behind_the_lamp(ahead := false) -> void:
 	await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05), Vector2(-6.5, 1.5), Vector2(-6.4, -9.0), Vector2(-5.2, -12.0), Vector2(-1.9, -13.0)])
 	await r.use("bar")
 	await r.until(func() -> bool: return main.hud.aim_text == "Follow the lamp.", 30.0, "the open gate")
+	if not ahead:
+		await r.follow(main.story.person("lampman"), func() -> bool: return main.hud.aim_text == "", 80.0, "the end of the way")
+		return
 	await r.go([Vector2(-1.78, -13.4), Vector2(-1.78, -15.2), Vector2(-1.25, -16.4), Vector2(-2.35, -18.6), Vector2(-2.1, -20.9), Vector2(-0.4, -22.7),
 			Vector2(2.4, -22.3), Vector2(5.3, -23.0), Vector2(8.6, -23.1), Vector2(12.0, -22.6), Vector2(15.6, -21.6), Vector2(18.0, -20.4)])
 

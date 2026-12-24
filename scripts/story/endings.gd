@@ -186,7 +186,8 @@ func _behind_the_lamp() -> void:
 				story.ambience.crickets = 0.1
 				story.ambience.birds = 0.45
 		await story.say([words[i]])
-	await story.until(func() -> bool: return family.come > family.length - 2.6)
+	# Somebody who stays a few steps behind the lamp has arrived as well.
+	await story.until(func() -> bool: return family.come > family.length - 4.2)
 	hud.aim("")
 	family.remove(lampman)
 	for role: String in Places.AT_CARTS:

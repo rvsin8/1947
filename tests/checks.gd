@@ -712,13 +712,13 @@ func _night(tied: Array, shown: Array, way: String) -> void:
 	await _take(way)
 
 
-func _take(way: String) -> void:
+func _take(way: String, ahead := false) -> void:
 	t.check(main.story.ways[{"door": "door", "gate": "gate", "dawn": "stay"}[way]], "the family agrees to “%s”" % way)
 	match way:
 		"door":
 			await plays.quiet_door()
 		"gate":
-			await plays.behind_the_lamp()
+			await plays.behind_the_lamp(ahead)
 		_:
 			await plays.until_dawn()
 	await plays.last_pages()
@@ -743,7 +743,7 @@ func late_gate() -> void:
 	await plays.tie("dyers_gate")
 	await robot.go(Plays.HOME_FROM_SHOP + Plays.TO_FATHER_FROM_LANE)
 	await plays.show("lamp_man")
-	await _take("gate")
+	await _take("gate", true)
 
 
 func late_stay() -> void:

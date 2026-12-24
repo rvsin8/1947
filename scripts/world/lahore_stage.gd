@@ -132,11 +132,7 @@ func _build_light() -> void:
 	# The warmth of the picture is in its walls; the light itself measures close to white.
 	sun.light_color = Color(1.0, 0.985, 0.95)
 	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	sun.shadow_blur = Settings.shadow_blur()
-	sun.add_to_group(Settings.SHADOWS)
-	sun.directional_shadow_max_distance = 52.0
-	sun.directional_shadow_split_1 = 0.13
+	Settings.fit_shadows(sun)
 	sun.directional_shadow_split_2 = 0.28
 	sun.directional_shadow_split_3 = 0.55
 	sun.directional_shadow_blend_splits = true

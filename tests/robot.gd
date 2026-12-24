@@ -111,6 +111,34 @@ func go(way: Array, reach := 0.22) -> bool:
 	return fine
 
 
+## Stays two to three metres behind somebody, on the same path, until `over` says so.
+func follow(who: Node3D, over: Callable, limit: float, what: String) -> bool:
+	var trail: Array[Vector3] = [who.global_position]
+	var walks := false
+	for i in ceili(limit / STEP):
+		if over.call():
+			release(KEY_W)
+			return true
+		if trail[-1].distance_to(who.global_position) > 0.3:
+			trail.append(who.global_position)
+		while trail.size() > 1 and _far(trail[0]) < 0.4:
+			trail.remove_at(0)
+		main.player.yaw = atan2(-(trail[0].x - at().x), -(trail[0].z - at().z))
+		main.player.pitch = 0.0
+		var goes := _far(who.global_position) > (2.3 if walks else 2.9)
+		if goes != walks:
+			walks = goes
+			_send(KEY_W, walks)
+		await step()
+	release(KEY_W)
+	trouble("followed for %.0f s in vain: %s" % [limit, what])
+	return false
+
+
+func _far(point: Vector3) -> float:
+	return Vector2(point.x - at().x, point.z - at().z).length()
+
+
 ## Looks at a spot until the game offers it, then presses or holds E until it is done.
 func use(id: String, limit := 12.0) -> bool:
 	var left := limit

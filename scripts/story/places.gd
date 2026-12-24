@@ -117,5 +117,6 @@ const SITTING_STILL := {
 	"mother": ["mother", Vector3(3.55, 0.0, -0.35), -100.0],
 	"sister": ["girl", Vector3(3.0, 0.0, 0.10), -110.0],
 }
-const FATHER_BY_DOOR := Vector3(-2.2, 0.0, 3.25)
+## Beside the door, out of the child's way to it.
+const FATHER_BY_DOOR := Vector3(-2.55, 0.0, 3.86)
 const GRANDFATHERS_PLACE := Vector3(2.4, 0.55, -1.1)

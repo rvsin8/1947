@@ -57,6 +57,18 @@ godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
 About two minutes. Add `-- july` or other group names to run only a part; the names are at the top of
 `tests/checks.gd`. The tests keep their own files and leave your story and settings alone.
 
+## Export
+Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use
+Project, "Export", or:
+```
+mkdir -p build/windows build/linux build/macos
+godot --headless --path . --export-release Windows
+godot --headless --path . --export-release Linux
+godot --headless --path . --export-release macOS
+```
+The builds land in `build/`, which Git leaves alone. The one for macOS is not notarized by Apple: macOS
+refuses a downloaded copy until it is allowed under System Settings, "Privacy & Security".
+
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
 - `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.

@@ -430,7 +430,6 @@ const HINTS := {
 	"listen": "Hold E near people who are talking: listen",
 	"stay_hidden": "They stop when they see you. Get out of sight, or go down low and keep still.",
 	"open": "Tab: open the handkerchief",
-	"tie": "R: tie a knot, or untie it",
 	"counter": "Low down, close under the counter, nobody inside can see you.",
 	"show": "Tab: open the handkerchief      E: show the knot",
 	"knock": "Go down low (Ctrl or C), then E: knock",

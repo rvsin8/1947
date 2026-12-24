@@ -401,15 +401,6 @@ func _apply_captions(t: float) -> void:
 		boxes[i].show_caption(text, a)
 
 
-## The newest line on screen at `t`, without its speaker.
-func caption_at(t: float) -> String:
-	var newest := ""
-	for c: Array in CAPTIONS:
-		if t >= c[0] and t <= c[1]:
-			newest = c[4]
-	return newest
-
-
 func lid_closure(t: float) -> float:
 	if t <= LID_KEYS[0][0]:
 		return 0.0

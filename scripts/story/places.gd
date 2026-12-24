@@ -16,7 +16,6 @@ const LANE_IN_JULY := {
 	"carter": ["carter", Vector3(-9.62, LANE, -2.05), 88.0],
 	"reader": ["reader", Vector3(-8.62, LANE, -0.42), -148.0],
 }
-const MOTHER_AT_DOOR: Array = ["mother", Vector3(-3.80, 0.0, 3.05), -90.0]
 
 ## For each part: who is there. Anyone not named is away.
 const CAST := {

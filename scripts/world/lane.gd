@@ -23,7 +23,6 @@ const BAR_REST := Vector3(0, 1.10, 0.155)
 const SOUTH_GATE := Vector3(-6.55, GROUND, 9.75)
 const COUNTER := Vector3(7.62, 1.18, -12.2)
 const SHELTER := Vector3(-9.55, GROUND, -1.5)
-const OPEN_GROUND := Vector3(20.0, GROUND, -19.5)
 
 var home_door: Door
 var neighbour_door: Door

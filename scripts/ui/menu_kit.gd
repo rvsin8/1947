@@ -1,0 +1,128 @@
+extends RefCounted
+## Buttons, sliders and panels for the game's menus, in the lettering of the cover.
+
+const Lettering := preload("res://scripts/core/lettering.gd")
+
+
+static func button(text: String, chosen: Callable, size := 24) -> Button:
+	var b := Button.new()
+	b.text = text
+	if text != "":
+		b.name = text.validate_node_name().replace(" ", "")
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_override("font", Lettering.sans(520))
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", Lettering.CREAM)
+	b.add_theme_color_override("font_focus_color", Color(1.0, 0.90, 0.66))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.90, 0.66))
+	b.add_theme_color_override("font_hover_pressed_color", Color(1.0, 0.90, 0.66))
+	b.add_theme_color_override("font_pressed_color", Lettering.GOLD)
+	b.add_theme_color_override("font_disabled_color", Color(Lettering.CREAM, 0.35))
+	b.add_theme_stylebox_override("normal", _face(0.0, false))
+	b.add_theme_stylebox_override("disabled", _face(0.0, false))
+	b.add_theme_stylebox_override("hover", _face(0.35, true))
+	b.add_theme_stylebox_override("pressed", _face(0.55, true))
+	b.add_theme_stylebox_override("focus", _face(0.35, true))
+	b.pressed.connect(chosen)
+	# The mouse and the keys share one mark.
+	b.mouse_entered.connect(func() -> void:
+		if not b.disabled:
+			b.grab_focus())
+	return b
+
+
+static func _face(strength: float, marked: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.36, 0.26, 0.17, strength)
+	style.border_color = Lettering.GOLD
+	style.border_width_left = 3 if marked else 0
+	style.content_margin_left = 14
+	style.content_margin_right = 18
+	style.content_margin_top = 4
+	style.content_margin_bottom = 6
+	return style
+
+
+static func panel(padding := 18) -> PanelContainer:
+	var p := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.105, 0.085, 0.070, 0.90)
+	style.border_color = Color(Lettering.PLATE_EDGE, 0.7)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(padding)
+	p.add_theme_stylebox_override("panel", style)
+	return p
+
+
+static func column(gap := 4) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap)
+	return v
+
+
+static func title(text: String, size := 34) -> Label:
+	return Lettering.label(text, Lettering.serif(560, 3), size, Lettering.GOLD)
+
+
+static func text(words: String, size := 19, wide := 0.0, color := Lettering.CREAM) -> Label:
+	var l := Lettering.label(words, Lettering.sans(460), size, color)
+	if wide > 0.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = wide
+	return l
+
+
+## A named slider. `changed` gets the new value.
+static func slider(words: String, from: float, to: float, step: float, now: float, changed: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = words.replace(" ", "")
+	row.add_theme_constant_override("separation", 14)
+	var l := text(words, 20)
+	l.custom_minimum_size.x = 190
+	row.add_child(l)
+	var s := HSlider.new()
+	s.name = "Slider"
+	s.min_value = from
+	s.max_value = to
+	s.step = step
+	s.value = now
+	s.custom_minimum_size = Vector2(230, 30)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Color(0.40, 0.31, 0.22, 0.9)
+	groove.content_margin_top = 3
+	groove.content_margin_bottom = 3
+	groove.set_corner_radius_all(3)
+	var filled := groove.duplicate() as StyleBoxFlat
+	filled.bg_color = Lettering.GOLD
+	s.add_theme_stylebox_override("slider", groove)
+	s.add_theme_stylebox_override("grabber_area", filled)
+	s.add_theme_stylebox_override("grabber_area_highlight", filled)
+	s.value_changed.connect(func(v: float) -> void: changed.call(v))
+	s.focus_entered.connect(func() -> void: l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66)))
+	s.focus_exited.connect(func() -> void: l.add_theme_color_override("font_color", Lettering.CREAM))
+	row.add_child(s)
+	return row
+
+
+## A line that is either on or off.
+static func toggle(words: String, now: bool, changed: Callable) -> Button:
+	var state := [now]
+	var b := button("", func() -> void: pass, 20)
+	b.name = words.replace(" ", "")
+	var write := func() -> void: b.text = "%s   %s" % ["●" if state[0] else "○", words]
+	write.call()
+	b.pressed.connect(func() -> void:
+		state[0] = not state[0]
+		write.call()
+		changed.call(state[0]))
+	return b
+
+
+static func shade(alpha: float) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = Color(0.05, 0.035, 0.03, alpha)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return r

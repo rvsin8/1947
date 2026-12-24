@@ -4,14 +4,17 @@ extends RefCounted
 ## planks, clay pots. Use via: const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
+const LaneShapes := preload("res://scripts/core/lane_shapes.gd")
 const WallShader: Shader = preload("res://shaders/earth_wall.gdshader")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const LeavesShader: Shader = preload("res://shaders/leaves.gdshader")
+const FolkShader: Shader = preload("res://shaders/folk.gdshader")
 const MESH_DIR := "res://assets/meshes/"
 const TEXTURES := "res://assets/textures/materials/"
+const FOLK_TEXTURES := "res://assets/textures/people/"
 
 # Walls: how much brick shows through the plaster.
-const WALLS := {"wall": 0.46, "parapet": 0.16, "inside": 0.0, "limewash": 0.0}
+const WALLS := {"wall": 0.46, "parapet": 0.16, "inside": 0.0, "limewash": 0.0, "brickwork": 2.5}
 # Everything else: [texture, metres per repeat, tint, extra shader settings].
 const SURFACES := {
 	"ground": ["earth", Vector2(5.0, 5.0), Color(1, 1, 1), {"damp": 0.85, "grit": 0.3}],
@@ -34,15 +37,54 @@ const SURFACES := {
 	"brass": ["", Vector2.ONE, Color(0.78, 0.56, 0.28), {"roughness": 0.38, "shine": 0.6, "metal": 0.75}],
 	"dark": ["", Vector2.ONE, Color(0.07, 0.05, 0.04), {}],
 	"dial": ["", Vector2.ONE, Color(0.80, 0.64, 0.42), {"glow": 0.95}],
+	"sacking": ["weave", Vector2(0.05, 0.05), Color(0.74, 0.64, 0.50), {"relief": 0.6, "dust": 0.2}],
+	"grain": ["earth", Vector2(0.35, 0.35), Color(1.35, 1.20, 0.86), {"grit": 1.0}],
+	"newsprint": ["newsprint", Vector2(0.62, 0.42), Color(0.96, 0.93, 0.86), {"relief": 0.0}],
+	"turmeric": ["weave", Vector2(0.05, 0.05), Color(1.02, 0.78, 0.36), {"relief": 0.25}],
+	"leaf": ["weave", Vector2(0.05, 0.05), Color(0.52, 0.66, 0.44), {"relief": 0.25}],
+	"dye": ["", Vector2.ONE, Color(0.62, 0.62, 0.62), {"roughness": 0.16, "shine": 0.45}],
+	"dull_glass": ["", Vector2.ONE, Color(0.52, 0.50, 0.44), {"roughness": 0.15, "shine": 0.7}],
+	"lit_glass": ["", Vector2.ONE, Color(0.98, 0.72, 0.34), {"glow": 1.35, "roughness": 0.2}],
+	"flame": ["", Vector2.ONE, Color(1.0, 0.86, 0.52), {"glow": 2.4}],
+}
+## Height of the corner shop's counter: a standing child sees over it, a crouching one is hidden.
+const SHOP_COUNTER := 1.18
+# What people are made of and wear: [picture, relief, metres per repeat, shader settings]. "*" stands
+# for the person's own name. The colour of each piece comes from the .glb.
+const FOLK := {
+	"skin": ["*_skin", "", 1.0, {"roughness": 0.52, "shine": 0.38, "glow_through": Color(0.55, 0.16, 0.08)}],
+	"eye": ["eye", "", 1.0, {"roughness": 0.12, "shine": 0.6}],
+	"hair": ["strands", "strands", 1.0, {"roughness": 0.55, "shine": 0.35, "relief": 0.5, "glow_through": Color(0.2, 0.2, 0.2)}],
+	"turban": ["*_turban", "*_turban", 1.0, {"roughness": 0.95, "shine": 0.12, "glow_through": Color(0.15, 0.14, 0.12)}],
+	"cotton": ["cotton", "cotton", 0.12, {"roughness": 0.95, "shine": 0.12, "relief": 0.25, "dust": 0.45, "glow_through": Color(0.35, 0.33, 0.28)}],
+	"muslin": ["cotton", "cotton", 0.10, {"roughness": 0.95, "shine": 0.1, "relief": 0.2, "dust": 0.3, "glow_through": Color(0.7, 0.66, 0.56)}],
+	"check": ["check", "cotton", 0.16, {"roughness": 0.95, "shine": 0.12, "relief": 0.25, "dust": 0.5, "glow_through": Color(0.25, 0.25, 0.25)}],
+	"sprig": ["sprig", "cotton", 0.11, {"roughness": 0.95, "shine": 0.12, "relief": 0.25, "dust": 0.35, "glow_through": Color(0.3, 0.25, 0.25)}],
+	"dots": ["dots", "cotton", 0.08, {"roughness": 0.95, "shine": 0.12, "relief": 0.25, "dust": 0.5, "glow_through": Color(0.3, 0.3, 0.25)}],
+	"bone": ["", "", 1.0, {"roughness": 0.4, "shine": 0.4}],
+	"glass": ["", "", 1.0, {"roughness": 0.15, "shine": 0.7}],
+	"silver": ["", "", 1.0, {"roughness": 0.35, "shine": 0.9}],
 }
 
 static var _materials: Dictionary = {}
 static var _shapes: Dictionary = {}
 
 
+## `kind` may end in "!": the same look, but held still, for things that people carry about. Or in
+## "~": the same look on cloth that hangs from a line and moves in the air.
 static func material(kind: String) -> ShaderMaterial:
 	if _materials.has(kind):
 		return _materials[kind]
+	if kind.ends_with("!"):
+		var still := material(kind.trim_suffix("!")).duplicate() as ShaderMaterial
+		still.set_shader_parameter("steady", 1.0)
+		_materials[kind] = still
+		return still
+	if kind.ends_with("~"):
+		var airy := material(kind.trim_suffix("~")).duplicate() as ShaderMaterial
+		airy.set_shader_parameter("sway", 1.0)
+		_materials[kind] = airy
+		return airy
 	var m := ShaderMaterial.new()
 	m.set_shader_parameter("noise_tex", load(TEXTURES + "noise.png"))
 	if WALLS.has(kind):
@@ -79,6 +121,7 @@ static func create(asset_name: String, params: Dictionary = {}) -> Node3D:
 			var holder := Node3D.new()
 			holder.name = asset_name
 			holder.add_child(scene.instantiate())
+			_dress(holder, asset_name)
 			return holder
 	var root := Node3D.new()
 	root.name = asset_name
@@ -116,19 +159,60 @@ static func create(asset_name: String, params: Dictionary = {}) -> Node3D:
 			"tree":
 				_shape_tree_wood(kit, params)
 			_:
-				push_error("AssetFactory: unknown asset '%s'" % asset_name)
-				return root
+				if not LaneShapes.shape(kit, asset_name, params):
+					push_error("AssetFactory: unknown asset '%s'" % asset_name)
+					return root
 		_shapes[key] = kit.meshes()
 	var made: Dictionary = _shapes[key]
 	for kind: String in made:
 		var part := MeshInstance3D.new()
 		part.name = kind
 		part.mesh = made[kind]
-		part.material_override = material(kind)
+		var manner := "!" if params.get("held", false) else ("~" if asset_name == "cloth_line" and kind != "rope" and kind != "beam" else "")
+		part.material_override = material(kind + manner)
 		root.add_child(part)
 	if asset_name == "tree":
 		_add_leaves(root, params)
 	return root
+
+
+# ---------------------------------------------------------------- people
+
+## A hand-made mesh names what each of its surfaces is made of; the look comes from here.
+static func _dress(holder: Node3D, asset_name: String) -> void:
+	# The same person standing up wears the same face and turban.
+	var who := asset_name.trim_suffix("_up")
+	var neck := holder.find_child("Neck", true, false) as Node3D
+	for part: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var plain := part.mesh.surface_get_material(i) as BaseMaterial3D
+			if plain == null:
+				continue
+			if FOLK.has(plain.resource_name):
+				part.set_surface_override_material(i, _folk_material(plain, who, neck.position if neck != null else Vector3(0, 1.4, 0)))
+			elif SURFACES.has(plain.resource_name):
+				part.set_surface_override_material(i, material(plain.resource_name + "!"))
+
+
+static func _folk_material(plain: BaseMaterial3D, who: String, neck: Vector3) -> ShaderMaterial:
+	var key := who + plain.resource_name + str(plain.albedo_color) + str(neck)
+	if _materials.has(key):
+		return _materials[key]
+	var spec: Array = FOLK[plain.resource_name]
+	var m := ShaderMaterial.new()
+	m.shader = FolkShader
+	if spec[0] != "":
+		m.set_shader_parameter("albedo_tex", load(FOLK_TEXTURES + str(spec[0]).replace("*", who) + ".webp"))
+	if spec[1] != "":
+		m.set_shader_parameter("normal_tex", load(FOLK_TEXTURES + str(spec[1]).replace("*", who) + "_normal.webp"))
+	m.set_shader_parameter("tile", Vector2.ONE * float(spec[2]))
+	m.set_shader_parameter("tint", plain.albedo_color)
+	m.set_shader_parameter("neck", neck)
+	m.set_shader_parameter("pace", 0.85 + 0.3 * absf(sin(hash(who) * 0.001)))
+	for setting: String in spec[3]:
+		m.set_shader_parameter(setting, spec[3][setting])
+	_materials[key] = m
+	return m
 
 
 # ---------------------------------------------------------------- buildings
@@ -205,6 +289,10 @@ static func _opening_rect(o: Array, wall_height: float) -> Rect2:
 		return Rect2(x - 0.62, -wall_height * 0.5, 1.24, 2.08)
 	if o[0] == "niche":
 		return Rect2(x - 0.50, 1.02 - wall_height * 0.5, 1.0, 0.74)
+	if o[0] == "way":
+		return Rect2(x - 0.62, -wall_height * 0.5, 1.24, 2.08)
+	if o[0] == "shop":
+		return Rect2(x - 1.25, SHOP_COUNTER - 0.04 - wall_height * 0.5, 2.5, 1.20)
 	var sill: float = o[2] if o.size() > 2 else 1.25
 	return Rect2(x - 0.33, sill - wall_height * 0.5, 0.66, 0.84)
 
@@ -336,6 +424,28 @@ static func _plank_door(kit: MeshKit, frame: Transform3D, r: Rect2, leaves: int 
 		kit.soft_box("iron", frame * _place(r.get_center().x + 0.02, hand.y + 0.10, -0.072), Vector3(0.17, 0.022, 0.012), {"edge": 0.003})
 
 
+## A doorway right through a wall, with a lintel on both sides. Frame and leaves come with door.gd.
+static func _way_through(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float) -> void:
+	kit.reveal("inside", frame, r, thick + 0.01)
+	var behind := frame * Transform3D(Basis(Vector3.UP, PI), Vector3(r.get_center().x, 0, -thick)) * _place(-r.get_center().x, 0, 0)
+	for face: Transform3D in [frame, behind]:
+		_lintel(kit, face, r, 0.17)
+	kit.soft_box("timber", frame * _place(r.get_center().x, r.position.y + 0.005, -thick * 0.5), Vector3(r.size.x, 0.07, thick + 0.06),
+			{"edge": 0.01, "grain": Vector3.RIGHT})
+
+
+## The corner shop's wide opening, with a counter board across its foot.
+static func _shop_front(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float) -> void:
+	kit.reveal("inside", frame, r, thick + 0.01)
+	_lintel(kit, frame, r, 0.16)
+	for x: float in [r.position.x + 0.05, r.end.x - 0.05]:
+		kit.soft_box("timber", frame * _place(x, r.get_center().y, -0.08), Vector3(0.10, r.size.y, 0.12),
+				{"edge": 0.008, "cell": 0.5, "grain": Vector3.UP, "shift": Vector2(x, x), "color": kit.vary(0.1)})
+	for i in 3:
+		kit.soft_box("timber", frame * _place(r.get_center().x, r.position.y + 0.02, 0.06 - i * 0.225), Vector3(r.size.x + (0.10 if i == 0 else -0.02), 0.045, 0.218),
+				{"edge": 0.010, "cell": 0.6, "grain": Vector3.RIGHT, "shift": Vector2(i * 0.7, i * 0.31), "color": kit.vary(0.10)})
+
+
 static func _barred_window(kit: MeshKit, frame: Transform3D, r: Rect2) -> void:
 	_lintel(kit, frame, r, 0.10)
 	var t := 0.055
@@ -353,10 +463,19 @@ static func _shape_wall(kit: MeshKit, p: Dictionary) -> void:
 	var openings: Array = p.get("openings", [])
 	var middle := _place(0, size.y * 0.5, 0)
 	var holes := openings.map(func(o: Array) -> Rect2: return _opening_rect(o, size.y))
-	kit.soft_box("wall", middle, size, {"edge": 0.13, "cell": 0.55, "holes": {MeshKit.FRONT: holes}, "skip": [MeshKit.BOTTOM]})
+	var through := []
+	for i in openings.size():
+		if openings[i][0] in ["way", "shop"]:
+			through.append(Rect2(-holes[i].end.x, holes[i].position.y, holes[i].size.x, holes[i].size.y))
+	kit.soft_box(p.get("stuff", "wall"), middle, size, {"edge": p.get("edge", 0.13), "cell": 0.55, "holes": {MeshKit.FRONT: holes, MeshKit.BACK: through}, "skip": [MeshKit.BOTTOM]})
 	var frame := _side(middle, size, MeshKit.FRONT)
 	for i in openings.size():
-		_fill_opening(kit, frame, holes[i], openings[i][0])
+		if openings[i][0] == "way":
+			_way_through(kit, frame, holes[i], size.z)
+		elif openings[i][0] == "shop":
+			_shop_front(kit, frame, holes[i], size.z)
+		else:
+			_fill_opening(kit, frame, holes[i], openings[i][0])
 	if p.get("band", false):
 		_brick_band(kit, frame, size.x - 0.12, size.y * 0.5 - 0.72, true)
 	if p.get("beams", false):
@@ -382,7 +501,7 @@ static func _shape_courtyard_floor(kit: MeshKit, p: Dictionary) -> void:
 		rows.append(row)
 	kit.sheet("ground", rows)
 	# Loose stones and crumbs of plaster, mostly swept against the walls.
-	for i in 150:
+	for i in int(p.get("crumbs", 150)):
 		var spot := Vector2(kit.rng.randf_range(-0.5, 0.5), kit.rng.randf_range(-0.5, 0.5)) * (size - Vector2(0.2, 0.2))
 		if i % 3 != 0:
 			var axis := i % 2
@@ -397,7 +516,7 @@ static func _shape_courtyard_floor(kit: MeshKit, p: Dictionary) -> void:
 static func _shape_manji(kit: MeshKit, p: Dictionary) -> void:
 	var long := 1.92
 	var wide := 1.02
-	var high := 0.44
+	var high: float = p.get("high", 0.44)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			kit.turned("timber", _place(sx * long * 0.5, 0, sz * wide * 0.5),

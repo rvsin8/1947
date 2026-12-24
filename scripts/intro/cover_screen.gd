@@ -1,10 +1,16 @@
 extends Control
-## The game's cover: the project's cover picture with the title in its sky. It waits for the player,
-## then fades to black and hands over. The picture is only framed and slowly closed in on, never altered.
+## The game's cover: the project's cover picture with the title in its sky and a small menu. It waits
+## for the player, then fades to black and hands over. The picture is only framed and slowly closed in
+## on, never altered.
 
 signal begun
+signal continued
+signal quitted
 
 const Lettering := preload("res://scripts/core/lettering.gd")
+const MenuKit := preload("res://scripts/ui/menu_kit.gd")
+const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
+const Text := preload("res://scripts/story/script_text.gd")
 const Picture: Texture2D = preload("res://assets/cover/cover.webp")
 
 ## Where the view closes in, in parts of the picture: the boy's face.
@@ -12,13 +18,19 @@ const HEART := Vector2(0.155, 0.175)
 const FADE_IN := 1.8
 const FADE_OUT := 0.9
 
+## Set before the cover is added: there is a story to go on with.
+var can_continue := false
 var leaving := false
 
 var _picture: TextureRect
 var _title: Label
 var _subtitle: Label
-var _hint: PanelContainer
+var _corner: Control
+var _menu: PanelContainer
+var _first: Button
+var _begin: Button
 var _black: ColorRect
+var _chosen: Signal
 var _seconds := 0.0
 var _left := 0.0
 
@@ -38,7 +50,7 @@ func _ready() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(l)
 
-	_hint = _note("Space / Enter / Click: begin", 22, Control.PRESET_BOTTOM_RIGHT)
+	_build_menu()
 	_note("After a photograph by Margaret Bourke-White, Delhi, 1947", 14, Control.PRESET_BOTTOM_LEFT)
 
 	_black = ColorRect.new()
@@ -48,6 +60,88 @@ func _ready() -> void:
 	add_child(_black)
 	resized.connect(_frame)
 	_frame()
+
+
+func _build_menu() -> void:
+	_corner = Control.new()
+	_corner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_corner)
+	_menu = MenuKit.panel(10)
+	_menu.name = "Menu"
+	_corner.add_child(_menu)
+	var list := MenuKit.column(1)
+	_menu.add_child(list)
+	if can_continue:
+		_first = MenuKit.button("Continue", func() -> void: _leave(continued))
+		list.add_child(_first)
+	_begin = MenuKit.button("Begin", _on_begin)
+	list.add_child(_begin)
+	if _first == null:
+		_first = _begin
+	list.add_child(MenuKit.button("Settings", _open_settings))
+	list.add_child(MenuKit.button("Credits", _open_credits))
+	list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
+	_menu.resized.connect(_place_menu)
+	_corner.resized.connect(_place_menu)
+	_place_menu()
+	_first.grab_focus.call_deferred()
+
+
+func _place_menu() -> void:
+	_menu.position = _corner.size - _menu.size - Vector2(18, 18)
+
+
+func _leave(way: Signal) -> void:
+	if leaving:
+		return
+	leaving = true
+	_chosen = way
+
+
+## A kept story is only written over when this is chosen twice.
+func _on_begin() -> void:
+	const SURE := "Begin again? The kept story goes."
+	if can_continue and _begin.text != SURE:
+		_begin.text = SURE
+		return
+	_leave(begun)
+
+
+func _open_settings() -> void:
+	var panel := SettingsPanel.new()
+	panel.closed.connect(func() -> void: _show_menu(true))
+	_open(panel)
+
+
+func _open_credits() -> void:
+	var panel := MenuKit.panel(24)
+	var list := MenuKit.column(3)
+	panel.add_child(list)
+	list.add_child(MenuKit.title("Credits"))
+	for line: String in Text.CREDITS:
+		list.add_child(MenuKit.text(line, 17, 900))
+	var back := MenuKit.button("Back", func() -> void:
+		panel.get_parent().queue_free()
+		_show_menu(true))
+	list.add_child(back)
+	_open(panel)
+	back.grab_focus()
+
+
+func _open(panel: Control) -> void:
+	_show_menu(false)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(middle)
+	move_child(middle, _black.get_index())
+	middle.add_child(panel)
+
+
+func _show_menu(on: bool) -> void:
+	_corner.visible = on
+	if on:
+		_first.grab_focus()
 
 
 ## A line of text in a dark box, in one of the bottom corners.
@@ -70,23 +164,17 @@ func _process(delta: float) -> void:
 		_left += delta
 		shown = minf(shown, 1.0 - smoothstep(0.0, FADE_OUT, _left))
 	_black.color.a = 1.0 - shown
-	_hint.modulate.a = smoothstep(FADE_IN, FADE_IN + 1.0, _seconds) * (0.72 + 0.28 * cos(_seconds * 2.2))
+	_corner.modulate.a = smoothstep(FADE_IN * 0.6, FADE_IN + 0.6, _seconds)
 	if leaving and _left >= FADE_OUT:
 		set_process(false)
-		begun.emit()
+		_chosen.emit()
 
 
-func _input(event: InputEvent) -> void:
-	if leaving or not event.is_pressed() or event.is_echo():
-		return
-	var chosen := event is InputEventScreenTouch
-	if event is InputEventKey:
-		chosen = event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]
-	elif event is InputEventMouseButton:
-		chosen = event.button_index == MOUSE_BUTTON_LEFT
-	if chosen:
-		get_viewport().set_input_as_handled()
-		leaving = true
+## Without the mouse, the keys start with the first line again if the mark was lost.
+func _unhandled_input(event: InputEvent) -> void:
+	if not leaving and _corner.visible and event.is_pressed() and get_viewport().gui_get_focus_owner() == null:
+		if event.is_action("ui_accept") or event.is_action("ui_up") or event.is_action("ui_down"):
+			_first.grab_focus()
 
 
 ## Fills the window from the top of the picture down, so that no window shape cuts off the boy's head.

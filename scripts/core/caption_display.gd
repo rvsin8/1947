@@ -46,6 +46,16 @@ func show_caption(new_text: String, new_alpha: float) -> void:
 	visible = modulate.a > 0.0 and new_text != ""
 
 
+## Changes the size of the lettering while it is in use.
+func set_size_now(pixels: int) -> void:
+	font_size = pixels
+	if _label == null:
+		return
+	_label.add_theme_font_size_override("font_size", font_size)
+	_box.add_theme_stylebox_override("panel", Lettering.box(font_size))
+	_place()
+
+
 func clear_caption() -> void:
 	show_caption("", 0.0)
 

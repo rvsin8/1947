@@ -1,0 +1,106 @@
+extends RefCounted
+## The light and air of each part of the story, and slow changes from one to the next.
+
+# Each look: where the sun stands [height, compass turn], its light; the light in the shade [above,
+# level, below] and its strength; the air [colour, where it starts, where it closes]; and the sky.
+const LOOKS := {
+	# 5:45 PM in July, as the intro leaves it.
+	"july": {
+		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.985, 0.95), "strength": 1.35,
+		"above": Color(0.87, 0.82, 0.80), "level": Color(0.97, 0.89, 0.83), "below": Color(0.87, 0.73, 0.64), "shade": 0.50,
+		"air": Color(0.785, 0.695, 0.575), "from": 12.0, "to": 190.0,
+		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	# The walk home from the shop.
+	"july_late": {
+		"sun": Vector2(15.0, -64.0), "light": Color(1.0, 0.82, 0.58), "strength": 1.25,
+		"above": Color(0.72, 0.68, 0.72), "level": Color(0.94, 0.78, 0.66), "below": Color(0.80, 0.62, 0.52), "shade": 0.42,
+		"air": Color(0.80, 0.62, 0.44), "from": 9.0, "to": 150.0,
+		"tint": Color(1.02, 0.88, 0.74), "veil": Color(0.82, 0.60, 0.40, 0.12), "glow": Color(1.0, 0.80, 0.50), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	# 14 August, dusk in ochre haze.
+	"august": {
+		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,
+		"above": Color(0.78, 0.62, 0.45), "level": Color(0.90, 0.67, 0.42), "below": Color(0.62, 0.46, 0.32), "shade": 0.56,
+		"air": Color(0.66, 0.45, 0.235), "from": 0.5, "to": 36.0,
+		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
+	},
+	# Later the same night.
+	"night": {
+		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.17,
+		"above": Color(0.40, 0.42, 0.56), "level": Color(0.46, 0.38, 0.38), "below": Color(0.30, 0.24, 0.22), "shade": 0.115,
+		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
+		"tint": Color(0.15, 0.13, 0.15), "veil": Color(0.115, 0.085, 0.085, 0.65), "glow": Color(0.13, 0.12, 0.14), "fire": Color(1.0, 0.36, 0.10, 0.42),
+	},
+	# First light on 15 August.
+	"dawn": {
+		"sun": Vector2(11.0, 68.0), "light": Color(1.0, 0.83, 0.68), "strength": 0.95,
+		"above": Color(0.72, 0.76, 0.86), "level": Color(0.92, 0.84, 0.82), "below": Color(0.70, 0.60, 0.56), "shade": 0.42,
+		"air": Color(0.77, 0.70, 0.66), "from": 5.0, "to": 110.0,
+		"tint": Color(0.93, 0.90, 0.95), "veil": Color(0.84, 0.76, 0.72, 0.30), "glow": Color(1.0, 0.86, 0.70), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+}
+
+var look := "july"
+
+var _sun: DirectionalLight3D
+var _air: Environment
+var _fill: ProceduralSkyMaterial
+var _dome: ShaderMaterial
+var _now: Dictionary = {}
+var _from: Dictionary = {}
+var _to: Dictionary = {}
+var _seconds := 0.0
+var _passed := 0.0
+
+
+func _init(sun: DirectionalLight3D, environment: Environment, dome: ShaderMaterial) -> void:
+	_sun = sun
+	_air = environment
+	_fill = environment.sky.sky_material as ProceduralSkyMaterial
+	_dome = dome
+	change("july")
+
+
+## Moves to another look over `seconds`, or at once.
+func change(to: String, seconds := 0.0) -> void:
+	look = to
+	_to = LOOKS[to]
+	_seconds = seconds
+	_passed = 0.0
+	if seconds <= 0.0:
+		_now = _to.duplicate()
+		_show()
+	else:
+		_from = _now.duplicate()
+
+
+func advance(delta: float) -> void:
+	if _passed >= _seconds:
+		return
+	_passed = minf(_passed + delta, _seconds)
+	var u := smoothstep(0.0, 1.0, _passed / _seconds)
+	for key: String in _to:
+		_now[key] = lerp(_from[key], _to[key], u)
+	_show()
+
+
+func _show() -> void:
+	var at: Vector2 = _now["sun"]
+	_sun.rotation_degrees = Vector3(-at.x, at.y, 0.0)
+	_sun.light_color = _now["light"]
+	_sun.light_energy = _now["strength"]
+	_fill.sky_top_color = _now["above"]
+	_fill.sky_horizon_color = _now["level"]
+	_fill.ground_horizon_color = (_now["level"] as Color).lerp(_now["below"], 0.4)
+	_fill.ground_bottom_color = _now["below"]
+	_air.background_energy_multiplier = _now["shade"]
+	_air.fog_light_color = _now["air"]
+	_air.fog_depth_begin = _now["from"]
+	_air.fog_depth_end = _now["to"]
+	_dome.set_shader_parameter("sun_way", _sun.basis.z)
+	_dome.set_shader_parameter("sun_glow", _now["glow"])
+	var tint: Color = _now["tint"]
+	_dome.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	_dome.set_shader_parameter("veil", _now["veil"])
+	_dome.set_shader_parameter("far_fire", _now["fire"])

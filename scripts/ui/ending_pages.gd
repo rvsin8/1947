@@ -1,0 +1,131 @@
+extends CanvasLayer
+## The last pages: what became of the night, what people believed and what was so, when the line was
+## really shown, and the credits. The player turns them.
+
+const Facts := preload("res://scripts/story/facts.gd")
+const Handkerchief := preload("res://scripts/story/handkerchief.gd")
+const Lettering := preload("res://scripts/core/lettering.gd")
+const MenuKit := preload("res://scripts/ui/menu_kit.gd")
+const Text := preload("res://scripts/story/script_text.gd")
+
+signal done
+
+const PAGES := 4
+const TURN := 0.55
+
+var which := "door"
+var knots: Handkerchief
+## There are ways through the night that the player has not seen.
+var others := true
+var page := 0
+
+var _root: Control
+var _leaf: Control
+var _fade := 0.0
+var _leaving := false
+var _first := true
+
+
+func _init() -> void:
+	layer = 12
+
+
+func _ready() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	var ground := ColorRect.new()
+	ground.color = Color(0.045, 0.030, 0.026)
+	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(ground)
+	_root.add_child(Lettering.hint("E / Space / Click: next page"))
+	_show(0)
+
+
+func _show(number: int) -> void:
+	page = number
+	if _leaf != null:
+		_leaf.queue_free()
+	_leaf = CenterContainer.new()
+	_leaf.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_leaf.offset_bottom = -30
+	_root.add_child(_leaf)
+	var list := MenuKit.column(14)
+	_leaf.add_child(list)
+	match page:
+		0:
+			list.add_child(_middle(MenuKit.title(Text.ENDINGS[which]["title"], 50)))
+			list.add_child(_middle(MenuKit.text(Text.ENDINGS[which]["text"], 27, 860)))
+		1:
+			_beliefs(list)
+		2:
+			list.add_child(_middle(MenuKit.text(Text.LAST_WORDS, 27, 860)))
+			if others:
+				list.add_child(_middle(MenuKit.text("\n" + Text.OTHER_WAYS, 20, 860, Lettering.GOLD)))
+		_:
+			list.add_theme_constant_override("separation", 3)
+			list.add_child(_middle(MenuKit.title("PUNJAB, 1947: The Crossing", 32)))
+			for line: String in Text.CREDITS:
+				list.add_child(_middle(MenuKit.text(line, 17, 980)))
+	_leaf.modulate.a = 0.0
+	_fade = 0.0
+	_leaving = false
+
+
+func _middle(l: Label) -> Label:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## Everything that was heard: what was said, how they knew, and what was so.
+func _beliefs(list: VBoxContainer) -> void:
+	list.add_child(_middle(MenuKit.title("What was said, and what was so", 34)))
+	var table := GridContainer.new()
+	table.name = "Beliefs"
+	table.columns = 3
+	table.add_theme_constant_override("h_separation", 26)
+	table.add_theme_constant_override("v_separation", 9)
+	list.add_child(table)
+	for head: String in ["What was said", "How they knew", "What was so"]:
+		table.add_child(MenuKit.text(head, 17, 0.0, Lettering.GOLD))
+	for id: String in Facts.FACTS:
+		var parts: int = knots.ever.get(id, 0)
+		if not parts & Facts.Part.WHAT:
+			continue
+		var fact: Dictionary = Facts.FACTS[id]
+		table.add_child(MenuKit.text("%s: %s" % [fact["who"], fact["what"]], 18, 390))
+		table.add_child(MenuKit.text(fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", 18, 300, Lettering.CREAM if parts & Facts.Part.CAUSE else Color(Lettering.CREAM, 0.45)))
+		table.add_child(MenuKit.text(fact["was"], 18, 400, Lettering.GOLD))
+
+
+func _process(delta: float) -> void:
+	_fade += delta
+	var u := clampf(_fade / TURN, 0.0, 1.0)
+	if not _leaving:
+		_leaf.modulate.a = u
+		return
+	_leaf.modulate.a = 1.0 - u
+	if u >= 1.0:
+		if page + 1 >= PAGES:
+			set_process(false)
+			done.emit()
+		else:
+			_show(page + 1)
+
+
+func turn() -> void:
+	if _leaving or _fade < TURN:
+		return
+	_leaving = true
+	_fade = 0.0
+
+
+func _input(event: InputEvent) -> void:
+	var on := event.is_action_pressed("use") or event.is_action_pressed("ui_accept")
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		on = true
+	if event is InputEventScreenTouch and event.pressed:
+		on = true
+	if on:
+		get_viewport().set_input_as_handled()
+		turn()

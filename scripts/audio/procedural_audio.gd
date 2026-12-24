@@ -1,6 +1,6 @@
 extends Node
 ## Procedural ambience via AudioStreamGenerator: breeze, city hum, radio static, brush on paper,
-## steam, heartbeat, plus a master low-pass ("muffle") for walls and closed eyelids.
+## steam, heartbeat, crickets, birds, a far-off noise, plus a master low-pass ("muffle") for walls and closed eyelids.
 ## No recorded or imitated speech. Spoken lines are captions only.
 
 const MIX_RATE := 22050.0
@@ -12,12 +12,17 @@ var radio := 0.0
 var brush := 0.0
 var steam := 0.0
 var heartbeat := 0.0
+var crickets := 0.0
+var birds := 0.0
+var unrest := 0.0  # A crowd far away, or a storm: a noise and nothing more.
+var duck := 0.0  # 1 while the child listens to someone: everything else steps back.
 var muffle := 0.0  # 0 = open, 1 = heavily muffled
 var master := 1.0
 
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
-var _lvl := {"breeze": 0.0, "city_hum": 0.0, "radio": 0.0, "brush": 0.0, "steam": 0.0, "heartbeat": 0.0, "muffle": 0.0, "master": 0.0}
+var _lvl := {"breeze": 0.0, "city_hum": 0.0, "radio": 0.0, "brush": 0.0, "steam": 0.0, "heartbeat": 0.0,
+		"crickets": 0.0, "birds": 0.0, "unrest": 0.0, "duck": 0.0, "muffle": 0.0, "master": 0.0}
 
 var _breeze_lp := 0.0
 var _hum_lp := 0.0
@@ -33,6 +38,13 @@ var _tone_phase := 0.0
 var _hum_phase := 0.0
 var _beat_clock := 0.0
 var _beat_phase := 0.0
+var _unrest_lp := 0.0
+var _unrest_lower := 0.0
+var _cricket_phase := 0.0
+var _bird_phase := 0.0
+var _bird_clock := 0.0
+var _bird_pitch := 2900.0
+var _bird_wait := 1.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -61,6 +73,10 @@ func _process(delta: float) -> void:
 	_lvl["brush"] = lerpf(_lvl["brush"], brush, k)
 	_lvl["steam"] = lerpf(_lvl["steam"], steam, k)
 	_lvl["heartbeat"] = lerpf(_lvl["heartbeat"], heartbeat, k)
+	_lvl["crickets"] = lerpf(_lvl["crickets"], crickets, k)
+	_lvl["birds"] = lerpf(_lvl["birds"], birds, k)
+	_lvl["unrest"] = lerpf(_lvl["unrest"], unrest, k)
+	_lvl["duck"] = lerpf(_lvl["duck"], duck, k)
 	_lvl["muffle"] = lerpf(_lvl["muffle"], muffle, k)
 	_lvl["master"] = lerpf(_lvl["master"], master, k)
 	if _playback == null:
@@ -81,8 +97,11 @@ func _fill(frames: int) -> void:
 	var gp: float = _lvl["brush"]
 	var gs: float = _lvl["steam"]
 	var gt: float = _lvl["heartbeat"]
+	var gc: float = _lvl["crickets"]
+	var gb2: float = _lvl["birds"]
+	var gu: float = _lvl["unrest"]
 	var out_a := 1.0 - exp(-TAU * lerpf(9000.0, 350.0, _lvl["muffle"]) / MIX_RATE)
-	var master_gain: float = _lvl["master"]
+	var master_gain: float = _lvl["master"] * (1.0 - 0.62 * _lvl["duck"])
 	var buf := PackedVector2Array()
 	buf.resize(frames)
 	for i in frames:
@@ -138,6 +157,31 @@ func _fill(frames: int) -> void:
 		var dub := exp(-dub_d * dub_d) * 0.75
 		_beat_phase += TAU * 52.0 * dt
 		s += sin(_beat_phase) * (lub + dub) * 0.55 * gt
+
+		# A crowd too far off to be made out: low, uneven, rising and falling.
+		if gu > 0.001:
+			_unrest_lp += (n - _unrest_lp) * 0.055
+			_unrest_lower += (_unrest_lp - _unrest_lower) * 0.010
+			var swell := 0.55 + 0.25 * sin(_phase_t * 0.53) + 0.20 * sin(_phase_t * 1.27 + 0.8) * sin(_phase_t * 0.31)
+			s += (_unrest_lp - _unrest_lower) * swell * gu * 1.9 + sin(_phase_t * TAU * 41.0 + 3.0 * sin(_phase_t * 0.9)) * 0.05 * swell * gu
+
+		# Crickets: two of them, never quite together.
+		if gc > 0.001:
+			_cricket_phase += TAU * 4150.0 * dt
+			var one := maxf(0.0, sin(_phase_t * TAU * 15.0)) * (1.0 if fposmod(_phase_t, 1.10) < 0.52 else 0.0)
+			var two := maxf(0.0, sin(_phase_t * TAU * 18.5)) * (1.0 if fposmod(_phase_t + 0.4, 1.73) < 0.60 else 0.0)
+			s += (sin(_cricket_phase) * one * 0.030 + sin(_cricket_phase * 1.13) * two * 0.020) * gc
+
+		# First birds: short falling and rising calls with long gaps.
+		if gb2 > 0.001:
+			_bird_clock += dt
+			if _bird_clock >= _bird_wait:
+				_bird_clock = 0.0
+				_bird_wait = _rng.randf_range(0.13, 0.22) if _rng.randf() < 0.68 else _rng.randf_range(0.7, 2.2)
+				_bird_pitch = _rng.randf_range(2300.0, 3900.0)
+			var call := clampf(_bird_clock / 0.12, 0.0, 1.0)
+			_bird_phase += TAU * _bird_pitch * (1.12 - 0.30 * call) * dt
+			s += sin(_bird_phase) * sin(PI * call) * 0.055 * gb2
 
 		_out_lp += (s - _out_lp) * out_a
 		var v := clampf(_out_lp * master_gain, -1.0, 1.0)

@@ -1,0 +1,295 @@
+{
+  "about": "Every historical claim the game makes, listed so a person can check it. An entry stays UNVERIFIED with needs_review true until someone supplies a real source; never invent one. Captions are copied exactly. Dates are ISO (YYYY, YYYY-MM or YYYY-MM-DD), or empty when a claim has none.",
+  "claims": [
+    {
+      "id": "caption_british_rule_ending",
+      "claim": "1947. After nearly two centuries, British rule is ending.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Which starting date does 'nearly two centuries' count from, and is it fair for Punjab as well as Bengal?",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_june_3_plan",
+      "claim": "June 3: a plan is announced to divide the country in two, India and Pakistan.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm the date and that this fairly sums up the plan.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_punjab_split",
+      "claim": "Punjab will be split. No one knows where.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "When was the split of Punjab decided, and was any provisional line already public? 'No one knows where' may be too strong.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_mountbatten_partition",
+      "claim": "…the only alternative to coercion is partition.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Said by Mountbatten in his radio broadcast on the evening of June 3, not at the table shown with it. Check the wording and date against the broadcast as The Times printed it on June 4, 1947, or a recording: so far it is known only from web search results. The reference picture gave Mountbatten another line, about two dominions being agreed upon; it was left out because no record of it was found.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_migration_begins",
+      "claim": "A migration of millions begins across the newly drawn borders, leaving ancestral homes behind.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm the scale, and whether 'begins' is right for August: many families had already left before the borders were published.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_refugee_trains",
+      "claim": "Overcrowded trains became the desperate lifeline for families crossing the new borders.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm for August, and consider whether it should also say that such trains were attacked.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_refugee_convoys",
+      "claim": "For millions of others, the migration was an arduous trek on foot and bullock carts.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm 'millions' for the people who went on foot or by cart.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_spring_violence",
+      "claim": "Since spring, violence has torn through neighborhoods.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when the violence began and that this is true of Lahore itself.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_july_lawyers",
+      "claim": "In July, lawyers argue over the line.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when and where the Punjab boundary hearings were held, and that lawyers argued the cases.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_outline",
+      "claim": "The map shows British India's outer borders and provinces as they were in 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/subcontinent.webp"],
+      "to_check": "Outer borders and province shapes are drawn from today's boundaries as stand-ins. Check them against a period map, and whether the label BRITISH INDIA should set the princely states apart, since they are drawn inside it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_rivers",
+      "claim": "The Indus and the five rivers of Punjab run as drawn, with Lahore on the Ravi.",
+      "date": "",
+      "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/subcontinent.webp", "assets/textures/map/punjab.webp"],
+      "to_check": "The courses come from present-day data. Check how far they had moved since 1947, and that no lake made by a later dam is still shown.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_partition_line",
+      "claim": "With the June 3 caption, the map paints Punjab in two halves, West Punjab (Pakistan) and East Punjab (India), with a red line between them and Lahore west of it, Amritsar east.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/map_painting.gd", "scripts/intro/intro_director.gd", "assets/textures/map/wash_divided.webp", "assets/textures/map/partition_ink.webp"],
+      "to_check": "The line follows today's border, but the caption is June 3 and the real boundary was not decided then. The picture may read as if the final line were already known. Confirm what division of Punjab was public on June 3, and when the final line was published.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_partition_labels",
+      "claim": "The two halves are labelled WEST PUNJAB (PAKISTAN) and EAST PUNJAB (INDIA), the callout says PUNJAB (PARTITIONED), and the legend says 'Divided between Pakistan & India'.",
+      "date": "1947",
+      "used_in": ["scripts/intro/map_painting.gd"],
+      "to_check": "Confirm these names were in use, and whether 'partitioned' is right for June 1947, when the split was still a plan.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_punjab_extent",
+      "claim": "The undivided province shown in one colour is Punjab as it was before the split, with the princely states inside it.",
+      "date": "1947",
+      "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/wash_whole.webp"],
+      "to_check": "Drawn as today's Pakistani Punjab and Islamabad plus Indian Punjab, Haryana, Himachal Pradesh and Chandigarh. Check the real 1947 extent, including Delhi and the hill states. Bahawalpur and the eastern princely states are coloured together with each half; district maps of the partition show them apart, because they joined by their own choice.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_other_new_borders",
+      "claim": "Red-brown lines mark where Sindh and Bengal would also be divided from India.",
+      "date": "1947",
+      "used_in": ["assets/textures/map/partition_ink.webp"],
+      "to_check": "Drawn from today's borders. Confirm they belong on a June 1947 map at all.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_undecided_line",
+      "claim": "After the plan, the colours wash out to one undivided Punjab and a brush tries to draw the line and leaves nothing, because the real line was not public when the story opens.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/map_painting.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when the boundary was made public.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cover_picture",
+      "claim": "The cover shows a boy sitting on a wall above a crowded refugee camp, under the title PUNJAB, 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/cover_screen.gd", "assets/cover/cover.webp"],
+      "to_check": "The picture is a painted version of a photograph by Margaret Bourke-White that LIFE printed in November 1947. LIFE's caption seems to place it on the walls of the Purana Qila in Delhi, which is not in Punjab. Confirm the place and month, and whether it may stand under this title. The colours are the painter's: the photograph is black and white.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_june_3_table",
+      "claim": "On June 3, 1947, Nehru, Ismay, Mountbatten and Jinnah sit at one table in New Delhi, in front of a wall map of India.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/delhi.webp"],
+      "to_check": "Painted after a well-known press photograph, which archives date June 3 or June 7, 1947. Confirm the day, the people and their places at the table, and the map behind them. The hands at the edges belong to people the picture leaves out.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_punjab_road",
+      "claim": "In August 1947 families leave along a Punjab road on foot, on bullock carts, in covered lorries and on a crowded bus, between golden fields.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/punjab.webp"],
+      "to_check": "Wheat in Punjab is cut in April and May, so golden fields in August are doubtful. Also check the carts, lorries, bus and clothes.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_refugee_train",
+      "claim": "In August 1947 refugees ride on the roofs, the engine and its buffers on a crowded steam train in Punjab.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/rail.webp"],
+      "to_check": "Confirm that people rode on engines as well as roofs, and check the engine, its markings, the red coaches and the clothes.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_foot_convoy",
+      "claim": "In August 1947 long columns of walkers, carts and cattle, called kafilas, cross Punjab between golden fields.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/kafila.webp"],
+      "to_check": "The largest foot convoys may have moved in September and October rather than August; confirm the month on the plate. The fields raise the same question as in scene_punjab_road. The word kafila is tracked in data/language_review.md.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_rooftops",
+      "claim": "Lahore houses had flat, walled roofs with stair-head rooms, round beam ends, thin-brick courses and mud-plastered walls with brick showing through.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "The plate on the rooftops shot names it Lahore, July 1947, but that shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard",
+      "claim": "A family home could have an enclosed courtyard about 9 m square, with mud-plastered brick walls, a trodden-earth floor and plank doors.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm the size, plaster, floor and doors are plausible for this family, and for the city of Lahore rather than a village.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_radio",
+      "claim": "The family owns a wooden table radio with a lit dial, kept in a limewashed wall niche.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm a set like this was plausible in a Lahore home, including how it was powered.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard_objects",
+      "claim": "Rope-strung beds, clay water pots, a brass pot, a tin trunk with folded bedding, a checked cotton spread, a ladder, firewood, cloths hung over walls and sprinkled ground belong in and around a summer courtyard.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm the objects and the custom of sprinkling the ground. The checked cloth follows photographs of refugee families, not of Lahore homes. The names are tracked in data/language_review.md.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_smoke",
+      "claim": "Several columns of smoke, two with visible flames, stand over Lahore in July 1947.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
+      "to_check": "Confirm there were fires in the city at that time and that the scene does not exaggerate them.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_skyline",
+      "claim": "The distant tower on the skyline is generic: no real building, and nothing built after 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
+      "to_check": "Confirm nothing on the skyline reads as a real or later landmark.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "planned_opening_time",
+      "claim": "The story opens in July 1947 at 5:45 PM.",
+      "date": "1947-07",
+      "used_in": [".github/copilot-instructions.md"],
+      "to_check": "Planned for Phase 3, not built yet. Which standard time did Lahore keep, and how high was the sun at that hour?",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "planned_last_scene",
+      "claim": "The last scene takes place on 14 August 1947.",
+      "date": "1947-08-14",
+      "used_in": [".github/copilot-instructions.md"],
+      "to_check": "Planned for Phase 3, not built yet. Confirm what a family in Lahore would have known that day about independence and the boundary.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    }
+  ]
+}

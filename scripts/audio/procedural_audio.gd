@@ -64,7 +64,9 @@ func _process(delta: float) -> void:
 	var frames := _playback.get_frames_available()
 	if frames <= 0:
 		return
-	_fill(mini(frames, 1024))
+	# Fill all of it: a per-frame cap makes the audio clock fall behind, and drop out,
+	# below about 21 fps.
+	_fill(frames)
 
 
 func _fill(frames: int) -> void:
@@ -110,13 +112,14 @@ func _fill(frames: int) -> void:
 		_brush_lp += (n - _brush_lp) * 0.25
 		s += (n - _brush_lp) * 0.16 * gp * (0.6 + 0.4 * sin(_phase_t * 23.0))
 
-		# Heartbeat: lub-dub at about 72 bpm.
+		# Heartbeat: lub-dub at about 72 bpm. Both beats sit clear of the point where the clock
+		# wraps, so the envelope is silent there and the wrap does not click.
 		_beat_clock += dt
 		var period := 0.83
 		if _beat_clock >= period:
 			_beat_clock -= period
-		var lub_d := (_beat_clock - 0.02) * 22.0
-		var dub_d := (_beat_clock - 0.30) * 26.0
+		var lub_d := (_beat_clock - 0.14) * 22.0
+		var dub_d := (_beat_clock - 0.42) * 26.0
 		var lub := exp(-lub_d * lub_d)
 		var dub := exp(-dub_d * dub_d) * 0.75
 		_beat_phase += TAU * 52.0 * dt

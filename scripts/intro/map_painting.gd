@@ -185,7 +185,9 @@ func brush_state(t: float) -> Dictionary:
 			var pos: Vector2 = (seg[2] as Vector2).lerp(seg[3], u)
 			var held: bool = (seg[2] as Vector2).is_equal_approx(seg[3])
 			if held:
-				pos += Vector2(sin(t * 17.0), cos(t * 13.0)) * 0.035
+				# Ease the tremble in and out so the tip does not jump where segments meet.
+				var settle := clampf(minf(t - float(seg[0]), float(seg[1]) - t) / 0.25, 0.0, 1.0)
+				pos += Vector2(sin(t * 17.0), cos(t * 13.0)) * 0.035 * settle
 			return {"pos": pos, "down": seg[4], "held": held}
 	var last: Array = _brush_segments[_brush_segments.size() - 1]
 	return {"pos": last[3], "down": false, "held": false}

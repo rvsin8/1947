@@ -3,6 +3,7 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Person := preload("res://scripts/world/person.gd")
@@ -100,6 +101,7 @@ func _quiet_door() -> void:
 	await _blink(func() -> void:
 		lane.neighbour_door.swing(false, 0.0)
 		story._bring(Places.SITTING_IN_ROOM)
+		_put_down_bundle()
 		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
 		story.look_ahead())
 	var lines: Array = Text.SCENES["door_inside"]
@@ -112,6 +114,14 @@ func _quiet_door() -> void:
 	await story.wait(5.0)
 	await story.say(lines.slice(5))
 	await _close_eyes()
+
+
+## Indoors Father lets go of what he carried here.
+func _put_down_bundle() -> void:
+	story.person("father").put_down("bundle")
+	var bundle := AssetFactory.create("bundle", {"size": 0.17, "cloth": "madder"})
+	bundle.position = Places.BUNDLE_IN_ROOM
+	story.add_child(bundle)
 
 
 func _walk_in(role: String, after: float) -> void:

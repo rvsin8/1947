@@ -1,7 +1,8 @@
 # Punjabi / Urdu terms needing native-speaker review
 
 All terms below are UNVERIFIED until a native speaker confirms spelling, usage and period fit.
-Phase 1 shows one of them on screen, *kafila*, in Latin letters; the others are names used for assets and code.
+One of them, *kafila*, is shown on screen, in Latin letters; the others are names used for assets and
+in code. The story itself is written in plain English and uses none of them.
 
 | Term | Where used | Meaning intended | Status |
 |------|-----------|------------------|--------|
@@ -10,5 +11,15 @@ Phase 1 shows one of them on screen, *kafila*, in Latin letters; the others are 
 | ghara | `AssetFactory` "ghara" | clay water pot | UNVERIFIED |
 | mumti | `AssetFactory` rooftop stair-head room | small room atop a stair | UNVERIFIED |
 | khes | `AssetFactory` "khes" (checked cotton spread) | thick cotton bedspread woven in checks | UNVERIFIED |
-| jharokha | planned, Phase 2 lane | overhanging window balcony | UNVERIFIED |
-| tonga | planned, Phase 3 | horse-drawn carriage | UNVERIFIED |
+
+## Also for a native reader
+
+- **How people address each other.** They are only called by their roles (Mother, Grandfather, the
+  neighbour across the lane). Would a child in Lahore in 1947 say it like that, and what would each
+  adult call the child?
+- **The lines in English.** Do the sayings in `scripts/story/script_text.gd` ("Nobody will have to
+  move", "Low, and twice") sound like people from this place, or like a translation of somewhere else?
+- **What must not show.** Nobody's religion is ever said or meant to be read from clothing, names or
+  greetings. Please point out anything that gives it away.
+- **Spoken lines are captions only** until recordings are supplied. The wordless murmur in the
+  distance is generated and is meant to be no language at all.

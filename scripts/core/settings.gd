@@ -2,6 +2,8 @@ extends RefCounted
 ## What the player has set. Kept in user://settings.cfg, apart from the saved story.
 
 const PATH := "user://settings.cfg"
+## The group of all lights that throw shadows.
+const SHADOWS := "throws_shadows"
 
 static var volume := 0.85
 static var mouse_speed := 1.0
@@ -75,5 +77,14 @@ static func apply(window: Window) -> void:
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if picture == 0 else Viewport.SCALING_3D_MODE_FSR
 	window.scaling_3d_scale = [1.0, 0.8, 0.62][picture]
 	RenderingServer.directional_shadow_atlas_set_size([4096, 3072, 2048][picture], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW][picture])
+	var smooth := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if picture == 0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
+	RenderingServer.directional_soft_shadow_filter_set_quality(smooth)
+	RenderingServer.positional_soft_shadow_filter_set_quality(smooth)
+	for light: Node in window.get_tree().get_nodes_in_group(SHADOWS):
+		(light as Light3D).shadow_blur = shadow_blur()
+
+
+## How far the edges of shadows melt. The coarser filter leaves dots if they melt far. Lights that
+## throw shadows start with this and join the group SHADOWS, so that they follow the setting.
+static func shadow_blur() -> float:
+	return 1.8 if picture == 0 else 1.0

@@ -6,6 +6,7 @@ extends Node3D
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
@@ -132,7 +133,8 @@ func _build_light() -> void:
 	sun.light_color = Color(1.0, 0.985, 0.95)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.shadow_blur = 1.8
+	sun.shadow_blur = Settings.shadow_blur()
+	sun.add_to_group(Settings.SHADOWS)
 	sun.directional_shadow_max_distance = 52.0
 	sun.directional_shadow_split_1 = 0.13
 	sun.directional_shadow_split_2 = 0.28

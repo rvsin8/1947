@@ -66,7 +66,7 @@ func _show(number: int) -> void:
 			list.add_theme_constant_override("separation", 3)
 			list.add_child(_middle(MenuKit.title("PUNJAB, 1947: The Crossing", 32)))
 			for line: String in Text.CREDITS:
-				list.add_child(_middle(MenuKit.text(line, 17, 980)))
+				list.add_child(_middle(MenuKit.text(line, 19, 1100)))
 	_leaf.modulate.a = 0.0
 	_fade = 0.0
 	_leaving = false
@@ -87,15 +87,15 @@ func _beliefs(list: VBoxContainer) -> void:
 	table.add_theme_constant_override("v_separation", 9)
 	list.add_child(table)
 	for head: String in ["What was said", "How they knew", "What was so"]:
-		table.add_child(MenuKit.text(head, 17, 0.0, Lettering.GOLD))
+		table.add_child(MenuKit.text(head, 18, 0.0, Lettering.GOLD))
 	for id: String in Facts.FACTS:
 		var parts: int = knots.ever.get(id, 0)
 		if not parts & Facts.Part.WHAT:
 			continue
 		var fact: Dictionary = Facts.FACTS[id]
-		table.add_child(MenuKit.text("%s: %s" % [fact["who"], fact["what"]], 18, 390))
-		table.add_child(MenuKit.text(fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", 18, 300, Lettering.CREAM if parts & Facts.Part.CAUSE else Color(Lettering.CREAM, 0.45)))
-		table.add_child(MenuKit.text(fact["was"], 18, 400, Lettering.GOLD))
+		table.add_child(MenuKit.text("%s: %s" % [fact["who"], fact["what"]], 20, 420))
+		table.add_child(MenuKit.text(fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", 20, 320, Lettering.CREAM if parts & Facts.Part.CAUSE else Color(Lettering.CREAM, 0.45)))
+		table.add_child(MenuKit.text(fact["was"], 20, 420, Lettering.GOLD))
 	for cell: Control in table.get_children():
 		cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 

@@ -5,6 +5,7 @@ extends Node3D
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const Door := preload("res://scripts/world/door.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
@@ -95,7 +96,8 @@ func wall(a: Vector2, b: Vector2, tall: float, params := {}) -> void:
 	var turn := atan2(-way.y, way.x)
 	var middle := (a + b) * 0.5
 	var length := a.distance_to(b)
-	var p := {"size": Vector3(length + 0.10, tall - GROUND, WALL)}
+	# Each wall starts elsewhere in the plaster, so that neighbours do not share their cracks.
+	var p := {"size": Vector3(length + 0.10, tall - GROUND, WALL), "shift": Vector2(fposmod(a.x * 0.83 + a.y * 0.37, 3.0), 0)}
 	p.merge(params, true)
 	put("wall", Vector3(middle.x, GROUND, middle.y), rad_to_deg(turn), p)
 	var here := Transform3D(Basis(Vector3.UP, turn), Vector3(middle.x, 0, middle.y))
@@ -258,7 +260,8 @@ func glow(at: Node3D, strength: float, reach: float, height := 0.16) -> OmniLigh
 	light.omni_range = reach
 	light.omni_attenuation = 1.3
 	light.shadow_enabled = true
-	light.shadow_blur = 1.6
+	light.shadow_blur = Settings.shadow_blur()
+	light.add_to_group(Settings.SHADOWS)
 	light.shadow_bias = 0.06
 	light.visible = false
 	at.add_child(light)

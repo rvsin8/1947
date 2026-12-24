@@ -241,10 +241,10 @@ static func _shape_house(kit: MeshKit, p: Dictionary) -> void:
 	var holes := {}
 	for side: int in openings:
 		holes[side] = openings[side].map(func(o: Array) -> Rect2: return _opening_rect(o, size.y))
-	kit.soft_box("wall", middle, size, {"edge": 0.07, "cell": 0.7, "holes": holes, "skip": [MeshKit.TOP, MeshKit.BOTTOM]})
+	var grids := kit.soft_box("wall", middle, size, {"edge": 0.07, "cell": 0.7, "holes": holes, "skip": [MeshKit.TOP, MeshKit.BOTTOM]})
 	for side: int in openings:
 		for o: Array in openings[side]:
-			_fill_opening(kit, _side(middle, size, side), _opening_rect(o, size.y), o[0])
+			_fill_opening(kit, _side(middle, size, side), _opening_rect(o, size.y), o[0], grids[side])
 	kit.soft_box("earth", _place(0, size.y - 0.1, 0), Vector3(size.x - 0.3, 0.2, size.z - 0.3), {"edge": 0.0, "cell": 1.1})
 	_parapet(kit, size, p.get("parapet", 0.75))
 	for side: int in [MeshKit.FRONT, MeshKit.BACK, MeshKit.RIGHT, MeshKit.LEFT]:
@@ -297,18 +297,18 @@ static func _opening_rect(o: Array, wall_height: float) -> Rect2:
 	return Rect2(x - 0.33, sill - wall_height * 0.5, 0.66, 0.84)
 
 
-static func _fill_opening(kit: MeshKit, frame: Transform3D, r: Rect2, kind: String) -> void:
+static func _fill_opening(kit: MeshKit, frame: Transform3D, r: Rect2, kind: String, grid: Array) -> void:
 	if kind == "door":
-		kit.reveal("inside", frame, r, 0.3, "dark")
+		kit.reveal("inside", frame, r, 0.3, "dark", grid)
 		_plank_door(kit, frame, r)
 	elif kind == "niche":
-		kit.reveal("limewash", frame, r, 0.36, "limewash")
+		kit.reveal("limewash", frame, r, 0.36, "limewash", grid)
 		_lintel(kit, frame, r, 0.10)
 		# The shelf the radio stands on.
 		kit.soft_box("timber", frame * _place(r.get_center().x, r.position.y + 0.02, -0.12),
 				Vector3(r.size.x + 0.10, 0.045, 0.40), {"edge": 0.008, "grain": Vector3.RIGHT})
 	else:
-		kit.reveal("inside", frame, r, 0.28, "dark")
+		kit.reveal("inside", frame, r, 0.28, "dark", grid)
 		_barred_window(kit, frame, r)
 
 
@@ -373,9 +373,9 @@ static func _mumti(kit: MeshKit, at: Transform3D, near: bool) -> void:
 	var size := Vector3(1.75, 2.15, 1.75)
 	var middle := at * _place(0, size.y * 0.5, 0)
 	var r := Rect2(-0.40, -size.y * 0.5, 0.80, 1.72)
-	kit.soft_box("wall", middle, size, {"edge": 0.07, "cell": 0.6, "holes": {MeshKit.FRONT: [r]}, "skip": [MeshKit.TOP, MeshKit.BOTTOM]})
+	var grids := kit.soft_box("wall", middle, size, {"edge": 0.07, "cell": 0.6, "holes": {MeshKit.FRONT: [r]}, "skip": [MeshKit.TOP, MeshKit.BOTTOM]})
 	var front := _side(middle, size, MeshKit.FRONT)
-	kit.reveal("inside", front, r, 0.25, "dark")
+	kit.reveal("inside", front, r, 0.25, "dark", grids[MeshKit.FRONT])
 	_plank_door(kit, front, r, 1)
 	for side: int in [MeshKit.FRONT, MeshKit.BACK, MeshKit.RIGHT, MeshKit.LEFT]:
 		_eave(kit, _side(middle, size, side), size.x, size.y * 0.5, near)
@@ -425,8 +425,8 @@ static func _plank_door(kit: MeshKit, frame: Transform3D, r: Rect2, leaves: int 
 
 
 ## A doorway right through a wall, with a lintel on both sides. Frame and leaves come with door.gd.
-static func _way_through(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float) -> void:
-	kit.reveal("inside", frame, r, thick + 0.01)
+static func _way_through(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float, grid: Array) -> void:
+	kit.reveal("inside", frame, r, thick + 0.01, "", grid)
 	# The wall is hollow. Boards inside it keep hairline cracks beside the opening from showing light.
 	for x: float in [r.position.x - 0.40, r.end.x + 0.40]:
 		kit.soft_box("dark", frame * _place(x, r.get_center().y + 0.15, -thick * 0.5), Vector3(0.72, r.size.y + 0.30, 0.04), {"edge": 0.0})
@@ -438,8 +438,8 @@ static func _way_through(kit: MeshKit, frame: Transform3D, r: Rect2, thick: floa
 
 
 ## The corner shop's wide opening, with a counter board across its foot.
-static func _shop_front(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float) -> void:
-	kit.reveal("inside", frame, r, thick + 0.01)
+static func _shop_front(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float, grid: Array) -> void:
+	kit.reveal("inside", frame, r, thick + 0.01, "", grid)
 	_lintel(kit, frame, r, 0.16)
 	for x: float in [r.position.x + 0.05, r.end.x - 0.05]:
 		kit.soft_box("timber", frame * _place(x, r.get_center().y, -0.08), Vector3(0.10, r.size.y, 0.12),
@@ -470,15 +470,17 @@ static func _shape_wall(kit: MeshKit, p: Dictionary) -> void:
 	for i in openings.size():
 		if openings[i][0] in ["way", "shop"]:
 			through.append(Rect2(-holes[i].end.x, holes[i].position.y, holes[i].size.x, holes[i].size.y))
-	kit.soft_box(p.get("stuff", "wall"), middle, size, {"edge": p.get("edge", 0.13), "cell": 0.55, "holes": {MeshKit.FRONT: holes, MeshKit.BACK: through}, "skip": [MeshKit.BOTTOM]})
+	var grids := kit.soft_box(p.get("stuff", "wall"), middle, size, {"edge": p.get("edge", 0.13), "cell": 0.55, "holes": {MeshKit.FRONT: holes, MeshKit.BACK: through},
+			"shift": p.get("shift", Vector2.ZERO), "skip": [MeshKit.BOTTOM]})
 	var frame := _side(middle, size, MeshKit.FRONT)
 	for i in openings.size():
+		var grid: Array = grids[MeshKit.FRONT]
 		if openings[i][0] == "way":
-			_way_through(kit, frame, holes[i], size.z)
+			_way_through(kit, frame, holes[i], size.z, grid)
 		elif openings[i][0] == "shop":
-			_shop_front(kit, frame, holes[i], size.z)
+			_shop_front(kit, frame, holes[i], size.z, grid)
 		else:
-			_fill_opening(kit, frame, holes[i], openings[i][0])
+			_fill_opening(kit, frame, holes[i], openings[i][0], grid)
 	if p.get("band", false):
 		_brick_band(kit, frame, size.x - 0.12, size.y * 0.5 - 0.72, true)
 	if p.get("beams", false):

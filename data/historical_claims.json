@@ -272,21 +272,211 @@
       "needs_review": true
     },
     {
-      "id": "planned_opening_time",
-      "claim": "The story opens in July 1947 at 5:45 PM.",
+      "id": "story_opening_time",
+      "claim": "The story opens in Lahore in July 1947 at 5:45 PM, with the sun still well up.",
       "date": "1947-07",
-      "used_in": [".github/copilot-instructions.md"],
-      "to_check": "Planned for Phase 3, not built yet. Which standard time did Lahore keep, and how high was the sun at that hour?",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/season.gd"],
+      "to_check": "Which standard time did Lahore keep that summer, and how high was the sun at that hour? The game puts it 36 degrees up.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
-      "id": "planned_last_scene",
-      "claim": "The last scene takes place on 14 August 1947.",
+      "id": "story_day_named",
+      "claim": "In July 1947 the day of independence had been named, but the line through Punjab had not.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Father says so by the radio. Confirm when the date became public and how far the boundary commission had got.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_rumour",
+      "claim": "In July 1947 newspapers and people passed on the rumour that the line was already decided.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "The game treats this belief as false for July. Confirm that nothing was settled then, and that such reports did appear.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_signed",
+      "claim": "The line was signed on 12 August 1947.",
+      "date": "1947-08-12",
+      "used_in": ["scripts/story/facts.gd"],
+      "to_check": "Shown on the last pages. Confirm the date of the signature on the boundary award for Punjab, and what 'signed' means here.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_shown",
+      "claim": "The line was shown to the public on 17 August 1947, two days after the new countries began.",
+      "date": "1947-08-17",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm the day of publication, and that 'two days after' fits both countries: Pakistan first marked 14 or 15 August.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_millions_both_ways",
+      "claim": "Millions of people crossed the new line, in both directions.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm the scale and the wording. The game gives no figure on purpose.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_four_rulers",
+      "claim": "Somebody of Grandfather's age had seen four rulers' faces on the rupee.",
+      "date": "",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Meant are Victoria, Edward VII, George V and George VI. Confirm that all four were on money in daily use in Punjab in one lifetime.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_march_nights",
+      "claim": "In March 1947 families in Lahore sat through nights of disturbance with the lamp out and the door barred.",
+      "date": "1947-03",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm that there were such nights in the lanes of the city in March 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_shut_roads",
+      "claim": "In the summer of 1947 roads in Lahore, the station road among them, were at times guarded by soldiers and at times shut.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm closures, curfews and patrols, and whether people on foot were stopped.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_last_night",
+      "claim": "At dusk on 14 August 1947 the roads in Lahore were shut, fires stood over the city and crowds moved through its lanes.",
       "date": "1947-08-14",
-      "used_in": [".github/copilot-instructions.md"],
-      "to_check": "Planned for Phase 3, not built yet. Confirm what a family in Lahore would have known that day about independence and the boundary.",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/endings.gd", "scripts/world/season.gd", "scripts/world/lahore_stage.gd"],
+      "to_check": "Confirm the state of the city that evening. The game shows nobody being hurt and lets the danger be heard, not seen.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_no_current",
+      "claim": "On the evening of 14 August 1947 this part of Lahore was without electricity.",
+      "date": "1947-08-14",
+      "used_in": ["scripts/world/lahore_stage.gd"],
+      "to_check": "The radio stands dark that night. Invented for the scene; confirm that it is plausible.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_first_light",
+      "claim": "By first light on 15 August 1947 families with bundles and bullock carts waited on open ground at the edge of the city.",
+      "date": "1947-08-15",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/places.gd", "scripts/world/lane.gd"],
+      "to_check": "Confirm that people gathered like this so early. The place is invented.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_july_weather",
+      "claim": "In Lahore in July mangoes are ripe, the days are hot and people wait for the rain.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Confirm the season of the fruit and when the rains came in 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_corner_shop",
+      "claim": "A corner shop in a Lahore lane sold loose salt and matches for coins, over a counter, and put up its shutter before dark.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the goods, whether either was rationed or short, and how such a shop looked. No price is named.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_slow_post",
+      "claim": "A letter could take twelve days within Punjab in the summer of 1947.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm that the post was that slow.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_lampman",
+      "claim": "Men who tended the lamps of the railway in Lahore walked home at night with a hand lantern of their own.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the job, its usual name and the lantern. His word for himself is not given in the game.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_dyers_lane",
+      "claim": "Dyers worked together in a lane of their own, with clay vats, and hung the dyed cloth across it.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm for Lahore, and that indigo was among the dyes: the little sister says that it smells of blue.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_barred_gates",
+      "claim": "Lanes in Lahore had wooden gates that could be barred.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd"],
+      "to_check": "Confirm, and whether gates were put up or barred because of the unrest of 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_knotted_corner",
+      "claim": "Women tied coins, and things to be remembered, into the corners of a handkerchief.",
+      "date": "",
+      "used_in": ["scripts/story/script_text.gd", "assets/handkerchief/flat.webp", "assets/handkerchief/tied.webp"],
+      "to_check": "Confirm the custom and the look of the cloth. The game's main device rests on it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "people_clothing",
+      "claim": "People in a Lahore lane wore long loose shirts, wrapped or gathered lower garments, shawls over the head and wound turbans, and often went barefoot.",
+      "date": "1947",
+      "used_in": ["assets/meshes/father.glb", "assets/meshes/mother.glb", "assets/meshes/elder_up.glb", "assets/meshes/keeper.glb", "assets/meshes/lampman.glb", "assets/meshes/carter.glb", "assets/meshes/reader.glb", "assets/meshes/aunt.glb", "assets/meshes/girl_up.glb", "scripts/core/asset_factory.gd"],
+      "to_check": "The clothes follow photographs of refugee families supplied for their look. Confirm cut, cloth, colours and ways of winding a turban for this lane, and that nothing marks anyone's religion: the story leaves it open on purpose.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "people_carts",
+      "claim": "Bullock carts with two spoked wheels and slatted sides were in use around Lahore.",
+      "date": "1947",
+      "used_in": ["scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the build of the cart against period photographs.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true

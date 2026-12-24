@@ -128,7 +128,7 @@ func _open_credits() -> void:
 	panel.add_child(list)
 	list.add_child(MenuKit.title("Credits"))
 	for line: String in Text.CREDITS:
-		list.add_child(MenuKit.text(line, 17, 900))
+		list.add_child(MenuKit.text(line, 17, 800))
 	var back := MenuKit.button("Back", func() -> void:
 		panel.get_parent().queue_free()
 		_show_menu(true))
@@ -139,11 +139,16 @@ func _open_credits() -> void:
 
 func _open(panel: Control) -> void:
 	_show_menu(false)
-	var middle := CenterContainer.new()
-	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(middle)
-	move_child(middle, _black.get_index())
-	middle.add_child(panel)
+	# Beside the boy and under the title, never over them.
+	var side := MarginContainer.new()
+	side.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for edge: String in ["margin_right", "margin_bottom"]:
+		side.add_theme_constant_override(edge, 20)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	add_child(side)
+	move_child(side, _black.get_index())
+	side.add_child(panel)
 
 
 func _show_menu(on: bool) -> void:

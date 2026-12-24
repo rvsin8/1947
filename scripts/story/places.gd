@@ -82,6 +82,7 @@ const SITTING_IN_ROOM := {
 	"father": ["father", Vector3(-9.10, 0.02, 5.62), 160.0],
 	"neighbour": ["aunt", Vector3(-8.78, 0.02, 3.52), -38.0],
 }
+const BUNDLE_IN_ROOM := Vector3(-9.52, 0.02, 5.36)
 const NEIGHBOUR_OPENS: Array = ["aunt", Vector3(-9.15, 0.02, 4.95), 98.0]
 const NEIGHBOUR_BY_LAMP: Array[Vector3] = [Vector3(-9.6, 0.02, 4.1), Vector3(-8.86, 0.02, 3.42)]
 const CHILD_SEAT_IN_ROOM := Vector3(-11.05, 0.02, 2.98)

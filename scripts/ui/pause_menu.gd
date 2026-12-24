@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Esc: the world stands still, with the way on, the settings, the controls and the way out.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 
@@ -8,7 +9,7 @@ signal resumed
 signal left
 signal settings_changed
 
-const CONTROLS := [
+const HANDS := [
 	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
 	["hold E", "listen"], ["Tab", "handkerchief"], ["R", "tie or untie a knot"], ["F8", "ink outline"],
 ]
@@ -46,8 +47,8 @@ func _ready() -> void:
 	keys.add_theme_constant_override("h_separation", 18)
 	keys.add_theme_constant_override("v_separation", 3)
 	both.add_child(keys)
-	for c: Array in CONTROLS:
-		keys.add_child(MenuKit.text(c[0], 19, 0.0, MenuKit.Lettering.GOLD))
+	for c: Array in HANDS:
+		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
 		keys.add_child(MenuKit.text(c[1], 19))
 	_first.grab_focus()
 

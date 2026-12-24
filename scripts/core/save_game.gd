@@ -22,11 +22,17 @@ static func write(state: Dictionary) -> bool:
 	return DirAccess.rename_absolute(fresh, path) == OK
 
 
-## The saved state, or an empty dictionary.
+## The saved state, or an empty dictionary. If the game was stopped in the middle of the exchange, the
+## new file is there and whole.
 static func read() -> Dictionary:
-	if not FileAccess.file_exists(path):
+	var kept := _read(path)
+	return kept if not kept.is_empty() else _read(path + ".new")
+
+
+static func _read(place: String) -> Dictionary:
+	if not FileAccess.file_exists(place):
 		return {}
-	var file := FileAccess.open(path, FileAccess.READ)
+	var file := FileAccess.open(place, FileAccess.READ)
 	if file == null:
 		return {}
 	var words := file.get_as_text()
@@ -46,5 +52,6 @@ static func exists() -> bool:
 
 
 static func erase() -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+	for place: String in [path, path + ".new"]:
+		if FileAccess.file_exists(place):
+			DirAccess.remove_absolute(place)

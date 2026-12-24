@@ -4,6 +4,7 @@ extends Node
 const Controls := preload("res://scripts/core/controls.gd")
 const CoverScreen := preload("res://scripts/intro/cover_screen.gd")
 const DebugPage := preload("res://scripts/ui/debug_page.gd")
+const FrameWatch := preload("res://scripts/core/frame_watch.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const InkOutline := preload("res://scripts/ui/ink_outline.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
@@ -31,6 +32,7 @@ var story: Story
 var pause: PauseMenu
 var ink: InkOutline
 var debug: DebugPage
+var frame_watch: FrameWatch
 
 var _cover_layer: CanvasLayer
 
@@ -51,6 +53,8 @@ func _ready() -> void:
 func _show_cover() -> void:
 	at = COVER
 	_hold_mouse(false)
+	if frame_watch != null:
+		frame_watch.set_process(false)
 	_cover_layer = CanvasLayer.new()
 	_cover_layer.name = "CoverLayer"
 	_cover_layer.layer = 10
@@ -95,6 +99,11 @@ func _build_world() -> void:
 		player = _playing(Player.new(), "Child")
 		ink = InkOutline.new()
 		player.camera.add_child(ink)
+		frame_watch = _playing(FrameWatch.new(), "FrameWatch")
+		frame_watch.set_process(false)
+		frame_watch.made_lighter.connect(func() -> void:
+			if at == PLAY and hud.hint_text == "":
+				hud.hint(Text.HINTS["lighter"], 9.0))
 	_new_story()
 	story.arrange("radio")
 	intro = IntroDirector.new()
@@ -141,6 +150,7 @@ func _begin() -> void:
 	at = INTRO
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	frame_watch.set_process(true)
 	intro.start()
 
 
@@ -163,6 +173,7 @@ func _play(from: String) -> void:
 	ink.visible = Settings.ink
 	hud.visible = true
 	_hold_mouse(true)
+	frame_watch.set_process(true)
 	story.play(from)
 
 
@@ -219,6 +230,10 @@ func _notification(what: int) -> void:
 	# Whoever looks at another window should not find the story further on afterwards.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and at == PLAY and DisplayServer.get_name() != "headless":
 		_pause()
+
+
+func _input(event: InputEvent) -> void:
+	Controls.notice(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:

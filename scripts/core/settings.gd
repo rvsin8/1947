@@ -4,6 +4,7 @@ extends RefCounted
 const PATH := "user://settings.cfg"
 ## The group of all lights that throw shadows.
 const SHADOWS := "throws_shadows"
+const LIGHTEST := 2
 
 static var volume := 0.85
 static var mouse_speed := 1.0
@@ -15,6 +16,8 @@ static var ink := false
 static var full_screen := false
 ## How much work the picture may make: 0 fine, 1 lighter, 2 lightest.
 static var picture := 0
+## True once the player has set the picture; until then the game may make it lighter by itself.
+static var picture_chosen := false
 static var path := PATH
 
 
@@ -31,7 +34,8 @@ static func load_all() -> void:
 	text_size = clampf(_number(file, "text", "text_size", text_size), 0.8, 1.6)
 	ink = bool(file.get_value("view", "ink", ink))
 	full_screen = bool(file.get_value("view", "full_screen", full_screen))
-	picture = clampi(int(_number(file, "view", "picture", picture)), 0, 2)
+	picture = clampi(int(_number(file, "view", "picture", picture)), 0, LIGHTEST)
+	picture_chosen = bool(file.get_value("view", "picture_chosen", false))
 
 
 static func _number(file: ConfigFile, section: String, key: String, otherwise: float) -> float:
@@ -59,6 +63,7 @@ static func save_all() -> void:
 	file.set_value("view", "ink", ink)
 	file.set_value("view", "full_screen", full_screen)
 	file.set_value("view", "picture", picture)
+	file.set_value("view", "picture_chosen", picture_chosen)
 	file.set_value("text", "text_size", text_size)
 	file.save(path)
 

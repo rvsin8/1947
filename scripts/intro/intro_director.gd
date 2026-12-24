@@ -1,11 +1,12 @@
 extends Node
-## Phase 1 cinematic intro (90 s, skippable with Space / Enter / Esc).
+## Phase 1 cinematic intro (90 s, skippable with Space, Enter or Esc, or A or Start on a gamepad).
 ## The whole timeline is a pure function of the clock `t`, so it is deterministic,
 ## skippable, and testable headless via advance(dt).
 
 signal finished
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const Controls := preload("res://scripts/core/controls.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
@@ -125,6 +126,7 @@ func start() -> void:
 	if _started:
 		return
 	prepare()
+	_skip_hint.text = Controls.words("Space / Enter / Esc: skip")
 	_started = true
 	set_process(autoplay)
 
@@ -198,7 +200,7 @@ func _build() -> void:
 
 	_title = _make_title("PUNJAB, 1947", 92, 0.33, 9)
 	_subtitle = _make_title("The Crossing", 48, 0.5, 3)
-	_skip_hint = Lettering.hint("Space / Enter / Esc: skip")
+	_skip_hint = Lettering.hint("")
 	_ui_layer.add_child(_skip_hint)
 
 	_black = _full_rect(Color(0, 0, 0, 1))
@@ -267,10 +269,12 @@ func _finish() -> void:
 func _input(event: InputEvent) -> void:
 	if is_finished or not _started:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
-			skip()
-			get_viewport().set_input_as_handled()
+	var on: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]
+	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
+		on = true
+	if on:
+		skip()
+		get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- timeline

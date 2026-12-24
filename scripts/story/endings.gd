@@ -334,6 +334,8 @@ func pages(which: String) -> void:
 	open_pages.knots = story.knots
 	open_pages.others = story.seen.size() < Text.ENDINGS.size()
 	add_child(open_pages)
+	# Nobody sees the world behind the pages. Whatever comes next turns it on again.
+	get_viewport().disable_3d = true
 	if story.ambience != null:
 		story.ambience.master = 0.35
 	await open_pages.done

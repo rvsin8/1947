@@ -2,6 +2,7 @@ extends CanvasLayer
 ## The open handkerchief: four corners, what is tied into them, and what is only kept in mind.
 ## Arrow keys, mouse or stick choose; R ties and unties; E shows a knot to somebody who has asked.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -39,6 +40,7 @@ var _loose: VBoxContainer
 var _keys: Label
 var _note: Label
 var _chosen: Variant = 0  # A corner 0..3, the id of a loose fact, or NOTHING.
+var _pad := ""
 
 
 func _init() -> void:
@@ -210,11 +212,17 @@ func _draw_keys() -> void:
 			words += "      E: say nothing"
 		elif id != "" and knots.is_tied(id):
 			words += "      E: show it to %s" % asker
-	_keys.text = words + "      Tab: close"
+	_keys.text = Controls.words(words + "      Tab: close")
 
 
 func note(words: String) -> void:
-	_note.text = words
+	_note.text = Controls.words(words)
+
+
+func _process(_delta: float) -> void:
+	if _pad != Controls.pad:
+		_pad = Controls.pad
+		_draw_keys()
 
 
 # ---------------------------------------------------------------- doing
@@ -264,7 +272,7 @@ func _input(event: InputEvent) -> void:
 		tie_or_untie()
 	elif event.is_action_pressed("use"):
 		hold_out()
-	elif event.is_action_pressed("handkerchief") or event.is_action_pressed("pause"):
+	elif event.is_action_pressed("handkerchief") or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		closed.emit()
 	else:
 		return

@@ -2,6 +2,7 @@ extends CanvasLayer
 ## The last pages: what became of the night, what people believed and what was so, when the line was
 ## really shown, and the credits. The player turns them.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -38,7 +39,7 @@ func _ready() -> void:
 	ground.color = Color(0.045, 0.030, 0.026)
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(ground)
-	_root.add_child(Lettering.hint("E / Space / Click: next page"))
+	_root.add_child(Lettering.hint(Controls.words("E / Space / Click: next page")))
 	_show(0)
 
 

@@ -47,6 +47,7 @@ func _change(what: String, value: Variant) -> void:
 			Settings.full_screen = value
 		"picture":
 			Settings.picture = value
+			Settings.picture_chosen = true
 	Settings.apply(get_window())
 	changed.emit()
 

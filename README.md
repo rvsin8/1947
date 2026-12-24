@@ -13,7 +13,8 @@ into the corners of your mother's handkerchief is all that your family has to go
 Open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
 pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
 on from there. After an ending it leads back to the beginning of the night, so that another way can be
-taken.
+taken. On a computer that cannot keep up, the picture becomes simpler by itself, until you choose one
+under Settings, "Picture".
 
 | Key | Gamepad | |
 |---|---|---|
@@ -25,6 +26,7 @@ taken.
 | Tab | Y | open the handkerchief |
 | R | RB | tie a knot, or untie it |
 | Esc | Start | pause, settings, back to the cover |
+| Space, Enter | A | choose in the menus, skip the intro, turn the last pages |
 | F8 | | ink outline |
 | F9 | | look at the same place in the other month |
 | F10 | | what is believed next to what is so; 1 to 7 start at any part, 0 hears everything |

@@ -1,8 +1,10 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Facts := preload("res://scripts/story/facts.gd")
+const FrameWatch := preload("res://scripts/core/frame_watch.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const Lane := preload("res://scripts/world/lane.gd")
@@ -17,7 +19,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 const Story := preload("res://scripts/story/story.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "july", "silent",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "wild_july", "wild_august"]
 
@@ -259,6 +261,12 @@ func keeping() -> void:
 		f.store_string(broken[what])
 		f.close()
 		t.check(not SaveGame.exists(), "a file with %s counts as no story" % what)
+	# A game that was stopped between putting the old file away and naming the new one.
+	SaveGame.write(night_with(["quiet_door"]))
+	DirAccess.rename_absolute(SaveGame.path, SaveGame.path + ".new")
+	t.check(SaveGame.exists() and SaveGame.read()["beat"] == "august", "a story whose file was being exchanged is not lost")
+	SaveGame.erase()
+	t.check(not SaveGame.exists(), "erased is erased")
 	t.check(not k.from_save("nonsense") and not k.from_save({"corners": 3, "heard": []}), "knots that make no sense are refused")
 	k.from_save({"corners": ["coins", "coins", "quiet_door", "ghost", "lamp_man"], "heard": {"quiet_door": {"parts": 255, "month": "never"}, "ghost": {"parts": 7}, "lamp_man": "?"}, "ever": {"quiet_door": "x", "ghost": 7}})
 	t.same(k.corners, ["coins", "", "quiet_door", ""] as Array[String], "corners after reading a half-broken file")
@@ -290,6 +298,32 @@ func keeping() -> void:
 	Settings.volume = 0.85
 	Settings.text_size = 1.0
 	Settings.view_angle = 62.0
+	_lighter()
+
+
+## A slow computer gets a lighter picture, but not at the first hitch, and not against the player's will.
+func _lighter() -> void:
+	var watch := FrameWatch.new()
+	var after := func(pictures: int, seconds: int) -> int:
+		for i in seconds:
+			if watch.weigh(1.0, pictures):
+				Settings.picture += 1
+		return Settings.picture
+	Settings.picture = 0
+	Settings.picture_chosen = false
+	t.same(after.call(60, 60), 0, "picture after a minute at 60 a second")
+	t.same(after.call(30, 60), 0, "picture after a minute at 30 a second")
+	t.same(after.call(4, 3), 0, "picture after a hitch of three seconds")
+	t.same(after.call(60, 1), 0, "picture when it runs again")
+	t.same(after.call(15, 5), 1, "picture after five slow seconds")
+	t.same(after.call(15, 5), 1, "picture while the computer settles in")
+	t.same(after.call(15, 5), 2, "picture if it is still too slow")
+	t.same(after.call(5, 60), 2, "picture when there is nothing lighter")
+	Settings.picture = 0
+	Settings.picture_chosen = true
+	t.same(after.call(5, 60), 0, "a picture that the player has chosen")
+	Settings.picture_chosen = false
+	watch.free()
 
 
 # ---------------------------------------------------------------- the world
@@ -602,6 +636,64 @@ func menus() -> void:
 	await robot.tap(KEY_ENTER)
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "going on with the story")
 	t.same(main.story.beat, "errand_out", "the part after “Continue”")
+
+
+## A gamepad does what the keys do, and what is written names its buttons.
+func pad() -> void:
+	await start_game()
+	await robot.rest(2.0)
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(_marked(), "Settings", "the cross moves the mark on the cover")
+	await robot.button(JOY_BUTTON_DPAD_UP)
+	await robot.button(JOY_BUTTON_A)
+	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
+	await robot.rest(0.5)
+	t.same(main.intro._skip_hint.text, "A / Start: skip", "the intro says")
+	await robot.button(JOY_BUTTON_A)
+	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story")
+	await robot.rest(0.5)
+	t.check(main.hud._hint_label.text.begins_with("Left stick: walk"), "the first hint: “%s”" % main.hud._hint_label.text)
+	robot.stick(JOY_AXIS_LEFT_Y, -1.0)
+	await robot.rest(0.8)
+	t.near(main.player.pace, 2.4, 0.1, "walking with the stick")
+	robot.stick(JOY_AXIS_LEFT_Y, 0.0)
+	await robot.button(JOY_BUTTON_B)
+	await robot.rest(0.3)
+	t.check(main.player.crouching, "B goes down low")
+	await robot.button(JOY_BUTTON_B)
+	await robot.button(JOY_BUTTON_START)
+	t.check(main.pause != null, "Start pauses")
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.2)
+	t.check(main.pause == null, "A goes on")
+	main.story.knots.hear("quiet_door", Facts.Part.WHAT, Facts.JULY)
+	await jump("tell")
+	await robot.until(func() -> bool: return main.story.kerchief != null, 20.0, "Father's question")
+	await robot.rest(0.2)
+	t.check(main.story.kerchief._keys.text.contains("Y: close"), "the handkerchief names buttons: “%s”" % main.story.kerchief._keys.text)
+	main.story.kerchief._choose("quiet_door")
+	await robot.button(JOY_BUTTON_RIGHT_SHOULDER)
+	t.check(main.story.knots.is_tied("quiet_door"), "RB ties a knot")
+	await robot.button(JOY_BUTTON_Y)
+	await robot.rest(0.2)
+	t.check(main.story.kerchief == null, "Y closes the handkerchief")
+	await robot.button(JOY_BUTTON_Y)
+	await robot.rest(0.2)
+	main.story.kerchief._marks[main.story.knots.corner_of("quiet_door")].grab_focus()
+	await robot.button(JOY_BUTTON_X)
+	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	# Other makers, and back to the keys.
+	Controls.pad = "sony"
+	t.same(Controls.words(Text.HINTS["show"]), "Triangle: open the handkerchief      Square: show the knot", "words for one maker")
+	Controls.pad = "nintendo"
+	t.same(Controls.words(Text.HINTS["crouch"]), "Hold L, or press A: go down low", "words for another")
+	Controls.pad = "pad"
+	for id: String in Text.HINTS:
+		var words := Controls.words(Text.HINTS[id])
+		for key: String in ["Tab", "Ctrl", "W A S D", "Mouse", "Shift", "Esc", "E:", " E "]:
+			t.check(not words.contains(key), "the hint “%s” names no key" % id)
+	await robot.tap(KEY_SPACE)
+	t.same(Controls.words(Text.HINTS["open"]), Text.HINTS["open"], "with the keyboard the keys are named again")
 
 
 func _marked() -> String:

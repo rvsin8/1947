@@ -3,6 +3,7 @@ extends CanvasLayer
 ## been heard, the plate with date and place, and the eyelids.
 
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
+const Controls := preload("res://scripts/core/controls.gd")
 const Eyelids := preload("res://scripts/core/eyelids.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -43,6 +44,7 @@ var _hold := 0.0
 var _attention := 0.0
 var _shade := -1.0
 var _laid: Dictionary = {}
+var _pad := ""
 
 
 func _init() -> void:
@@ -172,7 +174,7 @@ func remind() -> void:
 
 func hint(text: String, seconds := 9.0) -> void:
 	hint_text = text
-	_hint_label.text = text
+	_hint_label.text = Controls.words(text)
 	_hint_left = seconds
 
 
@@ -182,9 +184,10 @@ func drop_hint() -> void:
 
 ## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
 func prompt(text: String, hold := -1.0) -> void:
-	prompt_text = text
-	_prompt_label.text = text
 	_hold = hold
+	if text != prompt_text:
+		prompt_text = text
+		_prompt_label.text = Controls.words(text)
 
 
 ## Something was heard: its name, and which of its three parts are known.
@@ -231,6 +234,10 @@ func _process(delta: float) -> void:
 	_aim_fresh = maxf(_aim_fresh - delta, 0.0)
 	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.62, minf(delta * 3.0, 1.0))
 
+	if _pad != Controls.pad:
+		_pad = Controls.pad
+		_hint_label.text = Controls.words(hint_text)
+		_prompt_label.text = Controls.words(prompt_text)
 	_hint_left = maxf(_hint_left - delta, 0.0)
 	_hint.visible = _hint_left > 0.0
 	_hint.modulate.a = minf(_hint_left / FADE, 1.0)

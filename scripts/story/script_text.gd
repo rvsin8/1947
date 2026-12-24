@@ -434,4 +434,5 @@ const HINTS := {
 	"show": "Tab: open the handkerchief      E: show the knot",
 	"knock": "Go down low (Ctrl or C), then E: knock",
 	"wait": "Stay still.",
+	"lighter": "The picture is simpler now, so that it moves more smoothly. (Esc, Settings: Picture)",
 }

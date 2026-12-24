@@ -100,6 +100,25 @@ func _send(key: Key, down: bool) -> void:
 	Input.parse_input_event(e)
 
 
+## Presses and lets go of a button on a gamepad.
+func button(index: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = index
+		e.pressed = down
+		Input.parse_input_event(e)
+		await step()
+		await step()
+
+
+## Pushes a stick; 0 lets it go.
+func stick(axis: JoyAxis, push: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = push
+	Input.parse_input_event(e)
+
+
 func at() -> Vector3:
 	return main.player.global_position
 

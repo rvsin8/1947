@@ -11,7 +11,7 @@ const WALL_H := 3.6
 var sun: DirectionalLight3D
 var environment: Environment
 var radio_light: OmniLight3D
-var radio_pos := Vector3(4.2, 1.25, -0.8)
+var radio_pos := Vector3(4.17, 1.23, -0.8)
 
 var _flicker_t := 0.0
 
@@ -79,22 +79,23 @@ func _build_courtyard() -> void:
 	var s := AssetFactory.create("brick_wall", {"size": Vector3(wall_len, WALL_H, 0.23)})
 	s.position = Vector3(0, 0, COURT_HALF)
 	court.add_child(s)
-	var e := AssetFactory.create("brick_wall", {"size": Vector3(wall_len, WALL_H, 0.23)})
+	var side_len := wall_len - 0.46
+	var e := AssetFactory.create("brick_wall", {"size": Vector3(side_len, WALL_H, 0.23), "coping_length": side_len - 0.10})
 	e.position = Vector3(COURT_HALF, 0, 0)
 	e.rotation_degrees.y = 90.0
 	court.add_child(e)
-	var w := AssetFactory.create("brick_wall", {"size": Vector3(wall_len, WALL_H, 0.23)})
+	var w := AssetFactory.create("brick_wall", {"size": Vector3(side_len, WALL_H, 0.23), "coping_length": side_len - 0.10})
 	w.position = Vector3(-COURT_HALF, 0, 0)
 	w.rotation_degrees.y = 90.0
 	court.add_child(w)
 
 	var door := AssetFactory.create("carved_door")
-	door.position = Vector3(2.0, 0, -COURT_HALF + 0.12)
+	door.position = Vector3(2.0, 0, -COURT_HALF + 0.16)
 	court.add_child(door)
 
 	# Local +Z of the alcove faces the room; rotate so it faces -X from the east wall.
 	var alcove := AssetFactory.create("radio_alcove")
-	alcove.position = Vector3(COURT_HALF - 0.17, 0, -0.8)
+	alcove.position = Vector3(COURT_HALF - 0.23, 0, -0.8)
 	alcove.rotation_degrees.y = -90.0
 	court.add_child(alcove)
 

@@ -1,5 +1,5 @@
 extends Control
-## Hand-painted map of the subcontinent drawn entirely in code (no imported art).
+## Procedural map of the subcontinent, with an optional painted texture override.
 ## The outline, rivers and mountains are a STYLIZED approximation, not survey-accurate:
 ## UNVERIFIED as cartography. No internal or partition borders are ever drawn; the
 ## "hesitating brush" lifts and fades without leaving a line.
@@ -7,6 +7,8 @@ extends Control
 const MAP_SCALE := 40.0
 const LON0 := 60.0
 const LAT0 := 38.5
+const MAP_TEXTURE := "res://assets/textures/map_india_1947.png"
+const TEXTURE_BOUNDS := Rect2(0, 0, 1600, 1240)
 
 const PAPER := Color(0.88, 0.80, 0.62)
 const SEA := Color(0.62, 0.70, 0.70)
@@ -65,7 +67,8 @@ var label_punjab := 0.0
 var lahore_mark := 0.0
 var brush_t := -1.0
 
-var _layers: Array = []  # each: {"pts": PackedVector2Array, "tris": PackedInt32Array, "color": Color}
+var _layers: Array[ArrayMesh] = []
+var _map_texture: Texture2D
 var _coast_line := PackedVector2Array()
 var _blots: Array = []
 var _waves: Array = []
@@ -80,6 +83,10 @@ static func to_map(lonlat: Vector2) -> Vector2:
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(MAP_TEXTURE):
+		_map_texture = load(MAP_TEXTURE) as Texture2D
+		if _map_texture == null:
+			push_error("MapPainting: failed to load map texture: " + MAP_TEXTURE)
 	_bake()
 
 
@@ -185,7 +192,8 @@ func brush_state(t: float) -> Dictionary:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	if is_visible_in_tree() and modulate.a > 0.001:
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -197,27 +205,30 @@ func _draw() -> void:
 	draw_set_transform(origin, 0.0, Vector2(zoom, zoom))
 	var px := 1.0 / zoom
 
-	draw_rect(Rect2(-400, -400, 2600, 2300), Color(SEA.r, SEA.g, SEA.b, 0.35))
-	for w in _waves:
-		draw_line(w[0], w[1], Color(0.35, 0.45, 0.50, 0.35), 1.4 * px)
+	if _map_texture != null:
+		draw_texture_rect(_map_texture, TEXTURE_BOUNDS, false)
+	else:
+		draw_rect(Rect2(-400, -400, 2600, 2300), Color(SEA.r, SEA.g, SEA.b, 0.35))
+		for w in _waves:
+			draw_line(w[0], w[1], Color(0.35, 0.45, 0.50, 0.35), 1.4 * px)
 
-	for mesh in _layers:
-		draw_mesh(mesh, null)
-	if _coast_line.size() > 2:
-		draw_polyline(_coast_line, Color(INK.r, INK.g, INK.b, 0.85), 2.2 * px)
+		for mesh in _layers:
+			draw_mesh(mesh, null)
+		if _coast_line.size() > 2:
+			draw_polyline(_coast_line, Color(INK.r, INK.g, INK.b, 0.85), 2.2 * px)
 
-	for peak in _peaks:
-		var p: Vector2 = peak["pos"]
-		var h: float = peak["h"]
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.8, 0), p + Vector2(0, -h), p + Vector2(h * 0.8, 0)]), Color(0.52, 0.45, 0.40, 0.85))
-		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -h), p + Vector2(h * 0.8, 0), p + Vector2(h * 0.15, 0)]), Color(0.30, 0.28, 0.40, 0.55))
+		for peak in _peaks:
+			var p: Vector2 = peak["pos"]
+			var h: float = peak["h"]
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-h * 0.8, 0), p + Vector2(0, -h), p + Vector2(h * 0.8, 0)]), Color(0.52, 0.45, 0.40, 0.85))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -h), p + Vector2(h * 0.8, 0), p + Vector2(h * 0.15, 0)]), Color(0.30, 0.28, 0.40, 0.55))
 
-	var river_w := lerpf(1.4, 3.6, clampf((zoom - 0.5) / 2.5, 0.0, 1.0)) * px
-	for r in RIVERS:
-		var line := PackedVector2Array()
-		for p in r:
-			line.append(to_map(p))
-		draw_polyline(line, Color(RIVER.r, RIVER.g, RIVER.b, 0.8), river_w, true)
+		var river_w := lerpf(1.4, 3.6, clampf((zoom - 0.5) / 2.5, 0.0, 1.0)) * px
+		for r in RIVERS:
+			var line := PackedVector2Array()
+			for p in r:
+				line.append(to_map(p))
+			draw_polyline(line, Color(RIVER.r, RIVER.g, RIVER.b, 0.8), river_w, true)
 
 	if punjab_wash > 0.0:
 		var c := to_map(Vector2(73.8, 31.4))
@@ -225,19 +236,20 @@ func _draw() -> void:
 			var rad := 150.0 - i * 16.0
 			draw_circle(c + Vector2(sin(i * 2.1), cos(i * 1.7)) * 10.0, rad, Color(0.95, 0.70, 0.30, 0.05 * punjab_wash))
 
-	var font := ThemeDB.fallback_font
-	if label_india > 0.0:
-		draw_string(font, to_map(Vector2(71.5, 19.5)), "BRITISH INDIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(INK.r, INK.g, INK.b, 0.6 * label_india))
-	if label_punjab > 0.0:
-		draw_string(font, to_map(Vector2(72.6, 32.9)), "Punjab", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK.r, INK.g, INK.b, 0.75 * label_punjab))
 	if lahore_mark > 0.0:
 		var lp := to_map(LAHORE)
 		draw_circle(lp, 2.2, Color(0.55, 0.15, 0.10, 0.85 * lahore_mark))
-		draw_string(font, lp + Vector2(4, 1.5), "Lahore", HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color(INK.r, INK.g, INK.b, 0.8 * lahore_mark))
 
 	if brush_t >= 0.0:
 		_draw_brush(origin, px)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var font := ThemeDB.fallback_font
+	if label_india > 0.0:
+		draw_string(font, origin + to_map(Vector2(71.5, 19.5)) * zoom, "BRITISH INDIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(INK.r, INK.g, INK.b, 0.6 * label_india))
+	if label_punjab > 0.0:
+		draw_string(font, origin + to_map(Vector2(72.6, 32.9)) * zoom, "Punjab", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(INK.r, INK.g, INK.b, 0.75 * label_punjab))
+	if lahore_mark > 0.0:
+		draw_string(font, origin + to_map(LAHORE) * zoom + Vector2(10, 5), "Lahore", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(INK.r, INK.g, INK.b, 0.8 * lahore_mark))
 
 
 func _draw_brush(origin: Vector2, px: float) -> void:

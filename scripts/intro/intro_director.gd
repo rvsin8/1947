@@ -215,12 +215,19 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
 			skip()
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Control after the intro: look around only (movement arrives in Phase 2).
 	if not is_finished or camera == null:
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw -= event.relative.x * 0.0025
 		_pitch = clampf(_pitch - event.relative.y * 0.0025, -1.2, 1.2)
@@ -398,6 +405,6 @@ func _apply_audio(t: float) -> void:
 	a.city_hum = 0.65 * _seg(t, 34.0, 44.0)
 	a.brush = 0.7 if brush_active else 0.0
 	a.radio = 0.9 * _seg(t, 60.0, 66.0) * (1.0 - 0.7 * _seg(t, 78.0, TOTAL))
-	a.heartbeat = 0.8 * _seg(t, 67.0, 70.0) * (1.0 - 0.6 * _seg(t, 72.0, 80.0))
+	a.heartbeat = 0.8 * _seg(t, 67.0, 70.0) * (1.0 - _seg(t, 72.0, 80.0))
 	var closed := lid_closure(t)
 	a.muffle = clampf(closed, 0.0, 1.0)

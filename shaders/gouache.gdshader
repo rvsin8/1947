@@ -1,7 +1,7 @@
 shader_type spatial;
 // Gouache look: banded warm sun ramp, indigo shadows (from ambient), brush-noise albedo,
 // optional brick pattern. Shadows pick up the environment ambient colour (set indigo).
-render_mode diffuse_lambert, specular_disabled;
+render_mode diffuse_lambert;
 
 uniform vec4 albedo : source_color = vec4(0.8, 0.7, 0.55, 1.0);
 uniform vec4 sun_tint : source_color = vec4(1.0, 0.84, 0.58, 1.0);
@@ -56,7 +56,8 @@ void fragment() {
 	}
 	c *= 1.0 - wetness * 0.35;
 	ALBEDO = c;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mix(0.95, 0.25, wetness);
+	SPECULAR = wetness * 0.4;
 	EMISSION = c * emission_amount;
 }
 
@@ -65,5 +66,9 @@ void light() {
 	float lit = smoothstep(ramp_edge - ramp_soft, ramp_edge + ramp_soft, ndl);
 	float mid = smoothstep(-ramp_soft, ramp_soft + 0.1, ndl) * 0.45;
 	float band = max(lit, mid) * ATTENUATION;
-	DIFFUSE_LIGHT += LIGHT_COLOR * sun_tint.rgb * band;
+	DIFFUSE_LIGHT += LIGHT_COLOR * sun_tint.rgb * band / PI;
+	vec3 half_vector = normalize(LIGHT + VIEW);
+	float shininess = mix(4.0, 64.0, wetness);
+	float highlight = pow(max(dot(NORMAL, half_vector), 0.0), shininess);
+	SPECULAR_LIGHT += LIGHT_COLOR * sun_tint.rgb * highlight * wetness * 0.4 * max(ndl, 0.0) * ATTENUATION / PI;
 }

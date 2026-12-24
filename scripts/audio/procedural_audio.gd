@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 	var frames := _playback.get_frames_available()
 	if frames <= 0:
 		return
-	_fill(frames)
+	_fill(mini(frames, 1024))
 
 
 func _fill(frames: int) -> void:
@@ -115,8 +115,10 @@ func _fill(frames: int) -> void:
 		var period := 0.83
 		if _beat_clock >= period:
 			_beat_clock -= period
-		var lub := exp(-pow((_beat_clock - 0.02) * 22.0, 2.0))
-		var dub := exp(-pow((_beat_clock - 0.30) * 26.0, 2.0)) * 0.75
+		var lub_d := (_beat_clock - 0.02) * 22.0
+		var dub_d := (_beat_clock - 0.30) * 26.0
+		var lub := exp(-lub_d * lub_d)
+		var dub := exp(-dub_d * dub_d) * 0.75
 		_beat_phase += TAU * 52.0 * dt
 		s += sin(_beat_phase) * (lub + dub) * 0.55 * gt
 

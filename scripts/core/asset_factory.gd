@@ -141,8 +141,8 @@ static func _build_rooftop_house(root: Node3D, p: Dictionary) -> void:
 	var py := size.y + ph * 0.5
 	box(root, Vector3(size.x, ph, t), tint, Vector3(0, py, size.z * 0.5 - t * 0.5))
 	box(root, Vector3(size.x, ph, t), tint, Vector3(0, py, -size.z * 0.5 + t * 0.5))
-	box(root, Vector3(t, ph, size.z), tint, Vector3(size.x * 0.5 - t * 0.5, py, 0))
-	box(root, Vector3(t, ph, size.z), tint, Vector3(-size.x * 0.5 + t * 0.5, py, 0))
+	box(root, Vector3(t, ph, size.z - 2.0 * t), tint, Vector3(size.x * 0.5 - t * 0.5, py, 0))
+	box(root, Vector3(t, ph, size.z - 2.0 * t), tint, Vector3(-size.x * 0.5 + t * 0.5, py, 0))
 	# Terracotta coping line under the parapet.
 	box(root, Vector3(size.x + 0.12, 0.1, size.z + 0.12), BRICK, Vector3(0, size.y + 0.02, 0))
 	# Stair-head room (mumti) with a small shaded door.
@@ -178,7 +178,7 @@ static func _build_brick_wall(root: Node3D, p: Dictionary) -> void:
 			{"brick_amount": 0.9}, "brick")
 	box(root, Vector3(size.x, size.y - base_h, size.z), LIMEWASH, Vector3(0, base_h + (size.y - base_h) * 0.5, 0),
 			Vector3.ZERO, {"brick_amount": 0.18, "brush_strength": 0.2}, "limewash")
-	box(root, Vector3(size.x + 0.08, 0.1, size.z + 0.1), BRICK, Vector3(0, size.y + 0.05, 0), Vector3.ZERO,
+	box(root, Vector3(p.get("coping_length", size.x + 0.08), 0.1, size.z + 0.1), BRICK, Vector3(0, size.y + 0.05, 0), Vector3.ZERO,
 			{"brick_amount": 0.7}, "coping")
 
 
@@ -225,8 +225,8 @@ static func _build_manji(root: Node3D) -> void:
 			cyl(root, 0.035, 0.05, h, DARK_WOOD, Vector3(sx * (l * 0.5 - 0.06), h * 0.5, sz * (w * 0.5 - 0.06)))
 	box(root, Vector3(l, 0.07, 0.07), WOOD, Vector3(0, h + 0.02, w * 0.5 - 0.06))
 	box(root, Vector3(l, 0.07, 0.07), WOOD, Vector3(0, h + 0.02, -w * 0.5 + 0.06))
-	box(root, Vector3(0.07, 0.07, w), WOOD, Vector3(l * 0.5 - 0.06, h + 0.02, 0))
-	box(root, Vector3(0.07, 0.07, w), WOOD, Vector3(-l * 0.5 + 0.06, h + 0.02, 0))
+	box(root, Vector3(0.07, 0.07, w - 0.19), WOOD, Vector3(l * 0.5 - 0.06, h + 0.02, 0))
+	box(root, Vector3(0.07, 0.07, w - 0.19), WOOD, Vector3(-l * 0.5 + 0.06, h + 0.02, 0))
 	# Woven rope: alternating strands in both directions.
 	for i in 16:
 		var c := ROPE if i % 2 == 0 else ROPE.darkened(0.15)
@@ -275,8 +275,9 @@ static func _build_roof_stair(root: Node3D, p: Dictionary) -> void:
 	for i in steps:
 		box(root, Vector3(0.95, rise, run), LIMEWASH_WARM.darkened(0.08),
 				Vector3(0, rise * 0.5 + i * rise - 0.0, i * run), Vector3.ZERO, {"brick_amount": 0.2})
-		box(root, Vector3(0.95, rise * (i + 1), run), BRICK, Vector3(0, rise * (i + 1) * 0.5, i * run),
-				Vector3.ZERO, {"brick_amount": 0.8})
+		if i > 0:
+			box(root, Vector3(0.95, rise * i, run), BRICK, Vector3(0, rise * i * 0.5, i * run),
+					Vector3.ZERO, {"brick_amount": 0.8})
 
 
 static func _build_minaret_far(root: Node3D) -> void:
@@ -294,7 +295,8 @@ static func _build_smoke_plume(root: Node3D, p: Dictionary) -> void:
 	puff.rings = 4
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.32, 0.28, 0.30, 0.5)
+	mat.albedo_color = Color(0.32, 0.28, 0.30, 1.0)
+	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	puff.material = mat
 	var ps := CPUParticles3D.new()
@@ -310,6 +312,15 @@ static func _build_smoke_plume(root: Node3D, p: Dictionary) -> void:
 	ps.initial_velocity_max = float(p.get("speed", 1.4)) * 1.4
 	ps.scale_amount_min = float(p.get("size", 4.0))
 	ps.scale_amount_max = float(p.get("size", 4.0)) * 1.8
+	var growth := Curve.new()
+	growth.add_point(Vector2(0.0, 0.35))
+	growth.add_point(Vector2(1.0, 1.0))
+	ps.scale_amount_curve = growth
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.35, Color(1, 1, 1, 0.35))
+	ps.color_ramp = fade
 	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	ps.emission_sphere_radius = 1.5
 	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

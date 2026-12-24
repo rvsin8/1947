@@ -3,7 +3,7 @@
 First-person painterly historical adventure in Godot 4.8 (Forward+, GDScript, Jolt). Project rules: `.github/copilot-instructions.md`.
 
 ## Status
-- Phase 1 (cinematic intro): written, **not yet run in Godot** (no engine available in the build environment).
+- Phase 1 (cinematic intro): runs start to finish in Godot 4.8-stable on Linux, both headless and rendered with Forward+ on a software Vulkan driver. **Not yet checked** on a real GPU, on Windows or macOS, or by ear.
 - Phases 2-5: not started.
 
 ## Run
@@ -19,3 +19,4 @@ An optional painted map can be placed at `assets/textures/map_india_1947.png` be
 - `scripts/audio/procedural_audio.gd` generated ambience.
 - `shaders/` gouache and paint-post shaders.
 - `data/language_review.md` Punjabi/Urdu terms flagged for native review.
+- `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.

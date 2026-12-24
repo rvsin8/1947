@@ -1,0 +1,165 @@
+{
+  "about": "Every historical claim the game makes, listed so a person can check it. An entry stays UNVERIFIED with needs_review true until someone supplies a real source; never invent one. Captions are copied exactly. Dates are ISO (YYYY, YYYY-MM or YYYY-MM-DD), or empty when a claim has none.",
+  "claims": [
+    {
+      "id": "caption_british_rule_ending",
+      "claim": "1947. After nearly two centuries, British rule is ending.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Which starting date does 'nearly two centuries' count from, and is it fair for Punjab as well as Bengal?",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_june_3_plan",
+      "claim": "June 3: a plan is announced to divide the country in two, India and Pakistan.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm the date and that this fairly sums up the plan.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_punjab_split",
+      "claim": "Punjab will be split. No one knows where.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "When was the split of Punjab decided, and was any provisional line already public? 'No one knows where' may be too strong.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_spring_violence",
+      "claim": "Since spring, violence has torn through neighborhoods.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when the violence began and that this is true of Lahore itself.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_july_lawyers",
+      "claim": "In July, lawyers argue over the line.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when and where the Punjab boundary hearings were held, and that lawyers argued the cases.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_outline",
+      "claim": "The outline labelled BRITISH INDIA shows the territory as it was in 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/map_painting.gd"],
+      "to_check": "The outline is stylized, not surveyed. Check its extent against a period map, and whether the label should set the princely states apart, since they are drawn inside it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_rivers",
+      "claim": "The Indus and the five rivers of Punjab run roughly as drawn, with Lahore on the Ravi.",
+      "date": "",
+      "used_in": ["scripts/intro/map_painting.gd"],
+      "to_check": "The courses are stylized. Check their order and where they meet.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_no_partition_line",
+      "claim": "No partition line is drawn, because none was public when the story opens.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/map_painting.gd"],
+      "to_check": "Confirm when the boundary was made public.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_rooftops",
+      "claim": "Lahore houses had flat, walled roofs with stair-head rooms, water pots and washing lines, in limewashed brick.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Compare the shapes, materials and colours with period photographs of Lahore.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard",
+      "claim": "A family home could have an enclosed brick courtyard about 9 m square with a carved wooden door.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm the size, brickwork and door are plausible for this family.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_radio",
+      "claim": "The family owns a wooden table radio with a lit dial, kept in a wall alcove.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm a set like this was plausible in a Lahore home, including how it was powered.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard_objects",
+      "claim": "Rope-strung cots, clay water pots and sprinkled ground belong in a summer courtyard.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm the objects and the custom of sprinkling the ground. Their names are tracked in data/language_review.md.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_smoke",
+      "claim": "Several columns of smoke stand over Lahore in July 1947.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm there were fires in the city at that time and that the scene does not exaggerate them.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_skyline",
+      "claim": "The distant towers are generic: no real building, and nothing built after 1947.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd"],
+      "to_check": "Confirm nothing on the skyline reads as a real or later landmark.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "planned_opening_time",
+      "claim": "The story opens in July 1947 at 5:45 PM.",
+      "date": "1947-07",
+      "used_in": [".github/copilot-instructions.md"],
+      "to_check": "Planned for Phase 3, not built yet. Which standard time did Lahore keep, and how high was the sun at that hour?",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "planned_last_scene",
+      "claim": "The last scene takes place on 14 August 1947.",
+      "date": "1947-08-14",
+      "used_in": [".github/copilot-instructions.md"],
+      "to_check": "Planned for Phase 3, not built yet. Confirm what a family in Lahore would have known that day about independence and the boundary.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    }
+  ]
+}

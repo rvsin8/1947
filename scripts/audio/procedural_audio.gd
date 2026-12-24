@@ -1,0 +1,126 @@
+extends Node
+## Procedural ambience via AudioStreamGenerator: breeze, city hum, radio static, brush on paper,
+## heartbeat, plus a master low-pass ("muffle") for walls and closed eyelids.
+## No recorded or imitated speech. Spoken lines are captions only.
+
+const MIX_RATE := 22050.0
+
+# Targets are set by callers; levels glide toward them each frame.
+var breeze := 0.0
+var city_hum := 0.0
+var radio := 0.0
+var brush := 0.0
+var heartbeat := 0.0
+var muffle := 0.0  # 0 = open, 1 = heavily muffled
+var master := 1.0
+
+var _player: AudioStreamPlayer
+var _playback: AudioStreamGeneratorPlayback
+var _lvl := {"breeze": 0.0, "city_hum": 0.0, "radio": 0.0, "brush": 0.0, "heartbeat": 0.0, "muffle": 0.0, "master": 0.0}
+
+var _breeze_lp := 0.0
+var _hum_lp := 0.0
+var _static_lp := 0.0
+var _static_prev := 0.0
+var _brush_lp := 0.0
+var _crackle_env := 0.0
+var _out_lp := 0.0
+var _phase_t := 0.0
+var _tone_phase := 0.0
+var _hum_phase := 0.0
+var _beat_clock := 0.0
+var _beat_phase := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.seed = 1947
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = MIX_RATE
+	gen.buffer_length = 0.25
+	_player = AudioStreamPlayer.new()
+	_player.stream = gen
+	_player.volume_db = -6.0
+	add_child(_player)
+	_player.play()
+	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+
+func is_ready() -> bool:
+	return _playback != null
+
+
+func _process(delta: float) -> void:
+	var k := clampf(delta * 3.0, 0.0, 1.0)
+	_lvl["breeze"] = lerpf(_lvl["breeze"], breeze, k)
+	_lvl["city_hum"] = lerpf(_lvl["city_hum"], city_hum, k)
+	_lvl["radio"] = lerpf(_lvl["radio"], radio, k)
+	_lvl["brush"] = lerpf(_lvl["brush"], brush, k)
+	_lvl["heartbeat"] = lerpf(_lvl["heartbeat"], heartbeat, k)
+	_lvl["muffle"] = lerpf(_lvl["muffle"], muffle, k)
+	_lvl["master"] = lerpf(_lvl["master"], master, k)
+	if _playback == null:
+		return
+	var frames := _playback.get_frames_available()
+	if frames <= 0:
+		return
+	_fill(frames)
+
+
+func _fill(frames: int) -> void:
+	var dt := 1.0 / MIX_RATE
+	var gb: float = _lvl["breeze"]
+	var gh: float = _lvl["city_hum"]
+	var gr: float = _lvl["radio"]
+	var gp: float = _lvl["brush"]
+	var gt: float = _lvl["heartbeat"]
+	var out_a := 1.0 - exp(-TAU * lerpf(9000.0, 350.0, _lvl["muffle"]) / MIX_RATE)
+	var master_gain: float = _lvl["master"]
+	var buf := PackedVector2Array()
+	buf.resize(frames)
+	for i in frames:
+		_phase_t += dt
+		var n := _rng.randf() * 2.0 - 1.0
+		var s := 0.0
+
+		# Breeze: slowly gusting low-passed noise.
+		_breeze_lp += (n - _breeze_lp) * 0.035
+		var gust := 0.55 + 0.3 * sin(_phase_t * 0.8) + 0.15 * sin(_phase_t * 1.9 + 1.3)
+		s += _breeze_lp * gust * gb * 2.4
+
+		# City hum: low drone with a murmur of band-limited noise.
+		_hum_lp += (n - _hum_lp) * 0.012
+		_hum_phase += TAU * 55.0 * dt
+		s += (sin(_hum_phase) * 0.05 + sin(_hum_phase * 1.5) * 0.03 + _hum_lp * 0.9) * gh
+
+		# Radio: hiss, random crackle pops, and a faint wandering carrier whistle (no speech).
+		_static_lp += (n - _static_lp) * 0.45
+		var hiss := (_static_lp - _static_prev) * 0.5
+		_static_prev = _static_lp
+		if _rng.randf() < 0.0009:
+			_crackle_env = _rng.randf_range(0.5, 1.0)
+		_crackle_env *= 0.9985
+		var crackle := n * _crackle_env * 0.7
+		var wander := 520.0 + 260.0 * sin(_phase_t * 0.7) + 90.0 * sin(_phase_t * 3.1)
+		_tone_phase += TAU * wander * dt
+		var whistle := sin(_tone_phase) * 0.02 * maxf(0.0, sin(_phase_t * 0.45))
+		s += (hiss * 0.28 + crackle * 0.35 + whistle) * gr
+
+		# Brush on paper: soft high-passed scratch.
+		_brush_lp += (n - _brush_lp) * 0.25
+		s += (n - _brush_lp) * 0.16 * gp * (0.6 + 0.4 * sin(_phase_t * 23.0))
+
+		# Heartbeat: lub-dub at about 72 bpm.
+		_beat_clock += dt
+		var period := 0.83
+		if _beat_clock >= period:
+			_beat_clock -= period
+		var lub := exp(-pow((_beat_clock - 0.02) * 22.0, 2.0))
+		var dub := exp(-pow((_beat_clock - 0.30) * 26.0, 2.0)) * 0.75
+		_beat_phase += TAU * 52.0 * dt
+		s += sin(_beat_phase) * (lub + dub) * 0.55 * gt
+
+		_out_lp += (s - _out_lp) * out_a
+		var v := clampf(_out_lp * master_gain, -1.0, 1.0)
+		buf[i] = Vector2(v, v)
+	_playback.push_buffer(buf)

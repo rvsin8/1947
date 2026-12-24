@@ -1,6 +1,6 @@
 extends Node
 ## Procedural ambience via AudioStreamGenerator: breeze, city hum, radio static, brush on paper,
-## heartbeat, plus a master low-pass ("muffle") for walls and closed eyelids.
+## steam, heartbeat, plus a master low-pass ("muffle") for walls and closed eyelids.
 ## No recorded or imitated speech. Spoken lines are captions only.
 
 const MIX_RATE := 22050.0
@@ -10,19 +10,22 @@ var breeze := 0.0
 var city_hum := 0.0
 var radio := 0.0
 var brush := 0.0
+var steam := 0.0
 var heartbeat := 0.0
 var muffle := 0.0  # 0 = open, 1 = heavily muffled
 var master := 1.0
 
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
-var _lvl := {"breeze": 0.0, "city_hum": 0.0, "radio": 0.0, "brush": 0.0, "heartbeat": 0.0, "muffle": 0.0, "master": 0.0}
+var _lvl := {"breeze": 0.0, "city_hum": 0.0, "radio": 0.0, "brush": 0.0, "steam": 0.0, "heartbeat": 0.0, "muffle": 0.0, "master": 0.0}
 
 var _breeze_lp := 0.0
 var _hum_lp := 0.0
 var _static_lp := 0.0
 var _static_prev := 0.0
 var _brush_lp := 0.0
+var _steam_lp := 0.0
+var _steam_clock := 0.0
 var _crackle_env := 0.0
 var _out_lp := 0.0
 var _phase_t := 0.0
@@ -56,6 +59,7 @@ func _process(delta: float) -> void:
 	_lvl["city_hum"] = lerpf(_lvl["city_hum"], city_hum, k)
 	_lvl["radio"] = lerpf(_lvl["radio"], radio, k)
 	_lvl["brush"] = lerpf(_lvl["brush"], brush, k)
+	_lvl["steam"] = lerpf(_lvl["steam"], steam, k)
 	_lvl["heartbeat"] = lerpf(_lvl["heartbeat"], heartbeat, k)
 	_lvl["muffle"] = lerpf(_lvl["muffle"], muffle, k)
 	_lvl["master"] = lerpf(_lvl["master"], master, k)
@@ -75,6 +79,7 @@ func _fill(frames: int) -> void:
 	var gh: float = _lvl["city_hum"]
 	var gr: float = _lvl["radio"]
 	var gp: float = _lvl["brush"]
+	var gs: float = _lvl["steam"]
 	var gt: float = _lvl["heartbeat"]
 	var out_a := 1.0 - exp(-TAU * lerpf(9000.0, 350.0, _lvl["muffle"]) / MIX_RATE)
 	var master_gain: float = _lvl["master"]
@@ -111,6 +116,15 @@ func _fill(frames: int) -> void:
 		# Brush on paper: soft high-passed scratch.
 		_brush_lp += (n - _brush_lp) * 0.25
 		s += (n - _brush_lp) * 0.16 * gp * (0.6 + 0.4 * sin(_phase_t * 23.0))
+
+		# Steam: a waiting engine hisses and breathes out in slow puffs. Each puff has died away
+		# before the clock wraps.
+		_steam_lp += (n - _steam_lp) * 0.30
+		_steam_clock += dt
+		if _steam_clock >= 1.35:
+			_steam_clock -= 1.35
+		var puff := exp(-_steam_clock * 5.5) * minf(_steam_clock * 30.0, 1.0)
+		s += (_steam_lp - _breeze_lp) * (0.07 + 0.34 * puff) * gs
 
 		# Heartbeat: lub-dub at about 72 bpm. Both beats sit clear of the point where the clock
 		# wraps, so the envelope is silent there and the wrap does not click.

@@ -1,49 +1,62 @@
 extends Control
-## Bottom-centre caption strip. Spoken lines are shown as captions until recordings exist.
+## Caption box at the bottom centre of whatever it is added to. Spoken lines are shown as captions
+## until recordings exist.
 
-const CaptionFont: FontFile = preload("res://assets/fonts/SourceSans3.ttf")
+const Lettering := preload("res://scripts/core/lettering.gd")
 
+## Set before adding to the tree.
+var font_size := 28
+## Gap between the box and the bottom edge, in parts of the height.
+var gap := 0.085
+
+var _box: PanelContainer
 var _label: Label
+
 var text: String:
 	get:
 		return _label.text if _label != null else ""
 var alpha: float:
 	get:
-		return _label.modulate.a if _label != null else 0.0
+		return modulate.a if text != "" else 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label = Label.new()
+	_box = PanelContainer.new()
+	_box.name = "CaptionBox"
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_theme_stylebox_override("panel", Lettering.box(font_size))
+	add_child(_box)
+	_label = Lettering.label("", Lettering.sans(480), font_size, Lettering.CREAM)
 	_label.name = "CaptionLabel"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.anchor_left = 0.12
-	_label.anchor_right = 0.88
-	_label.anchor_top = 0.74
-	_label.anchor_bottom = 0.92
-	var face := FontVariation.new()
-	face.base_font = CaptionFont
-	face.variation_opentype = {"wght": 560}
-	_label.add_theme_font_override("font", face)
-	_label.add_theme_font_size_override("font_size", 32)
-	_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.80))
-	_label.add_theme_color_override("font_outline_color", Color(0.10, 0.07, 0.05))
-	_label.add_theme_constant_override("outline_size", 8)
-	_label.modulate.a = 0.0
-	add_child(_label)
+	_box.add_child(_label)
+	resized.connect(_place)
+	clear_caption()
 
 
 func show_caption(new_text: String, new_alpha: float) -> void:
 	if _label == null:
 		return
-	_label.text = new_text
-	_label.modulate.a = clampf(new_alpha, 0.0, 1.0)
+	if _label.text != new_text:
+		_label.text = new_text
+		_place()
+	modulate.a = clampf(new_alpha, 0.0, 1.0)
+	visible = modulate.a > 0.0 and new_text != ""
 
 
 func clear_caption() -> void:
-	if _label != null:
-		_label.text = ""
-		_label.modulate.a = 0.0
+	show_caption("", 0.0)
+
+
+## Fits the box to the text on one line, or wraps it when the window is too narrow.
+func _place() -> void:
+	var widest := size.x * 0.86
+	var face := _label.get_theme_font("font")
+	var line := face.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
+	var wraps := line > widest
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
+	_label.custom_minimum_size.x = widest if wraps else line
+	_box.reset_size()
+	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * (1.0 - gap) - _box.size.y).round()

@@ -32,6 +32,46 @@
       "needs_review": true
     },
     {
+      "id": "caption_mountbatten_partition",
+      "claim": "…the only alternative to coercion is partition.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Said by Mountbatten in his radio broadcast on the evening of June 3, not at the table shown with it. Check the wording and date against the broadcast as The Times printed it on June 4, 1947, or a recording: so far it is known only from web search results. The reference picture gave Mountbatten another line, about two dominions being agreed upon; it was left out because no record of it was found.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_migration_begins",
+      "claim": "A migration of millions begins across the newly drawn borders, leaving ancestral homes behind.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm the scale, and whether 'begins' is right for August: many families had already left before the borders were published.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_refugee_trains",
+      "claim": "Overcrowded trains became the desperate lifeline for families crossing the new borders.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm for August, and consider whether it should also say that such trains were attacked.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_refugee_convoys",
+      "claim": "For millions of others, the migration was an arduous trek on foot and bullock carts.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Wording from the project's reference picture. Confirm 'millions' for the people who went on foot or by cart.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "caption_spring_violence",
       "claim": "Since spring, violence has torn through neighborhoods.",
       "date": "1947",
@@ -122,11 +162,61 @@
       "needs_review": true
     },
     {
+      "id": "cover_picture",
+      "claim": "The cover shows a boy sitting on a wall above a crowded refugee camp, under the title PUNJAB, 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/cover_screen.gd", "assets/cover/cover.webp"],
+      "to_check": "The picture is a painted version of a photograph by Margaret Bourke-White that LIFE printed in November 1947. LIFE's caption seems to place it on the walls of the Purana Qila in Delhi, which is not in Punjab. Confirm the place and month, and whether it may stand under this title. The colours are the painter's: the photograph is black and white.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_june_3_table",
+      "claim": "On June 3, 1947, Nehru, Ismay, Mountbatten and Jinnah sit at one table in New Delhi, in front of a wall map of India.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/delhi.webp"],
+      "to_check": "Painted after a well-known press photograph, which archives date June 3 or June 7, 1947. Confirm the day, the people and their places at the table, and the map behind them. The hands at the edges belong to people the picture leaves out.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_punjab_road",
+      "claim": "In August 1947 families leave along a Punjab road on foot, on bullock carts, in covered lorries and on a crowded bus, between golden fields.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/punjab.webp"],
+      "to_check": "Wheat in Punjab is cut in April and May, so golden fields in August are doubtful. Also check the carts, lorries, bus and clothes.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_refugee_train",
+      "claim": "In August 1947 refugees ride on the roofs, the engine and its buffers on a crowded steam train in Punjab.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/rail.webp"],
+      "to_check": "Confirm that people rode on engines as well as roofs, and check the engine, its markings, the red coaches and the clothes.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_foot_convoy",
+      "claim": "In August 1947 long columns of walkers, carts and cattle, called kafilas, cross Punjab between golden fields.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/kafila.webp"],
+      "to_check": "The largest foot convoys may have moved in September and October rather than August; confirm the month on the plate. The fields raise the same question as in scene_punjab_road. The word kafila is tracked in data/language_review.md.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "stage_rooftops",
       "claim": "Lahore houses had flat, walled roofs with stair-head rooms, round beam ends, thin-brick courses and mud-plastered walls with brick showing through.",
       "date": "1947",
-      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
-      "to_check": "The rooftops shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/intro/lahore_stage.gd", "scripts/intro/rooftops_view.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "The plate on the rooftops shot names it Lahore, July 1947, but that shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true

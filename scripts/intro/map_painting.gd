@@ -81,7 +81,7 @@ static func to_map(lonlat: Vector2) -> Vector2:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists(MAP_TEXTURE):
 		_map_texture = load(MAP_TEXTURE) as Texture2D

@@ -29,6 +29,17 @@ const PLATES := {
 	"preview_august": "PREVIEW: 14 AUGUST 1947 (F9: back)",
 }
 
+## The parts of the story, as the cover names the one that is kept.
+const PARTS := {
+	"radio": "The radio",
+	"whisper": "The whisper at the door",
+	"handkerchief": "The handkerchief",
+	"errand_out": "The errand",
+	"errand_back": "The way home",
+	"tell": "Father's question",
+	"august": "14 August",
+}
+
 ## What the child has to do, in the child's words.
 const AIMS := {
 	"radio": "Listen to the family. Look around.",
@@ -230,9 +241,6 @@ const SCENES := {
 	"knock": [
 		["mother", "Somebody is at the lane door."],
 	],
-	"whisper_end": [
-		["mother", "Go now. It is getting late."],
-	],
 	"give": [
 		["mother", "Here is my handkerchief. The coins are tied into this corner."],
 		["mother", "Salt and matches, from the corner shop. Straight there and straight back."],
@@ -420,7 +428,7 @@ const HINTS := {
 	"walk": "W A S D: walk      Mouse: look      Shift: hurry",
 	"crouch": "Hold Ctrl, or press C: go down low",
 	"listen": "Hold E near people who are talking: listen",
-	"stay_hidden": "They stop when they see you. Hide behind something, and stay low.",
+	"stay_hidden": "They stop when they see you. Get out of sight, or go down low and keep still.",
 	"open": "Tab: open the handkerchief",
 	"tie": "R: tie a knot, or untie it",
 	"counter": "Low down, close under the counter, nobody inside can see you.",

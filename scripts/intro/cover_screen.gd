@@ -18,8 +18,9 @@ const HEART := Vector2(0.155, 0.175)
 const FADE_IN := 1.8
 const FADE_OUT := 0.9
 
-## Set before the cover is added: there is a story to go on with.
+## Set before the cover is added: there is a story to go on with, and where it stands.
 var can_continue := false
+var kept_words := ""
 var leaving := false
 
 var _picture: TextureRect
@@ -75,6 +76,13 @@ func _build_menu() -> void:
 	if can_continue:
 		_first = MenuKit.button("Continue", func() -> void: _leave(continued))
 		list.add_child(_first)
+		if kept_words != "":
+			var where := MenuKit.text(kept_words, 15, 0.0, Lettering.GOLD)
+			var inset := MarginContainer.new()
+			inset.add_theme_constant_override("margin_left", 15)
+			inset.add_theme_constant_override("margin_bottom", 6)
+			inset.add_child(where)
+			list.add_child(inset)
 	_begin = MenuKit.button("Begin", _on_begin)
 	list.add_child(_begin)
 	if _first == null:

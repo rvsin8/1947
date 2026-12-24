@@ -55,15 +55,21 @@ func light(lamp: Node3D, on: bool) -> void:
 
 
 ## Shows July's or August's things.
-func set_month(is_august: bool) -> void:
+func set_month(is_august: bool, solid := true) -> void:
 	july.visible = not is_august
 	august.visible = is_august
 	gate_bar.position = DYERS_GATE + BAR_REST
 	gate_bar.rotation = Vector3.ZERO
-	for group: Node3D in [july, august]:
+	if solid:
+		harden([july, august])
+	shutter.visible = is_august
+
+
+## Only what can be seen can be bumped into.
+static func harden(groups: Array[Node3D]) -> void:
+	for group in groups:
 		for body: StaticBody3D in group.find_children("*", "StaticBody3D", true, false):
 			body.process_mode = Node.PROCESS_MODE_INHERIT if group.visible else Node.PROCESS_MODE_DISABLED
-	shutter.visible = is_august
 
 
 func _group(title: String) -> Node3D:
@@ -216,7 +222,7 @@ func _build_neighbour() -> void:
 	_jar(Vector3(-9.45, ROOM_FLOOR, 6.42), "round", 1.0)
 	put("stool", Vector3(-9.35, ROOM_FLOOR, 2.95), 12.0)
 	room_lamp = put("lantern", Vector3(-9.35, ROOM_FLOOR + 0.285, 2.95), 30.0, {"stand": true, "lit": true})
-	glow(room_lamp, 2.1, 5.2)
+	glow(room_lamp, 1.15, 6.5, 0.22)
 
 
 ## The inside face of a room's wall, from `a` to `b`, facing the right-hand side.
@@ -256,6 +262,9 @@ func glow(at: Node3D, strength: float, reach: float, height := 0.16) -> OmniLigh
 	light.shadow_bias = 0.06
 	light.visible = false
 	at.add_child(light)
+	# The lantern's own bars and handle would throw huge shadows.
+	for part: MeshInstance3D in at.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return light
 
 

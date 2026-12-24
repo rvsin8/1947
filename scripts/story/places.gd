@@ -33,16 +33,21 @@ const CAST := {
 		"father": ["father", Vector3(0.42, 0.0, 0.98), 242.0],
 	}],
 	"august": [{
-		"grandfather": ["elder_up", Vector3(1.75, 0.0, 0.10), -62.0],
-		"mother": ["mother", Vector3(0.55, 0.0, -0.55), -40.0],
-		"father": ["father", Vector3(-1.35, 0.0, 2.95), 118.0],
-		"sister": ["girl_up", Vector3(1.05, 0.0, 0.62), -60.0],
+		"grandfather": ["elder_up", Vector3(-1.05, 0.0, -0.62), 30.0],
+		"mother": ["mother", Vector3(-0.85, 0.0, 0.92), 24.0],
+		"father": ["father", Vector3(-0.90, 0.0, 2.62), 112.0],
+		"sister": ["girl_up", Vector3(-0.32, 0.0, 0.42), 18.0],
 	}],
 }
 const LANE_IN_AUGUST := {
-	"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 128.0],
-	"reader": ["reader", Vector3(-6.72, LANE, 3.62), -48.0],
+	"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 92.0],
+	"reader": ["reader", Vector3(-6.28, LANE, 4.66), -96.0],
 	"lampman": ["lampman", Vector3(6.72, LANE, -11.90), 96.0],
+}
+## Mother and Father move closer together to talk while the child is out: the way, then what each faces.
+const MARCH := {
+	"father": [[Vector3(0.55, 0, 1.65), Vector3(0.95, 0, 0.1), Vector3(0.10, 0, -1.95)], Vector3(0.95, 1.4, -0.65)],
+	"mother": [[Vector3(0.95, 0, -0.65)], Vector3(0.10, 1.4, -1.95)],
 }
 const LAMPMAN_AT_GATE: Array = ["lampman", Vector3(-0.42, LANE, -13.30), -20.0]
 
@@ -54,7 +59,7 @@ const CHILD := {
 	"errand_out": [Vector3(-3.3, 0.0, 2.95), 90.0, 0.0],
 	"errand_back": [Vector3(6.3, LANE, -12.2), 90.0, 0.0],
 	"tell": [Vector3(-0.75, 0.0, 1.62), -60.0, -4.0],
-	"august": [Vector3(0.10, 0.0, 1.62), 62.0, 0.0],
+	"august": [Vector3(1.95, 0.0, 1.95), 84.0, -2.0],
 }
 
 const MOTHER_TO_DOOR: Array[Vector3] = [Vector3(3.55, 0, -0.55), Vector3(2.25, 0, 0.75), Vector3(2.0, 0, 2.95), Vector3(-1.2, 0, 3.35), Vector3(-3.80, 0, 3.05)]
@@ -67,19 +72,19 @@ const IN_ROOM := {
 	"mother": Vector3(-10.75, 0.02, 4.95),
 	"sister": Vector3(-10.35, 0.02, 4.30),
 	"grandfather": Vector3(-11.05, 0.02, 4.45),
-	"father": Vector3(-9.15, 0.02, 5.30),
+	"father": Vector3(-9.15, 0.02, 5.50),
 }
 ## Once the door is shut again and everyone has sat down.
 const SITTING_IN_ROOM := {
 	"grandfather": ["elder", Vector3(-11.20, 0.02, 5.683), 180.0],
 	"mother": ["mother", Vector3(-10.20, 0.02, 5.72), 168.0],
 	"sister": ["girl", Vector3(-10.62, 0.02, 4.72), 150.0],
-	"father": ["father", Vector3(-9.02, 0.02, 5.40), 112.0],
-	"neighbour": ["aunt", Vector3(-8.86, 0.02, 3.42), -52.0],
+	"father": ["father", Vector3(-9.10, 0.02, 5.62), 160.0],
+	"neighbour": ["aunt", Vector3(-8.78, 0.02, 3.52), -38.0],
 }
 const NEIGHBOUR_OPENS: Array = ["aunt", Vector3(-9.15, 0.02, 4.95), 98.0]
 const NEIGHBOUR_BY_LAMP: Array[Vector3] = [Vector3(-9.6, 0.02, 4.1), Vector3(-8.86, 0.02, 3.42)]
-const CHILD_SEAT_IN_ROOM := Vector3(-10.05, 0.02, 4.10)
+const CHILD_SEAT_IN_ROOM := Vector3(-11.05, 0.02, 2.98)
 
 ## The way behind the lamp: through the dyers' gate, along the hanging cloth, out to the carts.
 const BEHIND_THE_LAMP: Array[Vector3] = [
@@ -94,6 +99,10 @@ const AT_CARTS := {
 	"sister": [Vector3(20.1, LANE, -19.4), 78.0],
 	"grandfather": [Vector3(19.3, LANE, -18.0), 75.0],
 }
+## They go round the child on the way there.
+const ROUND_THE_CHILD := Vector3(15.5, LANE, -19.4)
+const LAMPMAN_ASIDE := Vector3(19.3, LANE, -21.6)
+const LAMPMAN_GOES_BACK: Array[Vector3] = [Vector3(17.2, LANE, -23.6), Vector3(12.0, LANE, -22.6), Vector3(8.6, LANE, -23.1), Vector3(5.3, LANE, -23.0), Vector3(2.4, LANE, -22.3)]
 ## People already waiting by the carts for first light.
 const WAITING_AT_CARTS := {
 	"carter": ["carter", Vector3(21.55, -0.12, -23.6), -30.0],

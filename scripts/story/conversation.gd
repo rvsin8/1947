@@ -22,6 +22,10 @@ const EARSHOT := 5.2
 const MURMUR := 9.0
 ## Running feet are heard this far.
 const FOOTFALL := 4.5
+## They go on once the child has been out of sight for so long. Somebody small who keeps low and
+## still is forgotten as well, only more slowly.
+const PAUSE := 3.2
+const FORGETTING := 0.38
 
 var title := ""
 var state := WAITING
@@ -45,6 +49,7 @@ var _left := 0.0
 var _length := 1.0
 var _heard := 0.0
 var _gone := 0.0
+var _calm := 0.0
 var _cover_at := 0
 
 
@@ -99,10 +104,12 @@ func advance(delta: float, child: Player, leaning_in: bool) -> void:
 		_look_at_child(child)
 		if _seen_by(child) == "":
 			_gone += delta
-			if _gone > 3.2:
-				_go_on()
+		elif child.crouching and child.pace < 0.2 and far > 1.6:
+			_gone += delta * FORGETTING
 		else:
 			_gone = 0.0
+		if _gone > PAUSE:
+			_go_on()
 		return
 	_left -= delta
 	if listening or (open and far < EARSHOT):
@@ -121,6 +128,9 @@ func _seen_by(child: Player) -> String:
 
 
 func _watch(delta: float, child: Player, far: float) -> void:
+	_calm -= delta
+	if _calm > 0.0:
+		return
 	var by := _seen_by(child)
 	var rate := -0.35
 	if by != "":
@@ -148,6 +158,10 @@ func _hush(by: String, child: Player) -> void:
 func _go_on() -> void:
 	state = TALKING
 	alarm = 0.0
+	# Time to turn their heads back to each other.
+	_calm = 1.6
+	for role: String in people:
+		(people[role] as Person).gaze = _other(role)
 	# They pick up the thread at the line they broke off.
 	at_line = maxi(at_line - 1, -1)
 	_left = 0.8

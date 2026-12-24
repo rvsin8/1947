@@ -41,6 +41,8 @@ var _heard_left := 0.0
 var _plate_age := -1.0
 var _hold := 0.0
 var _attention := 0.0
+var _shade := -1.0
+var _laid: Dictionary = {}
 
 
 func _init() -> void:
@@ -256,10 +258,17 @@ func _process(delta: float) -> void:
 		if _plate_age > 7.0:
 			_plate_age = -1.0
 			_plate.queue_free()
-	_post.set_shader_parameter("vignette", lerpf(0.16, 0.52, _attention))
+	if not is_equal_approx(_shade, _attention):
+		_shade = _attention
+		_post.set_shader_parameter("vignette", lerpf(0.16, 0.52, _attention))
 
 
+## Lays a box out anew only when its words or the window have changed: this is costly.
 func _centre(box: PanelContainer, y: float) -> void:
+	var now := [(box.get_child(0) as Label).text, _screen.size]
+	if _laid.get(box) == now:
+		return
+	_laid[box] = now
 	box.reset_size()
 	box.position = Vector2((_screen.size.x - box.size.x) * 0.5, y).round()
 

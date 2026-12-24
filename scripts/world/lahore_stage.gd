@@ -104,15 +104,15 @@ func light_home_lamp(on: bool) -> void:
 	lane.light(home_lamp_lit, on)
 
 
-## Sets out the courtyard and the lane for July, or for 14 August.
-func set_month(is_august: bool) -> void:
+## Sets out the courtyard and the lane for July, or for 14 August. Without `solid` only the look
+## changes: nothing appears in the way of a child who already stands there.
+func set_month(is_august: bool, solid := true) -> void:
 	july.visible = not is_august
 	august.visible = is_august
-	for group: Node3D in [july, august]:
-		for body: StaticBody3D in group.find_children("*", "StaticBody3D", true, false):
-			body.process_mode = Node.PROCESS_MODE_INHERIT if group.visible else Node.PROCESS_MODE_DISABLED
+	if solid:
+		Lane.harden([july, august])
 	home_bar.visible = false
-	lane.set_month(is_august)
+	lane.set_month(is_august, solid)
 
 
 func _process(delta: float) -> void:
@@ -120,6 +120,7 @@ func _process(delta: float) -> void:
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	if radio_light != null:
+		radio_light.visible = july.visible
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)
 
 
@@ -228,7 +229,9 @@ func _build_courtyard() -> void:
 			{"size": Vector3(9.5, 3.6, 0.5), "openings": [["niche", radio_pos.z]], "band": true, "beams": true})
 	_put(court, "wall", Vector3(-COURT_HALF - 0.22, 0, 0), 90.0, {"size": Vector3(9.5, 2.7, 0.44), "openings": [["way", -3.0]]})
 
-	_put(court, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0)
+	_put(july, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0)
+	# There is no current on 14 August: the radio stands there dark.
+	_put(august, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0, {"dark": true})
 	_put(court, "manji", Vector3(-2.3, 0, -1.6), 2.0)
 	_put(court, "manji", Vector3(-2.4, 0, 0.75), 6.0, {"spread": true})
 	_put(court, "manji", GRANDFATHERS_BED, GRANDFATHERS_TURN, {"high": 0.40})

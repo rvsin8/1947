@@ -37,8 +37,8 @@ const SURFACES := {
 	"brass": ["", Vector2.ONE, Color(0.78, 0.56, 0.28), {"roughness": 0.38, "shine": 0.6, "metal": 0.75}],
 	"dark": ["", Vector2.ONE, Color(0.07, 0.05, 0.04), {}],
 	"dial": ["", Vector2.ONE, Color(0.80, 0.64, 0.42), {"glow": 0.95}],
-	"sacking": ["weave", Vector2(0.05, 0.05), Color(0.74, 0.64, 0.50), {"relief": 0.6, "dust": 0.2}],
-	"grain": ["earth", Vector2(0.35, 0.35), Color(1.35, 1.20, 0.86), {"grit": 1.0}],
+	"sacking": ["weave", Vector2(0.05, 0.05), Color(0.70, 0.62, 0.52), {"relief": 0.6, "dust": 0.2}],
+	"grain": ["earth", Vector2(0.35, 0.35), Color(0.98, 0.87, 0.64), {"grit": 1.0}],
 	"newsprint": ["newsprint", Vector2(0.62, 0.42), Color(0.96, 0.93, 0.86), {"relief": 0.0}],
 	"turmeric": ["weave", Vector2(0.05, 0.05), Color(1.02, 0.78, 0.36), {"relief": 0.25}],
 	"leaf": ["weave", Vector2(0.05, 0.05), Color(0.52, 0.66, 0.44), {"relief": 0.25}],
@@ -143,7 +143,7 @@ static func create(asset_name: String, params: Dictionary = {}) -> Node3D:
 			"ghara":
 				_shape_ghara(kit, params)
 			"radio":
-				_shape_radio(kit)
+				_shape_radio(kit, params)
 			"ladder":
 				_shape_ladder(kit, params)
 			"stick_bundle":
@@ -427,6 +427,9 @@ static func _plank_door(kit: MeshKit, frame: Transform3D, r: Rect2, leaves: int 
 ## A doorway right through a wall, with a lintel on both sides. Frame and leaves come with door.gd.
 static func _way_through(kit: MeshKit, frame: Transform3D, r: Rect2, thick: float) -> void:
 	kit.reveal("inside", frame, r, thick + 0.01)
+	# The wall is hollow. Boards inside it keep hairline cracks beside the opening from showing light.
+	for x: float in [r.position.x - 0.40, r.end.x + 0.40]:
+		kit.soft_box("dark", frame * _place(x, r.get_center().y + 0.15, -thick * 0.5), Vector3(0.72, r.size.y + 0.30, 0.04), {"edge": 0.0})
 	var behind := frame * Transform3D(Basis(Vector3.UP, PI), Vector3(r.get_center().x, 0, -thick)) * _place(-r.get_center().x, 0, 0)
 	for face: Transform3D in [frame, behind]:
 		_lintel(kit, face, r, 0.17)
@@ -592,8 +595,8 @@ static func _shape_ghara(kit: MeshKit, p: Dictionary) -> void:
 	kit.turned(stuff, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * k), Vector3.ZERO), outline, 30, kit.vary(0.12))
 
 
-## A wooden table radio facing +z: cabinet, cloth grille, lit dial and three knobs.
-static func _shape_radio(kit: MeshKit) -> void:
+## A wooden table radio facing +z: cabinet, cloth grille, dial (lit, or `dark`) and three knobs.
+static func _shape_radio(kit: MeshKit, p: Dictionary) -> void:
 	kit.stiff = true
 	kit.soft_box("cabinet", _place(0, 0.17, 0), Vector3(0.52, 0.33, 0.21), {"edge": 0.035, "grain": Vector3.RIGHT})
 	kit.soft_box("cabinet", _place(0, 0.012, 0.005), Vector3(0.55, 0.024, 0.235), {"edge": 0.008, "grain": Vector3.RIGHT, "color": Color(0.7, 0.7, 0.7)})
@@ -604,7 +607,7 @@ static func _shape_radio(kit: MeshKit) -> void:
 		kit.soft_box("cabinet", _place(-0.105, y, 0.110), Vector3(0.272, 0.013, 0.014), {"edge": 0.004, "grain": Vector3.RIGHT})
 	for x: float in [-0.236, 0.026]:
 		kit.soft_box("cabinet", _place(x, 0.185, 0.110), Vector3(0.013, 0.247, 0.014), {"edge": 0.004, "grain": Vector3.UP})
-	kit.soft_box("dial", _place(0.142, 0.235, 0.105), Vector3(0.155, 0.095, 0.006), {"edge": 0.0})
+	kit.soft_box("dull_glass" if p.get("dark", false) else "dial", _place(0.142, 0.235, 0.105), Vector3(0.155, 0.095, 0.006), {"edge": 0.0})
 	for i in 9:
 		kit.soft_box("iron", _place(0.078 + i * 0.016, 0.222 + (i % 2) * 0.004, 0.109), Vector3(0.0016, 0.018 + (i % 2) * 0.008, 0.002), {"edge": 0.0})
 	kit.soft_box("madder", _place(0.158, 0.235, 0.110), Vector3(0.0022, 0.080, 0.002), {"edge": 0.0})

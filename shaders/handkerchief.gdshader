@@ -18,5 +18,8 @@ void fragment() {
 	// Mixed as cut-out pictures, so that no dark rim appears where only one of them has cloth.
 	float alpha = mix(a.a, b.a, k);
 	vec3 rgb = mix(a.rgb * a.a, b.rgb * b.a, k) / max(alpha, 0.001);
+	// The shadow runs out before the picture does; the cloth itself is not touched.
+	vec2 near = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - UV);
+	alpha *= mix(near.x * near.y, 1.0, smoothstep(0.88, 0.99, alpha));
 	COLOR = vec4(rgb, alpha);
 }

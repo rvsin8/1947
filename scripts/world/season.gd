@@ -11,31 +11,38 @@ const LOOKS := {
 		"air": Color(0.785, 0.695, 0.575), "from": 12.0, "to": 190.0,
 		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
+	# The same hour in the lane, once the eyes have grown used to its shade.
+	"july_lane": {
+		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.985, 0.95), "strength": 1.35,
+		"above": Color(0.90, 0.84, 0.80), "level": Color(0.99, 0.90, 0.82), "below": Color(0.92, 0.77, 0.67), "shade": 0.72,
+		"air": Color(0.785, 0.695, 0.575), "from": 10.0, "to": 170.0,
+		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
 	# The walk home from the shop.
 	"july_late": {
 		"sun": Vector2(15.0, -64.0), "light": Color(1.0, 0.82, 0.58), "strength": 1.25,
-		"above": Color(0.72, 0.68, 0.72), "level": Color(0.94, 0.78, 0.66), "below": Color(0.80, 0.62, 0.52), "shade": 0.42,
+		"above": Color(0.72, 0.68, 0.72), "level": Color(0.94, 0.78, 0.66), "below": Color(0.80, 0.62, 0.52), "shade": 0.55,
 		"air": Color(0.80, 0.62, 0.44), "from": 9.0, "to": 150.0,
 		"tint": Color(1.02, 0.88, 0.74), "veil": Color(0.82, 0.60, 0.40, 0.12), "glow": Color(1.0, 0.80, 0.50), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,
-		"above": Color(0.78, 0.62, 0.45), "level": Color(0.90, 0.67, 0.42), "below": Color(0.62, 0.46, 0.32), "shade": 0.56,
-		"air": Color(0.66, 0.45, 0.235), "from": 0.5, "to": 36.0,
+		"above": Color(0.78, 0.62, 0.45), "level": Color(0.90, 0.67, 0.42), "below": Color(0.66, 0.49, 0.35), "shade": 0.66,
+		"air": Color(0.66, 0.45, 0.235), "from": 1.5, "to": 40.0,
 		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
 	},
 	# Later the same night.
 	"night": {
-		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.17,
-		"above": Color(0.40, 0.42, 0.56), "level": Color(0.46, 0.38, 0.38), "below": Color(0.30, 0.24, 0.22), "shade": 0.115,
+		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.24,
+		"above": Color(0.40, 0.42, 0.56), "level": Color(0.46, 0.38, 0.38), "below": Color(0.34, 0.27, 0.25), "shade": 0.21,
 		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
 		"tint": Color(0.15, 0.13, 0.15), "veil": Color(0.115, 0.085, 0.085, 0.65), "glow": Color(0.13, 0.12, 0.14), "fire": Color(1.0, 0.36, 0.10, 0.42),
 	},
 	# First light on 15 August.
 	"dawn": {
 		"sun": Vector2(11.0, 68.0), "light": Color(1.0, 0.83, 0.68), "strength": 0.95,
-		"above": Color(0.72, 0.76, 0.86), "level": Color(0.92, 0.84, 0.82), "below": Color(0.70, 0.60, 0.56), "shade": 0.42,
+		"above": Color(0.72, 0.76, 0.86), "level": Color(0.92, 0.84, 0.82), "below": Color(0.76, 0.65, 0.60), "shade": 0.62,
 		"air": Color(0.77, 0.70, 0.66), "from": 5.0, "to": 110.0,
 		"tint": Color(0.93, 0.90, 0.95), "veil": Color(0.84, 0.76, 0.72, 0.30), "glow": Color(1.0, 0.86, 0.70), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},

@@ -17,6 +17,7 @@ func _ready() -> void:
 	list.add_child(MenuKit.slider("Mouse and stick speed", 0.2, 3.0, 0.1, Settings.mouse_speed, func(v: float) -> void: _change("mouse_speed", v)))
 	list.add_child(MenuKit.slider("Angle of view", 55.0, 85.0, 1.0, Settings.view_angle, func(v: float) -> void: _change("view_angle", v)))
 	list.add_child(MenuKit.slider("Size of the captions", 0.8, 1.6, 0.1, Settings.text_size, func(v: float) -> void: _change("text_size", v)))
+	list.add_child(MenuKit.choice("Picture", ["fine", "lighter, for slower computers", "lightest"], Settings.picture, func(n: int) -> void: _change("picture", n)))
 	list.add_child(MenuKit.toggle("Up and down the other way round", Settings.invert_look, func(on: bool) -> void: _change("invert_look", on)))
 	list.add_child(MenuKit.toggle("Steady view while walking", Settings.steady_view, func(on: bool) -> void: _change("steady_view", on)))
 	list.add_child(MenuKit.toggle("Ink outline (F8)", Settings.ink, func(on: bool) -> void: _change("ink", on)))
@@ -44,6 +45,8 @@ func _change(what: String, value: Variant) -> void:
 			Settings.ink = value
 		"full_screen":
 			Settings.full_screen = value
+		"picture":
+			Settings.picture = value
 	Settings.apply(get_window())
 	changed.emit()
 

@@ -44,6 +44,31 @@ static func _face(strength: float, marked: bool) -> StyleBoxFlat:
 	return style
 
 
+## A line that goes through several values, one after the other. `changed` gets the number of the value.
+static func choice(words: String, values: Array[String], now: int, changed: Callable) -> Button:
+	var state := [clampi(now, 0, values.size() - 1)]
+	var b := button("", func() -> void: pass, 20)
+	b.name = words.replace(" ", "")
+	var write := func() -> void: b.text = "%s:  %s" % [words, values[state[0]]]
+	write.call()
+	b.pressed.connect(func() -> void:
+		state[0] = (state[0] + 1) % values.size()
+		write.call()
+		changed.call(state[0]))
+	return b
+
+
+## A dark plate behind a button that lies on something bright.
+static func plate_behind(b: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		var marked := state in ["hover", "pressed", "focus"]
+		style.bg_color = Color(0.27, 0.19, 0.12, 0.94) if marked else Color(0.105, 0.085, 0.070, 0.84)
+		style.set_corner_radius_all(5)
+		style.content_margin_right = 14
+		b.add_theme_stylebox_override(state, style)
+
+
 static func panel(padding := 18) -> PanelContainer:
 	var p := PanelContainer.new()
 	var style := StyleBoxFlat.new()

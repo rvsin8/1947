@@ -65,7 +65,8 @@ func _ready() -> void:
 		b.name = "Corner%d" % i
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.focus_entered.connect(func() -> void: _choose(i))
-		b.custom_minimum_size = Vector2(176, 34)
+		b.custom_minimum_size = Vector2(150, 34)
+		MenuKit.plate_behind(b)
 		_root.add_child(b)
 		_marks.append(b)
 	var side := MenuKit.panel(20)
@@ -141,7 +142,7 @@ func _draw_all() -> void:
 			_marks[i].text = "the coins"
 		elif c != Handkerchief.EMPTY:
 			_marks[i].text = Facts.name_of(c)
-		_marks[i].modulate.a = 0.75 if c == Handkerchief.EMPTY else 1.0
+		_marks[i].modulate.a = 0.80 if c == Handkerchief.EMPTY else 1.0
 		_marks[i].reset_size()
 		var at := CLOTH.position + CLOTH.size * KNOTS[i]
 		_marks[i].position = Vector2(at.x - _marks[i].size.x * 0.5, at.y + (58.0 if i < 2 else -92.0)).round()

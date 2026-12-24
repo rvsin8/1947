@@ -141,7 +141,7 @@ func preview_other_month() -> void:
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
 	var bar := stage.lane.gate_bar.transform
-	stage.set_month(late)
+	stage.set_month(late, false)
 	stage.lane.gate_bar.transform = bar
 	stage.season.change("august" if late else "july")
 	stage.light_home_lamp(late)
@@ -285,6 +285,12 @@ func _physics_process(delta: float) -> void:
 	ticked.emit(delta)
 
 
+func _notification(what: int) -> void:
+	# A key that was let go of during a pause would otherwise count as held for good.
+	if what == NOTIFICATION_UNPAUSED:
+		_use_down = Input.is_action_pressed("use")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if beat == "":
 		return
@@ -362,7 +368,8 @@ func _best_spot() -> Spot:
 		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
 		if off > 42.0 and flat > 0.55:
 			continue
-		var cost := off + flat * 12.0
+		# What the child looks at counts for more than what happens to stand closer.
+		var cost := off * 1.5 + flat * 6.0
 		if cost < least:
 			least = cost
 			best = s
@@ -677,6 +684,7 @@ func _let_neighbour_in() -> void:
 func _errand_out() -> String:
 	_free()
 	_bring(Places.LANE_IN_JULY)
+	stage.season.change("july_lane", 12.0)
 	hud.aim(Text.AIMS["errand_out"])
 	_offer_chats("errand_out")
 	start_talk("shelter")
@@ -914,11 +922,12 @@ func _any_way() -> bool:
 func _open_way(way: String, id: String) -> void:
 	ways[way] = true
 	_answered.append(id)
+	for talk: String in ["march", "doorway", "shutter"]:
+		stop_talk(talk)
 	match way:
 		"door":
 			hud.aim(Text.AIMS["path_door"])
 			hint_once("knock", 14.0)
-			stop_talk("doorway")
 			person("neighbour").be(false)
 			person("reader").be(false)
 			_open_home_door()
@@ -928,7 +937,6 @@ func _open_way(way: String, id: String) -> void:
 			s.low = true
 		"gate":
 			hud.aim(Text.AIMS["path_gate"])
-			stop_talk("shutter")
 			_bring({"lampman": Places.LAMPMAN_AT_GATE})
 			_open_home_door()
 			lead_family()
@@ -979,8 +987,25 @@ func _send_out() -> void:
 		keeper.be(true)
 		start_talk("doorway")
 		start_talk("shutter")
-		start_talk("march")
+		_talk_at_home()
 	_open_home_door()
+
+
+## Once the child has gone out, Mother and Father move into the far corner and talk there.
+func _talk_at_home() -> void:
+	await until(func() -> bool: return player.global_position.x < -4.9 or _any_way() or _ending != null)
+	if _any_way() or _ending != null:
+		return
+	for role: String in Places.MARCH:
+		var way: Array[Vector3] = []
+		way.assign(Places.MARCH[role][0])
+		person(role).walk(way, 1.3)
+	await until(func() -> bool: return not person("father").walking and not person("mother").walking, 20.0)
+	if _any_way() or _ending != null:
+		return
+	for role: String in Places.MARCH:
+		person(role).turn_to(Places.MARCH[role][1])
+	start_talk("march")
 
 
 # ---------------------------------------------------------------- small things

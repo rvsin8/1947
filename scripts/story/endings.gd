@@ -74,6 +74,7 @@ func _quiet_door() -> void:
 	var hud: Node = story.hud
 	story.player.can_move = false
 	hud.aim("")
+	hud.drop_hint()
 	_noise(0.45, 20.0)
 	await story.wait(1.3)
 	# No sound belongs to this.
@@ -88,18 +89,18 @@ func _quiet_door() -> void:
 	neighbour.walk(Places.NEIGHBOUR_BY_LAMP, 1.1)
 	story.player.can_move = true
 	hud.aim("Go in.")
-	await story.until(func() -> bool: return story.player.global_position.x < -9.0, 14.0)
-	var late := 0.0
-	for role: String in ["mother", "sister", "grandfather", "father"]:
-		_walk_in(role, late)
-		late += 1.5
-	await story.until(_all_in, 26.0)
+	# Nobody walks through a child who has stopped in the doorway: then they are simply all inside.
+	if await story.until(func() -> bool: return story.player.global_position.x < -9.0, 25.0):
+		var late := 0.0
+		for role: String in ["mother", "sister", "grandfather", "father"]:
+			_walk_in(role, late)
+			late += 1.5
+		await story.until(_first_in, 16.0)
 	hud.aim("")
-	lane.neighbour_door.swing(false, 1.8)
-	await story.wait(1.6)
 	await _blink(func() -> void:
+		lane.neighbour_door.swing(false, 0.0)
 		story._bring(Places.SITTING_IN_ROOM)
-		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 3.75))
+		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
 		story.look_ahead())
 	var lines: Array = Text.SCENES["door_inside"]
 	await story.say(lines.slice(0, 3))
@@ -125,11 +126,11 @@ func _walk_in(role: String, after: float) -> void:
 	p.walk(way, 1.75)
 
 
-func _all_in() -> bool:
+func _first_in() -> bool:
 	for role: String in Places.IN_ROOM:
-		if (story.person(role) as Person).walking or story.person(role).position.x > -8.4:
-			return false
-	return true
+		if story.person(role).position.x < -8.5:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- behind the lamp
@@ -170,7 +171,7 @@ func _behind_the_lamp() -> void:
 		if i == 1:
 			_noise(0.10, 25.0)
 		if i == 2:
-			story.stage.season.change("dawn", 60.0)
+			story.stage.season.change("dawn", 30.0)
 			if story.ambience != null:
 				story.ambience.crickets = 0.1
 				story.ambience.birds = 0.45
@@ -181,16 +182,17 @@ func _behind_the_lamp() -> void:
 	for role: String in Places.AT_CARTS:
 		var p: Person = story.person(role)
 		family.remove(p)
-		var there: Array[Vector3] = [Places.AT_CARTS[role][0]]
-		p.walk(there, 1.2)
+		var there: Array[Vector3] = [Places.ROUND_THE_CHILD, Places.AT_CARTS[role][0]]
+		p.walk(there, 1.5)
+	var aside: Array[Vector3] = [Places.LAMPMAN_ASIDE]
+	lampman.walk(aside, 1.2)
+	await story.until(func() -> bool: return not lampman.walking, 6.0)
 	lampman.turn_to(story.player.global_position)
-	await story.wait(1.0)
+	await story.wait(0.6)
 	var lines: Array = Text.SCENES["gate_end"]
 	await story.say(lines.slice(0, 3))
-	var back: Array[Vector3] = Places.BEHIND_THE_LAMP.slice(-7, -1)
-	back.reverse()
 	lampman.gaze = null
-	lampman.walk(back, 1.3)
+	lampman.walk(Places.LAMPMAN_GOES_BACK, 1.3)
 	await story.say(lines.slice(3))
 	story.look_ahead()
 	await story.wait(6.0)
@@ -204,6 +206,7 @@ func _until_dawn() -> void:
 	var hud: Node = story.hud
 	story.sounds.play("puff")
 	story.stage.light_home_lamp(false)
+	hud.drop_hint()
 	story.stage.season.change("night", 25.0)
 	_noise(0.45, 15.0)
 	await story.wait(1.0)
@@ -211,7 +214,8 @@ func _until_dawn() -> void:
 	story.look_ahead()
 	hud.aim(Text.AIMS["path_bar"])
 	var barred := [false]
-	story.add_spot("bar_door", "bar the door", Lane.HOME_DOOR + Vector3(0.1, 1.05, 0), func() -> void: barred[0] = true).reaching(1.9).holding(1.4)
+	story.add_spot("bar_door", "bar the door", Lane.HOME_DOOR + Vector3(0.1, 1.05, 0), func() -> void: barred[0] = true).reaching(1.9).holding(1.4).only(
+			func() -> bool: return story.player.position.x > -4.35)
 	var father: Person = story.person("father")
 	var by_door: Array[Vector3] = [Places.FATHER_BY_DOOR]
 	father.walk(by_door, 1.2)
@@ -251,7 +255,7 @@ func _until_dawn() -> void:
 		story.ambience.heartbeat = 0.0
 	await story.wait(6.0)
 	await story.say(lines.slice(2, 3))
-	story.stage.season.change("dawn", 26.0)
+	story.stage.season.change("dawn", 18.0)
 	await story.wait(12.0)
 	if story.ambience != null:
 		story.ambience.crickets = 0.0

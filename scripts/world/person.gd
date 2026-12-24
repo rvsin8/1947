@@ -7,6 +7,9 @@ const Solid := preload("res://scripts/world/solid.gd")
 
 signal arrived
 
+## Every adult stands this tall. Some figures were modelled smaller or taller, with these heights.
+const ADULT := 1.72
+const MODELLED := {"mother": 1.60, "aunt": 1.55, "keeper": 1.70, "lampman": 1.74, "reader": 1.70}
 ## How far, and how wide to each side, a person notices a child; less so when the child is low.
 const SIGHT_FAR := 9.0
 const SIGHT_NEAR := 5.0
@@ -23,6 +26,7 @@ var walking := false
 var gaze: Variant = null
 
 var _holder: Node3D
+var _size := 1.0
 var _parts: Array[MeshInstance3D] = []
 var _collider: StaticBody3D
 var _look := Vector2.ZERO
@@ -55,12 +59,14 @@ func wear(asset: String) -> void:
 		thing.queue_free()
 	_carried.clear()
 	_holder = AssetFactory.create(asset)
+	_size = ADULT / float(MODELLED.get(asset, ADULT))
+	_holder.scale = Vector3.ONE * _size
 	add_child(_holder)
 	_parts.clear()
 	for part: MeshInstance3D in _holder.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(part)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
-	eye = (neck.position.y if neck != null else 1.4) + 0.12
+	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
 	_look = Vector2.ZERO
 	_show_pose()
@@ -77,7 +83,7 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 		at = spot
 	else:
 		var mark := _holder.find_child(str(spot), true, false) as Node3D
-		at = mark.position if mark != null else Vector3(0, 1.0, 0.3)
+		at = mark.position * _size if mark != null else Vector3(0, 1.0, 0.3)
 	thing.position = at
 	thing.rotation_degrees = turn
 	add_child(thing)

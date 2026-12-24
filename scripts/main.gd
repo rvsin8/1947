@@ -15,6 +15,7 @@ const SaveGame := preload("res://scripts/core/save_game.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 const Story := preload("res://scripts/story/story.gd")
+const Text := preload("res://scripts/story/script_text.gd")
 
 enum { COVER, INTRO, PLAY }
 
@@ -56,11 +57,25 @@ func _show_cover() -> void:
 	add_child(_cover_layer)
 	cover = CoverScreen.new()
 	cover.name = "Cover"
-	cover.can_continue = SaveGame.exists()
+	var kept := SaveGame.read()
+	cover.can_continue = Text.PARTS.has(kept.get("beat", ""))
+	if cover.can_continue:
+		cover.kept_words = _where(kept)
 	cover.begun.connect(_begin)
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(func() -> void: get_tree().quit())
 	_cover_layer.add_child(cover)
+
+
+## Where a kept story stands, in words.
+func _where(kept: Dictionary) -> String:
+	var seen: Variant = kept.get("seen", [])
+	var ways := 0
+	if seen is Array:
+		for e: String in Text.ENDINGS:
+			ways += 1 if e in seen else 0
+	var words: String = Text.PARTS[kept["beat"]]
+	return words if ways == 0 else "%s, %d of %d ways seen" % [words, ways, Text.ENDINGS.size()]
 
 
 func _close_cover() -> void:

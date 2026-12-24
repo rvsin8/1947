@@ -55,13 +55,13 @@ func _show(number: int) -> void:
 	match page:
 		0:
 			list.add_child(_middle(MenuKit.title(Text.ENDINGS[which]["title"], 50)))
-			list.add_child(_middle(MenuKit.text(Text.ENDINGS[which]["text"], 27, 860)))
+			list.add_child(_middle(MenuKit.text(Text.ENDINGS[which]["text"], 29, 800)))
 		1:
 			_beliefs(list)
 		2:
-			list.add_child(_middle(MenuKit.text(Text.LAST_WORDS, 27, 860)))
+			list.add_child(_middle(MenuKit.text(Text.LAST_WORDS, 29, 800)))
 			if others:
-				list.add_child(_middle(MenuKit.text("\n" + Text.OTHER_WAYS, 20, 860, Lettering.GOLD)))
+				list.add_child(_middle(MenuKit.text("\n" + Text.OTHER_WAYS, 21, 860, Lettering.GOLD)))
 		_:
 			list.add_theme_constant_override("separation", 3)
 			list.add_child(_middle(MenuKit.title("PUNJAB, 1947: The Crossing", 32)))
@@ -96,6 +96,8 @@ func _beliefs(list: VBoxContainer) -> void:
 		table.add_child(MenuKit.text("%s: %s" % [fact["who"], fact["what"]], 18, 390))
 		table.add_child(MenuKit.text(fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", 18, 300, Lettering.CREAM if parts & Facts.Part.CAUSE else Color(Lettering.CREAM, 0.45)))
 		table.add_child(MenuKit.text(fact["was"], 18, 400, Lettering.GOLD))
+	for cell: Control in table.get_children():
+		cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 
 func _process(delta: float) -> void:

@@ -368,7 +368,7 @@ func _set_lids(c: float) -> void:
 		_lid_top_soft.polygon = top_soft
 		_lid_bottom_soft.polygon = bottom_soft
 		return
-	# Upper lid edge bows downward at the centre; lower lid bows upward. Meet at the middle at c = 1.
+	# The opening is an almond: the lids meet at the sides first and at the centre last, at c = 1.
 	var steps := 32
 	top.append(Vector2(0, 0))
 	top.append(Vector2(w, 0))
@@ -380,10 +380,9 @@ func _set_lids(c: float) -> void:
 	bottom_soft.append(Vector2(w, h))
 	for i in range(steps, -1, -1):
 		var u := float(i) / steps
-		var s := 1.0 - pow(2.0 * u - 1.0, 2.0)
+		var side := pow(2.0 * u - 1.0, 2.0)  # 0 at the centre, 1 at the sides.
 		var x := u * w
-		var y := h * 0.5 * c * (1.0 + 0.3 * s)
-		y = minf(y, h * 0.5 * (1.0 + 0.3 * s)) if c >= 0.999 else y
+		var y := h * 0.5 * minf(c * (1.0 + 0.6 * side), 1.0)
 		top.append(Vector2(x, y))
 		bottom.append(Vector2(x, h - y))
 		var soft := 26.0 * c

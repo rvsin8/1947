@@ -8,6 +8,7 @@ signal finished
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const LahoreStage := preload("res://scripts/intro/lahore_stage.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
+const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
@@ -20,6 +21,10 @@ const FADE := 0.8
 const MAP_FADE_START := 37.0
 const MAP_FADE_END := 40.0
 const BRUSH_START := 24.0
+# The rooftops shot: when it starts running (under the map) and its dissolve into the courtyard.
+const ROOFS_START := 36.5
+const ROOFS_FADE_START := 56.6
+const ROOFS_FADE_END := 59.2
 const TITLE_START := 76.0
 const TITLE_END := 83.5
 
@@ -45,9 +50,11 @@ var is_finished := false
 var stage: LahoreStage
 var camera: Camera3D
 var map: Control
+var rooftops: RooftopsView
 var captions: Control
 var audio: ProceduralAudio
 
+var _roofs_layer: CanvasLayer
 var _map_layer: CanvasLayer
 var _post_layer: CanvasLayer
 var _ui_layer: CanvasLayer
@@ -88,6 +95,13 @@ func _build() -> void:
 	camera.far = 300.0
 	add_child(camera)
 	camera.current = true
+
+	_roofs_layer = CanvasLayer.new()
+	_roofs_layer.layer = 0
+	add_child(_roofs_layer)
+	rooftops = RooftopsView.new()
+	rooftops.name = "Rooftops"
+	_roofs_layer.add_child(rooftops)
 
 	_map_layer = CanvasLayer.new()
 	_map_layer.layer = 1
@@ -203,6 +217,7 @@ func _finish() -> void:
 	_black.color.a = 0.0
 	_skip_hint.visible = false
 	_map_layer.visible = false
+	rooftops.show_at(0.0, 0.0, 0.0)
 	_set_lids(0.0)
 	_place_child_camera(0.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -242,6 +257,7 @@ func _apply_look() -> void:
 
 func _apply(t: float) -> void:
 	_apply_map(t)
+	_apply_rooftops(t)
 	_apply_camera(t)
 	_apply_captions(t)
 	_apply_overlays(t)
@@ -276,14 +292,29 @@ func _apply_map(t: float) -> void:
 	zoom += _seg(t, 31.0, 38.0) * 0.15
 	m.view_center = center
 	m.zoom = zoom
-	m.label_india = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 18.0, 22.0))
-	m.label_punjab = _seg(t, 27.0, 30.0)
-	m.lahore_mark = _seg(t, 29.0, 31.5)
-	m.punjab_wash = _seg(t, 21.0, 30.0)
+	m.lettering["title"] = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 19.0, 22.5))
+	m.lettering["places"] = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 20.0, 23.0))
+	# June 3: the plan. Punjab is painted in two halves with a red line between them.
+	m.divided_spread = _seg(t, 12.2, 14.9)
+	m.line_drawn = _seg(t, 12.6, 14.9)
+	m.lettering["divided"] = _seg(t, 13.2, 14.8) * (1.0 - _seg(t, 21.2, 23.4))
+	m.lettering["cities"] = _seg(t, 13.2, 14.8) * (1.0 - _seg(t, 22.5, 24.0))
+	# Then it washes out to one undivided province: no one knows where the line will fall.
+	m.divided_strength = 1.0 - _seg(t, 21.8, 25.0)
+	m.line_strength = 1.0 - _seg(t, 21.8, 24.4)
+	m.whole_spread = _seg(t, 21.8, 28.0)
+	m.whole_strength = 1.0
+	m.lettering["whole"] = _seg(t, 25.5, 28.0)
 	m.brush_t = t - BRUSH_START if t >= BRUSH_START and t <= BRUSH_START + m.brush_duration() + 3.0 else -1.0
 	var fade := 1.0 - _seg(t, MAP_FADE_START, MAP_FADE_END)
 	m.modulate.a = fade
 	_map_layer.visible = fade > 0.001
+
+
+func _apply_rooftops(t: float) -> void:
+	var opacity := 0.0 if t < ROOFS_START else 1.0 - _seg(t, ROOFS_FADE_START, ROOFS_FADE_END)
+	# Holds on the picture while the map clears, then glides until the dissolve is over.
+	rooftops.show_at(t - ROOFS_START, _seg(t, 38.5, ROOFS_FADE_END + 1.0), opacity)
 
 
 func _apply_camera(t: float) -> void:
@@ -347,6 +378,11 @@ func lid_closure(t: float) -> float:
 func _apply_overlays(t: float) -> void:
 	_black.color.a = 1.0 - _seg(t, 0.0, 2.5)
 	_set_lids(lid_closure(t))
+	# The rooftop picture carries its own light, so the paper grain and dark corners ease off for it.
+	var roofs := _seg(t, MAP_FADE_START, MAP_FADE_END) * (1.0 - _seg(t, ROOFS_FADE_START, ROOFS_FADE_END))
+	var finish := _post.material as ShaderMaterial
+	finish.set_shader_parameter("vignette", lerpf(lerpf(0.20, 0.32, _seg(t, 50.0, 60.0)), 0.04, roofs))
+	finish.set_shader_parameter("grain", lerpf(0.030, 0.012, roofs))
 	var title_a := _seg(t, TITLE_START, TITLE_START + 1.4) * (1.0 - _seg(t, TITLE_END, TOTAL - 0.5))
 	_title.modulate.a = title_a
 	_subtitle.modulate.a = _seg(t, TITLE_START + 0.8, TITLE_START + 2.4) * (1.0 - _seg(t, TITLE_END, TOTAL - 0.5))

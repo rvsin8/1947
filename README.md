@@ -10,13 +10,12 @@ First-person painterly historical adventure in Godot 4.8 (Forward+, GDScript, Jo
 Open the folder in Godot 4.8 and press F5. Skip the intro with Space, Enter or Esc.
 After the intro, Esc releases or captures the mouse; left-click also recaptures it.
 
-An optional painted map can be placed at `assets/textures/map_india_1947.png` before importing the project. Its rectangular bounds correspond to longitude 60°E–100°E and latitude 38.5°N–7.5°N, using a linear longitude/latitude projection. Leave it unlabeled and without a partition border; the intro draws its own labels and brush.
-
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` starts the intro.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds stylized meshes), captions.
-- `scripts/intro/` director (timeline), hand-painted map, Lahore stage.
+- `scripts/intro/` director (timeline), map, Lahore rooftops shot, courtyard stage.
 - `scripts/audio/procedural_audio.gd` generated ambience.
-- `shaders/` gouache and paint-post shaders.
+- `shaders/` map, rooftop layers, gouache and paint-post shaders.
+- `assets/textures/` map sheets and rooftop picture layers; `assets/fonts/` map lettering. Sources and licences: `assets/CREDITS.md`.
 - `data/language_review.md` Punjabi/Urdu terms flagged for native review.
 - `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.

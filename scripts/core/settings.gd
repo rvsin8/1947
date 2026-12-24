@@ -77,9 +77,11 @@ static func apply(window: Window) -> void:
 	var wanted := Window.MODE_FULLSCREEN if full_screen else Window.MODE_WINDOWED
 	if (window.mode == Window.MODE_FULLSCREEN) != full_screen:
 		window.mode = wanted
+	# OpenGL, which Godot falls back to where there is no Vulkan, knows neither of the two finer tools.
+	var opengl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	window.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED][picture]
-	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 else Viewport.SCREEN_SPACE_AA_DISABLED
-	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if picture == 0 else Viewport.SCALING_3D_MODE_FSR
+	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 and not opengl else Viewport.SCREEN_SPACE_AA_DISABLED
+	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if picture == 0 or opengl else Viewport.SCALING_3D_MODE_FSR
 	window.scaling_3d_scale = [1.0, 0.8, 0.62][picture]
 	RenderingServer.directional_shadow_atlas_set_size([4096, 3072, 2048][picture], true)
 	var smooth := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if picture == 0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW

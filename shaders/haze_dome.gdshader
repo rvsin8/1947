@@ -26,7 +26,7 @@ varying vec3 way;
 void vertex() {
 	way = VERTEX;
 	POSITION = PROJECTION_MATRIX * vec4(mat3(VIEW_MATRIX) * VERTEX, 1.0);
-	POSITION.z = 0.0;  // As far away as the depth buffer goes.
+	POSITION.z = CLIP_SPACE_FAR * POSITION.w;  // As far away as the depth buffer goes.
 }
 
 void fragment() {

@@ -1,10 +1,13 @@
 shader_type spatial;
 // Ink lines where something near stands in front of something far, and thinner ones where a surface
-// turns away. Fades with distance, so that the haze keeps its softness.
+// turns away. Fades with distance, so that the haze keeps its softness. OpenGL, which Godot falls back
+// to on old computers, does not know which way the surfaces face; there only the first kind is drawn.
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D normal_tex : hint_normal_roughness_texture, repeat_disable, filter_nearest;
+#endif
 uniform vec3 ink : source_color = vec3(0.110, 0.060, 0.045);
 uniform float strength : hint_range(0.0, 1.0) = 0.82;
 uniform float width = 1.25;
@@ -14,12 +17,20 @@ void vertex() {
 }
 
 float metres(vec2 uv, mat4 back) {
-	vec4 p = back * vec4(uv * 2.0 - 1.0, texture(depth_tex, uv).r, 1.0);
+	float depth = texture(depth_tex, uv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	depth = depth * 2.0 - 1.0;
+#endif
+	vec4 p = back * vec4(uv * 2.0 - 1.0, depth, 1.0);
 	return min(-p.z / p.w, 400.0);
 }
 
 vec3 turned(vec2 uv) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return vec3(0.0, 0.0, 1.0);
+#else
 	return texture(normal_tex, uv).xyz * 2.0 - 1.0;
+#endif
 }
 
 void fragment() {

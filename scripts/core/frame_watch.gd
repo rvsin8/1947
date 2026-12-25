@@ -11,7 +11,8 @@ const TOO_FEW := 26.0
 const PATIENCE := 5.0
 ## The first seconds after a change do not count: the computer is still settling in.
 const SETTLING := 3.0
-## A gap this long is not a slow picture: the game was stopped, or its window was held.
+## A gap this long is not a slow picture: the game was stopped, or its window was held. Nor does it
+## count what the system leaves to a window in the background.
 const STOPPED := 2.0
 
 var _settling := SETTLING
@@ -25,7 +26,7 @@ func _process(_delta: float) -> void:
 	if DisplayServer.get_name() == "headless" or OS.has_feature("movie"):
 		return
 	var now := Time.get_ticks_usec()
-	var stopped := _last == 0 or now - _last > STOPPED * 1e6 or get_viewport().disable_3d
+	var stopped := _last == 0 or now - _last > STOPPED * 1e6 or get_viewport().disable_3d or not get_window().has_focus()
 	_last = now
 	if stopped:
 		_since = now

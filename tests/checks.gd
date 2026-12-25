@@ -490,6 +490,15 @@ func talk() -> void:
 	await jump("errand_out")
 	var story: Story = main.story
 	var t_shelter: Conversation = story.talks[0]
+	# E means whoever the child can see, not whoever stands behind it.
+	await robot.until(func() -> bool: return not story.speaking, 30.0, "Mother's errand")
+	var beside: Vector3 = story.person("mother").position + Vector3(0, 0, -0.5)
+	main.player.place(beside, 180.0)
+	await robot.rest(0.2)
+	t.same(main.hud.prompt_text, "E: talk to Mother", "face to face")
+	main.player.place(beside, 0.0)
+	await robot.rest(0.2)
+	t.check(not main.hud.prompt_text.contains("Mother"), "back to back: “%s”" % main.hud.prompt_text)
 	# In plain view they say something harmless and wait.
 	main.player.place(Vector3(-7.9, Lane.GROUND, -1.6), 90.0)
 	robot.press(KEY_E)
@@ -666,6 +675,17 @@ func pad() -> void:
 	await robot.button(JOY_BUTTON_A)
 	await robot.rest(0.2)
 	t.check(main.pause == null, "A goes on")
+	await robot.button(JOY_BUTTON_START)
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.2)
+	t.check(not main.pause._menu.visible, "the settings open from the pause")
+	await robot.button(JOY_BUTTON_B)
+	await robot.rest(0.2)
+	t.check(main.pause != null and main.pause._menu.visible, "B leads back from the settings")
+	await robot.button(JOY_BUTTON_B)
+	await robot.rest(0.2)
+	t.check(main.pause == null and not main.player.crouching, "B leads back to the story, without going down low")
 	main.story.knots.hear("quiet_door", Facts.Part.WHAT, Facts.JULY)
 	await jump("tell")
 	await robot.until(func() -> bool: return main.story.kerchief != null, 20.0, "Father's question")

@@ -366,7 +366,8 @@ func _best_spot() -> Spot:
 		if flat > s.reach:
 			continue
 		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
-		if off > 42.0 and flat > 0.55:
+		# Of somebody right beside the child, a shoulder in the corner of the eye is enough.
+		if off > (42.0 if flat > 0.55 else 75.0):
 			continue
 		# What the child looks at counts for more than what happens to stand closer.
 		var cost := off * 1.5 + flat * 6.0

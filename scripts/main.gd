@@ -217,7 +217,7 @@ func _wants_mouse() -> bool:
 ## A browser gives the mouse back by itself when Esc is pressed, without a word about the key, and it
 ## hands the mouse over only on a click.
 func _process(delta: float) -> void:
-	if not Controls.in_browser or Controls.pad != "" or not _wants_mouse():
+	if not Controls.in_browser or Controls.pad != "" or Controls.hand_held() or not _wants_mouse():
 		_mouse_held = false
 		_mouse_missing = 0.0
 		return

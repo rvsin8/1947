@@ -5,6 +5,8 @@ extends RefCounted
 const Controls := preload("res://scripts/core/controls.gd")
 const Serif: FontFile = preload("res://assets/fonts/CrimsonPro.ttf")
 const Sans: FontFile = preload("res://assets/fonts/ArchivoNarrow.ttf")
+## Has the signs that the other two lack. A browser has no fonts of its own to help out with.
+const Signs: FontFile = preload("res://assets/fonts/SourceSans3.ttf")
 
 const CREAM := Color(0.95, 0.91, 0.82)
 const GOLD := Color(0.89, 0.81, 0.64)
@@ -46,6 +48,7 @@ static func sans(weight: int, spacing := 0) -> FontVariation:
 static func _face(base: FontFile, weight: int, spacing: int) -> FontVariation:
 	var face := FontVariation.new()
 	face.base_font = base
+	face.fallbacks = [Signs]
 	face.variation_opentype = {"wght": weight}
 	face.spacing_glyph = spacing
 	return face

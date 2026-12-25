@@ -2,6 +2,7 @@ extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
 const Aftermath := preload("res://scripts/story/aftermath.gd")
+const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Doings := preload("res://scripts/story/doings.gd")
@@ -118,6 +119,27 @@ func words() -> void:
 	_facts()
 	_script()
 	_paths()
+	_letters()
+
+
+## Every letter and sign that the game writes must be in its own fonts: a browser has no others, and
+## shows a box instead.
+func _letters() -> void:
+	var used := {}
+	for folder: String in ["res://scripts", "res://scripts/story", "res://scripts/ui", "res://scripts/core", "res://scripts/intro", "res://scripts/world"]:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for line in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+					if not line.strip_edges().begins_with("#"):
+						for i in line.length():
+							used[line[i]] = folder.path_join(file)
+	t.check(used.size() > 80, "the letters of %d kinds are collected" % used.size())
+	for face: Font in [Lettering.sans(480), Lettering.serif(500, 0)]:
+		var missing: Array[String] = []
+		for sign: String in used:
+			if sign.unicode_at(0) >= 32 and not face.has_char(sign.unicode_at(0)):
+				missing.append("%s in %s" % [sign, used[sign]])
+		t.same(missing, [] as Array[String], "no sign is missing")
 
 
 func _ledger() -> void:
@@ -765,6 +787,19 @@ func pad() -> void:
 	main.story.kerchief._marks[main.story.knots.corner_of("quiet_door")].grab_focus()
 	await robot.button(JOY_BUTTON_X)
 	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	# Somebody waits for an answer.
+	await _question()
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(_marked(), "Say_coin", "the cross moves the mark among the answers")
+	await robot.button(JOY_BUTTON_START)
+	t.check(main.pause != null, "Start pauses in the middle of a question")
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.3)
+	t.check(main.pause == null and main.story.reply != null and _marked().begins_with("Say_"), "and afterwards the question still stands")
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	await robot.button(JOY_BUTTON_X)
+	await robot.rest(0.2)
+	t.check(main.story.reply == null and _said == "coin", "X says it: “%s”" % _said)
 	# Other makers, and back to the keys.
 	Controls.pad = "sony"
 	t.same(Controls.words(Text.HINTS["show"]), "Triangle: open the handkerchief      Square: show the knot", "words for one maker")
@@ -857,6 +892,11 @@ func touch() -> void:
 	t.check(main.story.knots.is_tied("quiet_door"), "a tap ties a knot")
 	await robot.touch_on(_button_called("Show it to Father"))
 	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	await _question()
+	t.check(not fingers.shown(), "the round buttons make room for a question")
+	await robot.touch_on(_button_called("“I will take it home"))
+	await robot.rest(0.2)
+	t.check(main.story.reply == null and _said == "coin", "a tap says it: “%s”" % _said)
 	for id: String in Text.HINTS:
 		var words := Controls.words(Text.HINTS[id])
 		for key: String in ["Tab", "Ctrl", "W A S D", "Mouse", "Shift", "Esc", "E:", " E "]:
@@ -867,6 +907,17 @@ func touch() -> void:
 	for id: String in Text.HINTS:
 		t.check(not Controls.words(Text.HINTS[id]).contains("Ctrl"), "the hint “%s” does not name Ctrl in a browser" % id)
 	Controls.in_browser = false
+
+
+var _said := ""
+
+
+## Asks what becomes of the small coin, wherever the child stands.
+func _question() -> void:
+	_said = ""
+	var ask := func() -> void: _said = await main.story.ask(Text.REPLIES["coin"])
+	ask.call()
+	await robot.rest(0.6)
 
 
 ## The middle of one of the round buttons on the glass.
@@ -889,7 +940,7 @@ func _button_called(words: String) -> Button:
 ## has its place, and the pictures fill the window without being pulled out of shape.
 func shapes() -> void:
 	var usual := t.root.size
-	for shape: Array in [[Vector2i(1024, 768), 1.0], [Vector2i(1180, 820), 1.0], [Vector2i(844, 390), 1.33], [Vector2i(667, 375), 1.38], [Vector2i(1000, 400), 1.3], [Vector2i(1720, 720), 1.0]]:
+	for shape: Array in [[Vector2i(1024, 768), 1.0], [Vector2i(1180, 820), 1.0], [Vector2i(844, 390), 1.33], [Vector2i(750, 331), 1.45], [Vector2i(667, 375), 1.38], [Vector2i(1000, 400), 1.3], [Vector2i(1720, 720), 1.0]]:
 		t.root.size = shape[0]
 		await _one_shape("%d x %d" % [shape[0].x, shape[0].y], shape[1])
 	t.root.size = usual
@@ -936,6 +987,13 @@ func _one_shape(name: String, grow: float) -> void:
 	main.hud.prompt("Hold E: listen", 0.5)
 	await robot.step()
 	_all_inside("the story, " + name)
+	# A long line right after a short one gets its place at once.
+	var captions: CaptionDisplay = main.hud.captions
+	for line: String in ["( voices )", "Grandfather: “Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house.”", "Yes."]:
+		captions.show_caption(line, 1.0)
+		t.same(captions.text, line, "the caption")
+		t.check(captions._box.size.y < t.root.get_visible_rect().size.y * 0.4, "and its box of %s for “%s”, %s" % [captions._box.size, line.left(20), name])
+	_all_inside("a caption, " + name)
 	main._pause()
 	await robot.rest(0.2)
 	_all_inside("the pause, " + name)

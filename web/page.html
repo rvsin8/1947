@@ -93,11 +93,21 @@ $GODOT_HEAD_INCLUDE
 		if (!kind) {
 			return plain(what, how);
 		}
-		return plain(what + '.gz', how).then((got) => {
+		return plain(what + '.gz', how).then(async (got) => {
 			if (!got.ok) {
 				return got;
 			}
-			return new Response(got.body.pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: { 'Content-Type': kind } });
+			const from = got.body.getReader();
+			const first = await from.read();
+			let whole = new ReadableStream({
+				start: (to) => to.enqueue(first.value),
+				pull: (to) => from.read().then((part) => part.done ? to.close() : to.enqueue(part.value)),
+			});
+			// Some servers have the browser unpack such files by itself.
+			if (first.value[0] === 0x1f && first.value[1] === 0x8b) {
+				whole = whole.pipeThrough(new DecompressionStream('gzip'));
+			}
+			return new Response(whole, { status: 200, headers: { 'Content-Type': kind } });
 		});
 	};
 }());

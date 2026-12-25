@@ -13,6 +13,7 @@ const FrameWatch := preload("res://scripts/core/frame_watch.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
@@ -32,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -171,7 +172,7 @@ func _ledger() -> void:
 	t.same(spoken, shown, "every caption of the intro is in the ledger, in order")
 
 
-## Every belief has all its parts, can be overheard in July, and is kept apart from the truth.
+## Check each belief against the conversations in the chapter that introduces it.
 func _facts() -> void:
 	var july := {}
 	var august := {}
@@ -182,12 +183,25 @@ func _facts() -> void:
 				t.check(Facts.has(line[2]) and line[3] in Facts.PARTS, "talk “%s” gives away something that exists: %s" % [talk, line])
 				var sum := august if late else july
 				sum[line[2]] = int(sum.get(line[2], 0)) | int(line[3])
+	var train := {}
+	var scenes: Array = MorningText.SCENES.values()
+	scenes.append(MorningText.TALKS["morning_train"]["lines"])
+	for scene: Array in scenes:
+		for line: Array in scene:
+			if line.size() >= 4:
+				t.check(Facts.has(line[2]) and line[3] in Facts.PARTS, "morning clue %s" % [line])
+				train[line[2]] = int(train.get(line[2], 0)) | int(line[3])
 	for id: String in Facts.FACTS:
 		var f: Dictionary = Facts.FACTS[id]
 		for key: String in ["name", "who", "what", "cause", "was"]:
 			t.check(str(f.get(key, "")) != "", "“%s” has a %s" % [id, key])
 		for month: String in [Facts.JULY, Facts.AUGUST]:
 			t.check(f[month]["so"] is bool and str(f[month]["time"]) != "", "“%s” has a time and a truth in %s" % [id, month])
+		if id in Facts.OF_THE_MORNING:
+			# Reading the board establishes the source and date by direct observation.
+			t.same(int(train.get(id, 0)), Facts.Part.WHAT if id == "train_board" else Facts.ALL, "morning clues about " + id)
+			t.check(MorningText.STILL_TIED.has(id), "a response on 14 August to " + id)
+			continue
 		t.same(int(july.get(id, 0)), Facts.ALL, "parts of “%s” that can be heard in July" % id)
 		t.check(Text.TOLD.has(id), "Father has an answer to “%s” in July" % id)
 	for id: String in ["quiet_door", "dyers_gate", "lamp_man", "noise_passes"]:
@@ -704,6 +718,8 @@ func menus() -> void:
 	await robot.rest(2.0)
 	t.same(_marked(), "Begin", "the first line of the menu")
 	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Themorningtrain", "the train can be played from the cover")
+	await robot.tap(KEY_DOWN)
 	t.same(_marked(), "Settings", "the arrow keys move")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
@@ -729,7 +745,8 @@ func menus() -> void:
 	t.same(_marked(), "Begin", "the mark after the settings")
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
-	t.same(_marked(), "Credits", "the third line")
+	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Credits", "the fourth line")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
 	t.same(_marked(), "Back", "the way out of the credits")
@@ -804,7 +821,7 @@ func pad() -> void:
 	await start_game()
 	await robot.rest(2.0)
 	await robot.button(JOY_BUTTON_DPAD_DOWN)
-	t.same(_marked(), "Settings", "the cross moves the mark on the cover")
+	t.same(_marked(), "Themorningtrain", "the cross moves the mark on the cover")
 	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_A)
 	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
@@ -1456,8 +1473,10 @@ func doings() -> void:
 	t.same(again.carried, ["key", "doll", "pot"] as Array[String], "no more in the bundle than fits")
 	# Everybody makes something of everything, and everything that comes of it is told afterwards.
 	for who: String in Doings.PEOPLE:
-		t.same(Text.PASSED_ON[who].size(), Facts.FACTS.size(), "things that can be told to the %s" % who)
+		t.same(Text.PASSED_ON[who].size(), Facts.FACTS.size() - Facts.OF_THE_MORNING.size(), "things that can be told to the %s" % who)
 		for id: String in Facts.FACTS:
+			if id in Facts.OF_THE_MORNING:
+				continue
 			t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id])
 			t.check(Text.AFTER_PEOPLE[who].has(Text.PASSED_ON[who][id][0]), "and what comes of it is told on the last pages")
 		for what: String in Text.AFTER_PEOPLE[who]:
@@ -1466,6 +1485,8 @@ func doings() -> void:
 		for table: Dictionary in [Text.LEFT_BEHIND, Text.IN_THE_NIGHT, Text.AFTER_THINGS, Places.THINGS]:
 			t.check(table.has(id), "%s is complete" % Text.THINGS[id][0])
 	for id: String in Facts.FACTS:
+		if id in Facts.OF_THE_MORNING:
+			continue
 		t.check(Text.IN_OTHER_WORDS.has(id), "the child can put “%s” into its own words" % id)
 	for question: String in ["people", "noise", "unknown"]:
 		t.check(Text.SISTER.has(question) and Text.SISTER.has("after_" + question), "the sister comes back to “%s”" % question)
@@ -1565,7 +1586,7 @@ func sunday() -> void:
 	for words: String in ["I knew that it was people", "Your hand is cold", "Drink, and pass it on", "told the right man"]:
 		t.check(night.contains(words) or await _hears(words), "that night somebody says “%s”" % words)
 	await plays.until_reading()
-	t.same(story._ending.open_pages.after.size(), 6, "lines about afterwards")
+	t.same(story._ending.open_pages.after.size(), 7, "three keepsakes, three neighbours and the missed train")
 	await plays.last_pages()
 
 
@@ -1755,3 +1776,143 @@ func _wild(beat: String, seed_of_it: int) -> void:
 		robot.release(key)
 	t.same(outside, 0, "times the child was outside the world")
 	t.check(main.at in [COVER, INTRO, PLAY], "the game still runs")
+
+
+# ---------------------------------------------------------------- 13 August
+const ROAD := [Vector2(-6.4, 3.0), Vector2(-6.5, 10.7), Vector2(-7.6, 11.9),
+		Vector2(-9.3, 13.4), Vector2(-9.3, 19.9), Vector2(-8.9, 23.4),
+		Vector2(-8.2, 32.8), Vector2(-8, 37.75), Vector2(-8, 40.1), Vector2(-8.4, 43.6)]
+const PLATFORM := [Vector2(-8.6, 48), Vector2(-13.18, 49.4), Vector2(-13.18, 51.9)]
+const BOARD := [Vector2(-13.18, 53.92)]
+
+
+func _train_start(kept := {}) -> Node:
+	if kept.is_empty():
+		await start_game()
+		await robot.rest(2.0)
+		await robot.tap(KEY_DOWN)
+		await robot.tap(KEY_ENTER)
+	else:
+		await _continue(kept)
+	await plays.beat("train", 8.0)
+	await robot.until(func() -> bool: return main.story.morning != null and main.story.morning._ready_to_save, 70.0, "the station and household are ready")
+	return main.story.morning
+
+
+func _wait_for_train(m: Node, minute: float) -> void:
+	m.clock.rush = 5.0
+	await robot.until(func() -> bool: return m.clock.minute >= minute or main.story.reply != null, 185.0, "the station clock at %f" % minute)
+	m.clock.rush = 1.0
+
+
+func train_resume() -> void:
+	var m := await _train_start()
+	await _wait_for_train(m, 426.5)
+	await robot.tap(KEY_ESCAPE)
+	var kept := SaveGame.read()
+	var minute: float = m.clock.minute
+	t.near(kept.hour.minute, minute, 0.01, "a pause keeps the present minute")
+	await robot.rest(3.0)
+	t.near(m.clock.minute, minute, 0.0001, "the clock respects a pause")
+	m = await _train_start(kept)
+	t.near(m.clock.minute, minute, 0.02, "resume at the same minute")
+	t.same(main.story.talks.size(), 1, "a conversation is not duplicated by a restore")
+	await _wait_for_train(m, 466.0)
+	t.check(m.home.doing.lampman == "rests", "the lampman crossed to the shelter")
+	await _wait_for_train(m, 510.0)
+	t.check(m.train.standing, "the morning train has arrived")
+	await _wait_for_train(m, 520.1)
+	t.same(m.how, "missed", "the family were going by the old timetable")
+	kept = SaveGame.read()
+	t.check(kept.hour.departed, "the departure has been written")
+	m = await _train_start(kept)
+	t.same(m.how, "missed", "no second chance to board on restore")
+	t.check(m.clock.minute >= 520.0, "the station clock has not gone back")
+	await plays.beat("august", 170.0)
+	t.same(main.story.doings.missed, "nobody", "this family never learned the new time")
+
+
+func train_alone() -> void:
+	await _rail_trip("alone")
+
+
+func train_four() -> void:
+	await _rail_trip("four")
+
+
+func train_five() -> void:
+	await _rail_trip("five")
+
+
+func train_pair() -> void:
+	await _rail_trip("with_him")
+
+
+func train_two() -> void:
+	await _rail_trip("two")
+
+
+func train_found() -> void:
+	await _rail_trip("found")
+
+
+func _rail_trip(result: String) -> void:
+	var m := await _train_start()
+	await robot.go([Vector2(-0.65, -0.42)])
+	await robot.use("mother")
+	await robot.until(func() -> bool: return m.from_mother.size() == 1, 35.0, "where to wait")
+	await robot.use("mother")
+	await robot.until(func() -> bool: return m.from_mother.size() == 2, 35.0, "the address of the aunt")
+	await plays.tie("aunt_house")
+	await robot.go(Plays.OUT_ON_SUNDAY + ROAD)
+	await robot.use("board")
+	await robot.until(func() -> bool: return main.story.knots.parts("train_board") == Facts.ALL, 20.0, "reading the timetable")
+	t.same(main.story.knots.parts("train_board"), Facts.ALL, "the child's own eyes are a source")
+	var with_elder := result in ["with_him", "five"]
+	if result != "alone":
+		var back := ROAD.duplicate()
+		back.reverse()
+		await robot.go(back)
+		if with_elder:
+			await robot.use("neighbour")
+			await robot.until(func() -> bool: return not main.story.speaking, 45.0, "the neighbour's news")
+		await robot.go([Vector2(-5.6, 3.05), Vector2(-3.4, 3.05), Vector2(-1.9, 3.35), Vector2(0.05, 2.7)])
+		if result != "with_him":
+			if result == "found":
+				await _wait_for_train(m, 506.5)
+			await robot.use("father")
+			await plays.answer("train")
+			if result != "found":
+				await plays.answer("father", 60.0)
+			await robot.until(func() -> bool: return m.home.knows(), 70.0, "Father believes the child")
+		if with_elder:
+			await robot.go([Vector2(0.55, 1.3), Vector2(1.2, -0.7)])
+			robot.press(KEY_CTRL)
+			await robot.rest(0.5)
+			await robot.use("shoes")
+			robot.release(KEY_CTRL)
+			await robot.until(func() -> bool: return not main.story.speaking, 30.0, "the shoes")
+			await robot.use("grandfather")
+			await plays.answer("found")
+			await robot.until(func() -> bool: return m.home.doing.grandfather == "walks", 70.0, "Grandfather sets off")
+			await robot.follow(main.story.person("grandfather"), func() -> bool: return m.home.doing.grandfather in ["rests", "aboard"], 140.0, "walking beside Grandfather")
+		elif result == "four":
+			await robot.go(Plays.OUT_ON_SUNDAY + ROAD)
+	if result in ["two", "found"]:
+		await _wait_for_train(m, 520.2)
+	else:
+		await _wait_for_train(m, 509.0)
+		if with_elder:
+			await robot.go([Vector2(-13.18, 51.9)])
+		else:
+			await robot.go(PLATFORM)
+		await robot.go(BOARD)
+		t.check(m.home.child_aboard(), "the child boarded through a carriage door")
+		if result == "alone":
+			await plays.answer("nobody", 60)
+		await _wait_for_train(m, 520.2)
+	t.note("morning ends at %.2f: %s, %s, %s" % [m.clock.minute, m.how, m.home.doing, robot.at()])
+	if not t.same(m.how, result, "who is on the train"):
+		return
+	await robot.until(func() -> bool: return main.story.reading(), 680.0, "the page about " + result)
+	t.same(main.story._ending.open_pages.words, MorningText.ENDS[result], "the family count on the page")

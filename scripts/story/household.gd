@@ -604,8 +604,9 @@ func to_save() -> Dictionary:
 	var places := {}
 	for role in ROLES:
 		var p: Person = people[role]
-		places[role] = {"doing": doing[role], "since": since[role], "at": [p.position.x, p.position.y, p.position.z], "turn": p.rotation_degrees.y, "figure": p.figure}
-	return {"people": places, "told_at": told_at, "seen_at_train": seen_at_train, "mother_knows": mother_knows, "said_with": said_with, "apart": apart, "called_on_her": called_on_her,
+		places[role] = {"doing": doing[role], "since": since[role], "at": [p.position.x, p.position.y, p.position.z], "turn": p.rotation_degrees.y, "figure": p.figure,
+				"walk": (walkers[role] as Walker).to_save()}
+	return {"people": places, "called": _called, "told_at": told_at, "seen_at_train": seen_at_train, "mother_knows": mother_knows, "said_with": said_with, "apart": apart, "called_on_her": called_on_her,
 			"looked_out": looked_out, "last_seen": [last_seen.x, last_seen.y, last_seen.z]}
 
 
@@ -617,6 +618,7 @@ func from_save(data: Variant) -> bool:
 		var one: Variant = data["people"].get(role)
 		if not (one is Dictionary) or not (one.get("doing") is String) or not _place(one.get("at")) is Vector3 or not str(one.get("figure", "")) in ["father", "mother", "girl", "girl_up", "elder", "elder_up", "lampman"]:
 			return false
+	_called = _number(data.get("called"), 0.0)
 	told_at = _number(data.get("told_at"), -1.0)
 	seen_at_train = _number(data.get("seen_at_train"), -1.0)
 	mother_knows = data.get("mother_knows") == true
@@ -635,7 +637,18 @@ func from_save(data: Variant) -> bool:
 		p.be(one["doing"] != "gone")
 		doing[role] = one["doing"]
 		since[role] = _number(one.get("since"), clock.minute)
-	# Everybody goes on from where they were.
+	# The child's sister may still be a pace behind Mother. Starting Mother's walk
+	# again would also restart the sister's, sometimes even after she had boarded.
+	if data.people.father.has("walk"):
+		for role in ROLES:
+			if not (walkers[role] as Walker).resume_walk(data.people[role].get("walk")):
+				return false
+		if doing.father in ["ahead", "waits", "enters", "holds", "door", "searches", "last_look", "brings", "down", "stays"]:
+			people.father.carry("bundle", Vector3(0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+		if doing.mother in ["goes", "enters", "aboard", "stands"]:
+			people.mother.carry("bundle", Vector3(0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
+		return true
+	# Older saves lack individual paths.
 	for role in ROLES:
 		if role != "sister" and not doing[role] in ["rises", "aboard", "stays"]:
 			_set_out(role, doing[role])

@@ -214,7 +214,11 @@ func goodbyes(words: Dictionary, curious := true) -> void:
 func home_on_sunday() -> void:
 	await r.go([Vector2(0.05, 2.6), Vector2(-0.2, 1.8)])
 	await r.use("home")
-	await beat("august", 60.0)
+	await beat("train", 60.0)
+	await r.until(func() -> bool: return main.player.can_move, 80.0, "getting out of bed")
+	# This route leaves the timetable unchallenged. Advance the town at bench speed.
+	main.story.morning.clock.rush = 5.0
+	await beat("august", 330.0)
 
 
 # ---------------------------------------------------------------- 14 August

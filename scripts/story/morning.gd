@@ -79,6 +79,10 @@ var _aboard_alone := 0.0
 var _asked_with := false
 var _busy := false  # The child is lost in something.
 var _sits := false
+var _standing_place := Vector3.ZERO
+var _ready_to_save := false
+var _last_saved := -1.0
+var _departure := {}
 var _spun := -1.0
 var _strokes := 0
 var _next_stroke := 0.0
@@ -118,6 +122,12 @@ func play(kept: Dictionary) -> void:
 	else:
 		hud.lids.move_to(0.0, 2.0)
 	_offer_everything()
+	_ready_to_save = true
+	if kept.get("departed") == true and clock.minute >= LEAVES:
+		# The station clock has already struck. Never give a player another step
+		# between resuming and the family being counted.
+		story.hud.lids.closure = 0.0
+		_leave()
 	awake.emit()
 	await story.until(func() -> bool: return how != "")
 	await story.until(func() -> bool: return not story.speaking and not story.choosing())
@@ -179,6 +189,8 @@ func _tick(delta: float) -> void:
 		station.open_doorway(train.standing)
 		if how == "" and clock.minute >= LEAVES:
 			_leave()
+		elif clock.minute - _last_saved >= 1.0 and not story.speaking and not story.choosing() and not _busy:
+			checkpoint()
 	_show_hour()
 	_strike(delta)
 	_say_aloud(delta)
@@ -213,8 +225,7 @@ func _on_struck(minute: int) -> void:
 	if not _busy:
 		var words: String = Words.HEARD["strikes_once"] if _strokes == 1 else Words.HEARD["strikes"] % TownClock.NUMBERS[_strokes]
 		_aloud.push_front(["narrator", words, INF])
-	if how == "" and home != null and not story.speaking:
-		story._keep()
+
 
 
 func _strike(delta: float) -> void:
@@ -583,7 +594,7 @@ func _believed(from: String) -> void:
 		await _scene("goes_now" if clock.minute < 8 * 60 + 33 else "too_late_told")
 	home.tell_father()
 	story.hud.aim(Words.AIMS["train"])
-	story._keep()
+	checkpoint()
 
 
 # ---------------------------------------------------------------- Grandfather
@@ -851,7 +862,7 @@ func _lose(minutes: float, seconds: float, at: Vector3) -> void:
 ## Sits down and lets the time go by until it gets up again. The people go on about their business.
 func _sit(at: Vector3, turn: float) -> void:
 	var player: Node = story.player
-	var stood: Vector3 = player.position
+	_standing_place = player.position
 	_sits = true
 	player.can_move = false
 	player.position = at
@@ -870,7 +881,7 @@ func _sit(at: Vector3, turn: float) -> void:
 	_sits = false
 	if not _rides:
 		player.seat_eye = 0.0
-		player.position = stood
+		player.position = _standing_place
 		player.can_move = true
 
 
@@ -879,6 +890,11 @@ func _sit(at: Vector3, turn: float) -> void:
 ## The train starts to move. From now on it is settled who is on it.
 func _leave() -> void:
 	home.finish_entering()
+	_departure = to_save()
+	_departure["minute"] = float(LEAVES)
+	_departure["departed"] = true
+	_departure["jumped"] = _jumped
+	story._keep()
 	how = home.outcome()
 	var aboard: Array[String] = []
 	for role: String in ["father", "mother", "sister", "grandfather"]:
@@ -972,6 +988,8 @@ func _alone_on_the_train() -> void:
 	await story.until(func() -> bool: return _jumped or train.speed > 2.4)
 	story.drop_spot("jump")
 	if _jumped:
+		_departure["jumped"] = true
+		story._keep()
 		await _jump_down()
 		return
 	await story.say([Words.SCENES["leaves_alone"][1]])
@@ -1218,11 +1236,20 @@ func lines_after() -> Array[String]:
 
 # ---------------------------------------------------------------- keeping the story
 
+func checkpoint() -> void:
+	if _ready_to_save and how == "" and clock.minute < LEAVES:
+		_last_saved = clock.minute
+		story._keep()
+
+
 func to_save() -> Dictionary:
+	if not _departure.is_empty():
+		return _departure
 	if home == null or how != "":
 		return {}
 	var p: Node = story.player
-	return {"minute": clock.minute, "child": [p.position.x, p.position.y, p.position.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
+	var pos: Vector3 = _standing_place if _sits else p.position
+	return {"minute": clock.minute, "asked_with": _asked_with, "child": [pos.x, pos.y, pos.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
 			"from_mother": from_mother.duplicate(), "from_keeper": from_keeper, "told_half": told_half, "has_shoes": has_shoes, "bread": bread, "lost": lost,
 			"said_once": _said_once.duplicate(), "gate": story.stage.lane.dyers_gate.is_open, "aim": story.hud.aim_text}
 
@@ -1231,8 +1258,12 @@ func to_save() -> Dictionary:
 func _take_up(kept: Dictionary) -> bool:
 	var minute: Variant = kept.get("minute")
 	var at: Variant = kept.get("child")
-	if not (minute is float or minute is int) or float(minute) < SEVEN or float(minute) >= LEAVES or not (at is Array) or at.size() != 5 \
+	if not (minute is float or minute is int) or float(minute) < SEVEN or float(minute) > LEAVES or (float(minute) == LEAVES and kept.get("departed") != true) or not (at is Array) or at.size() != 5 \
 			or not at.all(func(x: Variant) -> bool: return x is float or x is int):
+		return false
+	if not kept.get("from_mother", []) is Array or not kept.get("said_once", []) is Array:
+		return false
+	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4:
 		return false
 	clock.set_to(float(minute))
 	train.stand_at(clock.minute)
@@ -1241,6 +1272,10 @@ func _take_up(kept: Dictionary) -> bool:
 		clock.set_to(SEVEN)
 		train.stand_at(SEVEN)
 		story.arrange("train")
+		home = Household.new(clock, story.people, story.player, train)
+		home.said.connect(_on_said)
+		home.began.connect(_on_began)
+		_open_the_ways()
 		return false
 	for id: Variant in kept.get("from_mother", []):
 		if id is String and id in ["meeting", "aunt_house"]:
@@ -1248,6 +1283,9 @@ func _take_up(kept: Dictionary) -> bool:
 	for id: Variant in kept.get("said_once", []):
 		if id is String:
 			_said_once.append(id)
+	_asked_with = kept.get("asked_with") == true
+	_jumped = kept.get("jumped") == true
+	station.free_line(clock.minute >= 515)
 	from_keeper = kept.get("from_keeper") == true
 	told_half = kept.get("told_half") == true
 	has_shoes = kept.get("has_shoes") == true

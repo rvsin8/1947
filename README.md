@@ -104,10 +104,10 @@ long as permission for the cover and the painted scenes is missing.
 - `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
 - `scripts/story/` the parts of the story (`story.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), the handkerchief, overheard talk, places and paths.
 - `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision. `gather.gd` joins scenery that never moves, for OpenGL.
-- `scripts/world/detail/` what makes the place look lived in, put on by `dress.gd` once the world is built: trodden ground, painted doors and windows, household things, washing, trees and grass, animals, smoke and dust. Nothing in the story depends on it.
 - `scripts/ui/` captions and prompts, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
 - `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
+- `scripts/world/detail/` what makes the place look lived in, put on by `dress.gd` once the world is built: trodden ground, painted doors and windows, household things, washing, trees and grass, animals, smoke and dust. Nothing in the story depends on it.
 - `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.
 - `assets/` pictures, figures and lettering. Sources and licences: `assets/CREDITS.md`.
 - `web/` the page around the browser version; `tools/` make and pack it. Also there: `make_detail_textures.py` and `make_animals.py`, which made the pictures in `assets/textures/detail/` and the animals (Python with numpy, scipy, Pillow, scikit-image, trimesh and fast-simplification; the game does not need them).

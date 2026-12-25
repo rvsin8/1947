@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 ## Pieces made while this is on keep their exact shape and are only moved as a whole by the
 ## wandering in wander.gdshaderinc. For finely fitted things such as the radio.
 var stiff := false
+## Fewer corners, for what is only seen from far away.
+var coarse := false
 
 var _bags: Dictionary = {}
 
@@ -74,7 +76,9 @@ func meshes() -> Dictionary:
 ## Returns the grid of each side with holes, for reveal(): {side: [lines across, lines up]}.
 func soft_box(material: String, at: Transform3D, size: Vector3, options: Dictionary = {}) -> Dictionary:
 	var edge: float = options.get("edge", 0.01)
-	var cell: float = options.get("cell", INF)
+	if coarse and edge < 0.03:
+		edge = 0.0
+	var cell: float = options.get("cell", INF) * (2.2 if coarse else 1.0)
 	var grain: Vector3 = options.get("grain", Vector3.ZERO)
 	var shift: Vector2 = options.get("shift", Vector2.ZERO)
 	var color: Color = options.get("color", Color.WHITE)
@@ -146,7 +150,7 @@ func _lines(half: float, edge: float, cell: float, cut: Array, axis: int) -> Pac
 	var lines := PackedFloat32Array([-half, half])
 	if edge > 0.0:
 		lines.append_array([-half + edge, half - edge])
-		if edge > 0.03:
+		if edge > 0.03 and not coarse:
 			lines.append_array([-half + edge * 0.5, half - edge * 0.5])
 	var span := (half - edge) * 2.0
 	if cell < span:
@@ -215,6 +219,8 @@ func quad(material: String, at: Transform3D, p: Array, color: Color = Color.WHIT
 
 ## A round pole through `path`, `radii` thick at each point, with closed ends.
 func pole(material: String, path: Array, radii: Array, sides: int = 8, color: Color = Color.WHITE) -> void:
+	if coarse:
+		sides = maxi(5, sides / 2)
 	var bag := _bag(material)
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()

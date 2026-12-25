@@ -13,6 +13,8 @@ enum { TOP, BOTTOM }
 ## How far into the picture each half reaches, and the pale line between them, in parts of the height.
 const HALF := 0.4972
 const LINE := Color(0.875, 0.812, 0.690)
+## Width to height of the painted scenes, which is that of half a 16:9 window.
+const SHAPE := 2576.0 / 720.0
 ## [half, file, plate, opens, view at the start, view at the end, still nearness, dust, smoke].
 ## A view is [centre x, centre y, zoom, slide x, slide y]; slide is how far the nearest things move.
 const SCENES: Array = [
@@ -122,11 +124,13 @@ func _aim(m: ShaderMaterial, scene: Array, since: float) -> void:
 	u = u * u * (3.0 - 2.0 * u) * 0.5 + u * 0.5
 	var a: Array = scene[4]
 	var b: Array = scene[5]
-	var span := 1.0 / lerpf(a[2], b[2], u)
+	# In a window of another shape the picture keeps its own, and loses what does not fit.
+	var shape := _halves[TOP].size.x / maxf(_halves[TOP].size.y, 1.0) / SHAPE
+	var span := Vector2(minf(shape, 1.0), minf(1.0 / shape, 1.0)) / lerpf(a[2], b[2], u)
 	var centre := Vector2(lerpf(a[0], b[0], u), lerpf(a[1], b[1], u))
-	centre = centre.clamp(Vector2.ONE * span * 0.5, Vector2.ONE * (1.0 - span * 0.5))
-	var corner := centre - Vector2.ONE * span * 0.5
-	m.set_shader_parameter("view", Vector4(corner.x, corner.y, span, span))
+	centre = centre.clamp(span * 0.5, Vector2.ONE - span * 0.5)
+	var corner := centre - span * 0.5
+	m.set_shader_parameter("view", Vector4(corner.x, corner.y, span.x, span.y))
 	m.set_shader_parameter("slide", Vector2(lerpf(a[3], b[3], u), lerpf(a[4], b[4], u)))
 	m.set_shader_parameter("clock", since)
 

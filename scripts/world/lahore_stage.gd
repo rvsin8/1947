@@ -10,6 +10,7 @@ const Settings := preload("res://scripts/core/settings.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
+const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const DomeShader: Shader = preload("res://shaders/haze_dome.gdshader")
 
@@ -97,6 +98,18 @@ func build() -> void:
 	lane.glow(home_lamp_lit, 2.0, 7.5, -0.20).position.x = -0.22
 	light_home_lamp(false)
 	set_month(false)
+	if Gather.wanted():
+		_join_what_stands_still()
+
+
+## Doors, bars, lamps and the like stay as they are: the stage and the lane keep them at hand.
+func _join_what_stands_still() -> void:
+	var apart := Gather.held_by(self) + Gather.held_by(lane)
+	# The last one is where the lampman stands with his.
+	var lamps: Array[Vector3] = [HOME_LAMP, lane.room_lamp.position, lane.shop_lamp.position, Vector3(17.4, 1.0, -21.0)]
+	Gather.join(self, [get_node("Courtyard"), lane, get_node("Town")], apart, "Town", lamps)
+	for month: Node3D in [july, august, lane.july, lane.august]:
+		Gather.join(month, [month], apart)
 
 
 func light_home_lamp(on: bool) -> void:
@@ -165,7 +178,8 @@ func _build_light() -> void:
 	environment.fog_depth_curve = 0.85
 	environment.fog_density = 0.92
 	environment.fog_sky_affect = 0.0
-	environment.ssao_enabled = true
+	# OpenGL would first have to put the picture through a second round, which swallows its dark tones.
+	environment.ssao_enabled = not Settings.on_opengl()
 	environment.ssao_radius = 0.9
 	environment.ssao_intensity = 2.6
 	environment.ssao_power = 1.5
@@ -198,8 +212,8 @@ func _build_sky() -> void:
 	add_child(dome)
 
 
-func _put(parent: Node3D, asset: String, at: Vector3, turn_deg: float = 0.0, params: Dictionary = {}) -> Node3D:
-	var made := AssetFactory.create(asset, params)
+func _put(parent: Node3D, asset: String, at: Vector3, turn_deg: float = 0.0, params: Dictionary = {}, coarse := false) -> Node3D:
+	var made := AssetFactory.create(asset, params, coarse)
 	made.position = at
 	made.rotation_degrees.y = turn_deg
 	parent.add_child(made)
@@ -309,7 +323,7 @@ func _build_streets() -> void:
 	add_child(town)
 	_put(town, "street", Vector3(0, -0.12, 0))
 	for h: Array in STREETS:
-		_put(town, "house", Vector3(h[1], -0.12, h[2]), h[3] * 90.0 + h[4], HOUSES[h[0]])
+		_put(town, "house", Vector3(h[1], -0.12, h[2]), h[3] * 90.0 + h[4], HOUSES[h[0]], Gather.wanted())
 	for t: Array in [[-12.4, 0.9, 0.0, 0], [14.4, -11.6, 0.0, 1], [-9.5, -22.6, 130.0, 1], [14.5, -33.5, 60.0, 0],
 			[-19.0, -13.4, 215.0, 0], [7.8, 7.6, 280.0, 1]]:
 		_put(town, "tree", Vector3(t[0], -0.12, t[1]), t[2], TREES[t[3]])
@@ -321,12 +335,13 @@ func _build_far_town(town: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1947
 	var spots: Array[Array] = [[], [], [], []]
+	var reach := 130.0 if Gather.wanted() else 175.0
 	for i in range(-20, 21):
 		for j in range(-20, 21):
 			var at := Vector3(i * 8.6 + rng.randf_range(-1.6, 1.6), -0.12, j * 8.6 + rng.randf_range(-1.6, 1.6))
 			var away := maxf(absf(at.x) * 0.9, absf(at.z))
 			var edge := 60.0 if at.z < 0.0 else 34.0
-			if away < edge or at.length() > 175.0 or rng.randf() < 0.13:
+			if away < edge or at.length() > reach or rng.randf() < 0.13:
 				continue
 			var turn := (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.08, 0.08)
 			spots[rng.randi() % 4].append(Transform3D(Basis(Vector3.UP, turn), at))
@@ -345,7 +360,10 @@ func _build_far_town(town: Node3D) -> void:
 			crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			town.add_child(crowd)
 		pattern.free()
+	var groves: Array[Array] = [[], []]
 	for i in 34:
 		var turn := rng.randf_range(-2.0, 2.0) - PI * 0.5
 		var far := rng.randf_range(62.0, 150.0)
-		_put(town, "tree", Vector3(cos(turn) * far, -0.12, sin(turn) * far), rng.randf() * 360.0, FAR_TREES[i % FAR_TREES.size()])
+		groves[i % FAR_TREES.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(turn) * far, -0.12, sin(turn) * far)))
+	for k in FAR_TREES.size():
+		town.add_child(AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null)))

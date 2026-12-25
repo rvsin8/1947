@@ -119,6 +119,35 @@ func stick(axis: JoyAxis, push: float) -> void:
 	Input.parse_input_event(e)
 
 
+## Puts a finger down on the window, or lifts it. Places are those of the interface.
+func finger(index: int, place: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = tree.root.get_final_transform() * place
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func slide(index: int, from: Vector2, to: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = tree.root.get_final_transform() * to
+	e.relative = tree.root.get_final_transform().basis_xform(to - from)
+	Input.parse_input_event(e)
+
+
+func touch(place: Vector2) -> void:
+	for down: bool in [true, false]:
+		finger(0 if not down or main.touch._walker != 0 else 3, place, down)
+		await step()
+		await step()
+
+
+func touch_on(what: Control) -> void:
+	if what != null:
+		await touch(what.get_global_rect().get_center())
+
+
 func at() -> Vector3:
 	return main.player.global_position
 

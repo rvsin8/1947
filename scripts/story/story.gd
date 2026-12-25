@@ -4,6 +4,7 @@ extends Node
 ## who stands where, what is said, and what E does. Runs on the physics clock, so it is the same at
 ## any frame rate and can be played through without a window.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Endings := preload("res://scripts/story/endings.gd")
 const Facts := preload("res://scripts/story/facts.gd")
@@ -550,8 +551,7 @@ func open_kerchief(ask := false) -> void:
 	hud.remind()
 	hud.drop_hint()
 	sounds.play("cloth")
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Controls.hold_mouse(false)
 	happened.emit("opened", "")
 
 
@@ -563,8 +563,7 @@ func close_kerchief() -> void:
 	player.can_move = true
 	player.can_look = true
 	_use_down = false
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Controls.hold_mouse(true)
 	happened.emit("closed", "")
 
 

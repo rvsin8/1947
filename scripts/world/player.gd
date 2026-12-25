@@ -95,9 +95,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not can_look:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_turn(event.relative * 0.0025 * Settings.mouse_speed)
+		turn(event.relative)
 	elif event.is_action_pressed("crouch_toggle") and can_move:
 		_toggled = not _toggled
+
+
+## Turns the view as a mouse does that has moved this far.
+func turn(way: Vector2) -> void:
+	if can_look:
+		_turn(way * 0.0025 * Settings.mouse_speed)
 
 
 func _turn(by: Vector2) -> void:

@@ -10,6 +10,8 @@ const FONTS := "res://assets/fonts/"
 
 ## Canvas pixels per degree when zoom is 1.
 const MAP_SCALE := 40.0
+## The farthest view the intro asks for; in a 16:9 window it shows nearly the whole sheet.
+const WIDEST := 0.52
 # West, north, width, height in degrees. All sheets are linear in longitude and latitude.
 const SHEET_RECT := Vector4(49.0, 39.6, 62.0, 35.2)
 const PUNJAB_RECT := Vector4(68.0, 36.4, 13.0, 9.8)
@@ -66,6 +68,11 @@ var line_strength := 0.0
 var whole_spread := 0.0
 var whole_strength := 0.0
 var brush_t := -1.0
+
+## What is really shown. The sheet has to fill windows of every shape: where it would end inside the
+## window, the view comes a little closer and keeps away from the edge.
+var _near := 0.5
+var _middle := Vector2(78.0, 22.0)
 
 var _sheet: ColorRect
 var _material: ShaderMaterial
@@ -149,21 +156,32 @@ func brush_state(t: float) -> Dictionary:
 
 
 func to_screen(lonlat: Vector2) -> Vector2:
-	var d := lonlat - view_center
-	return size * 0.5 + Vector2(d.x, -d.y) * zoom * MAP_SCALE
+	var d := lonlat - _middle
+	return size * 0.5 + Vector2(d.x, -d.y) * _near * MAP_SCALE
 
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree() and modulate.a > 0.001:
+		_fit()
 		_update_sheet()
 		queue_redraw()
 
 
+func _fit() -> void:
+	var needed := maxf(size.x / SHEET_RECT.z, size.y / SHEET_RECT.w) / MAP_SCALE
+	_near = zoom + maxf(needed - WIDEST, 0.0) * (1.0 - smoothstep(WIDEST, 2.0, zoom))
+	_near = maxf(_near, needed)
+	var half := size / (_near * MAP_SCALE) * 0.5
+	_middle = view_center.clamp(
+			Vector2(SHEET_RECT.x, SHEET_RECT.y - SHEET_RECT.w) + half,
+			Vector2(SHEET_RECT.x + SHEET_RECT.z, SHEET_RECT.y) - half)
+
+
 func _update_sheet() -> void:
 	var m := _material
-	m.set_shader_parameter("view_center", view_center)
-	m.set_shader_parameter("view_span", size / (zoom * MAP_SCALE))
-	m.set_shader_parameter("punjab_mix", smoothstep(1.0, 1.9, zoom))
+	m.set_shader_parameter("view_center", _middle)
+	m.set_shader_parameter("view_span", size / (_near * MAP_SCALE))
+	m.set_shader_parameter("punjab_mix", smoothstep(1.0, 1.9, _near))
 	m.set_shader_parameter("divided_spread", divided_spread)
 	m.set_shader_parameter("divided_strength", divided_strength)
 	m.set_shader_parameter("whole_spread", whole_spread)
@@ -176,7 +194,7 @@ func _draw() -> void:
 	for l in LABELS:
 		var alpha: float = lettering[l[0]]
 		if alpha > 0.0:
-			var px := float(l[4]) * pow(zoom / LETTER_ZOOM, float(l[6]))
+			var px := float(l[4]) * pow(_near / LETTER_ZOOM, float(l[6]))
 			_letter(to_screen(l[1]), l[2], l[3], px, l[5], alpha, 0.5, l[7])
 	_draw_cities()
 	if lettering["divided"] > 0.0:
@@ -209,7 +227,7 @@ func _draw_cities() -> void:
 	var marked := maxf(wide, close)
 	if marked <= 0.0:
 		return
-	var grow := pow(zoom / LETTER_ZOOM, 0.32)
+	var grow := pow(_near / LETTER_ZOOM, 0.32)
 	var mark := PackedVector2Array()
 	for i in 7:
 		mark.append(Vector2.from_angle(i * TAU / 6.0 + 0.4) * 3.6 * grow)

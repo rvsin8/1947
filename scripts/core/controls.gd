@@ -1,6 +1,6 @@
 extends RefCounted
 ## Names the game's controls and gives each its keys and gamepad buttons. What the player reads names
-## the keys; with a gamepad in hand, `words` puts its buttons in their place.
+## the keys; with a gamepad in hand, or a screen under the fingers, `words` puts their names in place.
 
 const KEYS := {
 	"move_forward": [KEY_W, KEY_UP],
@@ -48,6 +48,27 @@ const PAD_WORDS := {
 	"E / Space / Click": "X / A",
 	"Esc": "Start",
 }
+## What is written about a key, and the thumb or the button on the screen instead.
+const TOUCH_WORDS := {
+	"W A S D": "Left thumb",
+	"Mouse": "Right thumb",
+	"Shift": "Push further",
+	"Hold Ctrl, or press C": "Low",
+	"Ctrl, or C": "Low",
+	"Ctrl or C": "Low",
+	"E": "Use",
+	"Tab": "Cloth",
+	"R": "Tie",
+	"Space / Enter / Esc": "Tap here",
+	"E / Space / Click": "Tap",
+	"Esc": "Pause",
+}
+## In a browser, Ctrl together with W closes the game. There only C goes down low.
+const BROWSER_WORDS := {
+	"Hold Ctrl, or press C": "C",
+	"Ctrl, or C": "C",
+	"Ctrl or C": "C",
+}
 ## The same buttons are named otherwise on the gamepads of some makers.
 const PAD_NAMES := {
 	"sony": {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1", "Start": "Options"},
@@ -58,16 +79,47 @@ const MAKERS := {
 	"nintendo": ["nintendo", "switch", "joy-con", "joycon"],
 }
 
-## What the player holds: "" for the keyboard, otherwise "pad", "sony" or "nintendo".
-static var pad := ""
+const TOUCH := "touch"
 
-static var _keys_in_words: RegEx
+## What the player holds: "" for the keyboard, otherwise "pad", "sony", "nintendo" or TOUCH.
+static var pad := ""
+## The game runs on a web page.
+static var in_browser := OS.has_feature("web")
+
+static var _keys_in_words: Dictionary = {}
+
+
+## A telephone or a tablet: there is a screen to touch, and most likely nothing else.
+static func hand_held() -> bool:
+	if OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android"):
+		return true
+	# An iPad says that it is a Mac, but no Mac can be touched.
+	return OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available()
+
+
+static func touching() -> bool:
+	return pad == TOUCH
+
+
+## Takes the mouse for looking about, or gives it back. A finger has none.
+static func hold_mouse(on: bool) -> void:
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and not touching() else Input.MOUSE_MODE_VISIBLE
+
+
+## The browser on an iPhone never gives a page the whole screen.
+static func can_fill_screen() -> bool:
+	return not in_browser or JavaScriptBridge.eval("!!(document.fullscreenEnabled || document.webkitFullscreenEnabled)") == true
 
 
 ## Remembers what the player used last. Call it with every event.
 static func notice(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		if pad == "":
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		pad = TOUCH
+	elif event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # The mouse that Godot makes up for a finger.
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		if pad == "" or pad == TOUCH:
 			pad = _maker(Input.get_joy_name(event.device).to_lower())
 	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
 		pad = ""
@@ -83,17 +135,22 @@ static func _maker(joy_name: String) -> String:
 
 ## A text that names keys, for the hands of this player.
 static func words(text: String) -> String:
-	if pad == "":
-		return text
-	if _keys_in_words == null:
-		var keys := PAD_WORDS.keys()
+	var instead := PAD_WORDS
+	if pad == TOUCH:
+		instead = TOUCH_WORDS
+	elif pad == "":
+		if not in_browser:
+			return text
+		instead = BROWSER_WORDS
+	if not _keys_in_words.has(instead):
+		var keys := instead.keys()
 		keys.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-		_keys_in_words = RegEx.create_from_string("\\b(?:%s)\\b" % "|".join(keys))
+		_keys_in_words[instead] = RegEx.create_from_string("\\b(?:%s)\\b" % "|".join(keys))
 	var out := ""
 	var from := 0
-	for found in _keys_in_words.search_all(text):
+	for found in (_keys_in_words[instead] as RegEx).search_all(text):
 		out += text.substr(from, found.get_start() - from)
-		var names: PackedStringArray = str(PAD_WORDS[found.get_string()]).split(" / ")
+		var names: PackedStringArray = str(instead[found.get_string()]).split(" / ")
 		for i in names.size():
 			names[i] = PAD_NAMES.get(pad, {}).get(names[i], names[i])
 		out += " / ".join(names)
@@ -107,6 +164,8 @@ static func register() -> void:
 			continue
 		InputMap.add_action(action, 0.2)
 		for code: Key in KEYS[action]:
+			if in_browser and code == KEY_CTRL:
+				continue
 			var key := InputEventKey.new()
 			key.physical_keycode = code
 			_add(action, key)

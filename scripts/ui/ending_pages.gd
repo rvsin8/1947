@@ -49,7 +49,7 @@ func _show(number: int) -> void:
 		_leaf.queue_free()
 	_leaf = CenterContainer.new()
 	_leaf.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_leaf.offset_bottom = -30
+	_leaf.offset_bottom = -30 * Lettering.grow
 	_root.add_child(_leaf)
 	var list := MenuKit.column(14)
 	_leaf.add_child(list)
@@ -84,24 +84,49 @@ func _middle(l: Label) -> Label:
 ## Everything that was heard: what was said, how they knew, and what was so.
 func _beliefs(list: VBoxContainer) -> void:
 	list.add_child(_middle(MenuKit.title("What was said, and what was so", 34)))
+	var rows: Array[PackedStringArray] = [PackedStringArray(["What was said", "How they knew", "What was so"])]
+	var unheard: Array[int] = []
+	for id: String in Facts.FACTS:
+		var parts: int = knots.ever.get(id, 0)
+		if not parts & Facts.Part.WHAT:
+			continue
+		var fact: Dictionary = Facts.FACTS[id]
+		if not parts & Facts.Part.CAUSE:
+			unheard.append(rows.size())
+		rows.append(PackedStringArray(["%s: %s" % [fact["who"], fact["what"]],
+				fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", fact["was"]]))
+	var whole := minf(Lettering.across * 0.94, 1212.0 * Lettering.grow) - 52.0
+	var wide: Array[float] = [whole * 0.36, whole * 0.28, whole * 0.36]
+	var size := 20
+	while size > 11 and _height(rows, wide, size) > _root.size.y - 120.0 * Lettering.grow:
+		size -= 1
 	var table := GridContainer.new()
 	table.name = "Beliefs"
 	table.columns = 3
 	table.add_theme_constant_override("h_separation", 26)
 	table.add_theme_constant_override("v_separation", 9)
 	list.add_child(table)
-	for head: String in ["What was said", "How they knew", "What was so"]:
-		table.add_child(MenuKit.text(head, 18, 0.0, Lettering.GOLD))
-	for id: String in Facts.FACTS:
-		var parts: int = knots.ever.get(id, 0)
-		if not parts & Facts.Part.WHAT:
-			continue
-		var fact: Dictionary = Facts.FACTS[id]
-		table.add_child(MenuKit.text("%s: %s" % [fact["who"], fact["what"]], 20, 420))
-		table.add_child(MenuKit.text(fact["cause"] if parts & Facts.Part.CAUSE else "I did not hear how.", 20, 320, Lettering.CREAM if parts & Facts.Part.CAUSE else Color(Lettering.CREAM, 0.45)))
-		table.add_child(MenuKit.text(fact["was"], 20, 420, Lettering.GOLD))
-	for cell: Control in table.get_children():
-		cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	for row in rows.size():
+		for column in 3:
+			var color := Lettering.GOLD if row == 0 or column == 2 else Lettering.CREAM
+			if column == 1 and row in unheard:
+				color.a = 0.45
+			var cell := MenuKit.text(rows[row][column], mini(size, 18) if row == 0 else size, 100.0, color)
+			cell.custom_minimum_size.x = wide[column]
+			cell.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			table.add_child(cell)
+
+
+## How high the table comes out with letters of this size.
+func _height(rows: Array[PackedStringArray], wide: Array[float], size: int) -> float:
+	var face := Lettering.sans(460)
+	var sum := 0.0
+	for row in rows:
+		var high := 0.0
+		for column in 3:
+			high = maxf(high, face.get_multiline_string_size(row[column], HORIZONTAL_ALIGNMENT_LEFT, wide[column], Lettering.grown(size)).y)
+		sum += high * 1.12 + 9.0
+	return sum
 
 
 func _process(delta: float) -> void:

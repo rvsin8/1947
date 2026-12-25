@@ -8,6 +8,13 @@ const Lettering := preload("res://scripts/core/lettering.gd")
 var font_size := 28
 ## Gap between the box and the bottom edge, in parts of the height.
 var gap := 0.085
+## How much of the width a line may take.
+var room := 0.86:
+	set(value):
+		if not is_equal_approx(room, value):
+			room = value
+			if _label != null:
+				_place()
 
 var _box: PanelContainer
 var _label: Label
@@ -26,12 +33,12 @@ func _ready() -> void:
 	_box = PanelContainer.new()
 	_box.name = "CaptionBox"
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_theme_stylebox_override("panel", Lettering.box(font_size))
 	add_child(_box)
 	_label = Lettering.label("", Lettering.sans(480), font_size, Lettering.CREAM)
 	_label.name = "CaptionLabel"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(_label)
+	set_size_now(font_size)
 	resized.connect(_place)
 	clear_caption()
 
@@ -51,9 +58,14 @@ func set_size_now(pixels: int) -> void:
 	font_size = pixels
 	if _label == null:
 		return
-	_label.add_theme_font_size_override("font_size", font_size)
-	_box.add_theme_stylebox_override("panel", Lettering.box(font_size))
+	_label.add_theme_font_size_override("font_size", _pixels())
+	_box.add_theme_stylebox_override("panel", Lettering.box_for(_pixels()))
 	_place()
+
+
+## Captions of every size grow on a small screen.
+func _pixels() -> int:
+	return roundi(font_size * Lettering.grow)
 
 
 func clear_caption() -> void:
@@ -62,11 +74,11 @@ func clear_caption() -> void:
 
 ## Fits the box to the text on one line, or on as few even lines as the window allows.
 func _place() -> void:
-	var widest := size.x * 0.86
+	var widest := size.x * room
 	var face := _label.get_theme_font("font")
-	var line := face.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
+	var line := face.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _pixels()).x + 2.0
 	var wraps := line > widest
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
-	_label.custom_minimum_size.x = Lettering.even_width(_label.text, face, font_size, widest) if wraps else line
+	_label.custom_minimum_size.x = Lettering.even_width(_label.text, face, _pixels(), widest) if wraps else line
 	_box.reset_size()
 	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * (1.0 - gap) - _box.size.y).round()

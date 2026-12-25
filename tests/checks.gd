@@ -3,12 +3,15 @@ extends RefCounted
 
 const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
+const EndingPages := preload("res://scripts/ui/ending_pages.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const FrameWatch := preload("res://scripts/core/frame_watch.gd")
+const Gather := preload("res://scripts/world/gather.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const MapPainting := preload("res://scripts/intro/map_painting.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
@@ -18,9 +21,11 @@ const SaveGame := preload("res://scripts/core/save_game.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Story := preload("res://scripts/story/story.gd")
+const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
+const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "july", "silent",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "wild_july", "wild_august"]
 
@@ -330,9 +335,11 @@ func _lighter() -> void:
 	var after := func(pictures: int, seconds: int) -> int:
 		for i in seconds:
 			if watch.weigh(1.0, pictures):
-				Settings.picture += 1
+				Settings.go_lighter()
 		return Settings.picture
+	var steps := Settings.SHARES.size() - 1
 	Settings.picture = 0
+	Settings.extra = 0
 	Settings.picture_chosen = false
 	t.same(after.call(60, 60), 0, "picture after a minute at 60 a second")
 	t.same(after.call(30, 60), 0, "picture after a minute at 30 a second")
@@ -341,7 +348,10 @@ func _lighter() -> void:
 	t.same(after.call(15, 5), 1, "picture after five slow seconds")
 	t.same(after.call(15, 5), 1, "picture while the computer settles in")
 	t.same(after.call(15, 5), 2, "picture if it is still too slow")
+	t.check(Settings.can_go_lighter(), "then it can still be drawn with fewer points")
 	t.same(after.call(5, 60), 2, "picture when there is nothing lighter")
+	t.check(not Settings.can_go_lighter() and Settings.extra in range(1, steps + 1), "and no fewer points: %d steps" % Settings.extra)
+	Settings.extra = 0
 	Settings.picture = 0
 	Settings.picture_chosen = true
 	t.same(after.call(5, 60), 0, "a picture that the player has chosen")
@@ -381,6 +391,8 @@ func world() -> void:
 	robot.release(KEY_SPACE)
 	t.near(highest, ground, 0.02, "there is no jump")
 	_measures()
+	var pieces: int = main.stage.find_children("*", "MeshInstance3D", true, false).size()
+	t.check(pieces < 400 if Gather.wanted() else pieces > 500, "pieces that the world is drawn with: %d" % pieces)
 	await _reach("errand_out", false)
 	await _reach("august", true)
 	await _previews()
@@ -713,7 +725,7 @@ func pad() -> void:
 	await jump("tell")
 	await robot.until(func() -> bool: return main.story.kerchief != null, 20.0, "Father's question")
 	await robot.rest(0.2)
-	t.check(main.story.kerchief._keys.text.contains("Y: close"), "the handkerchief names buttons: “%s”" % main.story.kerchief._keys.text)
+	t.check(main.story.kerchief.keys_text().contains("Y: close"), "the handkerchief names buttons: “%s”" % main.story.kerchief.keys_text())
 	main.story.kerchief._choose("quiet_door")
 	await robot.button(JOY_BUTTON_RIGHT_SHOULDER)
 	t.check(main.story.knots.is_tied("quiet_door"), "RB ties a knot")
@@ -737,6 +749,215 @@ func pad() -> void:
 			t.check(not words.contains(key), "the hint “%s” names no key" % id)
 	await robot.tap(KEY_SPACE)
 	t.same(Controls.words(Text.HINTS["open"]), Text.HINTS["open"], "with the keyboard the keys are named again")
+
+
+## A telephone: nothing but fingers on the glass.
+func touch() -> void:
+	await start_game()
+	await robot.rest(2.0)
+	var fingers: TouchControls = main.touch
+	await robot.touch_on(_button_called("Begin"))
+	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
+	await robot.rest(0.5)
+	t.check(Controls.touching(), "a finger was noticed")
+	t.same(main.intro._skip_hint.text, "Tap here: skip", "the intro says")
+	await robot.touch_on(main.intro._skip_hint)
+	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story")
+	await robot.rest(0.5)
+	t.check(main.hud._hint_label.text.begins_with("Left thumb: walk"), "the first hint: “%s”" % main.hud._hint_label.text)
+	t.check(fingers.shown() and not fingers.is_offered("handkerchief"), "the buttons show, without the handkerchief that Mother still has")
+	await jump("errand_out")
+	await robot.rest(0.3)
+	t.check(fingers.is_offered("handkerchief"), "and with it once it is given")
+	# Walking, hurrying and looking about, all at the same time.
+	var child: Player = main.player
+	child.place(Vector3(-6.4, Lane.GROUND, 2.0), 0.0)
+	await robot.rest(0.3)
+	robot.finger(0, Vector2(210, 520), true)
+	robot.slide(0, Vector2(210, 520), Vector2(210, 452))
+	await robot.rest(0.8)
+	t.near(child.pace, 2.4, 0.1, "walking with the thumb")
+	robot.slide(0, Vector2(210, 452), Vector2(210, 412))
+	await robot.rest(0.8)
+	t.near(child.pace, 3.6, 0.15, "hurrying, with the thumb further out")
+	var yaw := child.yaw
+	robot.finger(1, Vector2(800, 300), true)
+	robot.slide(1, Vector2(800, 300), Vector2(860, 300))
+	await robot.rest(0.1)
+	t.check(child.yaw < yaw - 0.05 and child.pace > 2.0, "the other thumb turns to the right meanwhile")
+	robot.finger(1, Vector2(860, 300), false)
+	robot.finger(0, Vector2(210, 412), false)
+	await robot.rest(0.8)
+	t.near(child.pace, 0.0, 0.05, "standing, with no thumb on the glass")
+	await robot.touch(_touch_button("crouch_toggle"))
+	await robot.rest(1.2)
+	t.check(child.crouching, "“Low” goes down low")
+	await robot.touch(_touch_button("crouch_toggle"))
+	await robot.rest(0.3)
+	t.check(not child.crouching, "and up again")
+	robot.finger(2, _touch_button("use"), true)
+	await robot.rest(0.1)
+	t.check(Input.is_action_pressed("use"), "“Use” is held")
+	robot.finger(2, _touch_button("use"), false)
+	await robot.rest(0.1)
+	t.check(not Input.is_action_pressed("use"), "and let go")
+	# A menu under a thumb that still walks.
+	robot.finger(0, Vector2(210, 520), true)
+	robot.slide(0, Vector2(210, 520), Vector2(210, 440))
+	await robot.touch(_touch_button("pause"))
+	await robot.rest(0.2)
+	t.check(main.pause != null and not fingers.shown(), "“Pause” pauses, and the buttons go")
+	t.check(not Input.is_action_pressed("move_forward"), "nobody walks on behind the menu")
+	robot.finger(0, Vector2(210, 440), false)
+	await robot.touch_on(_button_called("Go on"))
+	await robot.rest(0.2)
+	t.check(main.pause == null and fingers.shown(), "“Go on” goes on")
+	# The handkerchief.
+	await robot.touch(_touch_button("handkerchief"))
+	await robot.rest(0.2)
+	t.check(main.story.kerchief != null and not fingers.shown(), "“Cloth” opens the handkerchief")
+	await robot.touch_on(_button_called("Close"))
+	await robot.rest(0.2)
+	t.check(main.story.kerchief == null, "and “Close” closes it")
+	main.story.knots.hear("quiet_door", Facts.Part.WHAT, Facts.JULY)
+	await jump("tell")
+	await robot.until(func() -> bool: return main.story.kerchief != null, 20.0, "Father's question")
+	await robot.rest(0.2)
+	await robot.touch_on(_button_called(Facts.name_of("quiet_door")))
+	await robot.touch_on(_button_called("Tie"))
+	await robot.rest(0.2)
+	t.check(main.story.knots.is_tied("quiet_door"), "a tap ties a knot")
+	await robot.touch_on(_button_called("Show it to Father"))
+	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	for id: String in Text.HINTS:
+		var words := Controls.words(Text.HINTS[id])
+		for key: String in ["Tab", "Ctrl", "W A S D", "Mouse", "Shift", "Esc", "E:", " E "]:
+			t.check(not words.contains(key), "the hint “%s” names no key" % id)
+	# On a web page, Ctrl and W would close the game.
+	Controls.pad = ""
+	Controls.in_browser = true
+	for id: String in Text.HINTS:
+		t.check(not Controls.words(Text.HINTS[id]).contains("Ctrl"), "the hint “%s” does not name Ctrl in a browser" % id)
+	Controls.in_browser = false
+
+
+## The middle of one of the round buttons on the glass.
+func _touch_button(action: String) -> Vector2:
+	for b: Array in TouchControls.BUTTONS:
+		if b[0] == action:
+			return main.touch.middle_of(b)
+	return Vector2.ZERO
+
+
+func _button_called(words: String) -> Button:
+	for b: Button in t.root.find_children("*", "Button", true, false):
+		if b.is_visible_in_tree() and b.text.strip_edges().begins_with(words):
+			return b
+	robot.trouble("there is no button “%s”" % words)
+	return null
+
+
+## Windows of every shape, from a tablet to a long telephone: all that is written or can be pressed
+## has its place, and the pictures fill the window without being pulled out of shape.
+func shapes() -> void:
+	var usual := t.root.size
+	for shape: Array in [[Vector2i(1024, 768), 1.0], [Vector2i(1180, 820), 1.0], [Vector2i(844, 390), 1.33], [Vector2i(667, 375), 1.38], [Vector2i(1000, 400), 1.3], [Vector2i(1720, 720), 1.0]]:
+		t.root.size = shape[0]
+		await _one_shape("%d x %d" % [shape[0].x, shape[0].y], shape[1])
+	t.root.size = usual
+
+
+func _one_shape(name: String, grow: float) -> void:
+	await start_game()
+	if grow > 1.0:
+		Controls.pad = Controls.TOUCH
+	Lettering.grow = grow
+	Lettering.across = t.root.get_visible_rect().size.x
+	# The cover and what is behind its menu, laid out for this window.
+	main._close_cover()
+	main._show_cover()
+	await robot.rest(2.5)
+	_all_inside("the cover, " + name)
+	for line: String in ["Settings", "Credits"]:
+		_button_called(line).pressed.emit()
+		await robot.rest(0.3)
+		_all_inside("the cover's %s, %s" % [line.to_lower(), name])
+		_button_called("Back").pressed.emit()
+		await robot.rest(0.3)
+	main._begin()
+	var intro: IntroDirector = main.intro
+	await robot.until(func() -> bool: return intro.clock > 0.0, 5.0, "the first picture of the intro")
+	for at: float in [3.0, 15.0, 26.0, 33.0, 45.0, 50.0, 60.0, 80.0, 88.0]:
+		intro.clock = at
+		await robot.rest(0.1)
+		_all_inside("the intro after %.0f s, %s" % [at, name])
+		if at < 27.0:
+			var sheet: Vector4 = MapPainting.SHEET_RECT
+			var from: Vector2 = intro.map.to_screen(Vector2(sheet.x, sheet.y))
+			var to: Vector2 = intro.map.to_screen(Vector2(sheet.x + sheet.z, sheet.y - sheet.w))
+			t.check(from.x <= 1.0 and from.y <= 1.0 and to.x >= intro.map.size.x - 1.0 and to.y >= intro.map.size.y - 1.0, "the map fills the window after %.0f s, %s: %s to %s" % [at, name, from, to])
+	var frames: StoryFrames = intro.story
+	for i in StoryFrames.SCENES.size():
+		var view: Vector4 = (frames._paintings[i].material as ShaderMaterial).get_shader_parameter("view")
+		var half: Vector2 = frames._halves[0].size
+		t.near(view.z / view.w * StoryFrames.SHAPE, half.x / half.y, 0.05, "the shape of the scene “%s”, %s" % [StoryFrames.SCENES[i][1], name])
+		t.check(view.x > -0.001 and view.y > -0.001 and view.x + view.z < 1.001 and view.y + view.w < 1.001, "and it is filled")
+	# The story.
+	main._play("radio")
+	await robot.rest(3.0)
+	main.hud.prompt("Hold E: listen", 0.5)
+	await robot.step()
+	_all_inside("the story, " + name)
+	main._pause()
+	await robot.rest(0.2)
+	_all_inside("the pause, " + name)
+	_button_called("Settings").pressed.emit()
+	await robot.rest(0.2)
+	_all_inside("the settings, " + name)
+	_button_called("Back").pressed.emit()
+	main._resume()
+	for id: String in Facts.FACTS:
+		for part: int in Facts.PARTS:
+			main.story.knots.hear(id, part, Facts.JULY)
+	await jump("tell")
+	await robot.until(func() -> bool: return main.story.kerchief != null, 20.0, "Father's question")
+	await robot.rest(0.2)
+	for id: String in Facts.FACTS:
+		main.story.kerchief._choose(id)
+		await robot.step()
+		_all_inside("the handkerchief with “%s”, %s" % [id, name])
+	main.story.close_kerchief()
+	var pages := EndingPages.new()
+	pages.knots = main.story.knots
+	main.add_child(pages)
+	for number in EndingPages.PAGES:
+		pages._show(number)
+		await robot.rest(0.1)
+		_all_inside("the last pages, %d, %s" % [number, name])
+	pages.free()
+	await end_game()
+	Controls.pad = ""
+	Lettering.grow = 1.0
+
+
+## Everything on the screen that is read or pressed lies within the window.
+func _all_inside(where: String) -> void:
+	var window := t.root.get_visible_rect().grow(1.5)
+	var out: Array[String] = []
+	for c: Control in t.root.find_children("*", "Control", true, false):
+		if not (c is Label or c is BaseButton or c is Range) or not c.is_visible_in_tree() or c is ScrollBar:
+			continue
+		if c is Label and c.text.strip_edges() == "":
+			continue
+		var room := c.get_global_rect()
+		var folder := c.get_parent()
+		while folder != null and not folder is ScrollContainer:
+			folder = folder.get_parent()
+		if folder != null:
+			room = (folder as ScrollContainer).get_global_rect()
+		if not window.encloses(room):
+			out.append("“%s” at %s" % [str(c.get("text")).left(40) if c.get("text") != null else c.name, room])
+	t.check(out.is_empty(), "%s: all within %s%s" % [where, window.size - Vector2(3, 3), "" if out.is_empty() else ", but " + "; ".join(out)])
 
 
 func _marked() -> String:

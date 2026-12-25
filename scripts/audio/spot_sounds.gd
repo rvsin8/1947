@@ -2,8 +2,12 @@ extends Node3D
 ## Single sounds at a place: feet, knocks, doors, coins, and people talking too low to be understood.
 ## All of it is worked out when the game starts, on a thread of its own; there are no recordings, and
 ## the voices have no words in any language. Until a sound is ready it is simply not heard.
+## A browser has no such thread: there they are ready-made, from the same recipe (tools/web_copy.gd).
 
 const RATE := 22050
+const READY_MADE := "res://assets/sounds/%s.res"
+const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
+		"cloth", "puff", "low", "high"]
 const VOICES := {
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
@@ -22,6 +26,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 1947
+	if ResourceLoader.exists(READY_MADE % "low"):
+		for id in IDS:
+			streams[id] = load(READY_MADE % id)
+		set_process(false)
+		return
 	_maker = Thread.new()
 	_maker.start(_make_all, Thread.PRIORITY_LOW)
 
@@ -119,6 +128,12 @@ func _stream(data: PackedFloat32Array) -> AudioStreamWAV:
 	s.mix_rate = RATE
 	s.data = bytes
 	return s
+
+
+## Every sound by its name.
+func make() -> Dictionary:
+	_make_all()
+	return _made
 
 
 func _make_all() -> void:

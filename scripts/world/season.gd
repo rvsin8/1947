@@ -1,6 +1,13 @@
 extends RefCounted
 ## The light and air of each part of the story, and slow changes from one to the next.
 
+const Settings := preload("res://scripts/core/settings.gd")
+
+## How much of the light from all round, and of the sun's, comes back from a mud wall: measured on the
+## picture that Vulkan makes.
+const WALL_IN_SHADE := Color(0.404, 0.254, 0.142)
+const WALL_IN_SUN := Color(0.242, 0.162, 0.088)
+
 # Each look: where the sun stands [height, compass turn], its light; the light in the shade [above,
 # level, below] and its strength; the air [colour, where it starts, where it closes]; and the sky.
 const LOOKS := {
@@ -104,6 +111,16 @@ func _show() -> void:
 	_sun.rotation_degrees = Vector3(-at.x, at.y, 0.0)
 	_sun.light_color = _now["light"]
 	_sun.light_energy = _now["strength"]
+	if Settings.on_opengl():
+		var real := _for_opengl(_now["light"], _now["strength"], _now["level"], _now["shade"])
+		_sun.light_energy = maxf(real.r, maxf(real.g, real.b))
+		_sun.light_color = Color(real.r, real.g, real.b) / Color(_sun.light_energy, _sun.light_energy, _sun.light_energy)
+		_sun.light_color = _sun.light_color.linear_to_srgb()
+	# A sun as weak as this is the moon, whose soft shadows need less.
+	var moon: bool = _now["strength"] < 0.5
+	if _sun.get_meta("moon", false) != moon:
+		_sun.set_meta("moon", moon)
+		Settings.fit_shadows(_sun)
 	_fill.sky_top_color = _now["above"]
 	_fill.sky_horizon_color = _now["level"]
 	_fill.ground_horizon_color = (_now["level"] as Color).lerp(_now["below"], 0.4)
@@ -118,3 +135,13 @@ func _show() -> void:
 	_dome.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	_dome.set_shader_parameter("veil", _now["veil"])
 	_dome.set_shader_parameter("far_fire", _now["fire"])
+
+
+## OpenGL adds the sun to the shade only after both have been made ready for the screen, and that comes
+## out much too bright. This is the sun, as linear light, with which a mud wall looks right all the same.
+static func _for_opengl(light: Color, strength: float, level: Color, shade: float) -> Color:
+	# By moonlight the shade is darker still, and takes less away from what is added to it.
+	var dark := lerpf(0.2, 1.0, smoothstep(0.24, 0.62, strength))
+	var bounced := level.srgb_to_linear() * WALL_IN_SHADE * shade * dark
+	var both := bounced + light.srgb_to_linear() * WALL_IN_SUN * strength
+	return (both.linear_to_srgb() - bounced.linear_to_srgb()).srgb_to_linear() / WALL_IN_SUN

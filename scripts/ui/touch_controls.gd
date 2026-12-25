@@ -68,7 +68,7 @@ func _process(_delta: float) -> void:
 
 func _show_or_hide() -> void:
 	var on: bool = Controls.touching() and game.at == game.PLAY and game.pause == null \
-			and game.story != null and game.story.kerchief == null and not game.story.reading()
+			and game.story != null and not game.story.choosing() and not game.story.reading()
 	if not on:
 		if _sheet.visible:
 			let_go()

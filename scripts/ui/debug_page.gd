@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## F10: where the story stands, who is where, and what is believed next to what is so. While it is
-## open, 1 to 7 start again at any part of the story, and 0 hears everything at once.
+## open, 1 to 8 start again at any part of the story, and 0 hears everything at once.
 
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -43,6 +43,10 @@ func report() -> String:
 	out.append("F10  %d fps   %d draws   %.1f M primitives" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6])
 	out.append("Part: %s (%s)   light: %s   told in July: %s   endings seen: %s" % [s.beat, s.month, s.stage.season.look, s.told if s.told != "" else "nothing", ", ".join(s.seen) if not s.seen.is_empty() else "none"])
 	out.append("Child: %.2f, %.2f, %.2f   turned %.0f°   eyes %.2f m   pace %.1f m/s" % [p.global_position.x, p.global_position.y, p.global_position.z, rad_to_deg(p.yaw), p.eye, p.pace])
+	var words: Array[String] = []
+	for who: String in s.doings.told:
+		words.append("%s: %s → %s" % [who, s.doings.told[who]["fact"], s.doings.outcome(who) if s.doings.outcome(who) != "" else "nothing comes of it"])
+	out.append("In the bundle: %s   passed on: %s   coin: %s   answer: %s" % [", ".join(s.doings.carried) if not s.doings.carried.is_empty() else "nothing", ", ".join(words) if not words.is_empty() else "nothing", s.doings.coin if s.doings.coin != "" else "–", s.doings.answer if s.doings.answer != "" else "–"])
 	for t in s.talks:
 		out.append("Talk %s: %s, line %d of %d, wary %.0f%%%s" % [t.title, ["waiting", "talking", "hushed", "over"][t.state], t.at_line + 1, t.lines.size(), t.alarm * 100.0, ", child listens" if t.listening else ""])
 	out.append("")
@@ -60,7 +64,7 @@ func report() -> String:
 		if s.person(role).visible:
 			here.append("%s (%.1f, %.1f)" % [role, s.person(role).position.x, s.person(role).position.z])
 	out.append("Here: " + ", ".join(here))
-	out.append("1–7: start at " + ", ".join(Story.BEATS) + "     0: hear everything")
+	out.append("1–8: start at " + ", ".join(Story.BEATS) + "     0: hear everything")
 	return "\n".join(out)
 
 

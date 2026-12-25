@@ -1,0 +1,74 @@
+extends RefCounted
+## What the child has done besides listening: what it chose to carry, whom it told what, and the small
+## answers that somebody remembers later. The endings and the last pages are told from this.
+
+const Facts := preload("res://scripts/story/facts.gd")
+const Text := preload("res://scripts/story/script_text.gd")
+
+## So many things fit into the cloth.
+const ROOM := 3
+const PEOPLE: Array[String] = ["carter", "reader", "neighbour"]
+
+## What is in the bundle, in the order in which it was laid there.
+var carried: Array[String] = []
+## Whom the child told what on 10 August: person -> {"fact": id, "whole": the child knew how they know}.
+var told: Dictionary = {}
+## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
+var coin := ""
+## What the child answered its sister on the last night, and whether it held her hand.
+var answer := ""
+var held_hand := false
+
+
+func tell(person: String, fact: String, whole: bool) -> void:
+	told[person] = {"fact": fact, "whole": whole}
+
+
+## What comes of what somebody was told: a word from Text.PASSED_ON, or "" if nothing does. Nobody
+## acts on a thing that the child knows only by half.
+func outcome(person: String) -> String:
+	if not told.has(person) or not told[person]["whole"]:
+		return ""
+	var about: Dictionary = Text.PASSED_ON.get(person, {})
+	return about[told[person]["fact"]][0] if about.has(told[person]["fact"]) else ""
+
+
+## The first of these things that is in the bundle, or "".
+func first_of(things: Array[String]) -> String:
+	for thing in things:
+		if thing in carried:
+			return thing
+	return ""
+
+
+func to_save() -> Dictionary:
+	return {"carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin}
+
+
+## Reads it back and drops whatever makes no sense. A story kept by an older game has none of it.
+func from_save(data: Variant) -> void:
+	carried.clear()
+	told.clear()
+	coin = ""
+	answer = ""
+	held_hand = false
+	if not (data is Dictionary):
+		return
+	var things: Variant = data.get("carried", [])
+	if things is Array:
+		for thing: Variant in things:
+			if thing is String and Text.THINGS.has(thing) and not (thing in carried) and carried.size() < ROOM:
+				carried.append(thing)
+	var words: Variant = data.get("told", {})
+	if words is Dictionary:
+		for person: Variant in words:
+			var said: Variant = words[person]
+			if not (person is String and person in PEOPLE and said is Dictionary):
+				continue
+			var fact: Variant = said.get("fact", "")
+			var whole: Variant = said.get("whole", false)
+			if fact is String and Facts.has(fact):
+				tell(person, fact, whole is bool and whole)
+	var left: Variant = data.get("coin", "")
+	if left is String and left in ["chickpeas", "coin"]:
+		coin = left

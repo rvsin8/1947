@@ -17,6 +17,23 @@ const OUT_AND_WAIT: Array[Vector2] = [Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Ve
 const BACK_IN_QUIETLY: Array[Vector2] = [Vector2(-5.3, 3.0), Vector2(-3.4, 3.05), Vector2(-1.9, 2.5), Vector2(-1.7, 1.75)]
 const TO_FATHER_FROM_COURT: Array[Vector2] = [Vector2(-0.4, 1.78), Vector2(1.3, 1.5), Vector2(1.3, 0.7)]
 
+# 10 August: how to get from the middle of the courtyard to each thing. The way back is the same.
+const YARD := Vector2(0.6, 0.6)
+const TO_THING := {
+	"key": [Vector2(1.6, 1.6), Vector2(3.4, 1.6)],
+	"seeds": [Vector2(1.2, -0.2)],
+	"pot": [Vector2(0.8, -1.7), Vector2(0.9, -2.9)],
+	"blanket": [Vector2(0.8, -1.7), Vector2(1.5, -2.6)],
+	"papers": [Vector2(0.8, -1.7), Vector2(0.4, -2.75), Vector2(-1.3, -2.85)],
+	"doll": [Vector2(1.6, 0.9)],
+}
+const TO_CLOTH: Array[Vector2] = [Vector2(-1.0, -0.6)]
+const OUT_ON_SUNDAY: Array[Vector2] = [Vector2(0.05, 1.8), Vector2(0.05, 2.75), Vector2(-1.9, 3.3), Vector2(-3.4, 3.05), Vector2(-5.5, 3.0)]
+const TO_NEIGHBOUR: Array[Vector2] = [Vector2(-6.3, 4.1)]
+const TO_READER: Array[Vector2] = [Vector2(-6.4, 1.4), Vector2(-7.4, 0.0)]
+const TO_CARTER: Array[Vector2] = [Vector2(-7.3, -1.2), Vector2(-7.9, -2.1)]
+const HOME_FROM_CARTER: Array[Vector2] = [Vector2(-7.3, -1.2), Vector2(-6.4, 1.2), Vector2(-5.7, 3.05), Vector2(-3.9, 3.0), Vector2(-2.2, 2.75)]
+
 var r: Robot
 var main: Node
 
@@ -40,6 +57,22 @@ func listen(to: String, seconds: float) -> void:
 	r.release(KEY_E)
 	r.release(KEY_CTRL)
 	await r.rest(0.4)
+
+
+## Gives an answer once somebody waits for one, with the keys.
+func answer(id: String, limit := 40.0) -> void:
+	if not await r.until(func() -> bool: return main.story.reply != null, limit, "somebody who waits for an answer"):
+		return
+	await r.rest(0.5)
+	var found := false
+	for b: Button in main.story.reply._buttons:
+		if b.name == "Say_" + id:
+			b.grab_focus()
+			found = true
+	if not found:
+		r.trouble("“%s” is not among the answers" % id)
+	await r.tap(KEY_E)
+	await r.rest(0.2)
 
 
 ## Opens the handkerchief, ties one thing into a free corner, closes it.
@@ -103,12 +136,13 @@ func errand(curious := true) -> void:
 	if curious:
 		r.press(KEY_CTRL)
 		await r.go([Vector2(2.6, -13.55)])
-		await listen("lampman", 70.0)
+		await listen("lampman", 90.0)
 
 
-func buy() -> void:
+func buy(coin := "chickpeas") -> void:
 	await r.go([Vector2(6.9, -12.2)])
 	await r.use("buy")
+	await answer(coin)
 	await beat("errand_back", 60.0)
 
 
@@ -123,6 +157,64 @@ func deliver() -> void:
 	await r.use("deliver")
 	await r.until(func() -> bool: return main.story.beat == "tell" and main.story.kerchief != null, 40.0, "Father's question in July")
 	await r.rest(0.3)
+
+
+# ---------------------------------------------------------------- 10 August
+
+## Picks one thing up and lays it in the cloth.
+func pack(id: String) -> void:
+	await fetch(id)
+	await r.go(TO_CLOTH)
+	await r.use("lay")
+	await r.rest(0.3)
+	await r.until(func() -> bool: return not main.story.speaking, 12.0, "what Mother says about it")
+	await r.go([YARD])
+
+
+func fetch(id: String) -> void:
+	var way: Array = TO_THING[id]
+	await r.go(way)
+	await r.use("take_" + id)
+	await r.until(func() -> bool: return not main.story.speaking, 12.0, "what somebody says about it")
+	var back := way.duplicate()
+	back.reverse()
+	await r.go(back.slice(1) + [YARD])
+
+
+## From the first words of that morning until the bundle is tied and the door stands open.
+func three_things(ids: Array) -> void:
+	await beat("bundle", 60.0)
+	await r.until(func() -> bool: return main.hud.aim_text.contains("0 of 3"), 40.0, "Mother's question what to take")
+	for id: String in ids:
+		await pack(id)
+	await r.go(TO_CLOTH)
+	await r.use("done")
+	await r.until(func() -> bool: return main.stage.lane.home_door.is_open, 60.0, "the open door")
+
+
+## Goes up to somebody and tells them one thing, or that the blankets are being aired.
+func tell(who: String, what: String) -> void:
+	await r.use("bye_" + who)
+	await answer(what)
+	await r.until(func() -> bool: return not main.story.speaking, 40.0, "what %s says to it" % who)
+
+
+## Through the lane and back. `words` says who is told what; whoever is not named is left alone.
+func goodbyes(words: Dictionary, curious := true) -> void:
+	await r.go(OUT_ON_SUNDAY)
+	for stop: Array in [["neighbour", TO_NEIGHBOUR], ["reader", TO_READER], ["carter", TO_CARTER]]:
+		await r.go(stop[1])
+		if words.has(stop[0]):
+			await tell(stop[0], words[stop[0]])
+	await r.go(HOME_FROM_CARTER)
+	if curious:
+		await listen("mother", 55.0)
+
+
+func home_on_sunday() -> void:
+	await r.go([Vector2(0.05, 2.6), Vector2(-0.2, 1.8)])
+	await r.use("home")
+	await beat("august", 60.0)
 
 
 # ---------------------------------------------------------------- 14 August
@@ -149,12 +241,24 @@ func quiet_door(from_lane := false) -> void:
 func behind_the_lamp(ahead := false) -> void:
 	await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05), Vector2(-6.5, 1.5), Vector2(-6.4, -9.0), Vector2(-5.2, -12.0), Vector2(-1.9, -13.0)])
 	await r.use("bar")
-	await r.until(func() -> bool: return main.hud.aim_text == "Follow the lamp.", 30.0, "the open gate")
+	await answer("unknown", 60.0)
+	if not main.story.grandfather_settled():
+		await fetch_grandfather()
+	await r.until(func() -> bool: return main.hud.aim_text == "Follow the lamp.", 40.0, "the open gate")
 	if not ahead:
 		await r.follow(main.story.person("lampman"), func() -> bool: return main.hud.aim_text == "", 80.0, "the end of the way")
 		return
 	await r.go([Vector2(-1.78, -13.4), Vector2(-1.78, -15.2), Vector2(-1.25, -16.4), Vector2(-2.35, -18.6), Vector2(-2.1, -20.9), Vector2(-0.4, -22.7),
 			Vector2(2.4, -22.3), Vector2(5.3, -23.0), Vector2(8.6, -23.1), Vector2(12.0, -22.6), Vector2(15.6, -21.6), Vector2(18.0, -20.4)])
+
+
+## He has stopped a few steps back; the child goes and takes his hand.
+func fetch_grandfather() -> void:
+	await r.until(func() -> bool: return main.hud.aim_text.contains("Go back"), 60.0, "Grandfather stopping at the gate")
+	var old: Vector3 = main.story.person("grandfather").global_position
+	var way := Vector2(old.x, old.z)
+	await r.go([way + (Vector2(r.at().x, r.at().z) - way).limit_length(1.2)])
+	await r.use("grandfather")
 
 
 ## Out of the house and down the lane with the family behind, as if to the gate, and then not.
@@ -199,10 +303,21 @@ func overhear_parents() -> void:
 	await overhear([], "father", "noise_passes")
 
 
+## Goes along with whatever the night still asks, up to the last pages.
+func until_reading() -> void:
+	for i in ceili(260.0 / r.STEP):
+		if main.story.reading():
+			return
+		if main.story.reply != null:
+			await answer("unknown")
+		await r.step()
+	r.trouble("waited in vain for the last pages")
+
+
 ## Turns the last pages and comes back to the cover.
 func last_pages() -> void:
-	await r.until(func() -> bool: return main.story.reading(), 200.0, "the last pages")
-	for i in 4:
+	await until_reading()
+	for i in 5:
 		await r.rest(0.9)
 		await r.tap(KEY_E)
 		await r.rest(0.7)

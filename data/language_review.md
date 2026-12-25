@@ -21,5 +21,10 @@ in code. The story itself is written in plain English and uses none of them.
   move", "Low, and twice") sound like people from this place, or like a translation of somewhere else?
 - **What must not show.** Nobody's religion is ever said or meant to be read from clothing, names or
   greetings. Please point out anything that gives it away.
+- **Things and food.** The story says “the checked blanket”, “the twist of seeds”, “the rag doll” and
+  “roasted chickpeas” in plain English. Is there a word that a child in this lane would have used and
+  that an English reader would still understand?
+- **How the grown-ups talk to each other.** Father calls his own father “Father”, and Grandfather
+  speaks of “my son”. Would they have said it like that in front of the children?
 - **Spoken lines are captions only** until recordings are supplied. The wordless murmur in the
   distance is generated and is meant to be no language at all.

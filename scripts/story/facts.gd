@@ -50,6 +50,15 @@ const FACTS := {
 		"august": {"time": "The letter was twelve days old, in July.", "so": false},
 		"was": "It was open on the day of the letter. The letter travelled for twelve days.",
 	},
+	"road_shut": {
+		"name": "The shut road",
+		"who": "The lampman from the railway",
+		"what": "The station road is shut at night.",
+		"cause": "He was turned back there himself.",
+		"july": {"time": "The night before, in July.", "so": true},
+		"august": {"time": "The night before, in July.", "so": true},
+		"was": "It was shut on the last night as well.",
+	},
 	"line_known": {
 		"name": "The line",
 		"who": "The man with the newspaper",
@@ -76,6 +85,15 @@ const FACTS := {
 		"july": {"time": "In March.", "so": true},
 		"august": {"time": "In March.", "so": true},
 		"was": "That night, in this lane, it did.",
+	},
+	"he_stays": {
+		"name": "Grandfather's place",
+		"who": "Grandfather",
+		"what": "Grandfather means to stay behind when we go.",
+		"cause": "He told Mother so himself.",
+		"july": {"time": "On the morning when we packed.", "so": true},
+		"august": {"time": "On the morning when we packed.", "so": true},
+		"was": "He meant it. Nobody had asked him to come.",
 	},
 }
 

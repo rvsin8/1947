@@ -32,6 +32,13 @@ const LOOKS := {
 		"air": Color(0.80, 0.62, 0.44), "from": 9.0, "to": 150.0,
 		"tint": Color(1.02, 0.88, 0.74), "veil": Color(0.82, 0.60, 0.40, 0.12), "glow": Color(1.0, 0.80, 0.50), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
+	# A Sunday morning in August, before the heat: the sun stands over the radio's wall.
+	"sunday": {
+		"sun": Vector2(43.0, 58.0), "light": Color(1.0, 0.955, 0.87), "strength": 1.30,
+		"above": Color(0.88, 0.86, 0.88), "level": Color(0.99, 0.91, 0.84), "below": Color(0.92, 0.79, 0.70), "shade": 0.74,
+		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0,
+		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.08), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,

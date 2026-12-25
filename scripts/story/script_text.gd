@@ -24,6 +24,7 @@ const NAMES := {
 
 const PLATES := {
 	"july": "JULY 1947, 5:45 PM",
+	"bundle": "SUNDAY, 10 AUGUST 1947",
 	"august": "14 AUGUST 1947 — LAHORE",
 	"preview_july": "PREVIEW: JULY 1947 (F9: back)",
 	"preview_august": "PREVIEW: 14 AUGUST 1947 (F9: back)",
@@ -37,6 +38,7 @@ const PARTS := {
 	"errand_out": "The errand",
 	"errand_back": "The way home",
 	"tell": "Father's question",
+	"bundle": "Three things",
 	"august": "14 August",
 }
 
@@ -49,14 +51,21 @@ const AIMS := {
 	"errand_out": "Buy salt and matches at the corner shop.",
 	"errand_back": "Take the salt and the matches home to Mother.",
 	"tell": "Tell Father one thing you heard, or nothing.",
+	"pack": "Choose three things and lay them in the cloth. (%d of 3)",
+	"packed": "Tell Mother that this is all.",
+	"goodbyes": "Go out and say goodbye in the lane, but do not call it that. Then come home.",
+	"go_home": "Go home to Mother.",
 	"show": "Show Father a knot from the handkerchief.",
 	"listen_again": "Go out quietly. Listen in the lane, then come back to Father.",
 	"path_door": "Go to the neighbour's door. Knock low, twice.",
 	"path_gate": "Go to the dyers' gate. Lift the bar.",
+	"path_grandfather": "Grandfather is not coming. Go back to him.",
 	"path_lamp": "Follow the lamp.",
 	"path_stay": "Put out the lamp.",
 	"path_bar": "Bar the lane door.",
 	"path_sit": "Sit down by Grandfather.",
+	"path_hand": "My little sister is holding out her hand.",
+	"path_open": "Somebody knows how to knock. Open the door.",
 }
 
 ## Conversations. Each line: who, words, and what it gives away: fact and part.
@@ -119,7 +128,11 @@ const TALKS := {
 	"shop": {
 		"people": ["lampman", "keeper"],
 		"lines": [
-			["lampman", "They shut the road again last night."],
+			["lampman", "They have shut the station road again.", "road_shut", W],
+			["keeper", "Who told you that?"],
+			["lampman", "Nobody told me. I was turned back there myself.", "road_shut", C],
+			["keeper", "When?"],
+			["lampman", "Last night.", "road_shut", T],
 			["keeper", "And you still got home."],
 			["lampman", "By the dyers' lane. When the road is shut, I always go that way.", "lamp_man", W],
 			["keeper", "In the dark?"],
@@ -151,6 +164,27 @@ const TALKS := {
 		"cover": [
 			["mother", "There you are."],
 			["father", "Come in, come in."],
+		],
+	},
+	"stays": {
+		"people": ["grandfather", "mother"],
+		"lines": [
+			["mother", "I have packed your shoes."],
+			["grandfather", "Take them out again."],
+			["mother", "Why?"],
+			["grandfather", "When you go, I stay here.", "he_stays", W],
+			["mother", "Who says that?"],
+			["grandfather", "I say it. To you, and not to my son.", "he_stays", C],
+			["mother", "And since when do you know this?"],
+			["grandfather", "Since this morning. Since you laid out that cloth.", "he_stays", T],
+			["mother", "Who will bring you water?"],
+			["grandfather", "Somebody has to be here when you come back."],
+			["mother", "He will never leave without you."],
+			["grandfather", "That is why I am telling you."],
+		],
+		"cover": [
+			["mother", "There you are."],
+			["grandfather", "We are airing the blankets."],
 		],
 	},
 	"doorway": {
@@ -226,10 +260,16 @@ const CHATS := {
 		"mother": ["Go on. Your father is asking you."],
 		"sister": ["I want to hear it too."],
 	},
+	"bundle": {
+		"grandfather": ["Nobody packs for airing blankets. So nobody is packing."],
+		"mother": ["Three. Not four. I have counted what we can carry."],
+		"father": ["Think of what we would miss on the second day, not on the first."],
+		"sister": ["Are we going on a journey?", "Can a tree go on a journey?"],
+	},
 	"august": {
 		"grandfather": ["My father planted the tree behind that wall.", "Go to your father, child."],
 		"mother": ["Speak quietly.", "One bundle for each of us. No more than that."],
-		"sister": ["I am holding my own bundle.", "Is it a noise or is it people?"],
+		"sister": ["I am holding my own bundle.", "Do I have to be quiet the whole night?"],
 	},
 }
 
@@ -253,6 +293,13 @@ const SCENES := {
 		["keeper", "Salt. And matches."],
 		["keeper", "Your mother ties a good knot."],
 		["keeper", "There. Now you have a corner free."],
+		["keeper", "And one small coin is left over. She will not have counted it."],
+	],
+	"buy_chickpeas": [
+		["keeper", "Roasted this morning. Do not eat them on the way."],
+	],
+	"buy_coin": [
+		["keeper", "As you like. She will be surprised."],
 	],
 	"buy_after": [
 		["lampman", "It is getting late. I am going."],
@@ -262,12 +309,42 @@ const SCENES := {
 		["mother", "Salt. Matches. Good."],
 		["father", "You were gone a long time. What does the lane say?"],
 	],
+	"deliver_chickpeas": [
+		["sister", "Are those for me? I will eat half of them. The other half is for when it is needed."],
+	],
+	"deliver_coin": [
+		["mother", "And a coin. You could have kept quiet about it."],
+	],
 	"tell_nothing": [
 		["father", "Nothing. That is also an answer."],
 	],
 	"july_end": [
 		["mother", "Enough now. Sleep."],
 		["narrator", "I put the handkerchief under my pillow. Whatever was not in a knot, I lost before the month was out."],
+	],
+	"bundle_start": [
+		["mother", "One cloth. What is in it comes with us. What is not in it stays."],
+		["father", "Three things, besides the clothes. We may have to walk."],
+		["grandfather", "We are airing the blankets. That is all we are doing."],
+		["mother", "You choose, child. The rest of us would take everything."],
+	],
+	"bundle_full": [
+		["mother", "That is three."],
+	],
+	"bundle_tied": [
+		["mother", "Good. Now go out into the lane for a while, and be seen."],
+		["mother", "If anybody asks: we are airing the blankets."],
+	],
+	"bundle_not_yet": [
+		["mother", "Go out for a while. If a child is playing in the lane, nobody looks into the courtyard."],
+	],
+	"bundle_end": [
+		["mother", "Did anybody ask?"],
+		["child", "About the blankets."],
+		["mother", "Then they know. Come and sleep."],
+	],
+	"bundle_night": [
+		["narrator", "That was on Sunday. On Thursday nobody asked about blankets any more."],
 	],
 	"august_start": [
 		["father", "I went as far as the corner. The road is shut."],
@@ -280,6 +357,50 @@ const SCENES := {
 		["mother", "Then where do we go?"],
 		["grandfather", "Listen. It is closer than before."],
 		["father", "It was not your fault. What else do you have in that handkerchief?"],
+	],
+	"august_start_told_shut": [
+		["father", "The station road is shut, as you told me. I did not lose an hour on it."],
+		["mother", "Then where do we go?"],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "You hear everything in this lane, child. What else do you have in that handkerchief?"],
+	],
+	"august_start_told_door": [
+		["father", "I went as far as the corner. The road is shut."],
+		["mother", "She looked across at our door again today. She did not say anything. She only looked."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "You told me about a door once, child. What do you have in that handkerchief now?"],
+	],
+	"august_start_told_gate": [
+		["father", "I went as far as the corner. The road is shut."],
+		["father", "I looked at that bar as I passed. It lies loose, as you said. But I do not know what is behind it."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "What else do you have in that handkerchief, child?"],
+	],
+	"august_start_told_lamp": [
+		["father", "I went as far as the corner. The road is shut."],
+		["father", "Your lampman was standing there. He nodded to me, and I nodded back."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "But a man with a lamp still needs a way. What else do you have in that handkerchief?"],
+	],
+	"august_start_told_line": [
+		["father", "I went as far as the corner. The road is shut."],
+		["mother", "And the line?"],
+		["father", "Every paper has one. No two of them are the same."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "Child. You hear everything in this lane. What do you have in that handkerchief?"],
+	],
+	"august_start_told_nobody": [
+		["father", "I went as far as the corner. The road is shut."],
+		["grandfather", "I told the child that nobody would have to move."],
+		["mother", "You told all of us."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "Child. You hear everything in this lane. What do you have in that handkerchief?"],
+	],
+	"august_start_told_noise": [
+		["father", "I went as far as the corner. The road is shut."],
+		["mother", "I have filled every jar. If we have to sit still, we will not be thirsty."],
+		["grandfather", "Listen. It is closer than before."],
+		["father", "Child. You hear everything in this lane. What do you have in that handkerchief?"],
 	],
 	"nothing_left": [
 		["father", "Then we do not know enough."],
@@ -296,6 +417,38 @@ const SCENES := {
 		["father", "Let it pass."],
 		["narrator", "It passed the door. Nobody knocked, high or low."],
 		["neighbour", "Now sleep. I will sit up."],
+	],
+	"door_knock": [
+		["mother", "Low. And twice."],
+		["neighbour", "I told nobody but you."],
+	],
+	"door_reader": [
+		["reader", "The child said that it makes no sound."],
+		["neighbour", "Then the child told the right man. Come in, and sit where there is room."],
+		["narrator", "It had passed the door. One more of us was behind it."],
+	],
+	"door_reader_late": [
+		["neighbour", "I will do it, then. A door like this is no use if it stays shut."],
+	],
+	"gate_he_stops": [
+		["grandfather", "Go on. I will put the bar back behind you."],
+		["father", "Not now, Father. Come."],
+		["grandfather", "Somebody has to be here when you come back."],
+	],
+	"gate_he_comes": [
+		["grandfather", "Well. Somebody has to walk behind you."],
+	],
+	"gate_he_is_fetched": [
+		["mother", "Give me your arm. The child is waiting, and so is the lamp."],
+	],
+	"gate_he_was_shown": [
+		["grandfather", "I am here. You can stop counting. Five."],
+	],
+	"gate_he_was_asked": [
+		["grandfather", "She talked to me, across the lane. She said that an empty house does not need a guard."],
+	],
+	"gate_sent": [
+		["lampman", "I have walked this three times tonight. Somebody in your lane keeps sending people."],
 	],
 	"gate_lifts": [
 		["father", "It lifts. All these years, I walked past it."],
@@ -331,6 +484,262 @@ const SCENES := {
 	],
 }
 
+## Three of these fit into the cloth: what each is called, and what is said when the child picks it up.
+const THINGS := {
+	"key": ["the house key", ["grandfather", "That key is older than your father. Somebody always has to know where it is."]],
+	"seeds": ["the twist of seeds", ["grandfather", "From my father's tree. They weigh nothing. That is what is good about them."]],
+	"pot": ["the brass pot", ["mother", "It came into this house with me, on the day I was married."]],
+	"blanket": ["the checked blanket", ["mother", "Nights outside are long. Even in August."]],
+	"papers": ["the papers", ["father", "The deed to this house, and the letters. That is how somebody will know who we are."]],
+	"doll": ["the rag doll", ["sister", "She does not take up any room. She can sit on top."]],
+}
+
+## What is said about each thing that did not find room.
+const LEFT_BEHIND := {
+	"key": ["grandfather", "Then leave it in the door. Whoever comes will not have to break it."],
+	"seeds": ["grandfather", "The tree can look after itself. It always has."],
+	"pot": ["mother", "The pot stays. I have two hands. I can drink out of those."],
+	"blanket": ["mother", "Then we will sit closer together."],
+	"papers": ["father", "I know by heart what they say. Let us hope that somebody believes me."],
+	"doll": ["sister", "Then I will tell her that we are coming back."],
+}
+
+## The same things later that night, each once: what the hands do with them, and what is in the pockets.
+const IN_THE_NIGHT := {
+	"doll": [["sister", "She is not afraid. She only wants me to hold her."]],
+	"blanket": [["mother", "Put the blanket round all of us. There. Now we are one thing."]],
+	"pot": [["mother", "The pot is full. Drink, and pass it on."]],
+	"key": [["grandfather", "I can feel the key through the cloth. It is colder than I am."]],
+	"papers": [["father", "The papers are inside my shirt. I can hear them when I breathe."]],
+	"seeds": [["grandfather", "The seeds are rattling. They must think that it is spring."]],
+}
+
+## What brings Grandfather through the gate: something of the house, or only the child.
+const FOR_GRANDFATHER := {
+	"key": [["child", "I have the key, Grandfather. The house is coming with us."], ["grandfather", "So that is where it was."]],
+	"seeds": [["child", "I have the seeds from the tree."], ["grandfather", "Then somebody will have to show you how deep they go."]],
+	"": [["child", "If you stay, I stay."], ["grandfather", "That is not fair, child."], ["child", "No."]],
+}
+
+## What the child can answer when somebody asks: [name of the answer, words].
+const REPLIES := {
+	"coin": [
+		["chickpeas", "Roasted chickpeas. For my sister."],
+		["coin", "I will take it home to my mother."],
+	],
+	"sister": [
+		["people", "It is people."],
+		["noise", "It is only a noise."],
+		["unknown", "I do not know."],
+	],
+}
+## Said in the lane by somebody who tells nothing.
+const BLANKETS := "We are airing the blankets."
+
+const SISTER := {
+	"ask": [["sister", "Is it a noise, or is it people?"]],
+	# What she says to each answer, and once it is over.
+	"people": [["sister", "Do we know them?"], ["child", "Some of them. Maybe."]],
+	"noise": [["sister", "Then it cannot come in."]],
+	"unknown": [["sister", "You always know."], ["child", "Not tonight."]],
+	"after_people": [["sister", "They have gone home. People have to go home some time."]],
+	"after_noise": [["sister", "I knew that it was people. I did not want you to be frightened."]],
+	"after_unknown": [["sister", "Do you know now?"], ["child", "Yes."]],
+	"held": [["sister", "Your hand is cold."]],
+	"not_held": [["narrator", "She had taken hold of my hand. I noticed it only when it was over."]],
+	"chickpeas": [["sister", "Here. This is the other half. Now it is needed."]],
+}
+
+## People in the lane on 10 August: what they ask, what they say to the blankets, what they make of
+## something that the child knows only by half, and what they say afterwards.
+const GOODBYES := {
+	"carter": {
+		"asks": [
+			["carter", "On Thursday I take my sister and her children out by the station road. My cousin wrote that it is open."],
+			["carter", "And your people? What do they say?"],
+		],
+		"nothing": [["carter", "Blankets. Yes. The whole lane is airing its blankets this week."]],
+		"half": [["carter", "Then you have only heard it, and I have only read it. That is no better."]],
+		"after": "On Thursday, child.",
+	},
+	"reader": {
+		"asks": [
+			["reader", "My room has one window, and it looks out on the lane. Where does a man sit, when the noise comes?"],
+			["reader", "You hear things, child. My newspaper does not know."],
+		],
+		"nothing": [["reader", "So I see. It is a good week for blankets."]],
+		"half": [["reader", "Then it is something that somebody said. I have a whole newspaper of that."]],
+		"after": "Mind how you go.",
+	},
+	"neighbour": {
+		"asks": [
+			["neighbour", "Everybody tells me to lock my door. Nobody tells me anything else."],
+			["neighbour", "What is your mother doing with all that cloth?"],
+		],
+		"nothing": [["neighbour", "Of course. It is good weather for it."], ["neighbour", "Then I will say good night to you now, and not later."]],
+		"half": [["neighbour", "Next time, ask them how they know. It is the better half."]],
+		"after": "Go home now, child. Your mother will be counting.",
+	},
+}
+
+## How the child puts each thing to somebody who was not there: what is said, and how they know.
+const IN_OTHER_WORDS := {
+	"quiet_door": ["The neighbour's door makes no sound. Knock low, twice.", "She oiled the hinge herself."],
+	"dyers_gate": ["The dyers' gate only looks barred. The bar lifts.", "The shopkeeper puts it back himself, every time."],
+	"lamp_man": ["When the road is shut, the lampman goes by the dyers' lane.", "He walks it himself, with his own lamp."],
+	"station_road": ["The station road is open, with soldiers along it.", "The carter's cousin wrote it in a letter."],
+	"road_shut": ["The station road is shut at night.", "The lampman was turned back there himself."],
+	"line_known": ["The line is already decided.", "The newspaper said that someone in an office had said so."],
+	"no_one_moves": ["Nobody will have to move.", "Grandfather says so. Rulers changed before, and nobody had to."],
+	"noise_passes": ["Lamp out, door barred, sit still. It passes before first light.", "My mother and father sat through it themselves."],
+	"he_stays": ["Grandfather means to stay behind when we go.", "He told Mother so himself."],
+}
+const TO_HER_FACE := "Your door makes no sound. Knock low, twice."
+
+## Asked by everybody who is told something, unless they said it themselves or sat beside it.
+const HOW := "How do you know?"
+const HEARD_BEFORE := {
+	"carter": ["station_road", "line_known"],
+	"reader": ["station_road", "line_known"],
+	"neighbour": ["quiet_door"],
+}
+
+## What each of them makes of each thing: [what comes of it, or "", lines]. See doings.gd.
+const PASSED_ON := {
+	"carter": {
+		"road_shut": ["waits", [["carter", "Turned back himself? My cousin only wrote a letter."], ["carter", "Then I wait until I have seen it open. My sister can be angry with me for a week."]]],
+		"dyers_gate": ["wheels", [["carter", "My cart is wider than any gate."], ["carter", "But people on foot… That lane comes out on the open ground. There should be something with wheels there on Thursday."]]],
+		"lamp_man": ["wheels", [["carter", "So people come out there at night, on foot, behind a lamp?"], ["carter", "Then there should be something with wheels at the other end."]]],
+		"he_stays": ["wheels", [["carter", "Tell him that there is room on my cart. I will bring it round to the open ground on Thursday."], ["carter", "Nobody has to walk out of his own lane at that age."]]],
+		"station_road": ["road", [["carter", "You see? Now I have it from two sides."], ["narrator", "Both sides were his own letter. I did not say so."]]],
+		"line_known": ["", [["carter", "He reads that to me every week, child. It is decided every week."]]],
+		"quiet_door": ["", [["carter", "That is a good door. But I have eight people and a bullock."]]],
+		"no_one_moves": ["", [["carter", "Your grandfather has a house, and I have a cart. We do not see the same road."]]],
+		"noise_passes": ["", [["carter", "In a house you can sit still. A bullock does not sit still."]]],
+	},
+	"reader": {
+		"quiet_door": ["door", [["reader", "Low. And twice."], ["reader", "That is not in any newspaper. Thank you, child."]]],
+		"dyers_gate": ["gate", [["reader", "That bar? I have leaned on it while I was reading."], ["reader", "Then I have had a way out all this time."]]],
+		"lamp_man": ["gate", [["reader", "A man who has walked it himself. I will look out for his lamp."]]],
+		"road_shut": ["page", [["reader", "He was there himself? That is more than my newspaper can say."], ["reader", "I will write it across the front page, in pencil, and leave it here for whoever comes next."]]],
+		"noise_passes": ["sits", [["reader", "Lamp out, door barred, sit still. I can do that alone."], ["reader", "It will be easier if I know that you are doing it too."]]],
+		"he_stays": ["", [["reader", "He means to sit there alone? Tell him from me that it is not a thing to choose."]]],
+		"station_road": ["", [["reader", "The letter? I was sitting beside him when he told it, child."]]],
+		"line_known": ["", [["reader", "That is my own newspaper, coming back to me."]]],
+		"no_one_moves": ["", [["reader", "I would like to live in the house where he heard that."]]],
+	},
+	"neighbour": {
+		"quiet_door": ["", [["neighbour", "That is my own door, child."], ["neighbour", "I told it to your mother. A thing like that is only good for something if it is told to the right people."]]],
+		"dyers_gate": ["sends", [["neighbour", "It lifts? Then this lane has two ends, and they are only watching one of them."], ["neighbour", "I will know where to send people."]]],
+		"lamp_man": ["sends", [["neighbour", "I have seen a light go by behind that cloth. I never asked whose it was."], ["neighbour", "Then I will know where to send people."]]],
+		"road_shut": ["warns", [["neighbour", "He was there himself? Then it is so."], ["neighbour", "I will tell it to everybody who passes with a bundle."]]],
+		"he_stays": ["asks_him", [["neighbour", "Does he."], ["neighbour", "Leave that to me. Nobody should have to be brave in an empty house."]]],
+		"noise_passes": ["", [["neighbour", "I know. I sat through it too, across the lane from you."]]],
+		"station_road": ["", [["neighbour", "A letter is a kind thing, child. But it cannot look round the corner for you."]]],
+		"line_known": ["", [["neighbour", "Let them decide. My door is where it is."]]],
+		"no_one_moves": ["", [["neighbour", "He says that to my wall every evening. The wall believes him."]]],
+	},
+}
+
+## What the people by the carts say at first light, after what the child told them on Sunday.
+const AT_THE_CARTS := {
+	"carter": {
+		"wheels": [["carter", "You said that there would be people on foot. So I brought something with wheels."], ["grandfather", "Is there room for an old man?"], ["carter", "I kept it for one."]],
+		"waits": [["carter", "I have not seen that road open yet. I can wait here as well as anywhere."]],
+		"road": [["carter", "They turned me back at the station road. So much for the letter."]],
+		"": [["carter", "They turned me back at the station road. It cost me half the night."]],
+	},
+	"reader": {
+		"gate": [["reader", "I came through an hour before you. I put the bar back, so that nobody would see."]],
+		"page": [["reader", "They read it, child. I saw them stop and read it, and turn round."]],
+		"": [["reader", "I walked behind some people, who walked behind some people. And here we are."]],
+	},
+}
+
+## What the child thinks once two things have come together.
+const THOUGHTS := {
+	"two_roads": "The carter says that the road is open. The lampman says that it is shut. Only one of them was there.",
+	"gate_and_lamp": "A bar that lifts, and a man who walks there with a lamp. Neither is much use without the other.",
+	"not_for_him": "Grandfather told Mother, so that Father would not hear it. Nobody thought of me.",
+}
+
+## The page after the ending: what became of what was carried. "home" if nobody left the lane that night.
+const AFTER_THINGS := {
+	"key": {
+		"gate": "The key hung on a nail in every house we lived in after that. It never fitted any of them.",
+		"home": "The key went back onto its nail. I looked at it more often than before."},
+	"seeds": {
+		"gate": "One of the seeds came up. Nobody can say yet whether it will be a tree.",
+		"home": "Grandfather planted one of the seeds beside the old tree. One never knows, he said."},
+	"pot": {
+		"gate": "Mother carried the pot on her hip the whole way. There were always people round it.",
+		"home": "Mother filled the pot again before she did anything else."},
+	"blanket": {
+		"gate": "The five of us slept under that blanket until the winter.",
+		"home": "The blanket went back onto the bed. For a long time we all slept in one room."},
+	"papers": {
+		"gate": "Wherever somebody sat at a table and wrote, Father laid his papers down. Sometimes they were read.",
+		"home": "Father put the papers back into the trunk. Not at the bottom any more."},
+	"doll": {
+		"gate": "The doll sat on top the whole way. She did not take up any room.",
+		"home": "My sister told the doll everything that had happened. The way she told it, it was shorter."},
+}
+
+## What became of the people, as far as the child ever knew, and how it knew. First by what came of the
+## child's words to them, then by where the child was. "any" stands for every ending.
+const AFTER_PEOPLE := {
+	"carter": {
+		"wheels": {
+			"gate": "The carter drove back and forth all day. I know it, because I sat beside him for a part of the way.",
+			"any": "The carter waited on the open ground until it was light. The lampman told us who got on."},
+		"waits": {"any": "The carter did not take the station road that Thursday. His sister was angry for a week. She told us so herself."},
+		"road": {
+			"gate": "The carter had been turned back at the station road. I had let him believe his own letter.",
+			"any": "The carter set out by the station road. I had let him believe that it was open. I never heard how far he got."},
+		"": {
+			"gate": "The carter had been turned back at the station road. I could have asked the lampman for him.",
+			"any": "The carter set out by the station road with the letter in his shirt. Nobody could tell me how far he got."},
+	},
+	"reader": {
+		"door": {
+			"door": "The man with the newspaper slept sitting up, behind her door. In the morning he read to us from last week.",
+			"gate": "The man with the newspaper knocked at her door that night, low, and twice. She wrote it to Mother. The letter took months.",
+			"any": "The man with the newspaper knocked at her door that night, low, and twice. We heard it from across the lane."},
+		"gate": {
+			"gate": "The man with the newspaper had come through an hour before us. He told me so by the carts.",
+			"any": "The man with the newspaper was gone in the morning. The bar at the dyers' gate lay a little crooked."},
+		"page": {"any": "On the bed in the shelter lay a front page with pencil across it: the road is shut, seen by a man who was there. People stopped and read it."},
+		"sits": {
+			"gate": "The man with the newspaper meant to sit still with his lamp out. I do not know whether he did.",
+			"any": "The man with the newspaper sat alone with his lamp out. At first light we heard him cough."},
+		"": {
+			"gate": "The man with the newspaper had walked behind other people, and came out where we did.",
+			"any": "I do not know where the man with the newspaper was that night. I had not told him anything that helped."},
+	},
+	"neighbour": {
+		"sends": {"any": "The neighbour sent people to the dyers' gate all that week. She never said who had told her about it."},
+		"warns": {"any": "The neighbour told everybody with a bundle that the road was shut. Some of them believed her."},
+		"asks_him": {"any": "The neighbour had talked to Grandfather. Neither of them ever told us what she said."},
+		"": {
+			"door": "The neighbour oiled her hinge again the next morning.",
+			"any": "The neighbour stood behind her door the whole night, in case somebody knocked low."},
+	},
+}
+const AFTER_GRANDFATHER := "Grandfather had made up his mind to stay behind. That night nobody had to go, so he never had to say it aloud."
+
+## How the last evening begins, after what Father was told in July.
+const AUGUST_BEGINS := {
+	"": "august_start",
+	"station_road": "august_start_told_road",
+	"road_shut": "august_start_told_shut",
+	"quiet_door": "august_start_told_door",
+	"dyers_gate": "august_start_told_gate",
+	"lamp_man": "august_start_told_lamp",
+	"line_known": "august_start_told_line",
+	"no_one_moves": "august_start_told_nobody",
+	"noise_passes": "august_start_told_noise",
+}
+
 ## What Father and the others say in July when they are told one thing.
 const TOLD := {
 	"quiet_door": [["mother", "That was meant for my ears."], ["mother", "But keep it tied."]],
@@ -338,6 +747,8 @@ const TOLD := {
 	"lamp_man": [["father", "A man with his own lamp. It is good to know one."]],
 	"station_road": [["father", "Soldiers all along it? Then that is our way, if it comes to that."]],
 	"line_known": [["father", "Decided? Then somebody might have told us."], ["grandfather", "Let them decide. The well stays where it is."]],
+	"road_shut": [["father", "He was turned back himself? Then he is somebody who was there."], ["father", "I will not count on that road."]],
+	"he_stays": [["father", "Is that so?"], ["grandfather", "We will talk about it when it is time."]],
 	"no_one_moves": [["grandfather", "You see? The child listens to me."], ["father", "Yes. We all listened to you."]],
 	"noise_passes": [["mother", "You were not meant to hear that."], ["father", "Somebody had to."]],
 }
@@ -366,6 +777,13 @@ const ANSWERS := {
 		["father", "Through a barred gate?"],
 		["mother", "Then somebody must know how it opens."],
 	],
+	# Half of it was told to Father in July. He has kept it better than a knot.
+	"dyers_gate_told": [
+		["father", "You told me about that gate in July. I have not walked past it since without looking."],
+	],
+	"lamp_man_told": [
+		["father", "You told me about that man in July. I know his face by now."],
+	],
 	"both": [
 		["father", "A bar that lifts, and a man who walks there with a lamp."],
 		["mother", "He does it himself. That is better than a letter."],
@@ -380,6 +798,22 @@ const ANSWERS := {
 	"station_road": [
 		["father", "I stood there an hour ago. The road is shut."],
 		["father", "It was true once. It got old on the way here."],
+	],
+	"station_road_told_shut": [
+		["father", "You told me yourself that the lampman was turned back there."],
+		["father", "The letter was true once. It got old on the way here."],
+	],
+	"road_shut": [
+		["father", "That is true. And it is still true."],
+		["father", "But a shut road is not a way out. It only saves us an hour."],
+	],
+	"he_stays": [
+		["father", "Is that so?"],
+		["grandfather", "I told her. I did not tell the child."],
+		["father", "You taught me to count on the rows of these bricks. And now I am to count heads, and stop at four?"],
+		["grandfather", "Somebody has to be here when you come back."],
+		["father", "If we come back, we come back together."],
+		["grandfather", "Then somebody else will have to carry my shoes. I took them out again."],
 	],
 	"line_known": [
 		["father", "Then on which side of it are we standing?"],
@@ -434,6 +868,9 @@ const HINTS := {
 	"show": "Tab: open the handkerchief      E: show the knot",
 	"knock": "Go down low (Ctrl or C), then E: knock",
 	"wait": "Stay still.",
+	"pack": "E: take something, then lay it in the cloth on the bed",
+	"passing_on": "You can tell each of them one thing that you have heard. They will ask how you know.",
+	"keep": "Only what is tied into the handkerchief will still be there on the last night. (Tab)",
 	"click": "Click into the picture to look about",
 	"lighter": "The picture is simpler now, so that it moves more smoothly. (Esc, Settings: Picture)",
 }

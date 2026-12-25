@@ -5,6 +5,7 @@ extends RefCounted
 
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const KeepsakeShapes := preload("res://scripts/core/keepsake_shapes.gd")
 const LaneShapes := preload("res://scripts/core/lane_shapes.gd")
 const WallShader: Shader = preload("res://shaders/earth_wall.gdshader")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
@@ -165,7 +166,7 @@ static func create(asset_name: String, params: Dictionary = {}, coarse := false)
 			"tree":
 				_shape_tree_wood(kit, params)
 			_:
-				if not LaneShapes.shape(kit, asset_name, params):
+				if not LaneShapes.shape(kit, asset_name, params) and not KeepsakeShapes.shape(kit, asset_name, params):
 					push_error("AssetFactory: unknown asset '%s'" % asset_name)
 					return root
 		_shapes[key] = kit.meshes()

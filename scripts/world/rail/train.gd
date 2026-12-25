@@ -41,6 +41,18 @@ var _smoke: Node3D
 var _steam: Node3D
 var _floor: Array[StaticBody3D] = []
 var _turned := 0.0
+var _gone_before := 0.0
+
+
+func _init() -> void:
+	# Before the child's eyes, which may be aboard.
+	process_priority = -10
+
+
+## The clock moves on in steps. Between two of them the train is drawn where it would be by then.
+func _process(_delta: float) -> void:
+	if gone != _gone_before:
+		position.x = lerpf(_gone_before, gone, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 
 
 ## The middle of a carriage while the train stands.
@@ -139,6 +151,7 @@ func _open_floor(on: bool) -> void:
 ## Moves the train to where it is at this minute of the day.
 func stand_at(minute: float) -> void:
 	var before := gone
+	_gone_before = gone
 	var after := (minute - LEAVES) * SECONDS
 	var until := (COMES - minute) * SECONDS
 	if after > 0.0:
@@ -150,6 +163,8 @@ func stand_at(minute: float) -> void:
 	else:
 		gone = 0.0
 		speed = 0.0
+	if absf(gone - before) > 6.0:
+		_gone_before = gone
 	visible = absf(gone) < OUT_OF_SIGHT
 	position.x = gone
 	var stands := gone == 0.0

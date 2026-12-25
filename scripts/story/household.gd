@@ -42,9 +42,9 @@ const WALK := 1.3
 const HURRY := 2.0
 const OLD := 0.95
 
-## Where they are at home, and which way they face.
+## Where they stand at home, and which way they face. The two who sit there get up at these places.
 const HOME := {
-	"father": [Vector3(-2.0, 0, 2.2), -99.0],
+	"father": [Vector3(1.05, 0, 3.30), 212.0],
 	"mother": [Vector3(-0.82, 0, -1.95), -84.0],
 	"sister": [Vector3(0.2, 0, -1.2), -100.0],
 	"grandfather": [Vector3(1.75, 0, -0.35), 20.0],
@@ -95,6 +95,10 @@ var last_seen := Vector3(0.45, 0, 1.75)
 var seen_at_train := -1.0
 ## After the train has left: Father has met the child again.
 var met := false
+## Whoever talks with the child stays where they are until that is over.
+var held := ""
+## Who has left with the train.
+var travelling: Array[String] = []
 var _called := 0.0
 
 
@@ -117,7 +121,7 @@ func knows() -> bool:
 ## The child stands in the family's carriage.
 func child_aboard() -> bool:
 	var p := child.global_position
-	return p.z > Train.TRACK - Shapes.HALF + 0.12 and absf(p.x - train.position.x - Train.middle(Train.OURS)) < Shapes.LONG * 0.5 and p.y > 0.8
+	return p.z > Train.TRACK - Shapes.HALF and absf(p.x - train.position.x - Train.middle(Train.OURS)) < Shapes.LONG * 0.5 and p.y > 0.8
 
 
 func aboard(role: String) -> bool:
@@ -200,14 +204,25 @@ func tick(seconds: float) -> void:
 	for role: String in ["father", "mother"]:
 		if near(role, 11.0) and sees(role, 11.0, 100.0):
 			last_seen = child.global_position
-	_father()
-	_mother()
-	if doing["sister"] == "enters" and _there("sister"):
+	if _minds("father"):
+		_father()
+	if _minds("mother"):
+		_mother()
+	if doing["sister"] == "enters" and _minds("sister") and _there("sister"):
 		begin("sister", "aboard")
-	_grandfather()
-	_lampman()
+	if _minds("grandfather"):
+		_grandfather()
+	if _minds("lampman"):
+		_lampman()
 	for role: String in walkers:
-		(walkers[role] as Walker).advance(seconds, child.global_position)
+		# The little one waits for whom she goes with.
+		if not role in travelling and role != held and not (role == "sister" and held == "mother"):
+			(walkers[role] as Walker).advance(seconds, child.global_position)
+
+
+## Goes about their own plans: neither in a talk with the child nor away with the train.
+func _minds(role: String) -> bool:
+	return role != held and not role in travelling
 
 
 func _there(role: String) -> bool:
@@ -232,6 +247,9 @@ func _father() -> void:
 		"with_her":
 			if _for("father") >= 4.0 or knows():
 				begin("father", "back")
+			elif _for("father") >= 0.4 and _called < float(since["father"]):
+				_called = now
+				said.emit("father", "gives_key")
 		"back":
 			if _there("father"):
 				begin("father", "ties")
@@ -241,11 +259,14 @@ func _father() -> void:
 		"asks":
 			if _there("father"):
 				begin("father", "asks_him")
-				said.emit("father", "father_asks")
+				if doing["lampman"] == "rests":
+					said.emit("father", "father_asks")
 		"asks_him":
 			if _for("father") >= 1.4:
 				if doing["lampman"] == "rests":
 					told_at = now
+				else:
+					said.emit("father", "nobody_there")
 				begin("father", "back")
 		"ahead":
 			if _there("father"):

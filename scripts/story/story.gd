@@ -1,6 +1,6 @@
 extends Node
-## Plays the story, from any of its parts to the end: July, the errand, 14 August, and the way that
-## the family takes through the night. The world, the people and the screen are given to it; it says
+## Plays the story, from any of its parts to the end: July, the errand, the morning train of 13 August,
+## the last night, and the way that the family takes through it. The world, the people and the screen are given to it; it says
 ## who stands where, what is said, and what E does. Runs on the physics clock, so it is the same at
 ## any frame rate and can be played through without a window.
 
@@ -14,6 +14,8 @@ const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const Morning := preload("res://scripts/story/morning.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Packing := preload("res://scripts/story/packing.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
@@ -35,7 +37,7 @@ signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
 
-const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "august", "line"]
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
 
 var stage: LahoreStage
@@ -57,8 +59,9 @@ var told := ""
 var doings := Doings.new()
 ## The ways through the night that the family has agreed to.
 var ways := {"door": false, "gate": false, "stay": false}
-## Endings already seen, in any run.
+## Endings already seen, in any run, and ways in which the morning of the train has gone.
 var seen: Array[String] = []
+var mornings: Array[String] = []
 ## The way that the family has taken through the night: "door", "gate" or "dawn".
 var way := ""
 var speaking := false
@@ -69,6 +72,12 @@ var reply: ReplyView
 var family: Procession
 ## Somebody wants to be shown a knot.
 var asking := false
+## 13 August, while it lasts.
+var morning: Morning
+## Where the voices of strangers come from who are not among `people`: who -> Node3D.
+var voices: Dictionary = {}
+## The child is lost in something, and has no eyes and ears for anything else.
+var absorbed := false
 
 var _answered: Array[String] = []
 ## What was already known of a knot when it was last shown.
@@ -87,6 +96,9 @@ var _ending: Endings
 var _previewing := false
 ## The story as it was kept at the beginning of the night, so that another way can be taken.
 var _night: Dictionary = {}
+## The same for the beginning of the morning of the train, and how far that morning had got.
+var _dawn: Dictionary = {}
+var _hour: Dictionary = {}
 ## What the child is about to think, and for how long it has been quiet enough for that.
 var _thoughts: Array[String] = []
 var _thought: Array[String] = []
@@ -114,23 +126,31 @@ func person(role: String) -> Person:
 # ---------------------------------------------------------------- keeping the story
 
 func _keep() -> void:
-	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate()}
-	if beat == "august":
-		_night = data.duplicate(true)
-	elif beat == "line":
-		data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
+	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate(), "mornings": mornings.duplicate()}
+	match beat:
+		"train":
+			if _dawn.is_empty():
+				_dawn = data.duplicate(true)
+			data["dawn"] = _dawn
+			data["hour"] = morning.to_save() if morning != null else _hour
+		"august":
+			_night = data.duplicate(true)
+		"line":
+			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
 	SaveGame.write(data)
 
 
-## Once the last part has been played, "Continue" leads back to the beginning of the night.
-func _keep_night() -> void:
+## Once the last part has been played, "Continue" leads back to the beginning of the night, or of the
+## morning if the story ended there.
+func _keep_again(part: String) -> void:
 	if SaveGame.read().is_empty():
 		return
-	var data := _night.duplicate(true)
+	var data := (_dawn if part == "train" else _night).duplicate(true)
 	if data.is_empty():
 		data = {"told": told, "knots": knots.to_save(), "doings": doings.to_save()}
-	data["beat"] = "august"
+	data["beat"] = part
 	data["seen"] = seen.duplicate()
+	data["mornings"] = mornings.duplicate()
 	SaveGame.write(data)
 
 
@@ -144,7 +164,13 @@ func restore(data: Dictionary) -> bool:
 	told = said if said is String and Facts.has(said) else ""
 	doings.from_save(data.get("doings", {}))
 	recall_endings(data.get("seen", []))
+	recall_mornings(data.get("mornings", []))
 	beat = at
+	if beat == "train":
+		var first: Variant = data.get("dawn", {})
+		_dawn = first if first is Dictionary else {}
+		var hour: Variant = data.get("hour", {})
+		_hour = hour if hour is Dictionary else {}
 	if beat == "line":
 		var taken: Variant = data.get("way", "")
 		way = taken if taken is String and Text.ENDINGS.has(taken) else ""
@@ -163,6 +189,15 @@ func recall_endings(before: Variant) -> void:
 		for e: Variant in before:
 			if e is String and Text.ENDINGS.has(e) and not (e in seen):
 				seen.append(e)
+
+
+## The same for the morning of the train.
+func recall_mornings(before: Variant) -> void:
+	mornings.clear()
+	if before is Array:
+		for how: Variant in before:
+			if how is String and how in MorningText.ALL_ENDS and not (how in mornings):
+				mornings.append(how)
 
 
 func _exit_tree() -> void:
@@ -185,7 +220,7 @@ func reading() -> bool:
 
 ## F9: shows the same place in the other month, and back again. Only the look changes.
 func preview_other_month() -> void:
-	if speaking or choosing() or _ending != null or beat == "line":
+	if speaking or choosing() or _ending != null or beat in ["train", "line"]:
 		return
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
@@ -228,6 +263,8 @@ func play(from := "radio") -> void:
 				next = await _tell()
 			"bundle":
 				next = await _bundle()
+			"train":
+				next = await _train()
 			"line":
 				next = await _line()
 			_:
@@ -243,9 +280,9 @@ func arrange(b: String) -> void:
 	_by_day = not late
 	_previewing = false
 	stage.set_month(late or away)
-	stage.season.change("august" if late else str({"errand_back": "july_late", "tell": "july_late", "bundle": "sunday", "line": "sunday"}.get(b, "july")))
+	stage.season.change("august" if late else str({"errand_back": "july_late", "tell": "july_late", "bundle": "sunday", "train": "morning", "line": "sunday"}.get(b, "july")))
 	var lane := stage.lane
-	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell", "line"], 0.0)
+	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell", "train", "line"], 0.0)
 	lane.neighbour_door.swing(false, 0.0)
 	lane.dyers_gate.swing(false, 0.0)
 	lane.nailed.visible = b == "line"
@@ -318,7 +355,7 @@ func _air(b: String) -> void:
 	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
 	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
 	ambience.unrest = 0.30 if b == "august" else 0.0
-	ambience.birds = 0.5 if b in ["bundle", "line"] else 0.0
+	ambience.birds = 0.5 if b in ["bundle", "train", "line"] else 0.0
 
 
 func _clear() -> void:
@@ -341,7 +378,7 @@ func _physics_process(delta: float) -> void:
 	stage.season.advance(delta)
 	_since_knock += delta
 	var listens := _use_down and not speaking and kerchief == null and _held_on == null
-	var closest := 0.0
+	var closest := 1.0 if absorbed else 0.0
 	for t in talks:
 		t.advance(delta, player, listens)
 		if t.listening:
@@ -386,15 +423,20 @@ func _think(delta: float) -> void:
 	_quiet = 0.0 if loud else _quiet + delta
 	if _quiet > 0.7:
 		_quiet = 0.0
-		var words: String = Text.THOUGHTS[_thoughts.pop_front()]
+		var words: String = _thoughts.pop_front()
 		hud.say("", words, Conversation.reading_time(words) + 1.0)
+
+
+## The child will think this as soon as it has a moment for it.
+func think(words: String) -> void:
+	_thoughts.append(words)
 
 
 func _put_together() -> void:
 	for pair: Array in [["two_roads", "station_road", "road_shut"], ["gate_and_lamp", "dyers_gate", "lamp_man"], ["not_for_him", "he_stays", "he_stays"]]:
 		if not (pair[0] in _thought) and knots.knows(pair[1], Facts.Part.WHAT) and knots.knows(pair[2], Facts.Part.WHAT | Facts.Part.CAUSE):
 			_thought.append(pair[0])
-			_thoughts.append(pair[0])
+			think(Text.THOUGHTS[pair[0]])
 
 
 ## The handkerchief is Mother's until she gives it.
@@ -515,8 +557,9 @@ func _say_one(line: Array) -> void:
 	var seconds := Conversation.reading_time(line[1])
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
-	if people.has(line[0]):
-		sounds.speak(line[0], person(line[0]), seconds, 1.0)
+	var speaker: Node3D = people.get(line[0], voices.get(line[0]))
+	if speaker != null:
+		sounds.speak(line[0], speaker, seconds, 1.0)
 	var left := seconds + 0.2
 	while left > 0.0:
 		left -= await ticked
@@ -560,14 +603,15 @@ func _answered_with(question: String, said: String) -> Array:
 
 ## Everyone near looks at whoever speaks; whoever speaks looks at the child.
 func _attend_to(role: String) -> void:
-	if not people.has(role):
+	var speaker: Node3D = people.get(role, voices.get(role))
+	if speaker == null:
 		return
-	var speaker := person(role)
 	for r: String in people:
 		var p := person(r)
 		if p.visible and p != speaker and p.global_position.distance_to(speaker.global_position) < 7.0:
 			p.gaze = speaker
-	speaker.gaze = player if speaker.global_position.distance_to(player.global_position) < 7.0 else null
+	if speaker is Person:
+		(speaker as Person).gaze = player if speaker.global_position.distance_to(player.global_position) < 7.0 else null
 
 
 func look_ahead() -> void:
@@ -584,11 +628,11 @@ func hint_once(id: String, seconds := 9.0) -> void:
 
 # ---------------------------------------------------------------- talk among others
 
-func start_talk(id: String) -> Conversation:
+func start_talk(id: String, words: Dictionary = {}) -> Conversation:
 	var t := Conversation.new()
 	t.name = "Talk_" + id
 	add_child(t)
-	t.setup(_talk(id), people)
+	t.setup(_talk(id) if words.is_empty() else words, people)
 	t.title = id
 	t.said.connect(_on_said)
 	t.learned.connect(_on_learned)
@@ -960,8 +1004,10 @@ func _bundle() -> String:
 	await wait(0.6)
 	packing.queue_free()
 	knots.let_time_pass()
-	arrange("august")
-	return "august"
+	_hour = {}
+	_dawn = {}
+	arrange("train")
+	return "train"
 
 
 ## Waits until a knot, or nothing, has been held out.
@@ -971,6 +1017,47 @@ func _shown() -> String:
 		if e[0] == "shown":
 			return e[1]
 	return ""
+
+
+# ---------------------------------------------------------------- 13 August
+
+## The morning goes its own way. Only if all of them are still here in the evening does the last night
+## follow; whoever has left with the train is spared it, or has to live through it without the others.
+func _train() -> String:
+	player.can_look = false
+	player.can_move = false
+	doings.missed = ""
+	morning = Morning.new(self)
+	morning.name = "Morning"
+	add_child(morning)
+	await morning.play(_hour)
+	_hour = {}
+	var how := morning.how
+	if not (how in mornings):
+		mornings.append(how)
+	hud.aim("")
+	hud.drop_hint()
+	_clear()
+	voices = {}
+	absorbed = false
+	if how == "missed":
+		doings.missed = morning.cause
+		_drop_morning()
+		knots.let_time_pass()
+		arrange("august")
+		return "august"
+	var after := morning.lines_after()
+	_keep_again("train")
+	_ending = Endings.new(self)
+	add_child(_ending)
+	await _ending.pages_of_morning(how, after)
+	return ""
+
+
+func _drop_morning() -> void:
+	morning.queue_free()
+	remove_child(morning)
+	morning = null
 
 
 # ---------------------------------------------------------------- 14 August
@@ -986,6 +1073,8 @@ func _august() -> String:
 	await wait(0.8)
 	hud.lids.move_to(0.0, 3.0)
 	await wait(2.6)
+	if doings.missed != "":
+		await say(MorningText.AUGUST[doings.missed], true)
 	await say(Text.SCENES[Text.AUGUST_BEGINS.get(told, "august_start")], true)
 	look_ahead()
 	_free()
@@ -1020,7 +1109,7 @@ func _go(which: String) -> String:
 	if not (which in seen):
 		seen.append(which)
 	way = which
-	_keep_night()
+	_keep_again("august")
 	await _ending.pages(which, 0, 0)
 	_ending.queue_free()
 	_ending = null
@@ -1054,7 +1143,7 @@ func _line() -> String:
 	await say(Text.SCENES["line_end_carts" if way == "gate" else "line_end_home"])
 	await wait(0.8)
 	day.queue_free()
-	_keep_night()
+	_keep_again("august")
 	_ending = Endings.new(self)
 	add_child(_ending)
 	await _ending.pages(way, 1, Endings.EndingPages.PAGES - 1)
@@ -1101,12 +1190,20 @@ func _answer(id: String) -> void:
 	_shown_with[id] = _worth(id)
 	var m := knots.month(id)
 	var s := Text.SHOWN
-	if not knots.knows(id, Facts.Part.WHAT):
+	if id in Facts.OF_THE_MORNING:
+		await _of_yesterday(id)
+	elif not knots.knows(id, Facts.Part.WHAT):
 		await say(s["no_what"], true)
 	else:
 		await say([["child", Facts.words(id, Facts.Part.WHAT, m)], s["ask_cause"]], true)
 		if not knots.knows(id, Facts.Part.CAUSE):
-			await say([s["no_cause"]] + s["half"], true)
+			if doings.missed == "half" and not "half" in _thought:
+				# He has sent the child away for half a thing once.
+				_thought.append("half")
+				await say([s["no_cause"], MorningText.HALF_WILL_DO], true)
+				await _weigh(id)
+			else:
+				await say([s["no_cause"]] + s["half"], true)
 		else:
 			await say([["child", Facts.words(id, Facts.Part.CAUSE, m)], s["ask_time"]], true)
 			await say([["child", Facts.words(id, Facts.Part.TIME, m)] if knots.knows(id, Facts.Part.TIME) else s["no_time"]], true)
@@ -1114,6 +1211,21 @@ func _answer(id: String) -> void:
 	look_ahead()
 	if not _any_way() and not _left_to_show():
 		await _send_out()
+
+
+## What was tied for the morning of the train. A time that has passed comes undone; a house stays.
+func _of_yesterday(id: String) -> void:
+	await say(MorningText.STILL_TIED[id], true)
+	_answered.append(id)
+	if id != "aunt_house":
+		_undo(id)
+
+
+func _undo(id: String) -> void:
+	knots.untie(knots.corner_of(id))
+	knots.heard.erase(id)
+	knots.changed.emit()
+	sounds.play("cloth")
 
 
 func _weigh(id: String) -> void:
@@ -1141,10 +1253,7 @@ func _weigh(id: String) -> void:
 		_:
 			# It was true once, or never, or it leads nowhere. The knot comes undone, and the corner is free.
 			await say(Text.ANSWERS["station_road_told_shut" if id == "station_road" and told == "road_shut" else id], true)
-			knots.untie(knots.corner_of(id))
-			knots.heard.erase(id)
-			knots.changed.emit()
-			sounds.play("cloth")
+			_undo(id)
 			_answered.append(id)
 
 

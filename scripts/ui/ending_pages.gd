@@ -14,12 +14,13 @@ signal done
 const PAGES := 5
 const TURN := 0.55
 
-var which := "door"
+## The first page: {"title", "text"}, from Text.ENDINGS or MorningText.ENDS.
+var words: Dictionary = Text.ENDINGS["door"]
 var knots: Handkerchief
 ## What became of things and people, line by line (aftermath.gd).
 var after: Array[String] = []
-## There are ways through the night that the player has not seen.
-var others := true
+## What is said about ways through the story that the player has not seen; "" if there are none.
+var others := Text.OTHER_WAYS
 var page := 0
 var last := PAGES - 1
 
@@ -61,16 +62,16 @@ func _show(number: int) -> void:
 	_leaf.add_child(list)
 	match page:
 		0:
-			list.add_child(_middle(MenuKit.title(Text.ENDINGS[which]["title"], 50)))
-			list.add_child(_middle(MenuKit.text(Text.ENDINGS[which]["text"], 29, 800)))
+			list.add_child(_middle(MenuKit.title(words["title"], 50)))
+			list.add_child(_middle(MenuKit.text(words["text"], 29, 800)))
 		1:
 			_afterwards(list)
 		2:
 			_beliefs(list)
 		3:
 			list.add_child(_middle(MenuKit.text(Text.LAST_WORDS, 29, 800)))
-			if others:
-				list.add_child(_middle(MenuKit.text("\n" + Text.OTHER_WAYS, 21, 860, Lettering.GOLD)))
+			if others != "":
+				list.add_child(_middle(MenuKit.text("\n" + others, 21, 860, Lettering.GOLD)))
 		_:
 			list.add_theme_constant_override("separation", 3)
 			list.add_child(_middle(MenuKit.title("PUNJAB, 1947: The Crossing", 32)))

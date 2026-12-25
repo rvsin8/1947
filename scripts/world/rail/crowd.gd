@@ -28,12 +28,14 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 	root.name = title
 	parent.add_child(root)
 	var by_figure := {}
+	var each: Array[Dictionary] = []
 	for one: Array in who:
 		if not by_figure.has(one[0]):
 			by_figure[one[0]] = []
-		by_figure[one[0]].append(one)
+		by_figure[one[0]].append(each.size())
+		each.append({"pieces": [], "at": one[1], "here": true})
 	for figure: String in by_figure:
-		var all: Array = by_figure[figure]
+		var all: Array = by_figure[figure].map(func(n: int) -> Array: return who[n])
 		var size: float = Person.ADULT / float(Person.MODELLED.get(figure, Person.ADULT))
 		for piece: Array in _pattern(figure):
 			var many := MultiMesh.new()
@@ -45,6 +47,7 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 				var one: Array = all[i]
 				var here := Transform3D(Basis(Vector3.UP, deg_to_rad(one[2])).scaled(Vector3.ONE * size), one[1])
 				many.set_instance_transform(i, here * (piece[1] as Transform3D))
+				each[by_figure[figure][i]]["pieces"].append([many, i, here * (piece[1] as Transform3D)])
 				var dye: Color = one[3] if one.size() > 3 else Color(0, 0, 0, 0)
 				many.set_instance_custom_data(i, Color(dye.r, dye.g, dye.b, fposmod(i * 0.618, 1.0)))
 			var drawn := MultiMeshInstance3D.new()
@@ -53,9 +56,27 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 			drawn.visibility_range_end = far
 			root.add_child(drawn, true)
 	if solid:
-		for one: Array in who:
-			Solid.post(root, one[1], 0.26, 1.5, Solid.Layer.PEOPLE)
+		for i in who.size():
+			each[i]["post"] = Solid.post(root, who[i][1], 0.26, 1.5, Solid.Layer.PEOPLE)
+	root.set_meta("each", each)
 	return root
+
+
+## Whether one of them is there: number `i` in the order in which they were named.
+static func be(crowd: Node3D, i: int, here: bool) -> void:
+	var one: Dictionary = crowd.get_meta("each")[i]
+	if one["here"] == here:
+		return
+	one["here"] = here
+	for piece: Array in one["pieces"]:
+		var at: Transform3D = piece[2]
+		(piece[0] as MultiMesh).set_instance_transform(piece[1], at if here else Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), at.origin - Vector3(0, 30, 0)))
+	if one.has("post"):
+		(one["post"] as StaticBody3D).collision_layer = Solid.Layer.PEOPLE if here else 0
+
+
+static func is_here(crowd: Node3D, i: int) -> bool:
+	return crowd.get_meta("each")[i]["here"]
 
 
 static func _pattern(figure: String) -> Array:

@@ -15,6 +15,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
+const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
 const Ways := preload("res://scripts/world/ways.gd")
 
 const STREET := -0.12
@@ -62,7 +63,13 @@ const WALLS: Array = [
 
 var train: Train
 var signal_arm: Node3D
+## Those on the platform, and those in the train.
+var waiting: Node3D
+var aboard: Node3D
+var building := false
 
+var _unwanted := false
+var _in: Array[int] = []  # who has got in, by their number in BOARDING
 var _hands: Array = []  # [the hour hand, the minute hand] of every clock
 var _hidden: Array = []  # [the many of a kind, which one, where it stood]
 var _still: Array[Node3D] = []
@@ -72,6 +79,7 @@ var _doorway: Array[StaticBody3D] = []
 ## Puts everything up. Between the parts a picture is drawn, so that a browser's page stays awake.
 func build(stage: Node3D) -> void:
 	name = "Station"
+	building = true
 	stage.add_child(self)
 	_make_room(stage)
 	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, _build_people]:
@@ -83,11 +91,20 @@ func build(stage: Node3D) -> void:
 	train = Train.new()
 	add_child(train)
 	train.build()
+	_fill_train()
 	await get_tree().process_frame
 	show_time(7 * 60)
+	building = false
+	if _unwanted:
+		clear()
 
 
 func clear() -> void:
+	if building:
+		# Whoever leaves the story now has to let the masons finish.
+		_unwanted = true
+		visible = false
+		return
 	for h: Array in _hidden:
 		(h[0] as MultiMesh).set_instance_transform(h[1], h[2])
 	_hidden.clear()
@@ -498,6 +515,28 @@ const WAITING: Array = [
 	["aunt", -24.7, 50.0, 40.0, BLUISH], ["elder_up", -26.9, 51.3, 110.0, GREYED], ["reader", -25.6, 51.7, 10.0, UNDYED], ["keeper", -24.0, 51.4, -80.0, GREENISH],
 	["lampman", -34.4, 50.4, 90.0, GREYED], ["aunt", -36.0, 51.2, 70.0, REDDISH], ["reader", -20.6, 47.4, 10.0, EARTHY], ["elder_up", 10.6, 47.4, 20.0, EARTHY],
 	["keeper", 16.0, 50.6, 40.0, UNDYED], ["lampman", -12.6, 46.9, 0.0, GREENISH],
+	["lampman", 14.4, 51.75, 80.0, EARTHY],
+]
+## Who of them is who, counted from 0.
+const WOMAN := 1
+const PORTER := 21
+const DRIVER := 22
+## The driver stands beside his engine between these two minutes.
+const DRIVER_ABOUT: Array = [8 * 60 + 9, 8 * 60 + 34]
+## Who gets in: number among those who wait, the minute, then carriage, place in it (x, z) and turn.
+const BOARDING: Array = [
+	[3, 8 * 60 + 11, 1, 0.0, -0.40, 20.0], [WOMAN, 8 * 60 + 12, 1, 3.15, -0.15, 75.0], [2, 8 * 60 + 12.5, 1, 2.45, 0.55, 150.0], [0, 8 * 60 + 14, 1, -2.4, -0.50, 160.0],
+	[12, 8 * 60 + 13, 2, 2.4, -0.40, 150.0], [15, 8 * 60 + 15, 2, 3.1, -0.80, 120.0], [13, 8 * 60 + 18, 2, 0.0, 0.40, 90.0], [14, 8 * 60 + 21, 2, -2.3, -0.50, 190.0],
+	[4, 8 * 60 + 16, 0, 5.4, -0.60, 200.0], [5, 8 * 60 + 17, 0, 2.3, 0.40, 90.0], [6, 8 * 60 + 22, 0, -0.2, -0.50, 170.0], [7, 8 * 60 + 27, 0, -2.6, 0.50, 160.0],
+	[11, 8 * 60 + 19, 0, -5.2, -0.40, 180.0], [9, 8 * 60 + 19.5, 0, -5.6, 0.20, 150.0], [8, 8 * 60 + 25, 0, 3.3, -0.60, 160.0], [10, 8 * 60 + 29, 2, 5.2, -0.60, 200.0],
+	[17, 8 * 60 + 24, 3, 2.2, 0.30, 120.0], [16, 8 * 60 + 26, 3, 3.0, -0.50, 170.0],
+]
+## Who already sits or stands in the train when it comes in: [figure, carriage, x, z, turn, dye].
+const TRAVELLERS: Array = [
+	["elder", 0, 1.57, 0.45, 90.0, EARTHY], ["elder", 0, -3.16, 1.00, 90.0, UNDYED], ["elder", 0, 3.16, 1.05, -90.0, GREYED], ["keeper", 0, -4.0, -0.7, 170.0, BLUISH],
+	["elder", 1, -3.16, 0.45, 90.0, GREENISH], ["elder", 1, -1.57, 1.00, -90.0, GREYED], ["aunt", 1, -5.6, 0.10, 120.0, GREENISH],
+	["elder", 2, 1.57, 1.00, 90.0, GREYED], ["elder", 2, -1.57, 0.45, -90.0, EARTHY], ["aunt", 2, -5.3, -0.6, 170.0, YELLOWISH],
+	["elder", 3, 3.16, 0.50, -90.0, UNDYED], ["reader", 3, -0.1, -0.6, 180.0, EARTHY], ["aunt", 3, 5.7, -0.5, 190.0, BLUISH],
 ]
 
 
@@ -507,7 +546,53 @@ func _build_people() -> void:
 		for p: Array in group[1]:
 			var y := FLOOR if float(p[2]) > BACK else (STREET + 0.02 if float(p[2]) < FRONT - 2.0 else STREET + 0.15 * (1.0 + floorf((float(p[2]) - FRONT + 2.10) / 0.35)))
 			who.append([p[0], Vector3(p[1], y, p[2]), p[3], p[4]])
-		Crowd.gather(self, group[0], who, 75.0)
+		waiting = Crowd.gather(self, group[0], who, 75.0)
+	Crowd.be(waiting, DRIVER, false)
+
+
+## People for the train: those who came with it, and room for those who get in here.
+func _fill_train() -> void:
+	var who: Array = []
+	for b: Array in BOARDING:
+		var one: Array = WAITING[b[0]]
+		who.append([one[0], _in_train(b[2], b[3], b[4]), b[5], one[4]])
+	for t: Array in TRAVELLERS:
+		who.append([t[0], _in_train(t[1], t[2], t[3]), t[4], t[5]])
+	aboard = Crowd.gather(train, "Aboard", who, 75.0)
+	for i in BOARDING.size():
+		Crowd.be(aboard, i, false)
+
+
+static func _in_train(carriage: int, x: float, z: float) -> Vector3:
+	return Vector3(Train.middle(carriage) + x, TrainShapes.FLOOR, z)
+
+
+## Lets people get in, and the driver come and go, one after the other and only where `seen` says that
+## nobody is looking: they do not walk.
+func move_people(minute: float, seen: Callable) -> void:
+	for i in BOARDING.size():
+		var b: Array = BOARDING[i]
+		if minute < float(b[1]) or i in _in or not train.standing:
+			continue
+		var from: Vector3 = waiting.get_meta("each")[b[0]]["at"]
+		if seen.call(from) or seen.call(train.position + _in_train(b[2], b[3], b[4])):
+			continue
+		_in.append(i)
+		Crowd.be(waiting, b[0], false)
+		Crowd.be(aboard, i, true)
+	var about: bool = minute >= DRIVER_ABOUT[0] and minute < DRIVER_ABOUT[1]
+	if about != Crowd.is_here(waiting, DRIVER) and not seen.call(waiting.get_meta("each")[DRIVER]["at"]):
+		Crowd.be(waiting, DRIVER, about)
+
+
+## Nobody in the family's carriage stands in the way once it moves.
+func let_go() -> void:
+	for one: Dictionary in aboard.get_meta("each"):
+		(one["post"] as StaticBody3D).collision_layer = 0
+
+
+func has_boarded(who: int) -> bool:
+	return not Crowd.is_here(waiting, who) and who != DRIVER
 
 
 # ---------------------------------------------------------------- what stops feet

@@ -73,6 +73,9 @@ var home_lamp: Node3D
 var home_lamp_lit: Node3D
 ## The bar across the lane door; only there when somebody has put it up.
 var home_bar: Node3D
+## The little sister's top, and Grandfather's shoes, which are only there on 13 August.
+var top: Node3D
+var shoes: Node3D
 ## Moment of the smoke's drift, in seconds. The director sets it while the intro runs.
 var smoke_clock := 0.0
 ## Turns the picture in the sky round the horizon, in degrees clockwise seen from above.
@@ -114,6 +117,12 @@ func _join_what_stands_still() -> void:
 		Gather.join(month, [month], apart)
 
 
+## The top lies on its side by the string.
+func lay_top() -> void:
+	top.position = Vector3(0.44, 0.059, 3.62)
+	top.rotation_degrees = Vector3(68, 20, 0)
+
+
 func light_home_lamp(on: bool) -> void:
 	home_lamp.visible = not on
 	home_lamp_lit.visible = on
@@ -128,6 +137,8 @@ func set_month(is_august: bool, solid := true) -> void:
 	if solid:
 		Lane.harden([july, august])
 	home_bar.visible = false
+	lay_top()
+	shoes.visible = false
 	lane.set_month(is_august, solid)
 
 

@@ -4,6 +4,8 @@ extends Node
 ## is better than another.
 
 const Aftermath := preload("res://scripts/story/aftermath.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
+const TownClock := preload("res://scripts/world/town_clock.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
 const Lane := preload("res://scripts/world/lane.gd")
@@ -488,10 +490,24 @@ func pages(which: String, from: int, to: int) -> void:
 	open_pages = EndingPages.new()
 	open_pages.page = from
 	open_pages.last = to
-	open_pages.which = which
-	open_pages.knots = story.knots
+	open_pages.words = Text.ENDINGS[which]
 	open_pages.after = Aftermath.lines(which, story.doings, story.knots, story.grandfather_settled())
-	open_pages.others = story.seen.size() < Text.ENDINGS.size()
+	open_pages.others = Text.OTHER_WAYS if story.seen.size() < Text.ENDINGS.size() else ""
+	await _read_pages()
+
+
+## The last pages for a family that left with the morning train, or a part of it.
+func pages_of_morning(how: String, after: Array[String]) -> void:
+	open_pages = EndingPages.new()
+	open_pages.words = MorningText.ENDS[how]
+	open_pages.after = after
+	var known: int = story.mornings.size()
+	open_pages.others = MorningText.OTHER_MORNINGS % TownClock.NUMBERS[known] if known < MorningText.ALL_ENDS.size() else ""
+	await _read_pages()
+
+
+func _read_pages() -> void:
+	open_pages.knots = story.knots
 	add_child(open_pages)
 	# Nobody sees the world behind the pages. Whatever comes next turns it on again.
 	get_viewport().disable_3d = true

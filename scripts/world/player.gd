@@ -26,6 +26,9 @@ var yaw := 0.0
 var pitch := 0.0
 ## Set while sitting down: the eyes stay at this height and the feet still.
 var seat_eye := 0.0
+## What carries the child along, for example a train; and where the child stands on it.
+var vehicle: Node3D
+var _on_board := Vector3.ZERO
 ## 0..1: leaning in to listen narrows the view.
 var attention := 0.0
 ## How fast the child is really moving, metres per second.
@@ -69,6 +72,7 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	yaw = deg_to_rad(yaw_deg)
 	pitch = deg_to_rad(pitch_deg)
 	seat_eye = 0.0
+	vehicle = null
 	_toggled = false
 	crouching = false
 	eye = STAND_EYE
@@ -76,6 +80,13 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	_mark_eyes()
 	_eyes_before = _eyes_now
 	_aim()
+
+
+## From now on the child stands still on something that moves.
+func ride(on: Node3D) -> void:
+	vehicle = on
+	_on_board = position - on.position
+	seat_eye = STAND_EYE
 
 
 func eyes() -> Vector3:
@@ -133,6 +144,8 @@ func _physics_process(delta: float) -> void:
 	if seat_eye > 0.0:
 		velocity = Vector3.ZERO
 		pace = 0.0
+		if vehicle != null:
+			position = vehicle.position + _on_board
 	else:
 		var from := position
 		move_and_slide()
@@ -180,6 +193,10 @@ func _mark_eyes() -> void:
 
 
 func _aim() -> void:
-	camera.position = _eyes_before.lerp(_eyes_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+	if vehicle != null:
+		var shake := 0.0 if Settings.steady_view else 0.006 * sin(vehicle.position.x * 1.7) + 0.003 * sin(vehicle.position.x * 4.3)
+		camera.position = vehicle.position + _on_board + Vector3(0, eye + shake, 0)
+	else:
+		camera.position = _eyes_before.lerp(_eyes_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 	camera.rotation = Vector3(pitch, yaw, 0)
 	camera.fov = Settings.view_angle - 9.0 * attention

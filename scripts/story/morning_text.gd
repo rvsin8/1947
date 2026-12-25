@@ -1,6 +1,7 @@
 extends RefCounted
 ## Every word of 13 August: the morning on which the family wants to take the train to Mother's sister.
-## The same rules hold as in script_text.gd: captions only, people go by their roles.
+## The same rules hold as in script_text.gd: captions only, people go by their roles. The hints about
+## keys are there, with all the others.
 
 const Facts := preload("res://scripts/story/facts.gd")
 const W := Facts.Part.WHAT
@@ -10,6 +11,7 @@ const T := Facts.Part.TIME
 ## What the child has to do, in the child's words.
 const AIMS := {
 	"mother_first": "Mother has something to tell you.",
+	"mother_second": "Mother has one more thing to tell you.",
 	"goodbyes": "Say goodbye in the lane. Be home when the clock strikes half past eight.",
 	"tell": "The train leaves earlier than Father thinks. Tell him.",
 	"find_out": "Father wants to know how the lampman knows. Find out.",
@@ -24,12 +26,6 @@ const AIMS := {
 	"lost": "The train has gone, and nobody I know is here.",
 	"father": "The train has gone. Father is still here somewhere.",
 	"home": "Go home with them.",
-}
-
-const HINTS := {
-	"time": "Nobody waits for you today. Listen for the station clock, look at it, or ask people.",
-	"tie": "Tab: tie what you must not forget into the handkerchief",
-	"sit": "E: sit down and wait. The time goes by faster than you think.",
 }
 
 ## Lines said openly, one after the other: who, words, and what the child learns from them.
@@ -144,6 +140,15 @@ const SCENES := {
 	],
 	"brings_word": [
 		["father", "It is twenty to nine, not twenty past. We go."],
+	],
+	"nobody_there": [
+		["father", "There is nobody in the shelter. Now I have been running after half a thing myself."],
+	],
+	"gives_key": [
+		["father", "Here is the key. The water jar is to be filled, even if nobody drinks from it."],
+		["neighbour", "And when do I give it back to you?"],
+		["father", "When it is over."],
+		["neighbour", "I did not ask what for. I asked when."],
 	],
 	# Grandfather and his shoes.
 	"shoes_found": [
@@ -361,6 +366,12 @@ const SCENES := {
 	"alone_away": [
 		["narrator", "I heard it go. I counted who was on it, and I had counted everybody."],
 	],
+	"he_is_there": [
+		["grandfather", "You are here."],
+		["child", "They have left without me."],
+		["grandfather", "Then somebody has counted wrong. Your father cannot bear that. He will come back."],
+		["grandfather", "He will look where it was agreed that he looks. Was something agreed?"],
+	],
 	"clock_forgotten": [
 		["narrator", "Mother had told me what to do if we lost each other. I had been thinking of something else."],
 	],
@@ -442,6 +453,10 @@ const CHATS := {
 	"neighbour": ["Go, child. I do not like long goodbyes. I live opposite.", "I will look in on the house. And on whoever is in it."],
 	"woman": ["We have been here since yesterday. One does not ask when it leaves. One stands where the door will be.", "Where are your people? Yes. That is what everybody here says."],
 	"lampman_walks": ["Not now, child. I have been on my feet all night."],
+	"grandfather_left": ["Sit down, or go and look. Both are waiting.", "I have been left behind before. One gets something done."],
+	"mother_goes": ["Walk where I can see you.", "Hold on to the bundle, and do not talk."],
+	"father_goes": ["Come. Talking can wait. The train cannot."],
+	"sister_goes": ["She is holding my hand too tight."],
 }
 
 ## Said in passing, to nobody in particular or across the lane.
@@ -563,8 +578,7 @@ const ALL_ENDS: Array[String] = ["five", "four", "two", "found", "alone", "with_
 
 ## The page after it: how it went on for everybody, by what the child knew and had done.
 const AFTER := {
-	"house_tied": "Quilt-makers' lane, the third door. The tree in the wall had grown. My aunt said that we must have smelled the bread.",
-	"house_loose": "I knew that a tree was growing out of the wall. We looked at every wall in that town. It took four days.",
+	"house_told": "Quilt-makers' lane, the third door. The tree in the wall had grown. My aunt said that we must have smelled the bread.",
 	"house_never": "Mother knew the way to the third door in her sleep. She said afterwards that she had wanted to teach it to me.",
 	"left_house_tied": "I was the only one of us who knew the lane, the door and the tree. In September we stood in front of it, and my sister opened.",
 	"left_house_loose": "In September we crossed. I knew that there was a tree in the wall, and Father asked for a tree. It took us eleven days.",
@@ -574,8 +588,9 @@ const AFTER := {
 	"alone_never": "I could not say where I belonged. I was put on a list. Somebody read the lists aloud, every evening. On the nineteenth evening it was me.",
 	"alone_family": "The others came in September, on foot. Mother did not say anything. She went on counting for years.",
 	"him_family": "The others came in September, on foot. Grandfather asked them what had kept them.",
+	"him_house_loose": "I knew that there was a tree. He knew how to ask. On the second evening we stood in front of it.",
 	"him_house_never": "Grandfather did not know the house either. But he sat down on the steps of the station, and told everybody whose father he was. On the third day somebody knew us.",
-	"him_house": "I knew the way, and he knew how to knock.",
+	"him_house_tied": "I knew the way, and he knew how to knock.",
 	"stayed_seen": "The neighbour had looked in on Grandfather that evening, and on the next, when it was loud. She wrote it to us in October. He had come through, behind her door.",
 	"stayed_unseen": "We wrote four cards to Grandfather. In November one of them came back. Somebody had written on it: not here.",
 	"stayed_with_us": "Grandfather had found his shoes when we came home. They were on his feet. Nobody said anything about it.",
@@ -586,6 +601,7 @@ const AFTER := {
 	"clock": "Under the clock somebody was always standing. I have seen that ever since, in every station.",
 	"clerk": "Father never again asked anybody for the time without asking when they had last looked.",
 	"last_halt": "For years Father woke at night and counted us. He was satisfied only when he had done it twice.",
+	"lost_time": "I have worked it out since. %s minutes of that morning went into looking at things that turn.",
 }
 
 ## The line about the train in "Afterwards", when it was missed and the story went on.

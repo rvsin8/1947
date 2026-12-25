@@ -3,6 +3,7 @@ extends RefCounted
 ## answers that somebody remembers later. The endings and the last pages are told from this.
 
 const Facts := preload("res://scripts/story/facts.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## So many things fit into the cloth.
@@ -15,6 +16,8 @@ var carried: Array[String] = []
 var told: Dictionary = {}
 ## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
 var coin := ""
+## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
+var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
 var answer := ""
 var held_hand := false
@@ -58,7 +61,7 @@ func first_of(things: Array[String]) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin}
+	return {"carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin, "missed": missed}
 
 
 ## Reads it back and drops whatever makes no sense. A story kept by an older game has none of it.
@@ -66,6 +69,7 @@ func from_save(data: Variant) -> void:
 	carried.clear()
 	told.clear()
 	coin = ""
+	missed = ""
 	answer = ""
 	held_hand = false
 	card = {}
@@ -90,3 +94,6 @@ func from_save(data: Variant) -> void:
 	var left: Variant = data.get("coin", "")
 	if left is String and left in ["chickpeas", "coin"]:
 		coin = left
+	var why: Variant = data.get("missed", "")
+	if why is String and MorningText.AUGUST.has(why):
+		missed = why

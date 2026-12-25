@@ -7,10 +7,11 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss"]
 const VOICES := {
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
+	"woman": ["high", 0.94], "teaman": ["low", 1.14], "driver": ["low", 0.86], "porter": ["low", 1.02],
 }
 
 var streams: Dictionary = {}
@@ -151,6 +152,11 @@ func _make_all() -> void:
 	_made["coins"] = _coins(rng)
 	_made["cloth"] = _scrape(rng, 0.42, 0.10, 0.55)
 	_made["puff"] = _scrape(rng, 0.26, 0.22, 0.35)
+	_made["stroke"] = _bell(rng, 3.6, [[147.0, 0.30, 0.9], [294.0, 0.55, 1.1], [352.0, 0.34, 1.5], [441.0, 0.24, 2.0], [589.0, 0.26, 2.3], [884.0, 0.12, 3.6], [1250.0, 0.06, 6.0]], 0.62)
+	_made["handbell"] = _handbell(rng)
+	_made["whistle"] = _whistle(rng, 2.7)
+	_made["chuff"] = _chuff(rng)
+	_made["hiss"] = _hiss(rng, 1.9)
 	_made["low"] = _murmur(rng, 6.0, 112.0, [480.0, 1050.0, 2300.0])
 	_made["high"] = _murmur(rng, 6.0, 205.0, [560.0, 1350.0, 2700.0])
 
@@ -246,6 +252,97 @@ func _coins(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		for i in range(int(start * RATE), n):
 			var t := float(i) / RATE - start
 			out[i] += (sin(TAU * pitch * t) + 0.6 * sin(TAU * pitch * 1.52 * t) + 0.35 * sin(TAU * pitch * 2.31 * t)) * exp(-t * 21.0) * loud
+	return out
+
+
+## A bell that is struck once. Each of its tones: how high, how loud, how fast it dies away.
+func _bell(rng: RandomNumberGenerator, seconds: float, tones: Array, loud: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := int(seconds * RATE)
+	out.resize(n)
+	for tone: Array in tones:
+		var phase := rng.randf() * TAU
+		for i in n:
+			var t := float(i) / RATE
+			# A cast bell is never quite round: every tone beats slowly against itself.
+			out[i] += (sin(TAU * tone[0] * t + phase) + 0.5 * sin(TAU * (tone[0] * 1.0035) * t)) * float(tone[1]) * exp(-t * float(tone[2])) * loud * 0.6
+	var low := 0.0
+	for i in mini(n, int(0.05 * RATE)):
+		var t := float(i) / RATE
+		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.5
+		out[i] = out[i] * minf(t * 900.0, 1.0) + low * exp(-t * 90.0) * 0.18
+	for i in range(n - int(0.25 * RATE), n):
+		out[i] *= float(n - i) / (0.25 * RATE)
+	return out
+
+
+## A small bell shaken by hand.
+func _handbell(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := int(2.6 * RATE)
+	out.resize(n)
+	for k in 13:
+		var start := k * 0.155 + rng.randf_range(-0.012, 0.012)
+		var loud := rng.randf_range(0.13, 0.22)
+		for i in range(maxi(int(start * RATE), 0), n):
+			var t := float(i) / RATE - start
+			out[i] += (sin(TAU * 1320.0 * t) + 0.7 * sin(TAU * 1335.0 * t) + 0.5 * sin(TAU * 2890.0 * t) * exp(-t * 6.0) + 0.3 * sin(TAU * 4420.0 * t) * exp(-t * 14.0)) * exp(-t * 5.5) * loud * minf(t * 2000.0, 1.0)
+	for i in range(n - int(0.3 * RATE), n):
+		out[i] *= float(n - i) / (0.3 * RATE)
+	return out
+
+
+## The engine's whistle: three pipes and a good deal of steam.
+func _whistle(rng: RandomNumberGenerator, seconds: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := int(seconds * RATE)
+	out.resize(n)
+	var phases := [0.0, 0.0, 0.0]
+	var low := 0.0
+	var lower := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var rise := 0.90 + 0.10 * smoothstep(0.0, 0.22, t) - 0.07 * smoothstep(seconds - 0.45, seconds, t)
+		var loud := smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(seconds - 0.50, seconds, t))
+		var noise := rng.randf() * 2.0 - 1.0
+		low += (noise - low) * 0.45
+		lower += (low - lower) * 0.10
+		var v := 0.0
+		for k in 3:
+			phases[k] = fposmod(phases[k] + [392.0, 494.0, 659.0][k] * rise * (1.0 + 0.003 * sin(t * 31.0 + k)) / RATE, 1.0)
+			var a: float = phases[k] * TAU
+			v += (sin(a) + 0.28 * sin(a * 2.0) + 0.10 * sin(a * 3.0)) * [0.15, 0.13, 0.09][k]
+		out[i] = (v * (1.0 + 0.10 * lower) + (low - lower) * 0.13) * loud
+	return out
+
+
+## One beat of the engine up its chimney.
+func _chuff(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := int(0.42 * RATE)
+	out.resize(n)
+	var low := 0.0
+	var lower := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf() * 2.0 - 1.0
+		low += (noise - low) * lerpf(0.42, 0.12, clampf(t / 0.3, 0.0, 1.0))
+		lower += (low - lower) * 0.02
+		out[i] = (low - lower) * 1.5 * minf(t * 90.0, 1.0) * exp(-t * 11.0) + 0.28 * sin(TAU * 58.0 * t) * exp(-t * 16.0) * minf(t * 200.0, 1.0)
+	return out
+
+
+## Steam that is let go.
+func _hiss(rng: RandomNumberGenerator, seconds: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var n := int(seconds * RATE)
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf() * 2.0 - 1.0
+		low += (noise - low) * 0.35
+		out[i] = (noise * 0.35 + (noise - low) * 0.5) * 0.30 * smoothstep(0.0, 0.10, t) * pow(1.0 - t / seconds, 1.6) * (1.0 + 0.2 * sin(t * 57.0))
 	return out
 
 

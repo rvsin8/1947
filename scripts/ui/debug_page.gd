@@ -1,10 +1,17 @@
 extends CanvasLayer
 ## F10: where the story stands, who is where, and what is believed next to what is so. While it is
-## open, 1 to 9 start again at any part of the story, and 0 hears everything at once.
+## open, 1 to 9 and T start again at any part of the story, and 0 hears everything at once.
 
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const Story := preload("res://scripts/story/story.gd")
+const TownClock := preload("res://scripts/world/town_clock.gd")
+
+## Which key starts which part.
+const KEYS := {
+	KEY_1: "radio", KEY_2: "whisper", KEY_3: "handkerchief", KEY_4: "errand_out", KEY_5: "errand_back",
+	KEY_6: "tell", KEY_7: "bundle", KEY_T: "train", KEY_8: "august", KEY_9: "line",
+}
 
 var game: Node  # main.gd
 
@@ -47,6 +54,15 @@ func report() -> String:
 	for who: String in s.doings.told:
 		words.append("%s: %s → %s" % [who, s.doings.told[who]["fact"], s.doings.outcome(who) if s.doings.outcome(who) != "" else "nothing comes of it"])
 	out.append("In the bundle: %s   passed on: %s   coin: %s   answer: %s" % [", ".join(s.doings.carried) if not s.doings.carried.is_empty() else "nothing", ", ".join(words) if not words.is_empty() else "nothing", s.doings.coin if s.doings.coin != "" else "–", s.doings.answer if s.doings.answer != "" else "–"])
+	if s.morning != null and s.morning.home != null:
+		var m := s.morning
+		var plans: Array[String] = []
+		for role: String in m.home.doing:
+			plans.append("%s %s" % [role, m.home.doing[role]])
+		out.append("Station clock: %s (%d:%04.1f)   told Father: %s   family: %s   outcome: %s   lost: %.0f min" % [TownClock.words(m.clock.minute), int(m.clock.minute) / 60, fmod(m.clock.minute, 60.0),
+				TownClock.words(m.home.told_at) if m.home.knows() else ("half" if m.told_half else "no"), ", ".join(plans), m.how if m.how != "" else "–", m.lost])
+	if s.doings.missed != "":
+		out.append("The train was missed: " + s.doings.missed)
 	if not s.doings.card.is_empty():
 		out.append("On the card: %s   worth: %s%s" % [s.doings.card, s.doings.card_worth(), ", claims to have seen it" if s.doings.claimed else ""])
 	for t in s.talks:
@@ -66,7 +82,10 @@ func report() -> String:
 		if s.person(role).visible:
 			here.append("%s (%.1f, %.1f)" % [role, s.person(role).position.x, s.person(role).position.z])
 	out.append("Here: " + ", ".join(here))
-	out.append("1–9: start at " + ", ".join(Story.BEATS) + "     0: hear everything")
+	var keys: Array[String] = []
+	for key: int in KEYS:
+		keys.append("%s %s" % [OS.get_keycode_string(key), KEYS[key]])
+	out.append("Start at: " + ", ".join(keys) + "     0: hear everything")
 	return "\n".join(out)
 
 
@@ -79,8 +98,8 @@ func _input(event: InputEvent) -> void:
 		for id: String in Facts.FACTS:
 			for part: int in Facts.PARTS:
 				s.knots.hear(id, part, s.month)
-	elif key >= KEY_1 and key < KEY_1 + Story.BEATS.size():
-		game.jump_to(Story.BEATS[key - KEY_1])
+	elif KEYS.has(key):
+		game.jump_to(KEYS[key])
 	else:
 		return
 	get_viewport().set_input_as_handled()

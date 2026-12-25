@@ -70,7 +70,17 @@ static func _courtyard(parent: Node3D, stage: Node3D) -> void:
 	_put(kit, Vector3(0.32, 0.035, 3.86), 24.0, func() -> void: Things.clay_bullock(kit), 1.15)
 	_put(kit, Vector3(0.10, 0.035, 3.96), 200.0, func() -> void: Things.toy_cart(kit), 1.15)
 	_put(kit, Vector3(0.62, 0.04, 4.05), -35.0, func() -> void: Things.doll(kit), 1.25)
-	_put(kit, Vector3(0.44, 0.03, 3.62), 0.0, func() -> void: Things.spinning_top(kit), 1.2)
+	_put(kit, Vector3(0.44, 0.03, 3.62), 0.0, func() -> void: Things.top_string(kit), 1.2)
+	# The top can be spun, and somebody has put his shoes away under the bed: only for one morning.
+	var toy := Craft.new(439)
+	Things.top(toy)
+	stage.top = toy.hang(parent, "Top")
+	stage.top.scale = Vector3.ONE * 1.2
+	var pair := Craft.new(440)
+	Things.shoes(pair)
+	stage.shoes = pair.hang(parent, "Shoes")
+	stage.shoes.position = Vector3(2.52, 0.035, -1.78)
+	stage.shoes.rotation_degrees.y = -28.0
 	# By the door of the southern rooms, and under their window.
 	kit.set_at(Craft.place(1.02, 1.50, 4.47, Vector3(0, 180, 0)), func() -> void: Things.on_peg(kit, Color(0.10, 0.16, 0.20), 0.50, 0.85))
 	_put(kit, Vector3(-0.62, 0.05, 4.18), 0.0, func() -> void: Things.basket(kit, 0.23, 0.26, Color(0.9, 0.84, 0.78)))

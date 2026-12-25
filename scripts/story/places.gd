@@ -41,6 +41,18 @@ const CAST := {
 		"mother": ["mother", Vector3(-0.82, 0.0, -1.95), -84.0],
 		"father": ["father", Vector3(1.05, 0.0, 3.30), 212.0],
 	}],
+	# The rest of the morning is up to them: household.gd.
+	"train": [{
+		"grandfather": ["elder", Vector3(2.737, 0.0, -1.307), 55.0],
+		"mother": ["mother", Vector3(-0.82, 0.0, -1.95), -84.0],
+		"father": ["father", Vector3(1.05, 0.0, 3.30), 212.0],
+		"sister": ["girl_up", Vector3(0.2, 0.0, -1.2), -100.0],
+		"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 92.0],
+		"carter": ["carter", Vector3(-9.62, LANE, -2.05), 88.0],
+		"reader": ["reader", Vector3(-8.62, LANE, -0.42), -148.0],
+		"keeper": ["keeper", Vector3(8.62, 0.10, -12.2), -90.0],
+		"lampman": ["lampman", Vector3(-6.5, LANE, 12.5), 0.0],
+	}],
 	"august": [{
 		"grandfather": ["elder_up", Vector3(-1.05, 0.0, -0.62), 30.0],
 		"mother": ["mother", Vector3(-0.85, 0.0, 0.92), 24.0],
@@ -110,6 +122,7 @@ const CHILD := {
 	"errand_back": [Vector3(6.3, LANE, -12.2), 90.0, 0.0],
 	"tell": [Vector3(-0.75, 0.0, 1.62), -60.0, -4.0],
 	"bundle": [Vector3(0.55, 0.0, 1.25), 47.0, -6.0],
+	"train": [Vector3(-1.02, 0.0, 0.84), -90.0, 0.0],
 	"august": [Vector3(1.95, 0.0, 1.95), 84.0, -2.0],
 	"line": [Vector3(1.0, 0.0, 1.8), -54.5, 0.0],
 }

@@ -4,6 +4,7 @@ extends Control
 ## on, never altered.
 
 signal begun
+signal morning
 signal continued
 signal quitted
 
@@ -32,6 +33,7 @@ var _side: MarginContainer
 var _menu: PanelContainer
 var _first: Button
 var _begin: Button
+var _morning: Button
 var _black: ColorRect
 var _chosen: Signal
 var _seconds := 0.0
@@ -86,10 +88,12 @@ func _build_menu() -> void:
 			inset.add_theme_constant_override("margin_bottom", 6)
 			inset.add_child(where)
 			list.add_child(inset)
-	_begin = MenuKit.button("Begin", _on_begin)
+	_begin = MenuKit.button("Begin", func() -> void: _on_begin(_begin, begun))
 	list.add_child(_begin)
 	if _first == null:
 		_first = _begin
+	_morning = MenuKit.button(Text.PARTS["train"], func() -> void: _on_begin(_morning, morning))
+	list.add_child(_morning)
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	list.add_child(MenuKit.button("Credits", _open_credits))
 	if not Controls.in_browser:
@@ -118,12 +122,14 @@ func _leave(way: Signal) -> void:
 
 
 ## A kept story is only written over when this is chosen twice.
-func _on_begin() -> void:
-	const SURE := "Begin again? The kept story goes."
-	if can_continue and _begin.text != SURE:
-		_begin.text = SURE
+func _on_begin(line: Button, way: Signal) -> void:
+	const SURE := "Begin anew? The kept story goes."
+	if can_continue and line.text != SURE:
+		_begin.text = "Begin"
+		_morning.text = Text.PARTS["train"]
+		line.text = SURE
 		return
-	_leave(begun)
+	_leave(way)
 
 
 func _open_settings() -> void:

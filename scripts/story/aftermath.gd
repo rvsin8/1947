@@ -4,6 +4,7 @@ extends RefCounted
 
 const Doings := preload("res://scripts/story/doings.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 
@@ -18,6 +19,8 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 		out.append(ways[ending] if ways.has(ending) else ways["any"])
 	if ending != "gate" and not settled and knots.ever.has("he_stays"):
 		out.append(Text.AFTER_GRANDFATHER)
+	if doings.missed != "":
+		out.append(MorningText.AFTER_MISSED[doings.missed])
 	if not doings.card.is_empty():
 		out.append(Text.AFTER_CARD[doings.card["what"]][doings.card_worth()])
 		if doings.claimed:

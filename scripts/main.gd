@@ -10,6 +10,7 @@ const InkOutline := preload("res://scripts/ui/ink_outline.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const Player := preload("res://scripts/world/player.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
@@ -83,6 +84,7 @@ func _show_cover() -> void:
 	if cover.can_continue:
 		cover.kept_words = _where(kept)
 	cover.begun.connect(_begin)
+	cover.morning.connect(_begin_morning)
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(func() -> void: get_tree().quit())
 	_cover_layer.add_child(cover)
@@ -96,13 +98,15 @@ func _watch_corner() -> void:
 
 ## Where a kept story stands, in words.
 func _where(kept: Dictionary) -> String:
-	var seen: Variant = kept.get("seen", [])
+	var morning: bool = kept["beat"] == "train"
+	var seen: Variant = kept.get("mornings" if morning else "seen", [])
+	var all: Array = MorningText.ALL_ENDS if morning else Text.ENDINGS.keys()
 	var ways := 0
 	if seen is Array:
-		for e: String in Text.ENDINGS:
+		for e: String in all:
 			ways += 1 if e in seen else 0
 	var words: String = Text.PARTS[kept["beat"]]
-	return words if ways == 0 else "%s, %d of %d ways seen" % [words, ways, Text.ENDINGS.size()]
+	return words if ways == 0 else "%s, %d of %d ways seen" % [words, ways, all.size()]
 
 
 func _close_cover() -> void:
@@ -170,15 +174,26 @@ func _drop_story() -> void:
 
 
 func _begin() -> void:
-	# A new story, but the ways already taken through the night stay known.
-	var before := SaveGame.read()
-	_close_cover()
-	story.recall_endings(before.get("seen", []))
+	_start_anew()
 	at = INTRO
 	if DisplayServer.get_name() != "headless" and not Controls.touching():
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	frame_watch.set_process(true)
 	intro.start()
+
+
+## The morning of the train can be played by itself, as often as somebody likes.
+func _begin_morning() -> void:
+	_start_anew()
+	_play("train")
+
+
+## A new story, but the ways that it has already gone stay known.
+func _start_anew() -> void:
+	var before := SaveGame.read()
+	_close_cover()
+	story.recall_endings(before.get("seen", []))
+	story.recall_mornings(before.get("mornings", []))
 
 
 func _go_on() -> void:
@@ -319,10 +334,12 @@ func _unhandled_input(event: InputEvent) -> void:
 ## For the F10 page and for tests: starts again at any part of the story.
 func jump_to(beat: String) -> void:
 	var seen := story.seen.duplicate()
+	var mornings := story.mornings.duplicate()
 	var knots := story.knots.to_save()
 	var doings := story.doings.to_save()
 	_new_story()
 	story.knots.from_save(knots)
 	story.doings.from_save(doings)
 	story.recall_endings(seen)
+	story.recall_mornings(mornings)
 	_play(beat)

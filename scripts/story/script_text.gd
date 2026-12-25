@@ -1036,6 +1036,9 @@ const HINTS := {
 	"pack": "E: take something, then lay it in the cloth on the bed",
 	"passing_on": "You can tell each of them one thing that you have heard. They will ask how you know.",
 	"keep": "Only what is tied into the handkerchief will still be there on the last night. (Tab)",
+	"hour": "Nobody waits for you today. Listen for the station clock, look at it, or ask people.",
+	"tie_in": "Tab: tie what you must not forget into the handkerchief",
+	"sit": "E: sit down and wait. The time goes by faster than you think.",
 	"click": "Click into the picture to look about",
 	"lighter": "The picture is simpler now, so that it moves more smoothly. (Esc, Settings: Picture)",
 }

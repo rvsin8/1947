@@ -435,13 +435,63 @@ static func doll(kit: Craft) -> void:
 		kit.pole("cloth", [Vector3(-0.06, 0.014, s * 0.018), Vector3(-0.12, 0.012, s * 0.026)], [0.011, 0.009], 7, Color(0.34, 0.19, 0.10))
 
 
-## A turned wooden top with its string.
-static func spinning_top(kit: Craft) -> void:
-	kit.turned("gloss", Craft.place(0, 0.024, 0, Vector3(68, 20, 0)), [[0.0, -0.036], [0.004, -0.028], [0.026, 0.0], [0.028, 0.010], [0.018, 0.020], [0.006, 0.024], [0.005, 0.034], [0.0, 0.035]], 16, Color(0.36, 0.09, 0.03))
+## A turned wooden top, upright on its point.
+static func top(kit: Craft) -> void:
+	kit.turned("gloss", Transform3D.IDENTITY, [[0.0, -0.036], [0.004, -0.028], [0.026, 0.0], [0.028, 0.010], [0.018, 0.020], [0.006, 0.024], [0.005, 0.034], [0.0, 0.035]], 16, Color(0.36, 0.09, 0.03))
+	# A painted ring, by which one sees it turn.
+	for i in 5:
+		var turn := TAU * i / 5.0
+		kit.box("painted", Vector3(cos(turn) * 0.0245, 0.0135, sin(turn) * 0.0245), Vector3(0.007, 0.0022, 0.007), Color(0.78, 0.62, 0.30), Vector3(0, -rad_to_deg(turn), 0), 0.0)
+
+
+## The string that belongs to it.
+static func top_string(kit: Craft) -> void:
 	var path := []
 	for i in 26:
 		path.append(Vector3(0.05 + 0.012 * i * 0.35, 0.004, 0.0) + Vector3(cos(i * 0.7), 0, sin(i * 0.7)) * (0.035 - i * 0.0008))
 	kit.wire("rope", path, 0.0016, Color(1.1, 1.0, 0.85), 4)
+
+
+## A pair of worn leather shoes, side by side, their toes towards +x.
+static func shoes(kit: Craft) -> void:
+	for s: float in [-1.0, 1.0]:
+		var leather := Color(0.17, 0.082, 0.040) * (1.0 if s > 0.0 else 0.92)
+		var at := Vector3(0.012 * s, 0.006, 0.052 * s)
+		var wide := func(u: float) -> float: return 0.030 + 0.012 * smoothstep(0.25, 0.68, u) - 0.036 * smoothstep(0.74, 1.0, u)
+		var sole := [[], []]
+		for i in 15:
+			var u := i / 14.0
+			for e in 2:
+				sole[e].append(at + Vector3(u * 0.25 - 0.125, 0.012 * smoothstep(0.82, 1.0, u), (1.0 if e == 0 else -1.0) * (float(wide.call(u)) + 0.003)))
+		kit.sheet("matt", sole, Color(0.30, 0.20, 0.12), 0.006)
+		# The heel and the sides stand open, the toe is closed and turns up a little.
+		for e: float in [-1.0, 1.0]:
+			var low := []
+			var high := []
+			for i in 10:
+				var u := i / 9.0 * 0.58
+				var w: float = wide.call(u)
+				low.append(at + Vector3(u * 0.25 - 0.125, 0.004, e * w))
+				high.append(at + Vector3(u * 0.25 - 0.128, 0.050 - 0.012 * sin(u / 0.58 * PI), e * w * 0.86))
+			kit.sheet("gloss", [low, high], leather, 0.003)
+		var heel_low := []
+		var heel_high := []
+		for i in 7:
+			var a := PI * (0.5 + i / 6.0)
+			heel_low.append(at + Vector3(-0.125 + 0.014 * cos(a), 0.004, 0.030 * sin(a)))
+			heel_high.append(at + Vector3(-0.128 + 0.012 * cos(a), 0.050, 0.026 * sin(a)))
+		kit.sheet("gloss", [heel_low, heel_high], leather * 0.95, 0.003)
+		var rows := []
+		for i in 9:
+			var u := 0.55 + 0.45 * i / 8.0
+			var w: float = maxf(wide.call(u), 0.004)
+			var tall := lerpf(0.044, 0.012, smoothstep(0.0, 1.0, (u - 0.55) / 0.45))
+			var row := []
+			for k in 9:
+				var a := PI * k / 8.0
+				row.append(at + Vector3(u * 0.25 - 0.125, 0.004 + 0.016 * smoothstep(0.80, 1.0, u) + tall * sin(a), w * cos(a)))
+			rows.append(row)
+		kit.sheet("gloss", rows, leather * 1.08, 0.003)
 
 
 # ---------------------------------------------------------------- on the road

@@ -35,7 +35,7 @@ back to OpenGL, where sunlit walls are a little harder.
 | Space, Enter | A | tap | choose in the menus, skip the intro, turn the last pages |
 | F8 | | | ink outline |
 | F9 | | | look at the same place in the other month |
-| F10 | | | what is believed next to what is so; 1 to 8 start at any part, 0 hears everything |
+| F10 | | | what is believed next to what is so; 1 to 9 start at any part, 0 hears everything |
 
 In a browser, only C goes down low, because Ctrl together with W would close the game. A click hands the
 mouse to the game, and Esc takes it back. On a telephone, hold it sideways; on an iPhone, "Add to Home
@@ -51,8 +51,12 @@ Screen" in the share menu gives the game the whole screen.
   newspaper and the neighbour one thing each. They ask how it knows; on half a thing nobody acts.
 - **14 August.** Father asks how somebody knows a thing, and when. There are three ways through the
   night, and none is the right one. A child with an empty handkerchief is sent out to listen again.
-- **What comes of it.** What Father was told in July, what lies in the bundle, who was told what, and
-  how the child answers its sister change who knocks, who waits by the carts, whether Grandfather
+- **17 August.** The line is made public, and Mother's sister lives on the other side of it. The child
+  writes her a card with three lines: what, how we know it, and when that was. What was so on Thursday
+  may have changed since, and only a child that goes and looks finds that out. It can also write that it
+  has seen what it only heard. The day is spent at home or by the carts, after the way taken in the night.
+- **What comes of it.** What Father was told in July, what lies in the bundle, who was told what, how
+  the child answers its sister, and what stands on the card change who knocks, who waits by the carts, whether Grandfather
   comes along, and the page “Afterwards”. No choice is marked as right.
 
 ## Status
@@ -66,8 +70,8 @@ same project.
   the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
   mouse and keys and with fingers on a screen of an iPhone's shape, and so was the first scene on the
   public page.
-- **Not checked yet:** the Sunday of 10 August and what comes of it, in the exported builds and in a
-  browser (they came later, and the public page does not have them yet); a real graphics card and its frame rate, an iPhone, Safari or any other real
+- **Not checked yet:** 10 August, 17 August and what comes of them, in the exported builds and in a
+  browser (they came later); a real graphics card and its frame rate, an iPhone, Safari or any other real
   telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
   the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
@@ -118,9 +122,9 @@ project's settings, under "General", if the team is older than 30 October 2026 o
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
 - `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
-- `scripts/story/` the parts of the story (`story.gd`), the Sunday of the bundle (`packing.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), what the child has done (`doings.gd`) and what became of it (`aftermath.gd`), the handkerchief, overheard talk, places and paths.
+- `scripts/story/` the parts of the story (`story.gd`), the Sunday of the bundle (`packing.gd`), its three endings, the card of 17 August (`seventeenth.gd`), every word (`script_text.gd`), beliefs and truth (`facts.gd`), what the child has done (`doings.gd`) and what became of it (`aftermath.gd`), the handkerchief, overheard talk, places and paths.
 - `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision. `gather.gd` joins scenery that never moves, for OpenGL.
-- `scripts/ui/` captions and prompts, answers to choose from, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
+- `scripts/ui/` captions and prompts, answers to choose from, the card, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
 - `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
 - `scripts/world/detail/` what makes the place look lived in, put on by `dress.gd` once the world is built: trodden ground, painted doors and windows, household things, washing, trees and grass, animals, smoke and dust. Nothing in the story depends on it.

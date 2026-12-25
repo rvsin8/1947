@@ -47,7 +47,25 @@ const CAST := {
 		"father": ["father", Vector3(-0.90, 0.0, 2.62), 112.0],
 		"sister": ["girl_up", Vector3(-0.32, 0.0, 0.42), 18.0],
 	}],
+	# As it was in July, around the same radio.
+	"line": [FAMILY_AT_RADIO, {
+		"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 92.0],
+		"keeper": ["keeper", Vector3(8.62, 0.10, -12.2), -90.0],
+		"lampman": ["lampman", Vector3(6.62, LANE, -11.30), 118.0],
+	}],
 }
+## The same day for a family that has left the lane: they are still waiting by the carts.
+const LINE_BY_CARTS: Array[Dictionary] = [{
+	"father": ["father", Vector3(20.0, LANE, -17.9), -140.0],
+	"mother": ["mother", Vector3(19.6, LANE, -19.2), -130.0],
+	"sister": ["girl_up", Vector3(20.35, LANE, -19.55), -112.0],
+	"grandfather": ["elder_up", Vector3(19.1, LANE, -18.0), -152.0],
+	"carter": ["carter", Vector3(20.75, -0.12, -23.0), -62.0],
+	"lampman": ["lampman", Vector3(19.3, LANE, -22.3), 116.0],
+}]
+## The lampman comes by for the card.
+const LAMPMAN_COMES: Array = ["lampman", Vector3(-6.5, LANE, -2.2), 0.0]
+const LAMPMAN_TO_DOOR: Array[Vector3] = [Vector3(-6.4, LANE, 2.4), Vector3(-5.52, -0.03, 3.0)]
 const LANE_IN_AUGUST := {
 	"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 92.0],
 	"reader": ["reader", Vector3(-6.28, LANE, 4.66), -96.0],
@@ -93,7 +111,9 @@ const CHILD := {
 	"tell": [Vector3(-0.75, 0.0, 1.62), -60.0, -4.0],
 	"bundle": [Vector3(0.55, 0.0, 1.25), 47.0, -6.0],
 	"august": [Vector3(1.95, 0.0, 1.95), 84.0, -2.0],
+	"line": [Vector3(1.0, 0.0, 1.8), -54.5, 0.0],
 }
+const CHILD_BY_CARTS: Array = [Vector3(17.7, LANE, -20.7), -125.0, 0.0]
 
 const MOTHER_TO_DOOR: Array[Vector3] = [Vector3(3.55, 0, -0.55), Vector3(2.25, 0, 0.75), Vector3(2.0, 0, 2.95), Vector3(-1.2, 0, 3.35), Vector3(-3.80, 0, 3.05)]
 const NEIGHBOUR_HOME: Array[Vector3] = [Vector3(-6.3, LANE, 3.5), Vector3(-7.75, 0.0, 4.4), Vector3(-9.3, 0.02, 4.4)]

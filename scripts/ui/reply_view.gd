@@ -39,10 +39,10 @@ func _ready() -> void:
 	var most := minf(820.0 * Lettering.grow, Lettering.across * 0.86)
 	var wide := 0.0
 	for line: Array in lines:
-		wide = maxf(wide, minf(face.get_string_size("“%s”" % line[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 40.0, most))
+		wide = maxf(wide, minf(face.get_string_size(_said(line[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 40.0, most))
 	for line: Array in lines:
 		var id: String = line[0]
-		var b := MenuKit.button("“%s”" % line[1], func() -> void: _say(id), 22)
+		var b := MenuKit.button(_said(line[1]), func() -> void: _say(id), 22)
 		b.name = "Say_" + id
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = wide
@@ -53,6 +53,11 @@ func _ready() -> void:
 	_box.modulate.a = 0.0
 	_lay_out()
 	_buttons[0].grab_focus()
+
+
+## What is said stands in quotation marks; what is only done, in brackets.
+func _said(words: String) -> String:
+	return words if words.begins_with("(") else "“%s”" % words
 
 
 ## In the lower middle, where the captions stand, so that the face above stays free. It moves to the left

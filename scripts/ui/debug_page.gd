@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## F10: where the story stands, who is where, and what is believed next to what is so. While it is
-## open, 1 to 8 start again at any part of the story, and 0 hears everything at once.
+## open, 1 to 9 start again at any part of the story, and 0 hears everything at once.
 
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -47,6 +47,8 @@ func report() -> String:
 	for who: String in s.doings.told:
 		words.append("%s: %s → %s" % [who, s.doings.told[who]["fact"], s.doings.outcome(who) if s.doings.outcome(who) != "" else "nothing comes of it"])
 	out.append("In the bundle: %s   passed on: %s   coin: %s   answer: %s" % [", ".join(s.doings.carried) if not s.doings.carried.is_empty() else "nothing", ", ".join(words) if not words.is_empty() else "nothing", s.doings.coin if s.doings.coin != "" else "–", s.doings.answer if s.doings.answer != "" else "–"])
+	if not s.doings.card.is_empty():
+		out.append("On the card: %s   worth: %s%s" % [s.doings.card, s.doings.card_worth(), ", claims to have seen it" if s.doings.claimed else ""])
 	for t in s.talks:
 		out.append("Talk %s: %s, line %d of %d, wary %.0f%%%s" % [t.title, ["waiting", "talking", "hushed", "over"][t.state], t.at_line + 1, t.lines.size(), t.alarm * 100.0, ", child listens" if t.listening else ""])
 	out.append("")
@@ -64,7 +66,7 @@ func report() -> String:
 		if s.person(role).visible:
 			here.append("%s (%.1f, %.1f)" % [role, s.person(role).position.x, s.person(role).position.z])
 	out.append("Here: " + ", ".join(here))
-	out.append("1–8: start at " + ", ".join(Story.BEATS) + "     0: hear everything")
+	out.append("1–9: start at " + ", ".join(Story.BEATS) + "     0: hear everything")
 	return "\n".join(out)
 
 

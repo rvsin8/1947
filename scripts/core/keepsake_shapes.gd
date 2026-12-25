@@ -5,6 +5,9 @@ extends RefCounted
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 
 
+const NEW_IRON := Color(3.4, 3.3, 3.1)
+
+
 ## Builds `asset` into `kit`; false if this file does not know it.
 static func shape(kit: MeshKit, asset: String, p: Dictionary) -> bool:
 	match asset:
@@ -20,6 +23,8 @@ static func shape(kit: MeshKit, asset: String, p: Dictionary) -> bool:
 			_tied_papers(kit)
 		"rag_doll":
 			_rag_doll(kit)
+		"nailed_board":
+			_nailed_board(kit)
 		_:
 			return false
 	return true
@@ -27,6 +32,17 @@ static func shape(kit: MeshKit, asset: String, p: Dictionary) -> bool:
 
 static func _at(x: float, y: float, z: float, turn := Vector3.ZERO) -> Transform3D:
 	return Transform3D(Basis.from_euler(turn), Vector3(x, y, z))
+
+
+## A board across the dyers' gate, held by three nails: their heads in front, their points behind.
+static func _nailed_board(kit: MeshKit) -> void:
+	kit.stiff = true
+	kit.soft_box("timber", _at(0, 0, 0, Vector3(0, 0, 0.16)), Vector3(1.55, 0.15, 0.030),
+			{"edge": 0.006, "cell": 0.4, "grain": Vector3.RIGHT, "color": Color(1.42, 1.34, 1.20)})
+	for x: float in [-0.62, 0.05, 0.60]:
+		var y := x * tan(0.16)
+		kit.soft_box("iron", _at(x, y, 0.020, Vector3(0, 0, x * 3.0)), Vector3(0.034, 0.034, 0.014), {"edge": 0.005, "color": NEW_IRON})
+		kit.pole("iron", [Vector3(x, y, 0.0), Vector3(x, y, -0.32), Vector3(x, y, -0.355)], [0.0075, 0.0075, 0.001], 6, NEW_IRON)
 
 
 ## A square of cloth laid open on a bed, its corners turned up a little.

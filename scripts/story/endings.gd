@@ -3,6 +3,7 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const Aftermath := preload("res://scripts/story/aftermath.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
 const Lane := preload("res://scripts/world/lane.gd")
@@ -11,9 +12,17 @@ const Places := preload("res://scripts/story/places.gd")
 const Procession := preload("res://scripts/story/procession.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
+## What the hands reach for in the dark, and what is only felt through the cloth: the first of each that
+## is in the bundle has its moment.
+const IN_HANDS: Array[String] = ["doll", "blanket", "pot"]
+const IN_POCKETS: Array[String] = ["seeds", "key", "papers"]
+const FOR_HIM: Array[String] = ["key", "seeds"]
+
 var story: Node  # story.gd, which makes this node.
 var open_pages: EndingPages
 
+## Things from the bundle that have already had their moment.
+var _spoken_of: Array[String] = []
 var _noise_from := 0.3
 var _noise_to := 0.3
 var _noise_time := 0.0
@@ -58,6 +67,52 @@ func _blink(change: Callable) -> void:
 	await story.wait(0.5)
 	story.hud.lids.move_to(0.0, 1.2)
 	await story.wait(1.2)
+
+
+# ---------------------------------------------------------------- what comes back that night
+
+## What somebody says about one of these things, if it was carried; otherwise nothing.
+func _about(things: Array[String]) -> Array:
+	var thing: String = story.doings.first_of(things.filter(func(t: String) -> bool: return not (t in _spoken_of)))
+	return Text.IN_THE_NIGHT[thing] if thing != "" else []
+
+
+## The little sister asks what everybody hears. There is no answer that spares her anything.
+func _sister_asks() -> void:
+	await story.say(Text.SISTER["ask"])
+	var said: String = await story.ask(Text.REPLIES["sister"])
+	story.doings.answer = said
+	await story.say(story._answered_with("sister", said) + Text.SISTER[said])
+	story.look_ahead()
+
+
+## While it is loudest, the child can hold her hand.
+func _offer_hand() -> void:
+	story.doings.held_hand = false
+	story.hud.aim(Text.AIMS["path_hand"])
+	story.add_spot("hand", "hold my little sister's hand", story.person("sister"), func() -> void:
+		story.doings.held_hand = true
+		story.drop_spot("hand")
+		story.hud.aim("")
+		story.person("sister").gaze = story.player
+		if story.ambience != null:
+			story.ambience.heartbeat *= 0.4).reaching(2.6).holding(1.5)
+
+
+## And afterwards she says what she makes of it all.
+func _hand_let_go() -> void:
+	story.drop_spot("hand")
+	story.hud.aim("")
+	await story.say(Text.SISTER["held" if story.doings.held_hand else "not_held"] + _sister_says())
+
+
+func _sister_says() -> Array:
+	var lines: Array = []
+	if story.doings.coin == "chickpeas":
+		lines.append_array(Text.SISTER["chickpeas"])
+	if story.doings.answer != "":
+		lines.append_array(Text.SISTER["after_" + story.doings.answer])
+	return lines
 
 
 func _sit(at: Vector3, towards: Vector3) -> void:
@@ -107,15 +162,60 @@ func _quiet_door() -> void:
 		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
 		story.look_ahead())
 	var lines: Array = Text.SCENES["door_inside"]
-	await story.say(lines.slice(0, 3))
+	await story.say(lines.slice(0, 3) + _about(IN_HANDS))
+	await _sister_asks()
 	_noise(1.0, 7.0)
-	await story.wait(5.0)
+	_offer_hand()
+	await story.wait(6.0)
 	await story.say(lines.slice(3, 5))
 	await story.wait(4.0)
 	_noise(0.12, 14.0)
 	await story.wait(5.0)
-	await story.say(lines.slice(5))
+	await _hand_let_go()
+	if story.doings.outcome("reader") == "door":
+		await _somebody_knocks()
+	else:
+		await story.say(lines.slice(5, 6))
+	await story.say(_about(IN_POCKETS) + lines.slice(6))
 	await _close_eyes()
+
+
+## Somebody else knows how to knock, because the child has told him. If it does not go to the door, the
+## neighbour does: nobody is left standing outside.
+func _somebody_knocks() -> void:
+	var lane: Lane = story.stage.lane
+	var door := Lane.NEIGHBOUR_DOOR + Vector3(0.1, 0.6, 0)
+	await story.wait(1.5)
+	_noise(0.34, 5.0)
+	for i in 2:
+		story.sounds.play("knock_low", door)
+		await story.wait(0.55)
+	story._bring({"reader": Places.READER_KNOCKS})
+	await story.wait(1.2)
+	await story.say(Text.SCENES["door_knock"])
+	story.hud.aim(Text.AIMS["path_open"])
+	story.player.seat_eye = 0.0
+	story.player.can_move = true
+	var opened := [false]
+	story.add_spot("open", "open the door", Lane.NEIGHBOUR_DOOR + Vector3(-0.15, 1.05, 0), func() -> void: opened[0] = true).reaching(1.9)
+	await story.until(func() -> bool: return opened[0], 40.0)
+	story.drop_spot("open")
+	story.hud.aim("")
+	if not opened[0]:
+		await story.say(Text.SCENES["door_reader_late"])
+	story.player.can_move = false
+	# As before, no sound belongs to this.
+	lane.neighbour_door.swing(true, 1.9)
+	await story.wait(1.7)
+	_noise(0.10, 10.0)
+	var lines: Array = Text.SCENES["door_reader"]
+	await story.say(lines.slice(0, 2))
+	await _blink(func() -> void:
+		lane.neighbour_door.swing(false, 0.0)
+		story._bring({"reader": Places.READER_INSIDE})
+		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
+		story.look_ahead())
+	await story.say(lines.slice(2))
 
 
 ## Indoors Father lets go of what he carried here.
@@ -168,10 +268,15 @@ func _behind_the_lamp() -> void:
 	lane.dyers_gate.swing(true, 2.2)
 	await story.wait(1.4)
 	await story.say(Text.SCENES["gate_lifts"])
-	story.look_ahead()
+	await _sister_asks()
+	await _grandfather_stops(family)
 	# The lamp goes ahead; the family comes behind.
 	var lampman: Person = story.person("lampman")
 	story._bring(Places.WAITING_AT_CARTS)
+	var elsewhere: bool = story.doings.outcome("reader") in ["door", "sits"]
+	if elsewhere:
+		# He sits behind a door tonight, with his lamp out.
+		story.person("reader").be(false)
 	family.add(lampman, -3.4)
 	story.player.can_move = true
 	hud.aim(Text.AIMS["path_lamp"])
@@ -208,13 +313,59 @@ func _behind_the_lamp() -> void:
 	lampman.turn_to(story.player.global_position)
 	await story.wait(0.6)
 	var lines: Array = Text.SCENES["gate_end"]
-	await story.say(lines.slice(0, 3))
+	await story.say(lines.slice(0, 2) + (Text.SCENES["gate_sent"] if story.doings.outcome("neighbour") == "sends" else []) + lines.slice(2, 3))
 	lampman.gaze = null
 	lampman.walk(Places.LAMPMAN_GOES_BACK, 1.3)
 	await story.say(lines.slice(3))
+	await story.say(_from_the_carts("carter") + ([] if elsewhere else _from_the_carts("reader")))
+	await story.say(_about(IN_HANDS) + _sister_says() + _about(IN_POCKETS))
 	story.look_ahead()
-	await story.wait(6.0)
+	await story.wait(5.0)
 	await _close_eyes()
+
+
+## What somebody who waits by the carts makes of what the child told them on Sunday.
+func _from_the_carts(who: String) -> Array:
+	var says: Dictionary = Text.AT_THE_CARTS[who]
+	return says.get(story.doings.outcome(who), says[""])
+
+
+## At the gate Grandfather says that he will stay behind, unless somebody has already talked to him
+## about it. Then the child goes back for him.
+func _grandfather_stops(family: Procession) -> void:
+	if story.grandfather_settled():
+		await story.say(Text.SCENES["gate_he_was_shown" if "he_stays" in story._answered else "gate_he_was_asked"])
+		story.look_ahead()
+		return
+	var old: Person = story.person("grandfather")
+	await story.until(func() -> bool: return old.position.distance_to(Lane.DYERS_GATE) < 7.5 and old._pace < 0.1, 30.0)
+	family.remove(old)
+	old.stand(old.position, old.rotation_degrees.y)
+	old.be(true)
+	old.turn_to(Lane.DYERS_GATE)
+	# The others make way, so that the child sees him standing there.
+	var in_line := {}
+	for role: String in ["father", "mother", "sister"]:
+		in_line[role] = family.step_aside(story.person(role), 1.05 if role == "father" else -1.0)
+	await story.say(Text.SCENES["gate_he_stops"])
+	story.look_ahead()
+	story.player.can_move = true
+	story.hud.aim(Text.AIMS["path_grandfather"])
+	var taken := [false]
+	story.add_spot("grandfather", "take Grandfather's hand", old, func() -> void: taken[0] = true).reaching(2.1).holding(1.2)
+	await story.until(func() -> bool: return taken[0], 90.0)
+	story.drop_spot("grandfather")
+	story.hud.aim("")
+	if taken[0]:
+		var why: String = story.doings.first_of(FOR_HIM)
+		_spoken_of.append(why)
+		await story.say(Text.FOR_GRANDFATHER[why] + Text.SCENES["gate_he_comes"], true)
+	else:
+		await story.say(Text.SCENES["gate_he_is_fetched"], true)
+	story.look_ahead()
+	for role: String in in_line:
+		family.step_aside(story.person(role), in_line[role])
+	family.rejoin(old, 4.9)
 
 
 ## The way round the child that leaves more room.
@@ -287,10 +438,13 @@ func _until_dawn() -> void:
 		story.look_ahead())
 	hud.hint(Text.HINTS["wait"], 7.0)
 	var lines: Array = Text.SCENES["stay_night"]
+	await story.say(_about(IN_HANDS))
+	await _sister_asks()
 	await story.say(lines.slice(0, 1))
 	_noise(1.0, 14.0)
 	if story.ambience != null:
 		story.ambience.heartbeat = 0.55
+	_offer_hand()
 	await story.wait(13.0)
 	await story.say(lines.slice(1, 2))
 	await story.wait(5.0)
@@ -299,13 +453,14 @@ func _until_dawn() -> void:
 		story.ambience.heartbeat = 0.0
 	await story.wait(6.0)
 	await story.say(lines.slice(2, 3))
+	await _hand_let_go()
 	story.stage.season.change("dawn", 18.0)
 	await story.wait(12.0)
 	if story.ambience != null:
 		story.ambience.crickets = 0.0
 		story.ambience.birds = 0.6
 	await story.wait(4.0)
-	await story.say(lines.slice(3))
+	await story.say(_about(IN_POCKETS) + lines.slice(3))
 	await story.wait(3.0)
 	await _close_eyes()
 
@@ -332,6 +487,7 @@ func pages(which: String) -> void:
 	open_pages = EndingPages.new()
 	open_pages.which = which
 	open_pages.knots = story.knots
+	open_pages.after = Aftermath.lines(which, story.doings, story.knots, story.grandfather_settled())
 	open_pages.others = story.seen.size() < Text.ENDINGS.size()
 	add_child(open_pages)
 	# Nobody sees the world behind the pages. Whatever comes next turns it on again.

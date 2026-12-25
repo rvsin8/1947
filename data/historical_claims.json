@@ -462,6 +462,76 @@
       "needs_review": true
     },
     {
+      "id": "story_sunday",
+      "claim": "10 August 1947 was a Sunday and 14 August a Thursday.",
+      "date": "1947-08-10",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd"],
+      "to_check": "The days follow from the calendar. Confirm that a Sunday was a free day for this family and this lane, or drop the name of the day.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_packing",
+      "claim": "In the days before 14 August 1947 families in Lahore packed in secret and gave other reasons when neighbours asked.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd"],
+      "to_check": "The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_house_key",
+      "claim": "Families who left in 1947 took the keys of their houses with them and kept them.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/core/keepsake_shapes.gd"],
+      "to_check": "Often told of those who left. Find a source for Punjab, and check the look of the key and whether such a door had a lock.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_house_papers",
+      "claim": "Families took title deeds and letters with them and had to show papers to officials afterwards.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/core/keepsake_shapes.gd"],
+      "to_check": "Confirm what a family in a Lahore lane would have had in writing about its house, and what offices asked for later.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_turned_back",
+      "claim": "In July and August 1947 people on foot and with carts were turned back at night on the way to the station in Lahore.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "The lampman and the carter say so. Confirm that roads were shut to people on foot, by whom, and at what hours. See also story_shut_roads.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_chickpeas",
+      "claim": "A corner shop in Lahore sold roasted chickpeas for a small coin.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Confirm the snack, and that it was not rationed that summer. No price is named, and the coin has no name either.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_carts_for_people",
+      "claim": "Carters waited at the edge of the city on the night of 14 August 1947 and took people who came on foot.",
+      "date": "1947-08-14",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/endings.gd"],
+      "to_check": "Invented for the story. Confirm that it is plausible, and whether carters were paid for it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "people_clothing",
       "claim": "People in a Lahore lane wore long loose shirts, wrapped or gathered lower garments, shawls over the head and wound turbans, and often went barefoot.",
       "date": "1947",

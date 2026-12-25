@@ -6,6 +6,7 @@ extends Node
 
 const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
+const Doings := preload("res://scripts/story/doings.gd")
 const Endings := preload("res://scripts/story/endings.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
@@ -13,11 +14,13 @@ const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const Packing := preload("res://scripts/story/packing.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
 const Procession := preload("res://scripts/story/procession.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
+const ReplyView := preload("res://scripts/ui/reply_view.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
 const Spot := preload("res://scripts/story/spot.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
@@ -31,7 +34,7 @@ signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
 
-const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "august"]
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "august"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
 
 var stage: LahoreStage
@@ -48,12 +51,16 @@ var beat := ""
 var month := Facts.JULY
 ## The one thing that Father was told in July; "" for nothing.
 var told := ""
+## What the child has carried, passed on and answered.
+var doings := Doings.new()
 ## The ways through the night that the family has agreed to.
 var ways := {"door": false, "gate": false, "stay": false}
 ## Endings already seen, in any run.
 var seen: Array[String] = []
 var speaking := false
 var kerchief: HandkerchiefView
+## Somebody waits for the child's answer.
+var reply: ReplyView
 ## The family, walking behind the child.
 var family: Procession
 ## Somebody wants to be shown a knot.
@@ -74,6 +81,10 @@ var _since_knock := 99.0
 var _hinted: Array[String] = []
 var _ending: Endings
 var _previewing := false
+## What the child is about to think, and for how long it has been quiet enough for that.
+var _thoughts: Array[String] = []
+var _thought: Array[String] = []
+var _quiet := 0.0
 
 
 func setup(world: LahoreStage, child: Player, screen: Hud, air: ProceduralAudio, noises: SpotSounds) -> void:
@@ -97,7 +108,7 @@ func person(role: String) -> Person:
 # ---------------------------------------------------------------- keeping the story
 
 func _keep() -> void:
-	SaveGame.write({"beat": beat, "told": told, "knots": knots.to_save(), "seen": seen})
+	SaveGame.write({"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen})
 
 
 ## Takes up a saved story. False if it cannot be used.
@@ -108,6 +119,7 @@ func restore(data: Dictionary) -> bool:
 	knots.from_save(data.get("knots", {}))
 	var said: Variant = data.get("told", "")
 	told = said if said is String and Facts.has(said) else ""
+	doings.from_save(data.get("doings", {}))
 	recall_endings(data.get("seen", []))
 	beat = at
 	return true
@@ -130,6 +142,11 @@ func _exit_tree() -> void:
 	people.clear()
 
 
+## True while something is open that the child chooses from.
+func choosing() -> bool:
+	return kerchief != null or reply != null
+
+
 ## True while the last pages are open.
 func reading() -> bool:
 	return _ending != null and _ending.open_pages != null
@@ -137,14 +154,14 @@ func reading() -> bool:
 
 ## F9: shows the same place in the other month, and back again. Only the look changes.
 func preview_other_month() -> void:
-	if speaking or kerchief != null or _ending != null:
+	if speaking or choosing() or _ending != null:
 		return
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
 	var bar := stage.lane.gate_bar.transform
 	stage.set_month(late, false)
 	stage.lane.gate_bar.transform = bar
-	stage.season.change("august" if late else "july")
+	stage.season.change("august" if late else ("sunday" if beat == "bundle" and not _previewing else "july"))
 	stage.light_home_lamp(late)
 	if not _previewing:
 		stage.lane.shutter.visible = late or beat == "errand_back" or beat == "tell"
@@ -176,6 +193,8 @@ func play(from := "radio") -> void:
 				next = await _errand_back()
 			"tell":
 				next = await _tell()
+			"bundle":
+				next = await _bundle()
 			_:
 				next = await _august()
 	finished.emit()
@@ -187,7 +206,7 @@ func arrange(b: String) -> void:
 	month = Facts.AUGUST if late else Facts.JULY
 	_previewing = false
 	stage.set_month(late)
-	stage.season.change("august" if late else ("july_late" if b in ["errand_back", "tell"] else "july"))
+	stage.season.change("august" if late else str({"errand_back": "july_late", "tell": "july_late", "bundle": "sunday"}.get(b, "july")))
 	var lane := stage.lane
 	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell"], 0.0)
 	lane.neighbour_door.swing(false, 0.0)
@@ -245,10 +264,10 @@ func _air(b: String) -> void:
 	ambience.brush = 0.0
 	ambience.breeze = 0.5
 	ambience.city_hum = 0.45
-	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else 0.0
+	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else 0.0)
 	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
 	ambience.unrest = 0.30 if b == "august" else 0.0
-	ambience.birds = 0.0
+	ambience.birds = 0.5 if b == "bundle" else 0.0
 
 
 func _clear() -> void:
@@ -283,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	if family != null:
 		family.advance(player.global_position, delta)
 	_offer(delta)
+	_think(delta)
 	ticked.emit(delta)
 
 
@@ -305,6 +325,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_kerchief()
 
 
+## Two things that were heard meet in the child's head, once it is quiet around it.
+func _think(delta: float) -> void:
+	if _thoughts.is_empty():
+		return
+	var loud := speaking or choosing() or hud.spoken != "" or not player.can_move
+	for t in talks:
+		loud = loud or t.listening
+	_quiet = 0.0 if loud else _quiet + delta
+	if _quiet > 0.7:
+		_quiet = 0.0
+		var words: String = Text.THOUGHTS[_thoughts.pop_front()]
+		hud.say("", words, Conversation.reading_time(words) + 1.0)
+
+
+func _put_together() -> void:
+	for pair: Array in [["two_roads", "station_road", "road_shut"], ["gate_and_lamp", "dyers_gate", "lamp_man"], ["not_for_him", "he_stays", "he_stays"]]:
+		if not (pair[0] in _thought) and knots.knows(pair[1], Facts.Part.WHAT) and knots.knows(pair[2], Facts.Part.WHAT | Facts.Part.CAUSE):
+			_thought.append(pair[0])
+			_thoughts.append(pair[0])
+
+
 ## The handkerchief is Mother's until she gives it.
 func knots_given() -> bool:
 	return BEATS.find(beat) > BEATS.find("handkerchief") or (beat == "handkerchief" and Handkerchief.COINS in knots.corners)
@@ -312,7 +353,7 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
-	if speaking or kerchief != null or not player.can_look:
+	if speaking or choosing() or not player.can_look:
 		hud.prompt("")
 		_held = 0.0
 		_held_on = null
@@ -432,6 +473,40 @@ func _say_one(line: Array) -> void:
 			break
 
 
+## The child is asked something. `lines` are the answers it could give, each [name, words]. Returns the
+## name of the one that was given.
+func ask(lines: Array) -> String:
+	var could := [player.can_move, player.can_look]
+	player.can_move = false
+	player.can_look = false
+	reply = ReplyView.new()
+	reply.lines = lines
+	reply.said.connect(func(id: String) -> void: happened.emit("said", id))
+	add_child(reply)
+	hud.hush()
+	Controls.hold_mouse(false)
+	var said := ""
+	while said == "":
+		var e: Array = await happened
+		if e[0] == "said":
+			said = e[1]
+	reply.queue_free()
+	reply = null
+	player.can_move = could[0]
+	player.can_look = could[1]
+	_use_down = false
+	Controls.hold_mouse(true)
+	return said
+
+
+## The words of one of the answers in Text.REPLIES, as the child says them.
+func _answered_with(question: String, said: String) -> Array:
+	for line: Array in Text.REPLIES[question]:
+		if line[0] == said:
+			return [["child", line[1]]]
+	return []
+
+
 ## Everyone near looks at whoever speaks; whoever speaks looks at the child.
 func _attend_to(role: String) -> void:
 	if not people.has(role):
@@ -462,7 +537,7 @@ func start_talk(id: String) -> Conversation:
 	var t := Conversation.new()
 	t.name = "Talk_" + id
 	add_child(t)
-	t.setup(Text.TALKS[id], people)
+	t.setup(_talk(id), people)
 	t.title = id
 	t.said.connect(_on_said)
 	t.learned.connect(_on_learned)
@@ -470,6 +545,17 @@ func start_talk(id: String) -> Conversation:
 	talks.append(t)
 	t.begin()
 	return t
+
+
+## Somebody who was told about the neighbour's door on Sunday does not wonder about the hinge.
+func _talk(id: String) -> Dictionary:
+	if id != "doorway" or doings.outcome("reader") != "door":
+		return Text.TALKS[id]
+	var talk: Dictionary = Text.TALKS[id].duplicate(true)
+	for line: Array in talk["lines"]:
+		if line[1] == "That old hinge?":
+			line[1] = "So I have heard."
+	return talk
 
 
 func stop_talk(id: String) -> void:
@@ -482,7 +568,7 @@ func stop_talk(id: String) -> void:
 
 func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
 	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
-	if speaking:
+	if speaking or choosing():
 		return
 	if clear:
 		hud.say(Text.NAMES[who], text, seconds)
@@ -495,6 +581,7 @@ func _on_learned(id: String, part: int) -> void:
 	var again := knots.heard.has(id) and knots.month(id) != month
 	if knots.hear(id, part, month):
 		hud.show_heard(id, knots.parts(id), again)
+		_put_together()
 
 
 func _on_hushed(_by: String) -> void:
@@ -705,6 +792,8 @@ func _errand_out() -> String:
 	sounds.play("coins")
 	knots.spend_coins()
 	await say(Text.SCENES["buy"].slice(2), true)
+	doings.coin = await ask(Text.REPLIES["coin"])
+	await say(_answered_with("coin", doings.coin) + (Text.SCENES["buy_chickpeas"] if doings.coin == "chickpeas" else Text.SCENES["buy_coin"]), true)
 	await say(Text.SCENES["buy_after"])
 	look_ahead()
 	return "errand_back"
@@ -739,7 +828,14 @@ func _errand_back() -> String:
 		await ticked
 	stop_talk("evening")
 	talk = null
-	await say(Text.SCENES["deliver"], true)
+	var lines: Array = Text.SCENES["deliver"]
+	var brought: Array = []
+	match doings.coin:
+		"chickpeas":
+			brought = Text.SCENES["deliver_chickpeas"]
+		"coin":
+			brought = Text.SCENES["deliver_coin"]
+	await say(lines.slice(0, 1) + brought + lines.slice(1), true)
 	return "tell"
 
 
@@ -776,6 +872,39 @@ func _tell() -> String:
 	await say(Text.SCENES["july_end"].slice(1))
 	await wait(0.8)
 	knots.let_time_pass()
+	arrange("bundle")
+	return "bundle"
+
+
+# ---------------------------------------------------------------- 10 August
+
+func _bundle() -> String:
+	player.can_look = true
+	player.can_move = false
+	doings.carried.clear()
+	doings.told.clear()
+	hud.lids.closure = 1.0
+	hud.plate(Text.PLATES["bundle"])
+	await wait(0.8)
+	hud.lids.move_to(0.0, 2.6)
+	await wait(2.2)
+	var packing := Packing.new(self)
+	packing.name = "Packing"
+	add_child(packing)
+	await packing.play()
+	hud.aim("")
+	hud.drop_hint()
+	spots.clear()
+	player.can_move = false
+	player.can_look = false
+	hud.lids.move_to(1.0, 2.4)
+	if ambience != null:
+		ambience.muffle = 1.0
+	await wait(2.8)
+	await say(Text.SCENES["bundle_night"])
+	await wait(0.6)
+	packing.queue_free()
+	knots.let_time_pass()
 	arrange("august")
 	return "august"
 
@@ -802,7 +931,7 @@ func _august() -> String:
 	await wait(0.8)
 	hud.lids.move_to(0.0, 3.0)
 	await wait(2.6)
-	await say(Text.SCENES["august_start_told_road" if told == "station_road" else "august_start"], true)
+	await say(Text.SCENES[Text.AUGUST_BEGINS.get(told, "august_start")], true)
 	look_ahead()
 	_free()
 	_offer_chats("august")
@@ -856,15 +985,25 @@ func _left_to_show() -> bool:
 func _worth(id: String) -> int:
 	var n := knots.parts(id)
 	if id == "dyers_gate":
-		n += 8 * int(_sound("lamp_man"))
+		n += 8 * int(_known_to_father("lamp_man"))
 	elif id == "lamp_man":
-		n += 8 * int(_sound("dyers_gate"))
+		n += 8 * int(_known_to_father("dyers_gate"))
 	return n
 
 
 ## Tied, and with what was said and how they know it.
 func _sound(id: String) -> bool:
 	return knots.is_tied(id) and knots.knows(id, Facts.Part.WHAT | Facts.Part.CAUSE)
+
+
+## Tied and sound, or told to Father in July: he has kept it since then.
+func _known_to_father(id: String) -> bool:
+	return told == id or _sound(id)
+
+
+## Somebody has already talked Grandfather out of staying behind.
+func grandfather_settled() -> bool:
+	return "he_stays" in _answered or doings.outcome("neighbour") == "asks_him"
 
 
 ## The child lays one knot open, and the family weighs it: who says so, how they know, and when.
@@ -899,15 +1038,21 @@ func _weigh(id: String) -> void:
 			_open_way("stay", id)
 		"dyers_gate", "lamp_man":
 			var other := "lamp_man" if id == "dyers_gate" else "dyers_gate"
-			if _sound(other):
-				await say([["child", Facts.words(other, Facts.Part.WHAT, knots.month(other))]] + Text.ANSWERS["both"], true)
+			if _known_to_father(other):
+				var first: Array = [["child", Facts.words(other, Facts.Part.WHAT, knots.month(other))]]
+				if not _sound(other):
+					first = Text.ANSWERS[other + "_told"]
+				await say(first + Text.ANSWERS["both"], true)
 				_answered.append(other)
 				_open_way("gate", id)
 			else:
 				await say(Text.ANSWERS[id + "_alone"], true)
+		"he_stays":
+			await say(Text.ANSWERS["he_stays"], true)
+			_answered.append(id)
 		_:
-			# It was true once, or never. The knot comes undone, and the corner is free again.
-			await say(Text.ANSWERS[id], true)
+			# It was true once, or never, or it leads nowhere. The knot comes undone, and the corner is free.
+			await say(Text.ANSWERS["station_road_told_shut" if id == "station_road" and told == "road_shut" else id], true)
 			knots.untie(knots.corner_of(id))
 			knots.heard.erase(id)
 			knots.changed.emit()

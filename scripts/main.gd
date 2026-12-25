@@ -220,7 +220,7 @@ func _leave() -> void:
 
 ## The child looks about with the mouse now, or would.
 func _wants_mouse() -> bool:
-	return at == PLAY and pause == null and story != null and story.kerchief == null and not story.reading()
+	return at == PLAY and pause == null and story != null and not story.choosing() and not story.reading()
 
 
 ## A browser gives the mouse back by itself when Esc is pressed, without a word about the key, and it
@@ -320,7 +320,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func jump_to(beat: String) -> void:
 	var seen := story.seen.duplicate()
 	var knots := story.knots.to_save()
+	var doings := story.doings.to_save()
 	_new_story()
 	story.knots.from_save(knots)
+	story.doings.from_save(doings)
 	story.recall_endings(seen)
 	_play(beat)

@@ -1,9 +1,11 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Aftermath := preload("res://scripts/story/aftermath.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
+const Doings := preload("res://scripts/story/doings.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const FrameWatch := preload("res://scripts/core/frame_watch.gd")
@@ -17,6 +19,7 @@ const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
 const Plays := preload("res://tests/plays.gd")
+const ReplyView := preload("res://scripts/ui/reply_view.gd")
 const Robot := preload("res://tests/robot.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
 const Settings := preload("res://scripts/core/settings.gd")
@@ -28,7 +31,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 
 const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "wild_july", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "wild_july", "wild_sunday", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -99,14 +102,14 @@ func jump(beat: String) -> void:
 	await robot.rest(0.1)
 
 
-## A story kept at the beginning of 14 August, with these things tied.
-func night_with(ids: Array) -> Dictionary:
+## A story kept at the beginning of 14 August, with these things tied, and with what was done before.
+func night_with(ids: Array, done := {}, told := "") -> Dictionary:
 	var heard := {}
 	var corners := ["", "", "", ""]
 	for i in ids.size():
 		heard[ids[i]] = {"parts": Facts.ALL, "month": Facts.JULY}
 		corners[i] = ids[i]
-	return {"beat": "august", "told": "", "seen": [], "knots": {"corners": corners, "heard": heard, "ever": {}}}
+	return {"beat": "august", "told": told, "doings": done, "seen": [], "knots": {"corners": corners, "heard": heard, "ever": {}}}
 
 
 # ---------------------------------------------------------------- words and data
@@ -193,9 +196,28 @@ func _script() -> void:
 	for talk: String in Text.TALKS:
 		lines.append_array(Text.TALKS[talk]["lines"])
 		lines.append_array(Text.TALKS[talk].get("cover", []))
-	for part: Dictionary in [Text.SCENES, Text.TOLD, Text.ANSWERS]:
+	for part: Dictionary in [Text.SCENES, Text.TOLD, Text.ANSWERS, Text.IN_THE_NIGHT, Text.FOR_GRANDFATHER, Text.SISTER]:
 		for key: String in part:
 			lines.append_array(part[key])
+	for id: String in Text.THINGS:
+		lines.append(Text.THINGS[id][1])
+		lines.append(Text.LEFT_BEHIND[id])
+	for question: String in Text.REPLIES:
+		for reply: Array in Text.REPLIES[question]:
+			lines.append(["child", reply[1]])
+	for id: String in Text.IN_OTHER_WORDS:
+		lines.append_array([["child", Text.IN_OTHER_WORDS[id][0]], ["child", Text.IN_OTHER_WORDS[id][1]]])
+	lines.append_array([["child", Text.BLANKETS], ["child", Text.TO_HER_FACE]])
+	for who: String in Doings.PEOPLE:
+		var about: Dictionary = Text.GOODBYES[who]
+		lines.append_array(about["asks"] + about["nothing"] + about["half"] + [[who, about["after"]], [who, Text.HOW]])
+		for id: String in Text.PASSED_ON[who]:
+			lines.append_array(Text.PASSED_ON[who][id][1])
+	for who: String in Text.AT_THE_CARTS:
+		for what: String in Text.AT_THE_CARTS[who]:
+			lines.append_array(Text.AT_THE_CARTS[who][what])
+	for id: String in Text.THOUGHTS:
+		lines.append(["narrator", Text.THOUGHTS[id]])
 	for beat: String in Text.CHATS:
 		t.check(beat in Story.BEATS, "small talk belongs to a part of the story: " + beat)
 		for role: String in Text.CHATS[beat]:
@@ -215,12 +237,18 @@ func _script() -> void:
 		all += Text.ENDINGS[which]["title"] + Text.ENDINGS[which]["text"] + "\n"
 		_even(Text.ENDINGS[which]["text"], 29, 800.0)
 	_even(Text.LAST_WORDS, 29, 800.0)
+	for id: String in Text.AFTER_THINGS:
+		all += "\n".join(Text.AFTER_THINGS[id].values()) + "\n"
+	for who: String in Text.AFTER_PEOPLE:
+		for what: String in Text.AFTER_PEOPLE[who]:
+			all += "\n".join(Text.AFTER_PEOPLE[who][what].values()) + "\n"
+	all += Text.AFTER_GRANDFATHER
 	all = (all + Text.LAST_WORDS + Text.OTHER_WAYS).to_lower()
 	for word: String in NEVER_SAID:
 		t.check(RegEx.create_from_string("\\b" + word).search(all) == null, "the story never says “%s”" % word)
 	t.same(Text.PARTS.keys(), Story.BEATS as Array, "every part of the story has a name for the cover")
 	# Aims, hints and scenes that the code asks for by name.
-	var code := FileAccess.get_file_as_string("res://scripts/story/story.gd") + FileAccess.get_file_as_string("res://scripts/story/endings.gd")
+	var code := FileAccess.get_file_as_string("res://scripts/story/story.gd") + FileAccess.get_file_as_string("res://scripts/story/endings.gd") + FileAccess.get_file_as_string("res://scripts/story/packing.gd")
 	for ask: Array in [["Text\\.AIMS\\[\"(\\w+)\"", Text.AIMS], ["Text\\.HINTS\\[\"(\\w+)\"", Text.HINTS], ["hint_once\\(\"(\\w+)\"", Text.HINTS], ["Text\\.SCENES\\[\"(\\w+)\"", Text.SCENES]]:
 		for found in RegEx.create_from_string(ask[0]).search_all(code):
 			t.check(ask[1].has(found.get_string(1)), "the story text has “%s”" % found.get_string(1))
@@ -759,6 +787,19 @@ func pad() -> void:
 	main.story.kerchief._marks[main.story.knots.corner_of("quiet_door")].grab_focus()
 	await robot.button(JOY_BUTTON_X)
 	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	# Somebody waits for an answer.
+	await _question()
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(_marked(), "Say_coin", "the cross moves the mark among the answers")
+	await robot.button(JOY_BUTTON_START)
+	t.check(main.pause != null, "Start pauses in the middle of a question")
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.3)
+	t.check(main.pause == null and main.story.reply != null and _marked().begins_with("Say_"), "and afterwards the question still stands")
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	await robot.button(JOY_BUTTON_X)
+	await robot.rest(0.2)
+	t.check(main.story.reply == null and _said == "coin", "X says it: “%s”" % _said)
 	# Other makers, and back to the keys.
 	Controls.pad = "sony"
 	t.same(Controls.words(Text.HINTS["show"]), "Triangle: open the handkerchief      Square: show the knot", "words for one maker")
@@ -851,6 +892,11 @@ func touch() -> void:
 	t.check(main.story.knots.is_tied("quiet_door"), "a tap ties a knot")
 	await robot.touch_on(_button_called("Show it to Father"))
 	await robot.until(func() -> bool: return main.story.told == "quiet_door", 10.0, "Father's answer")
+	await _question()
+	t.check(not fingers.shown(), "the round buttons make room for a question")
+	await robot.touch_on(_button_called("“I will take it home"))
+	await robot.rest(0.2)
+	t.check(main.story.reply == null and _said == "coin", "a tap says it: “%s”" % _said)
 	for id: String in Text.HINTS:
 		var words := Controls.words(Text.HINTS[id])
 		for key: String in ["Tab", "Ctrl", "W A S D", "Mouse", "Shift", "Esc", "E:", " E "]:
@@ -861,6 +907,17 @@ func touch() -> void:
 	for id: String in Text.HINTS:
 		t.check(not Controls.words(Text.HINTS[id]).contains("Ctrl"), "the hint “%s” does not name Ctrl in a browser" % id)
 	Controls.in_browser = false
+
+
+var _said := ""
+
+
+## Asks what becomes of the small coin, wherever the child stands.
+func _question() -> void:
+	_said = ""
+	var ask := func() -> void: _said = await main.story.ask(Text.REPLIES["coin"])
+	ask.call()
+	await robot.rest(0.6)
 
 
 ## The middle of one of the round buttons on the glass.
@@ -979,8 +1036,21 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 		await robot.step()
 		_all_inside("the handkerchief with “%s”, %s" % [id, name])
 	main.story.close_kerchief()
+	# The longest question that can be asked: everything that fits, and the blankets.
+	var longest: Array = []
+	for id: String in ["he_stays", "noise_passes", "quiet_door", "station_road", "lamp_man"]:
+		longest.append([id, Text.IN_OTHER_WORDS[id][0]])
+	var reply := ReplyView.new()
+	reply.lines = longest + [["nothing", Text.BLANKETS]]
+	main.add_child(reply)
+	await robot.rest(0.3)
+	_all_inside("an answer to choose, " + name)
+	reply.free()
 	var pages := EndingPages.new()
 	pages.knots = main.story.knots
+	var done := Doings.new()
+	done.from_save({"carried": ["papers", "blanket", "pot"], "told": {"carter": {"fact": "station_road", "whole": true}, "reader": {"fact": "road_shut", "whole": true}, "neighbour": {"fact": "dyers_gate", "whole": true}}})
+	pages.after = Aftermath.lines("dawn", done, main.story.knots)
 	main.add_child(pages)
 	for number in EndingPages.PAGES:
 		pages._show(number)
@@ -1046,9 +1116,15 @@ func july() -> void:
 	story.kerchief._marks[story.knots.corner_of("quiet_door")].grab_focus()
 	await robot.rest(0.1)
 	await robot.tap(KEY_E)
-	await plays.beat("august", 60.0)
+	await plays.beat("bundle", 60.0)
 	t.same(story.told, "quiet_door", "what Father was told")
 	t.same(story.knots.heard.size(), 4, "things left by August")
+	t.same(story.doings.coin, "chickpeas", "what became of the small coin")
+	t.check(robot.heard.any(func(line: String) -> bool: return line.contains("Neither is much use without the other")), "the child puts the gate and the lamp together")
+	await plays.three_things(["doll", "pot", "seeds"])
+	await plays.goodbyes({"neighbour": "nothing", "reader": "noise_passes"}, false)
+	await plays.home_on_sunday()
+	t.same(story.knots.heard.size(), 4, "things left by the last night")
 	var early := "\n".join(robot.heard)
 	for id: String in Facts.FACTS:
 		t.check(not early.contains(Facts.FACTS[id]["was"]), "nobody says during the story what became of “%s”" % id)
@@ -1078,13 +1154,17 @@ func silent() -> void:
 	await robot.rest(0.3)
 	await robot.tap(KEY_TAB)
 	await plays.errand(false)
-	await plays.buy()
+	await plays.buy("coin")
 	await plays.way_home(false)
 	await plays.deliver()
 	t.check(story.knots.tied().is_empty(), "nothing is tied")
 	story.kerchief._pick("nothing")
-	await plays.beat("august", 60.0)
+	await plays.beat("bundle", 60.0)
 	t.same(story.told, "", "what Father was told")
+	await plays.three_things(["papers", "blanket", "key"])
+	await plays.goodbyes({}, false)
+	await plays.home_on_sunday()
+	t.check(story.doings.told.is_empty(), "nobody was told anything")
 	t.check(story.knots.heard.is_empty(), "nothing is left in mind by August")
 	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["listen_again"], 60.0, "being sent out to listen once more")
 	await robot.until(func() -> bool: return not story.speaking, 20.0, "the end of the talk")
@@ -1209,7 +1289,7 @@ func hurried_gate() -> void:
 	robot.press(KEY_SHIFT)
 	await plays.behind_the_lamp(true)
 	robot.release(KEY_SHIFT)
-	await robot.until(func() -> bool: return main.story.reading(), 200.0, "the last pages")
+	await plays.until_reading()
 	_all_at(Places.AT_CARTS)
 	await plays.last_pages()
 	t.same(SaveGame.read().get("seen"), ["gate"], "ways seen")
@@ -1263,7 +1343,193 @@ func _sent_out(tied: Array) -> void:
 	await robot.rest(0.5)
 
 
+# ---------------------------------------------------------------- what is done, and what comes of it
+
+## The child's doings by themselves: who acts on what, what is kept, and that nothing is left without
+## words on the last pages.
+func doings() -> void:
+	var d := Doings.new()
+	t.same(d.outcome("carter"), "", "somebody who was told nothing")
+	d.tell("carter", "road_shut", false)
+	t.same(d.outcome("carter"), "", "a thing known only by half moves nobody")
+	d.tell("carter", "road_shut", true)
+	t.same(d.outcome("carter"), "waits", "and a whole one does")
+	d.carried.assign(["key", "doll"])
+	d.coin = "coin"
+	var again := Doings.new()
+	again.from_save(JSON.parse_string(JSON.stringify(d.to_save())))
+	t.check(again.carried == d.carried and again.outcome("carter") == "waits" and again.coin == "coin", "doings are kept and read back")
+	t.same(again.first_of(["pot", "doll"] as Array[String]), "doll", "the first thing that was carried")
+	for nonsense: Variant in [null, 5, [], {"carried": "key", "told": [1], "coin": 7}, {"told": {"carter": "x", "nobody": {"fact": "road_shut"}, "reader": {"fact": "ghost", "whole": 1}}}]:
+		again.from_save(nonsense)
+		t.check(again.carried.is_empty() and again.told.is_empty() and again.coin == "", "doings that make no sense are dropped: %s" % [nonsense])
+	again.from_save({"carried": ["key", "key", "radio", "doll", "pot", "seeds"]})
+	t.same(again.carried, ["key", "doll", "pot"] as Array[String], "no more in the bundle than fits")
+	# Everybody makes something of everything, and everything that comes of it is told afterwards.
+	for who: String in Doings.PEOPLE:
+		t.same(Text.PASSED_ON[who].size(), Facts.FACTS.size(), "things that can be told to the %s" % who)
+		for id: String in Facts.FACTS:
+			t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id])
+			t.check(Text.AFTER_PEOPLE[who].has(Text.PASSED_ON[who][id][0]), "and what comes of it is told on the last pages")
+		for what: String in Text.AFTER_PEOPLE[who]:
+			t.check(Text.AFTER_PEOPLE[who][what].has("any"), "“%s” of the %s has words for every ending" % [what, who])
+	for id: String in Text.THINGS:
+		for table: Dictionary in [Text.LEFT_BEHIND, Text.IN_THE_NIGHT, Text.AFTER_THINGS, Places.THINGS]:
+			t.check(table.has(id), "%s is complete" % Text.THINGS[id][0])
+	for id: String in Facts.FACTS:
+		t.check(Text.IN_OTHER_WORDS.has(id), "the child can put “%s” into its own words" % id)
+	for question: String in ["people", "noise", "unknown"]:
+		t.check(Text.SISTER.has(question) and Text.SISTER.has("after_" + question), "the sister comes back to “%s”" % question)
+	for id: String in Text.AUGUST_BEGINS:
+		t.check((id == "" or Facts.has(id)) and Text.SCENES.has(Text.AUGUST_BEGINS[id]), "the last evening begins after “%s”" % id)
+	for ending: String in Text.ENDINGS:
+		var page := Aftermath.lines(ending, d, Handkerchief.new())
+		t.same(page.size(), 5, "lines after “%s”: two things and three people" % ending)
+	var known := Handkerchief.new()
+	known.hear("he_stays", Facts.Part.WHAT, Facts.JULY)
+	t.check(Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known) and not Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known, true)
+			and not Text.AFTER_GRANDFATHER in Aftermath.lines("gate", d, known), "Grandfather's secret is only told where nobody found it out")
+
+
+## The whole Sunday with every key that belongs to it, and then the neighbour's door, where somebody
+## knocks who was told how to.
+func sunday() -> void:
+	var kept := night_with(["quiet_door", "dyers_gate", "station_road"])
+	kept["beat"] = "bundle"
+	await start_game(kept)
+	await robot.rest(2.4)
+	t.same(main.cover.kept_words, Text.PARTS["bundle"], "the cover names the part")
+	await robot.tap(KEY_ENTER)
+	var story: Story = main.story
+	await plays.beat("bundle", 10.0)
+	await robot.until(func() -> bool: return main.hud.aim_text.contains("0 of 3"), 40.0, "Mother's question")
+	await robot.go([Plays.YARD])
+	# Picked up, and put back again.
+	await robot.go(Plays.TO_THING["doll"])
+	await robot.use("take_doll")
+	var packing: Node = story.get_node("Packing")
+	t.check(packing.held == "doll" and packing._things["doll"].get_parent() == main.player.camera, "the doll is in the child's hands")
+	await robot.until(func() -> bool: return not story.speaking, 10.0, "what the sister says")
+	await robot.use("back_doll")
+	t.check(packing.held == "" and packing._things["doll"].position.is_equal_approx(Places.THINGS["doll"][0]), "and back where it was")
+	await robot.go([Plays.YARD])
+	await plays.pack("pot")
+	await plays.pack("key")
+	t.check(main.hud.aim_text.contains("2 of 3"), "the aim counts: “%s”" % main.hud.aim_text)
+	await plays.pack("blanket")
+	t.same(main.hud.aim_text, Text.AIMS["packed"], "three things")
+	# A change of mind.
+	await robot.go(Plays.TO_CLOTH)
+	await robot.use("out")
+	t.check(packing.held == "blanket" and story.doings.carried == (["pot", "key"] as Array[String]), "the last thing comes out again")
+	await robot.go([Plays.YARD] + Plays.TO_THING["blanket"])
+	await robot.use("back_blanket")
+	await robot.go([Plays.YARD])
+	await plays.pack("seeds")
+	# F9 leads to the other month and back, and the Sunday is still a Sunday.
+	await robot.tap(KEY_F9)
+	await robot.tap(KEY_F9)
+	t.same(main.stage.season.look, "sunday", "the light after F9 twice")
+	await robot.go(Plays.TO_CLOTH)
+	await robot.use("done")
+	await robot.until(func() -> bool: return main.stage.lane.home_door.is_open, 60.0, "the open door")
+	t.same(story.doings.carried, ["pot", "key", "seeds"] as Array[String], "what is in the bundle")
+	await robot.until(func() -> bool: return not story.speaking, 10.0, "a quiet moment")
+	t.check(robot.heard.any(func(line: String) -> bool: return line.contains("tell her that we are coming back")), "somebody speaks for what stays behind")
+	await plays.goodbyes({"neighbour": "nothing", "reader": "quiet_door", "carter": "dyers_gate"})
+	t.same([story.doings.outcome("neighbour"), story.doings.outcome("reader"), story.doings.outcome("carter")], ["", "door", "wheels"], "what comes of the words in the lane")
+	t.same(story.knots.parts("he_stays"), Facts.ALL, "parts heard of what Grandfather says to Mother")
+	await plays.tie("he_stays")
+	await plays.home_on_sunday()
+	t.check(story.knots.is_tied("he_stays") and SaveGame.read()["doings"]["carried"] == ["pot", "key", "seeds"], "all of it is kept for the last night")
+	await plays.father_asks()
+	await plays.show("he_stays")
+	t.check(story.grandfather_settled() and not story._any_way(), "Father has talked to Grandfather, and that is not yet a way")
+	await plays.show("quiet_door")
+	await plays.quiet_door()
+	await plays.answer("noise", 60.0)
+	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["path_hand"], 30.0, "the sister's hand")
+	await robot.use("hand")
+	t.check(story.doings.held_hand, "the child holds its sister's hand")
+	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["path_open"], 60.0, "a knock, low, and twice")
+	await robot.go([Vector2(-10.2, 3.75), Vector2(-9.35, 4.35)])
+	await robot.use("open")
+	await robot.until(func() -> bool: return _child_at(Places.CHILD_SEAT_IN_ROOM), 40.0, "sitting down again")
+	await robot.rest(1.0)
+	_all_at(Places.SITTING_IN_ROOM)
+	_all_at({"reader": Places.READER_INSIDE})
+	var night := "\n".join(robot.heard)
+	for words: String in ["I knew that it was people", "Your hand is cold", "Drink, and pass it on", "told the right man"]:
+		t.check(night.contains(words) or await _hears(words), "that night somebody says “%s”" % words)
+	await plays.until_reading()
+	t.same(story._ending.open_pages.after.size(), 6, "lines about afterwards")
+	await plays.last_pages()
+
+
+func _hears(words: String, limit := 40.0) -> bool:
+	return await robot.until(func() -> bool: return "\n".join(robot.heard).contains(words), limit, "“%s”" % words)
+
+
+## A child who does not get up when it knocks: the neighbour opens. And whoever was told nothing at all
+## by an older game still gets to the end.
+func knock() -> void:
+	await _continue(night_with(["quiet_door"], {"carried": ["doll"], "told": {"reader": {"fact": "quiet_door", "whole": true}}}))
+	await plays.father_asks()
+	await plays.show("quiet_door")
+	await plays.quiet_door()
+	await plays.answer("people", 60.0)
+	await _hears("is no use if it stays shut", 120.0)
+	await plays.last_pages()
+	t.check("\n".join(robot.heard).contains("Do we know them?"), "the sister answers")
+	t.same(SaveGame.read().get("seen"), ["door"], "ways seen")
+
+
+## Half of the way was told to Father in July, Grandfather was talked to by the neighbour, and the
+## carter has brought his cart.
+func asked_gate() -> void:
+	await _continue(night_with(["lamp_man"], {"carried": ["key", "papers", "blanket"], "coin": "chickpeas",
+			"told": {"neighbour": {"fact": "he_stays", "whole": true}, "carter": {"fact": "lamp_man", "whole": true}, "reader": {"fact": "noise_passes", "whole": true}}}, "dyers_gate"))
+	await plays.father_asks()
+	t.check("\n".join(robot.heard).contains("It lies loose, as you said"), "Father remembers July")
+	await plays.show("lamp_man")
+	t.check(main.story.ways["gate"], "one knot is enough for the gate if Father knows the other half")
+	await plays.behind_the_lamp()
+	await plays.until_reading()
+	var night := "\n".join(robot.heard)
+	t.check(night.contains("does not need a guard") and not night.contains("Go on. I will put the bar back"), "Grandfather comes along by himself")
+	t.check(night.contains("I kept it for one") and night.contains("This is the other half"), "the cart is there, and the other half of the chickpeas")
+	t.check(not main.story.person("reader").visible, "the man with the newspaper sits at home")
+	await plays.last_pages()
+
+
+## At home in the dark, with nothing in the bundle that anybody would name, and no hand held.
+func hand() -> void:
+	await _continue(night_with(["noise_passes"], {}, "noise_passes"))
+	await plays.father_asks()
+	t.check("\n".join(robot.heard).contains("I have filled every jar"), "Mother remembers July")
+	await plays.show("noise_passes")
+	await plays.until_dawn()
+	await plays.answer("unknown", 60.0)
+	await plays.until_reading()
+	var night := "\n".join(robot.heard)
+	t.check(night.contains("I noticed it only when it was over") and night.contains("Do you know now?"), "the sister helps herself")
+	t.check(not main.story.spots.any(func(s: RefCounted) -> bool: return s.id == "hand"), "and the hand is not offered for ever")
+	await plays.last_pages()
+
+
+## Goes on with a kept story from the cover.
+func _continue(kept: Dictionary) -> void:
+	await start_game(kept)
+	await robot.rest(2.4)
+	await robot.tap(KEY_ENTER)
+	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the night")
+
+
 # ---------------------------------------------------------------- without sense
+
+func wild_sunday() -> void:
+	await _wild("bundle", 1008)
+
 
 func wild_july() -> void:
 	await _wild("errand_out", 7)
@@ -1280,7 +1546,7 @@ func _wild(beat: String, seed_of_it: int) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = seed_of_it
 	var keys: Array[Key] = [KEY_W, KEY_W, KEY_W, KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT, KEY_CTRL, KEY_C, KEY_E, KEY_E, KEY_E, KEY_TAB, KEY_R, KEY_SPACE,
-			KEY_ENTER, KEY_UP, KEY_DOWN, KEY_ESCAPE, KEY_F8, KEY_F9, KEY_F10, KEY_7, KEY_4, KEY_0]
+			KEY_ENTER, KEY_UP, KEY_DOWN, KEY_ESCAPE, KEY_F8, KEY_F9, KEY_F10, KEY_8, KEY_7, KEY_4, KEY_0]
 	var held := {}
 	var outside := 0
 	for i in 360:

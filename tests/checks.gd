@@ -25,6 +25,7 @@ const Story := preload("res://scripts/story/story.gd")
 const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
+const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
@@ -585,6 +586,11 @@ func _details() -> void:
 	Settings.picture = Settings.LIGHTEST
 	await robot.rest(0.5)
 	t.check(not (main.stage.get_node("Air/Dust") as Node3D).visible and not (detail.get_node("Stones") as Node3D).visible, "the lightest picture leaves the finest things out")
+	var with_shadow := func(part: GeometryInstance3D) -> bool: return part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.check(not t.get_nodes_in_group(Craft.SMALL).any(with_shadow), "and the shadows of small things")
+	Settings.picture = 0
+	await robot.rest(0.5)
+	t.check(t.get_nodes_in_group(Craft.SMALL).all(with_shadow), "which are back in the finest")
 	Settings.picture = picture
 
 

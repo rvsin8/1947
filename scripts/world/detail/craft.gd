@@ -6,6 +6,9 @@ extends "res://scripts/core/mesh_kit.gd"
 const Looks := preload("res://scripts/world/detail/looks.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 
+## The group of everything whose shadow the lightest picture can do without.
+const SMALL := &"small_things"
+
 ## Where the next pieces are put.
 var here := Transform3D.IDENTITY
 
@@ -59,7 +62,9 @@ func hang(parent: Node3D, title: String, far := 0.0, shadows := true) -> Node3D:
 		if far > 0.0:
 			part.visibility_range_end = far
 			part.visibility_range_end_margin = far * 0.1
-		if not shadows:
+		if shadows:
+			part.add_to_group(SMALL)
+		else:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(part)
 	parent.add_child(root)

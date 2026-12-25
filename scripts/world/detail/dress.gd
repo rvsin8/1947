@@ -5,6 +5,7 @@ extends Node3D
 
 const Air := preload("res://scripts/world/detail/air.gd")
 const Animals := preload("res://scripts/world/detail/animals.gd")
+const Craft := preload("res://scripts/world/detail/craft.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Furnish := preload("res://scripts/world/detail/furnish.gd")
 const Growth := preload("res://scripts/world/detail/growth.gd")
@@ -56,6 +57,9 @@ func _process(delta: float) -> void:
 		mark.visible = Settings.picture < Settings.LIGHTEST
 	for small: String in ["Stones", "GrassOnWalls"]:
 		(get_node(small) as Node3D).visible = Settings.picture < Settings.LIGHTEST
+	# Every shadow means drawing a thing once more, and more than once in the sun.
+	for part: GeometryInstance3D in get_tree().get_nodes_in_group(Craft.SMALL):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Settings.picture == Settings.LIGHTEST else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## The lanes get one ground instead of several sheets, and the floors a finer one.

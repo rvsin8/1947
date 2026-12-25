@@ -1,10 +1,10 @@
 extends Node3D
 ## The animals of the lanes: bullocks by the carts, a dog asleep in the shade, hens, a goat, sparrows that
 ## fly up when somebody comes near, pigeons and a crow on the walls, and kites - the birds - in the sky.
-## They only live in the picture: they stop nobody, say nothing and take no part in the story.
+## They only live in the picture and take no part in the story; nobody can walk through the large ones.
 
 const Looks := preload("res://scripts/world/detail/looks.gd")
-const Settings := preload("res://scripts/core/settings.gd")
+const Solid := preload("res://scripts/world/solid.gd")
 
 const MESHES := "res://assets/meshes/animals/"
 const LANE := -0.10
@@ -25,10 +25,15 @@ const STANDING: Array = [
 ]
 # By day in July only: in August the lanes have emptied.
 const IN_JULY: Array = [
-	["dog", Vector3(-10.66, LANE + 0.01, -1.72), 35.0, 1.12],
+	["dog", Vector3(-8.32, LANE + 0.01, -2.66), 24.0, 1.12],
 	["hen", Vector3(-7.35, LANE, -5.75), -30.0, 1.0], ["hen_pecking", Vector3(-7.05, LANE, -6.05), 140.0, 1.0], ["hen_pecking", Vector3(-7.42, LANE, -6.42), 60.0, 0.9],
 	["goat", Vector3(-7.30, LANE, -12.55), -62.0, 1.0],
 ]
+## How much room the large ones take up on the ground: [length, height, width].
+const ROOM := {
+	"bullock_standing": Vector3(1.9, 1.3, 0.6), "bullock_eating": Vector3(2.0, 1.3, 0.6), "bullock_lying": Vector3(1.8, 0.9, 0.8),
+	"goat": Vector3(0.8, 0.7, 0.28), "dog": Vector3(0.85, 0.25, 0.45),
+}
 ## Sparrows pecking at crumbs: [middle of the flock, how far apart, the wall they fly up to, how many]
 const FLOCKS: Array = [
 	[Vector3(1.0, 0.03, -3.35), 0.5, Vector3(0.6, 4.02, -4.62), 6], [Vector3(6.75, LANE + 0.01, -11.45), 0.35, Vector3(6.2, 3.25, -10.1), 4], [Vector3(-6.75, LANE + 0.01, -7.6), 0.45, Vector3(-8.0, 3.62, -7.9), 5],
@@ -54,8 +59,11 @@ func settle(stage: Node3D) -> void:
 	add_child(_july)
 	for a: Array in STANDING:
 		_put(self, a[0], a[1], a[2], a[3])
+		_solid(self, a)
 	for a: Array in IN_JULY:
 		_put(_july, a[0], a[1], a[2], a[3])
+		# With the rest of July, which stops being solid when its month is over.
+		_solid(stage.lane.july, a)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for flock: Array in FLOCKS:
@@ -68,6 +76,12 @@ func settle(stage: Node3D) -> void:
 		var kite := _put(self, "kite", k[0], 0.0, 1.0)
 		_kites.append(kite)
 	stage.add_child(self)
+
+
+static func _solid(parent: Node3D, a: Array) -> void:
+	if ROOM.has(a[0]):
+		var room: Vector3 = ROOM[a[0]]
+		Solid.box(parent, a[1] + Vector3(0, room.y * 0.5, 0), room, deg_to_rad(a[2]), Solid.Layer.EDGE)
 
 
 func _put(parent: Node3D, kind: String, at: Vector3, turn_deg: float, size: float) -> MeshInstance3D:

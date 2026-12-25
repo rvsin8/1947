@@ -5,7 +5,7 @@ render_mode world_vertex_coords, cull_disabled, depth_draw_never, shadows_disabl
 
 #include "seen.gdshaderinc"
 
-uniform float box = 9.0;
+uniform float box = 6.0;
 uniform vec3 wind = vec3(0.16, -0.20, 0.09);
 
 varying float near;
@@ -24,7 +24,7 @@ void vertex() {
 	vec3 across = vec3(cos(a), 0.0, sin(a));
 	vec3 up = normalize(vec3(-sin(a) * sin(b), cos(b), cos(a) * sin(b)));
 	vec2 corner = UV - 0.5;
-	VERTEX = at + (across * corner.x + up * corner.y * 0.7) * (0.008 + 0.014 * kind * kind);
+	VERTEX = at + (across * corner.x + up * corner.y * 0.7) * (0.018 + 0.034 * kind * kind);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	pale = kind;
 }
@@ -32,6 +32,6 @@ void vertex() {
 void fragment() {
 	vec2 p = UV - 0.5;
 	float torn = length(p) + 0.09 * sin(atan(p.y, p.x) * 5.0 + pale * 30.0);
-	ALBEDO = as_seen(mix(vec3(0.035, 0.031, 0.029), vec3(0.24, 0.22, 0.20), pale * pale));
+	ALBEDO = as_seen(mix(vec3(0.020, 0.018, 0.017), vec3(0.62, 0.59, 0.56), pale));
 	ALPHA = smoothstep(0.48, 0.36, torn) * near * 0.85;
 }

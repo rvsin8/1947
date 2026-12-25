@@ -16,7 +16,7 @@ void vertex() {
 	vec2 corner = UV - 0.5;
 	vec3 across = normalize(vec3(-sin(t), 0.25, cos(t)));
 	vec3 along = normalize(vec3(cos(t), 0.4 * sin(t * 2.0), sin(t)));
-	VERTEX = at + across * corner.x * 0.021 * (0.35 + 0.65 * beat) + along * corner.y * 0.012 + vec3(0.0, abs(corner.x) * 0.012 * (1.0 - beat), 0.0);
+	VERTEX = at + across * corner.x * 0.036 * (0.35 + 0.65 * beat) + along * corner.y * 0.020 + vec3(0.0, abs(corner.x) * 0.012 * (1.0 - beat), 0.0);
 	lit = 1.0 / (1.0 + 30.0 * far * far);
 }
 
@@ -25,5 +25,5 @@ void fragment() {
 	if (p.x * 0.9 + abs(p.y - p.x * 0.5) * 1.5 > 0.45) {
 		discard;
 	}
-	ALBEDO = as_seen(vec3(0.62, 0.42, 0.22) * lit);
+	ALBEDO = as_seen(vec3(1.0, 0.72, 0.40) * lit);
 }

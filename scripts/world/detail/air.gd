@@ -19,7 +19,7 @@ func fill(stage: Node3D) -> void:
 	name = "Air"
 	stage.add_child(self)
 	_dust = _swarm(self, "Dust", DriftShader, 520, 1)
-	_ash = _swarm(self, "Ash", AshShader, 150, 2)
+	_ash = _swarm(self, "Ash", AshShader, 600, 2)
 	_ash.visible = false
 	_smoke(stage.july, "Smoke", Vector3(-2.90, 0.48, -4.10), 2.4, 1.0)
 	_smoke(self, "CampSmoke", Vector3(23.35, 0.22, -18.55), 3.4, 1.0)
@@ -27,7 +27,7 @@ func fill(stage: Node3D) -> void:
 		var glow := lamp.get_node("Glow") as Node3D
 		_halo(glow, 0.85, 0.30)
 		if lamp != stage.lane.shop_lamp:
-			_swarm(glow, "Moths", MothShader, 5, 3, 2.0)
+			_swarm(glow, "Moths", MothShader, 7, 3, 2.0)
 	# The last embers of the fire by the carts light up what stands round it.
 	_camp_glow = OmniLight3D.new()
 	_camp_glow.name = "Embers"

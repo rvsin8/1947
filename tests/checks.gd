@@ -116,6 +116,27 @@ func words() -> void:
 	_facts()
 	_script()
 	_paths()
+	_letters()
+
+
+## Every letter and sign that the game writes must be in its own fonts: a browser has no others, and
+## shows a box instead.
+func _letters() -> void:
+	var used := {}
+	for folder: String in ["res://scripts", "res://scripts/story", "res://scripts/ui", "res://scripts/core", "res://scripts/intro", "res://scripts/world"]:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd"):
+				for line in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+					if not line.strip_edges().begins_with("#"):
+						for i in line.length():
+							used[line[i]] = folder.path_join(file)
+	t.check(used.size() > 80, "the letters of %d kinds are collected" % used.size())
+	for face: Font in [Lettering.sans(480), Lettering.serif(500, 0)]:
+		var missing: Array[String] = []
+		for sign: String in used:
+			if sign.unicode_at(0) >= 32 and not face.has_char(sign.unicode_at(0)):
+				missing.append("%s in %s" % [sign, used[sign]])
+		t.same(missing, [] as Array[String], "no sign is missing")
 
 
 func _ledger() -> void:

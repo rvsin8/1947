@@ -38,6 +38,9 @@ var _turn_to: Variant = null
 var _goal: Variant = null
 var _pace := 0.0
 var _carried: Dictionary = {}
+## Moved on by the town's clock (go_along), and how far the figure steps out of the child's way.
+var _led := false
+var _aside := 0.0
 
 
 func _init(who: String = "", asset: String = "") -> void:
@@ -99,6 +102,10 @@ func put_down(what: String) -> void:
 
 func stand(at: Vector3, turn_deg: float) -> void:
 	walking = false
+	_led = false
+	_aside = 0.0
+	if _holder != null:
+		_holder.position = Vector3.ZERO
 	_path.clear()
 	_turn_to = null
 	_goal = null
@@ -112,7 +119,7 @@ func stand(at: Vector3, turn_deg: float) -> void:
 ## Shows or hides the person, collider and all.
 func be(here: bool) -> void:
 	visible = here
-	_collider.collision_layer = Solid.Layer.PEOPLE if here and not walking and not seated and _goal == null else 0
+	_collider.collision_layer = Solid.Layer.PEOPLE if here and not walking and not _led and not seated and _goal == null else 0
 
 
 func eyes() -> Vector3:
@@ -128,11 +135,59 @@ func facing() -> Vector3:
 ## Walks from point to point, then emits `arrived`.
 func walk(points: Array[Vector3], speed := 1.1) -> void:
 	_path = points.duplicate()
+	_led = false
 	_goal = null
 	_speed = speed
 	walking = not _path.is_empty()
 	_turn_to = null
 	be(visible)
+
+
+## Goes `metres` further along `way`, which is used up as it is walked; `seconds` is how long that took.
+## For people who go by the town's clock: steps of any length come out at the same place.
+func go_along(way: Array[Vector3], metres: float, seconds: float) -> void:
+	if not _led:
+		_led = true
+		walking = false
+		_path.clear()
+		_goal = null
+		_turn_to = null
+		be(visible)
+	var went := 0.0
+	var ahead := Vector3.ZERO
+	while metres > went and not way.is_empty():
+		ahead = way[0] - position
+		var left := ahead.length()
+		if left <= metres - went + 0.001:
+			position = way.pop_front()
+			went += left
+		else:
+			position += ahead / left * (metres - went)
+			went = metres
+	if went > 0.0001 and Vector2(ahead.x, ahead.z).length() > 0.001:
+		rotation.y = lerp_angle(rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-seconds * 6.0))
+	_pace = went / maxf(seconds, 0.001)
+	_stride += went * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+
+
+## Has arrived, or stops for a moment.
+func halt() -> void:
+	if not _led:
+		return
+	_led = false
+	_pace = 0.0
+	be(visible)
+
+
+## Makes room for the child on a narrow way: the figure steps to the side, its path stays where it is.
+func give_way(to: Vector3, seconds: float) -> void:
+	var want := 0.0
+	if _led and is_inside_tree():
+		var off := global_transform.affine_inverse() * to
+		if absf(off.y) < 1.2 and off.z > -0.7 and off.z < 1.9 and absf(off.x) < 0.75:
+			want = -0.62 if off.x >= 0.0 else 0.62
+	_aside = lerpf(_aside, want, 1.0 - exp(-seconds * 4.0))
+	_holder.position.x = _aside
 
 
 ## Turns the whole body, unhurried, to face a point.
@@ -147,6 +202,7 @@ func keep_up(at: Vector3) -> void:
 	_goal = at
 	if began:
 		walking = false
+		_led = false
 		_path.clear()
 		be(visible)
 

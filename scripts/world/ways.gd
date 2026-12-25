@@ -19,16 +19,16 @@ const POINTS := {
 	"carts": Vector3(19.7, LANE, -17.4), "carts_south": Vector3(20.5, LANE, -12.7), "carts_out": Vector3(24.3, LANE, -10.1),
 	# The cart road down to the railway.
 	"cart_road": Vector3(26.9, STREET, -8.2), "cart_road_wall": Vector3(27.1, STREET, 5.0), "cart_road_field": Vector3(27.0, STREET, 19.0), "cart_road_end": Vector3(27.0, STREET, 34.5),
-	"ramp": Vector3(29.6, STREET, 45.4), "ramp_foot": Vector3(29.4, STREET, 48.8), "ramp_top": Vector3(21.4, PLATFORM, 48.8),
+	"ramp": Vector3(29.6, STREET, 45.4), "ramp_foot": Vector3(29.2, STREET, 48.8), "ramp_top": Vector3(21.9, PLATFORM, 48.8),
 	# Out of the south gate: a small square, and two alleys to the station road.
 	"gate": Vector3(-6.55, LANE, 10.7), "square": Vector3(-7.6, STREET, 11.9), "alley": Vector3(-9.3, STREET, 13.4), "alley_end": Vector3(-9.3, STREET, 19.9),
 	"square_east": Vector3(1.6, STREET, 11.75), "east_alley": Vector3(2.35, STREET, 13.5), "east_alley_end": Vector3(2.35, STREET, 20.7), "road_corner": Vector3(-4.3, STREET, 21.6),
 	"east_road": Vector3(6.9, STREET, 22.2), "east_road_end": Vector3(7.6, STREET, 32.5),
 	"road": Vector3(-8.9, STREET, 23.4), "road_end": Vector3(-8.2, STREET, 32.8), "forecourt": Vector3(-8.0, STREET, 36.9), "forecourt_east": Vector3(12.0, STREET, 36.0),
 	# Up the steps, through the hall, and along the platform.
-	"entrance": Vector3(-8.0, PLATFORM, 40.4), "hall": Vector3(-8.0, PLATFORM, 43.0), "platform": Vector3(-8.0, PLATFORM, 48.0),
+	"steps": Vector3(-8.0, STREET, 37.75), "entrance": Vector3(-8.0, PLATFORM, 40.1), "hall": Vector3(-8.4, PLATFORM, 43.6), "platform": Vector3(-8.6, PLATFORM, 48.0),
 	"platform_middle": Vector3(-13.2, PLATFORM, 49.4), "platform_west": Vector3(-22.0, PLATFORM, 48.4), "platform_far": Vector3(-33.0, PLATFORM, 48.6), "platform_east": Vector3(2.4, PLATFORM, 48.6), "platform_engine": Vector3(12.8, PLATFORM, 48.8),
-	"our_door": Vector3(-13.18, PLATFORM, 51.9), "next_door": Vector3(-21.98, PLATFORM, 51.9), "engine": Vector3(13.6, PLATFORM, 51.6),
+	"our_door": Vector3(-13.18, PLATFORM, 51.9), "next_door": Vector3(-21.98, PLATFORM, 51.9), "other_door": Vector3(-27.32, PLATFORM, 51.9), "engine": Vector3(13.6, PLATFORM, 51.6),
 }
 const LINKS: Array = [
 	["court", "court_south"], ["court", "court_north"], ["court", "court_east"], ["court_south", "door_in"], ["door_in", "door_out"], ["door_out", "lane_door"],
@@ -38,8 +38,8 @@ const LINKS: Array = [
 	["cart_road_end", "ramp"], ["ramp", "ramp_foot"], ["ramp_foot", "ramp_top"], ["cart_road_end", "forecourt_east"], ["forecourt_east", "forecourt"], ["forecourt_east", "east_road_end"],
 	["lane_south", "gate"], ["gate", "square"], ["square", "alley"], ["alley", "alley_end"], ["alley_end", "road"], ["road", "road_end"], ["road_end", "forecourt"],
 	["square", "square_east"], ["square_east", "east_alley"], ["east_alley", "east_alley_end"], ["east_alley_end", "road_corner"], ["road_corner", "road"], ["east_alley_end", "east_road"], ["east_road", "east_road_end"], ["east_road_end", "forecourt"],
-	["forecourt", "entrance"], ["entrance", "hall"], ["hall", "platform"], ["platform", "platform_middle"], ["platform_middle", "platform_west"], ["platform_west", "platform_far"], ["platform", "platform_east"], ["platform_east", "platform_engine"],
-	["platform_engine", "ramp_top"], ["platform_middle", "our_door"], ["platform_west", "next_door"], ["platform_engine", "engine"],
+	["forecourt", "steps"], ["steps", "entrance"], ["entrance", "hall"], ["hall", "platform"], ["platform", "platform_middle"], ["platform_middle", "platform_west"], ["platform_west", "platform_far"], ["platform", "platform_east"], ["platform_east", "platform_engine"],
+	["platform_engine", "ramp_top"], ["platform_middle", "our_door"], ["platform_west", "next_door"], ["platform_west", "other_door"], ["platform_far", "other_door"], ["platform_engine", "engine"],
 ]
 
 var _net := AStar3D.new()

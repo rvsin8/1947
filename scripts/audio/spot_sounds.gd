@@ -55,8 +55,9 @@ func is_ready() -> bool:
 	return not streams.is_empty()
 
 
-## Plays a sound at a place, or in the child's own hands if no place is given.
-func play(id: String, at: Variant = null, louder := 0.0) -> void:
+## Plays a sound at a place, or in the child's own hands if no place is given. `far` is how far off
+## it can still be heard, in metres.
+func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 	played.append(id)
 	if played.size() > 40:
 		played.pop_front()
@@ -66,8 +67,8 @@ func play(id: String, at: Variant = null, louder := 0.0) -> void:
 	if at is Vector3:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = streams[id]
-		p.unit_size = 5.0
-		p.max_distance = 32.0
+		p.unit_size = 5.0 * far / 32.0
+		p.max_distance = far
 		p.volume_db = louder
 		p.pitch_scale = pitch
 		p.finished.connect(p.queue_free)

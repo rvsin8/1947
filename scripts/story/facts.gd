@@ -95,7 +95,55 @@ const FACTS := {
 		"august": {"time": "On the morning when we packed.", "so": true},
 		"was": "He meant it. Nobody had asked him to come.",
 	},
+	# 13 August. Until then nobody can have heard these.
+	"train_late": {
+		"name": "Twenty past nine",
+		"who": "Father",
+		"what": "The train to Amritsar leaves at twenty past nine.",
+		"cause": "The clerk at the window told him so himself.",
+		"july": {"time": "Last Wednesday.", "so": false},
+		"august": {"time": "The Wednesday before.", "so": false},
+		"was": "It had been so until Monday.",
+	},
+	"train_lamp": {
+		"name": "Twenty to nine",
+		"who": "The lampman from the railway",
+		"what": "The train to Amritsar leaves at twenty to nine.",
+		"cause": "He hung the lamp on its last carriage himself.",
+		"july": {"time": "Since Monday.", "so": true},
+		"august": {"time": "Since Monday.", "so": true},
+		"was": "It left at twenty to nine, to the minute.",
+	},
+	"train_board": {
+		"name": "The board in the hall",
+		"who": "The board at the station",
+		"what": "The train to Amritsar leaves at 8.40.",
+		"cause": "I read it there myself.",
+		"july": {"time": "On Wednesday morning.", "so": true},
+		"august": {"time": "On Wednesday morning.", "so": true},
+		"was": "It left at 8.40. Anybody could have read it.",
+	},
+	"meeting": {
+		"name": "Under the clock",
+		"who": "Mother",
+		"what": "If we lose each other: under the station clock, and stand still.",
+		"cause": "She was found there herself once.",
+		"july": {"time": "When she was as old as I am.", "so": true},
+		"august": {"time": "When she was as old as I am.", "so": true},
+		"was": "Everybody who had lost somebody looked there first.",
+	},
+	"aunt_house": {
+		"name": "The third door",
+		"who": "Mother",
+		"what": "My aunt lives in the quilt-makers' lane, at the third door.",
+		"cause": "Mother has stood before it. A small tree grows out of the wall.",
+		"july": {"time": "In the spring.", "so": true},
+		"august": {"time": "In the spring.", "so": true},
+		"was": "She still lived there. The tree had grown.",
+	},
 }
+## What can only be heard on 13 August.
+const OF_THE_MORNING: Array[String] = ["train_late", "train_lamp", "train_board", "meeting", "aunt_house"]
 
 
 static func has(id: String) -> bool:

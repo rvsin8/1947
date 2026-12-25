@@ -18,6 +18,10 @@ const NAMES := {
 	"lampman": "Lampman",
 	"carter": "Carter",
 	"reader": "Man with the newspaper",
+	"woman": "Woman with the trunk",
+	"teaman": "Tea seller",
+	"driver": "Engine driver",
+	"porter": "Porter",
 	"child": "Me",
 	"narrator": "",
 }
@@ -25,6 +29,7 @@ const NAMES := {
 const PLATES := {
 	"july": "JULY 1947, 5:45 PM",
 	"bundle": "SUNDAY, 10 AUGUST 1947",
+	"train": "WEDNESDAY, 13 AUGUST 1947, 7:00 AM",
 	"august": "14 AUGUST 1947 — LAHORE",
 	"line": "SUNDAY, 17 AUGUST 1947",
 	"preview_july": "PREVIEW: JULY 1947 (F9: back)",
@@ -40,6 +45,7 @@ const PARTS := {
 	"errand_back": "The way home",
 	"tell": "Father's question",
 	"bundle": "Three things",
+	"train": "The morning train",
 	"august": "14 August",
 	"line": "The line",
 }
@@ -369,7 +375,7 @@ const SCENES := {
 		["mother", "Then they know. Come and sleep."],
 	],
 	"bundle_night": [
-		["narrator", "That was on Sunday. On Thursday nobody asked about blankets any more."],
+		["narrator", "That was on Sunday. By Wednesday nobody asked about blankets any more."],
 	],
 	"august_start": [
 		["father", "I went as far as the corner. The road is shut."],

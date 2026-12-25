@@ -9,6 +9,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 varying float up;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	float pick = floor(INSTANCE_CUSTOM.r * 7.99);
@@ -30,7 +31,7 @@ void fragment() {
 	vec2 texel = UV * vec2(textureSize(tufts_tex, 0));
 	float coarse = max(0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))), 0.0);
 	c.a = clamp(c.a * (1.0 + max(coarse - 0.5, 0.0) * 0.45), 0.0, 1.0);
-	ALBEDO = c.rgb * COLOR.rgb * mix(0.62, 1.0, clamp(up * 2.2, 0.0, 1.0));
+	ALBEDO = c.rgb * as_seen(COLOR.rgb * mix(0.62, 1.0, clamp(up * 2.2, 0.0, 1.0)));
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.40;
 	ALPHA_ANTIALIASING_EDGE = 0.3;

@@ -9,6 +9,7 @@ uniform float tile = 0.34;  // Metres for one repeat: two stars.
 varying vec3 at;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a));
@@ -19,7 +20,7 @@ void fragment() {
 	vec4 screen = texture(lattice_tex, UV / tile);
 	vec2 texel = UV / tile * vec2(textureSize(lattice_tex, 0));
 	float coarse = max(0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))), 0.0);
-	ALBEDO = COLOR.rgb * screen.rgb * mix(0.8, 1.15, texture(noise_tex, at.xz / 1.3 + at.y * 0.7).g);
+	ALBEDO = as_seen(COLOR.rgb * as_light(screen.rgb) * mix(0.8, 1.15, texture(noise_tex, at.xz / 1.3 + at.y * 0.7).g));
 	// From far away the thin bars would vanish, so they thicken.
 	ALPHA = clamp(screen.a * (1.0 + coarse * 0.35), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.45;

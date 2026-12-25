@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Animals made by tools/make_animals.py. COLOR.rgb is the coat, COLOR.a how much a point breathes; UV.x
 // goes along with the head, UV.y with the tail, or with the wings of one that flies. x is forward.
 
+#include "seen.gdshaderinc"
+
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float flies : hint_range(0.0, 1.0) = 0.0;
 instance uniform vec4 nature = vec4(1.0, 0.0, 0.3, 1.0);  // Size, moment, how restless, tint.
@@ -38,9 +40,9 @@ void fragment() {
 	float lie = texture(noise_tex, vec2(spot.x * 2.2 + spot.y * 0.8, spot.y * 11.0 + spot.z * 13.0) / nature.x).a;
 	float patch = texture(noise_tex, spot.xy * 0.9 / nature.x + 0.3).r;
 	vec3 c = COLOR.rgb * nature.w * mix(0.78, 1.22, lie) * mix(0.88, 1.12, patch);
-	ALBEDO = c;
+	ALBEDO = as_seen(c);
 	float dark = 1.0 - smoothstep(0.004, 0.02, dot(COLOR.rgb, vec3(0.333)));
 	ROUGHNESS = mix(0.88, 0.22, dark);
 	SPECULAR = mix(0.12, 0.5, dark);
-	BACKLIGHT = c * 0.12;
+	BACKLIGHT = as_seen(c) * 0.12;
 }

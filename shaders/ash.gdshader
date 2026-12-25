@@ -3,6 +3,8 @@ render_mode world_vertex_coords, cull_disabled, depth_draw_never, shadows_disabl
 // Flakes of ash that come down on the evening of 14 August, turning over as they fall. The box round the
 // eye works as in drift.gdshader.
 
+#include "seen.gdshaderinc"
+
 uniform float box = 9.0;
 uniform vec3 wind = vec3(0.16, -0.20, 0.09);
 
@@ -30,6 +32,6 @@ void vertex() {
 void fragment() {
 	vec2 p = UV - 0.5;
 	float torn = length(p) + 0.09 * sin(atan(p.y, p.x) * 5.0 + pale * 30.0);
-	ALBEDO = mix(vec3(0.035, 0.031, 0.029), vec3(0.24, 0.22, 0.20), pale * pale);
+	ALBEDO = as_seen(mix(vec3(0.035, 0.031, 0.029), vec3(0.24, 0.22, 0.20), pale * pale));
 	ALPHA = smoothstep(0.48, 0.36, torn) * near * 0.85;
 }

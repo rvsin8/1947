@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode world_vertex_coords, unshaded, cull_disabled, shadows_disabled;
 // Moths round a lamp, each on its own crooked way. INSTANCE_CUSTOM: chance for each.
 
+#include "seen.gdshaderinc"
+
 varying float lit;
 
 void vertex() {
@@ -23,5 +25,5 @@ void fragment() {
 	if (p.x * 0.9 + abs(p.y - p.x * 0.5) * 1.5 > 0.45) {
 		discard;
 	}
-	ALBEDO = vec3(0.62, 0.42, 0.22) * lit;
+	ALBEDO = as_seen(vec3(0.62, 0.42, 0.22) * lit);
 }

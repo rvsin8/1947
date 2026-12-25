@@ -16,6 +16,7 @@ varying vec3 at;
 varying float facing_up;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
@@ -34,18 +35,18 @@ float bare(vec2 uv, float grain) {
 }
 
 void fragment() {
-	vec3 wood = texture(wood_tex, UV / WOOD_TILE).rgb;
+	vec3 wood = as_light(texture(wood_tex, UV / WOOD_TILE).rgb);
 	float grain = dot(wood, vec3(0.45, 0.4, 0.15)) * 2.2;
 	float gone = bare(UV, grain);
 	float above = bare(UV + vec2(0.0, 0.006), grain);
-	vec3 paint = COLOR.rgb * paint_all.rgb * mix(0.80, 1.16, texture(noise_tex, at.xz / 1.7 + at.y * 0.63).g) * mix(0.86, 1.08, grain);
+	vec3 paint = COLOR.rgb * as_light(paint_all.rgb) * mix(0.80, 1.16, texture(noise_tex, at.xz / 1.7 + at.y * 0.63).g) * mix(0.86, 1.08, grain);
 	// Sun and dust have paled it.
 	paint = mix(paint, vec3(0.40, 0.33, 0.24), 0.11 + 0.16 * texture(noise_tex, UV / 0.8 + 0.5).b);
 	vec3 below = wood * vec3(0.92, 0.86, 0.80) * mix(1.0, 0.55, (1.0 - above) * gone);
 	vec3 c = mix(paint, below, gone);
 	c = mix(c, vec3(0.640, 0.485, 0.310), 0.30 * smoothstep(0.3, 0.95, facing_up));
 	c *= mix(vec3(0.72, 0.67, 0.62), vec3(1.0), smoothstep(-0.05, 0.55, at.y));
-	ALBEDO = c;
+	ALBEDO = as_seen(c);
 	NORMAL_MAP = texture(wood_normal, UV / WOOD_TILE).xyz;
 	NORMAL_MAP_DEPTH = mix(0.45, 1.0, gone);
 	ROUGHNESS = mix(0.58, 0.92, gone);

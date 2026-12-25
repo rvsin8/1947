@@ -16,6 +16,7 @@ uniform float sway : hint_range(0.0, 1.0) = 0.0;
 varying vec3 at;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	VERTEX += wander(VERTEX);
@@ -31,24 +32,26 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 weave = texture(weave_tex, UV / 0.055).rgb;
+	vec3 weave = as_light(texture(weave_tex, UV / 0.055).rgb);
+	vec3 other = as_light(second.rgb);
 	vec3 dye = COLOR.rgb;
 	float blotch = texture(noise_tex, UV / 1.9).r;
 	vec3 marks = texture(prints_tex, vec2(UV.x / 0.62, UV.y / 0.62)).rgb;
 	if (stripes > 0.0) {
 		float s = abs(fract(UV.x / stripes) - 0.5) * 4.0 - 1.0;
-		dye = mix(dye, second.rgb, smoothstep(-0.06, 0.06, s));
+		dye = mix(dye, other, smoothstep(-0.06, 0.06, s));
 	}
 	if (printed > 0.0) {
 		// A border along the lower hem, sprigs over the rest.
 		float from_hem = (1.0 - UV2.x);
 		vec4 border = texture(prints_tex, vec2(UV.x / 0.46, 1.0 - clamp(from_hem / 0.20, 0.0, 1.0)));
 		float ink = from_hem < 0.20 ? border.r : marks.g * 0.85;
-		dye = mix(dye, second.rgb, ink * printed);
+		dye = mix(dye, other, ink * printed);
 	}
 	// Dye takes unevenly, and pales where the cloth lies over the line.
 	vec3 c = dye * weave * 1.75 * mix(0.84, 1.14, blotch) * (1.0 + (marks.b - 0.5) * 0.55);
 	c = mix(c, c * vec3(0.80, 0.74, 0.68), smoothstep(0.62, 0.80, texture(noise_tex, UV / 0.9 + 0.3).g) * 0.35);
+	c = as_seen(c);
 	ALBEDO = c;
 	NORMAL_MAP = texture(weave_normal, UV / 0.055).xyz;
 	NORMAL_MAP_DEPTH = 0.35;

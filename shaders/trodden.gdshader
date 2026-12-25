@@ -20,6 +20,7 @@ const float MARKS_TILE = 3.0;
 varying vec3 at;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	VERTEX += wander(VERTEX);
@@ -36,7 +37,7 @@ void fragment() {
 
 	// The same earth twice, at different sizes and turned, so that it never shows its repeat.
 	vec2 turned = vec2(p.x * 0.79 - p.y * 0.61, p.x * 0.61 + p.y * 0.79);
-	vec3 c = mix(texture(earth_tex, p / EARTH_TILE).rgb, texture(earth_tex, turned / 3.1 + 0.4).rgb, smoothstep(0.40, 0.60, field.b));
+	vec3 c = as_light(mix(texture(earth_tex, p / EARTH_TILE).rgb, texture(earth_tex, turned / 3.1 + 0.4).rgb, smoothstep(0.40, 0.60, field.b)));
 	vec2 slope = texture(earth_normal, p / EARTH_TILE).xy * 2.0 - 1.0;
 
 	vec4 marks = texture(marks_tex, p / MARKS_TILE);
@@ -71,7 +72,7 @@ void fragment() {
 		vec2 ripple = vec2(texture(noise_tex, p * 0.9 + vec2(0.03, 0.05) * TIME).r, texture(noise_tex, p * 0.9 - vec2(0.04, 0.02) * TIME + 0.4).r) - 0.5;
 		slope += ripple * pool * water_moves * 0.22;
 	}
-	ALBEDO = c * tint.rgb;
+	ALBEDO = as_seen(c) * tint.rgb;
 	NORMAL_MAP = vec3(clamp(slope, vec2(-0.95), vec2(0.95)) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
 	ROUGHNESS = mix(mix(0.95, 0.62, damp), 0.045, pool);

@@ -8,6 +8,7 @@ const FrameWatch := preload("res://scripts/core/frame_watch.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const Lettering := preload("res://scripts/core/lettering.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
@@ -177,6 +178,7 @@ func _script() -> void:
 	for line in lines:
 		t.check(Text.NAMES.has(line[0]) and str(line[1]).strip_edges() != "", "somebody says something: %s" % [line])
 		t.check(str(line[1]).length() < 150, "short enough for a caption: %s" % line[1])
+		_even("%s: “%s”" % [Text.NAMES.get(line[0], ""), line[1]], 27, 1100.0)
 		all += str(line[1]) + "\n"
 	for id: String in Facts.FACTS:
 		all += "\n".join([Facts.FACTS[id]["who"], Facts.FACTS[id]["what"], Facts.FACTS[id]["cause"], Facts.FACTS[id]["was"]]) + "\n"
@@ -184,6 +186,8 @@ func _script() -> void:
 		all += "\n".join(group.values()) + "\n"
 	for which: String in Text.ENDINGS:
 		all += Text.ENDINGS[which]["title"] + Text.ENDINGS[which]["text"] + "\n"
+		_even(Text.ENDINGS[which]["text"], 29, 800.0)
+	_even(Text.LAST_WORDS, 29, 800.0)
 	all = (all + Text.LAST_WORDS + Text.OTHER_WAYS).to_lower()
 	for word: String in NEVER_SAID:
 		t.check(RegEx.create_from_string("\\b" + word).search(all) == null, "the story never says “%s”" % word)
@@ -193,6 +197,19 @@ func _script() -> void:
 	for ask: Array in [["Text\\.AIMS\\[\"(\\w+)\"", Text.AIMS], ["Text\\.HINTS\\[\"(\\w+)\"", Text.HINTS], ["hint_once\\(\"(\\w+)\"", Text.HINTS], ["Text\\.SCENES\\[\"(\\w+)\"", Text.SCENES]]:
 		for found in RegEx.create_from_string(ask[0]).search_all(code):
 			t.check(ask[1].has(found.get_string(1)), "the story text has “%s”" % found.get_string(1))
+
+
+## Broken into lines, a text leaves no word alone on the last line of a paragraph.
+func _even(text: String, size: int, widest: float) -> void:
+	var face := Lettering.sans(460)
+	var wide := Lettering.even_width(text, face, size, widest)
+	for paragraph in text.split("\n", false):
+		var set_text := TextParagraph.new()
+		set_text.add_string(paragraph, face, size)
+		set_text.width = wide
+		var last := set_text.get_line_range(set_text.get_line_count() - 1)
+		if set_text.get_line_count() > 1 and not paragraph.substr(last.x, last.y - last.x).strip_edges().contains(" "):
+			t.check(false, "a word stands alone: %s" % paragraph)
 
 
 ## Every file that the code names is there.

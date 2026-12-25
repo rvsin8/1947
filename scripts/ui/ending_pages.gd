@@ -75,6 +75,9 @@ func _show(number: int) -> void:
 
 func _middle(l: Label) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if l.custom_minimum_size.x > 0.0:
+		l.custom_minimum_size.x = Lettering.even_width(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), l.custom_minimum_size.x)
 	return l
 
 

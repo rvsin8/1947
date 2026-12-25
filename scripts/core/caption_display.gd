@@ -60,13 +60,13 @@ func clear_caption() -> void:
 	show_caption("", 0.0)
 
 
-## Fits the box to the text on one line, or wraps it when the window is too narrow.
+## Fits the box to the text on one line, or on as few even lines as the window allows.
 func _place() -> void:
 	var widest := size.x * 0.86
 	var face := _label.get_theme_font("font")
 	var line := face.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
 	var wraps := line > widest
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
-	_label.custom_minimum_size.x = widest if wraps else line
+	_label.custom_minimum_size.x = Lettering.even_width(_label.text, face, font_size, widest) if wraps else line
 	_box.reset_size()
 	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * (1.0 - gap) - _box.size.y).round()

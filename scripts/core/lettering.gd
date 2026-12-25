@@ -42,6 +42,24 @@ static func label(text: String, face: Font, size: int, color: Color, edge := 0) 
 	return l
 
 
+## The narrowest width at which a text needs no more lines than at `widest`. Its lines come out nearly
+## even, and no word is left alone on the last one.
+static func even_width(text: String, face: Font, size: int, widest: float) -> float:
+	var set_text := TextParagraph.new()
+	set_text.add_string(text, face, size)
+	set_text.width = widest
+	var lines := set_text.get_line_count()
+	var fits := widest
+	var too_narrow := widest * 0.3
+	while fits - too_narrow > 2.0:
+		set_text.width = (fits + too_narrow) * 0.5
+		if set_text.get_line_count() > lines:
+			too_narrow = set_text.width
+		else:
+			fits = set_text.width
+	return minf(ceilf(fits) + 1.0, widest)
+
+
 ## A key hint for the bottom right corner of the screen.
 static func hint(text: String) -> Label:
 	var l := label(text, sans(500), 17, Color(CREAM, 0.80), 5)

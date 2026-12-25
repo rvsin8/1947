@@ -28,6 +28,8 @@ var home_door: Door
 var neighbour_door: Door
 var dyers_gate: Door
 var gate_bar: Node3D
+## Somebody has nailed a board across it: from 17 August on.
+var nailed: Node3D
 var shutter: Node3D
 var shop_lamp: Node3D
 var room_lamp: Node3D
@@ -60,6 +62,7 @@ func set_month(is_august: bool, solid := true) -> void:
 	august.visible = is_august
 	gate_bar.position = DYERS_GATE + BAR_REST
 	gate_bar.rotation = Vector3.ZERO
+	nailed.visible = false
 	if solid:
 		harden([july, august])
 	shutter.visible = is_august
@@ -293,6 +296,7 @@ func _build_second_stretch() -> void:
 	add_child(dyers_gate)
 	dyers_gate.setup("gate_leaf", 1.12, 2.3, 96.0)
 	gate_bar = put("bar", DYERS_GATE + BAR_REST, 0.0, {"long": 2.2})
+	nailed = put("nailed_board", DYERS_GATE + BAR_REST + Vector3(0.04, 0.02, 0.060))
 
 
 func _build_shop() -> void:

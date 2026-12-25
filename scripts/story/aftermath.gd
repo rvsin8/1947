@@ -1,6 +1,6 @@
 extends RefCounted
 ## The page after an ending: what became of the things that were carried and of the people in the
-## lane, as far as the child ever learned it.
+## lane, and what the card was worth, as far as the child ever learned it.
 
 const Doings := preload("res://scripts/story/doings.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
@@ -18,4 +18,8 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 		out.append(ways[ending] if ways.has(ending) else ways["any"])
 	if ending != "gate" and not settled and knots.ever.has("he_stays"):
 		out.append(Text.AFTER_GRANDFATHER)
+	if not doings.card.is_empty():
+		out.append(Text.AFTER_CARD[doings.card["what"]][doings.card_worth()])
+		if doings.claimed:
+			out.append(Text.AFTER_CLAIM)
 	return out

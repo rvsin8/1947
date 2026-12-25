@@ -4,6 +4,7 @@ extends RefCounted
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const Controls := preload("res://scripts/core/controls.gd")
+const CardView := preload("res://scripts/ui/card_view.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Doings := preload("res://scripts/story/doings.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
@@ -31,7 +32,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 
 const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "wild_july", "wild_sunday", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -196,6 +197,11 @@ func _script() -> void:
 	for talk: String in Text.TALKS:
 		lines.append_array(Text.TALKS[talk]["lines"])
 		lines.append_array(Text.TALKS[talk].get("cover", []))
+	for id: String in Text.LOOKS:
+		lines.append(["narrator", Text.LOOKS[id]])
+	for row: String in Text.CARD:
+		for id: String in Text.CARD[row]:
+			lines.append(["child", Text.CARD[row][id]])
 	for part: Dictionary in [Text.SCENES, Text.TOLD, Text.ANSWERS, Text.IN_THE_NIGHT, Text.FOR_GRANDFATHER, Text.SISTER]:
 		for key: String in part:
 			lines.append_array(part[key])
@@ -242,13 +248,15 @@ func _script() -> void:
 	for who: String in Text.AFTER_PEOPLE:
 		for what: String in Text.AFTER_PEOPLE[who]:
 			all += "\n".join(Text.AFTER_PEOPLE[who][what].values()) + "\n"
-	all += Text.AFTER_GRANDFATHER
+	for id: String in Text.AFTER_CARD:
+		all += "\n".join(Text.AFTER_CARD[id].values()) + "\n"
+	all += Text.AFTER_GRANDFATHER + Text.AFTER_CLAIM
 	all = (all + Text.LAST_WORDS + Text.OTHER_WAYS).to_lower()
 	for word: String in NEVER_SAID:
 		t.check(RegEx.create_from_string("\\b" + word).search(all) == null, "the story never says “%s”" % word)
 	t.same(Text.PARTS.keys(), Story.BEATS as Array, "every part of the story has a name for the cover")
 	# Aims, hints and scenes that the code asks for by name.
-	var code := FileAccess.get_file_as_string("res://scripts/story/story.gd") + FileAccess.get_file_as_string("res://scripts/story/endings.gd") + FileAccess.get_file_as_string("res://scripts/story/packing.gd")
+	var code := FileAccess.get_file_as_string("res://scripts/story/story.gd") + FileAccess.get_file_as_string("res://scripts/story/endings.gd") + FileAccess.get_file_as_string("res://scripts/story/packing.gd") + FileAccess.get_file_as_string("res://scripts/story/seventeenth.gd")
 	for ask: Array in [["Text\\.AIMS\\[\"(\\w+)\"", Text.AIMS], ["Text\\.HINTS\\[\"(\\w+)\"", Text.HINTS], ["hint_once\\(\"(\\w+)\"", Text.HINTS], ["Text\\.SCENES\\[\"(\\w+)\"", Text.SCENES]]:
 		for found in RegEx.create_from_string(ask[0]).search_all(code):
 			t.check(ask[1].has(found.get_string(1)), "the story text has “%s”" % found.get_string(1))
@@ -353,6 +361,11 @@ func keeping() -> void:
 	await start_game({"beat": "nowhere"})
 	t.check(not main.cover.can_continue, "an unknown part is not offered on the cover")
 	t.check(not main.story.restore({"beat": "nowhere"}) and not main.story.restore({}), "and cannot be restored")
+	# 17 August is kept with the night before it, and nonsense in it does no harm.
+	var line := {"beat": "line", "way": "gate", "answered": ["he_stays", "ghost", 4], "night": night_with(["quiet_door"])}
+	t.check(main.story.restore(line) and main.story.way == "gate" and main.story.grandfather_settled() and main.story._night["beat"] == "august", "17 August is taken up again")
+	t.check(main.story.restore({"beat": "line", "way": 7, "answered": "x", "night": []}) and main.story.way == "" and main.story._night.is_empty(), "and without what makes no sense")
+	main.story._answered.clear()
 	main.story.recall_endings(["door", "door", 5, "nothing"])
 	t.same(main.story.seen, ["door"] as Array[String], "ways through the night that are remembered")
 	await end_game()
@@ -1046,10 +1059,32 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	await robot.rest(0.3)
 	_all_inside("an answer to choose, " + name)
 	reply.free()
+	# The card, and under it as many answers as there can be at once.
+	var card := CardView.new()
+	main.add_child(card)
+	for row in 3:
+		var longest_line := ""
+		for words: String in Text.CARD[["what", "how", "when"][row]].values():
+			longest_line = words if words.length() > longest_line.length() else longest_line
+		card.write(row, longest_line)
+	var could: Array = []
+	for id: String in Text.CARD["what"]:
+		if id != "shut":
+			could.append([id, Text.CARD["what"][id]])
+	reply = ReplyView.new()
+	reply.lines = could
+	main.add_child(reply)
+	await robot.rest(1.6)
+	_all_inside("the card and what it could say, " + name)
+	t.check(card._card.get_global_rect().end.y <= reply._box.get_global_rect().position.y, "the card %s lies above the answers %s, %s" % [card._card.get_global_rect(), reply._box.get_global_rect(), name])
+	reply.free()
+	card.free()
 	var pages := EndingPages.new()
 	pages.knots = main.story.knots
 	var done := Doings.new()
 	done.from_save({"carried": ["papers", "blanket", "pot"], "told": {"carter": {"fact": "station_road", "whole": true}, "reader": {"fact": "road_shut", "whole": true}, "neighbour": {"fact": "dyers_gate", "whole": true}}})
+	done.card = {"what": "door", "how": "seen", "when": ""}
+	done.claimed = true
 	pages.after = Aftermath.lines("dawn", done, main.story.knots)
 	main.add_child(pages)
 	for number in EndingPages.PAGES:
@@ -1385,6 +1420,20 @@ func doings() -> void:
 	for ending: String in Text.ENDINGS:
 		var page := Aftermath.lines(ending, d, Handkerchief.new())
 		t.same(page.size(), 5, "lines after “%s”: two things and three people" % ending)
+	# Whatever is on the card, something is told about it afterwards.
+	for what: String in Text.CARD["what"]:
+		for how: String in ["", "seen", what]:
+			for day: String in ["", "today", "thursday", "before"]:
+				d.card = {"what": what, "how": how, "when": day}
+				t.check(Text.AFTER_CARD[what].has(d.card_worth()), "a card with %s is worth something: %s" % [d.card, d.card_worth()])
+	d.card = {"what": "gate", "how": "gate", "when": "today"}
+	t.same(d.card_worth(), "undated", "a shut gate on a card that says today")
+	d.card = {"what": "gate", "how": "", "when": "thursday"}
+	t.same(d.card_worth(), "whole", "and on one that says how old it is")
+	d.claimed = true
+	t.same(Aftermath.lines("door", d, Handkerchief.new()).slice(5), [Text.AFTER_CARD["gate"]["whole"], Text.AFTER_CLAIM] as Array[String], "the card on the page")
+	d.from_save(d.to_save())
+	t.check(d.card.is_empty() and not d.claimed, "the card is written anew each time")
 	var known := Handkerchief.new()
 	known.hear("he_stays", Facts.Part.WHAT, Facts.JULY)
 	t.check(Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known) and not Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known, true)
@@ -1517,6 +1566,78 @@ func hand() -> void:
 	await plays.last_pages()
 
 
+## 17 August at home, taken up from the cover. The child goes and looks at everything first, and writes
+## what is so today.
+func card() -> void:
+	var night := night_with(["quiet_door", "dyers_gate", "station_road"], {"told": {"carter": {"fact": "road_shut", "whole": true}}})
+	var kept := night.duplicate(true)
+	kept.merge({"beat": "line", "way": "door", "answered": ["quiet_door"], "night": night, "seen": ["door"]}, true)
+	kept["knots"]["ever"] = {"quiet_door": 7, "dyers_gate": 7, "station_road": 7}
+	kept["knots"]["corners"] = ["quiet_door", "", "", ""]
+	await start_game(kept)
+	await robot.rest(2.4)
+	t.check(main.cover.kept_words.begins_with(Text.PARTS["line"]), "the cover names the part: " + main.cover.kept_words)
+	await robot.tap(KEY_ENTER)
+	await plays.beat("line", 10.0)
+	await plays.look_round()
+	var story: Story = main.story
+	var lane: Node3D = main.stage.lane
+	t.check(lane.nailed.visible and not main.stage.home_lamp_lit.visible, "a board on the gate, and daylight")
+	t.check(story.person("carter").visible and story.person("reader").visible, "the carter has waited, as he was told")
+	await robot.tap(KEY_F9)
+	t.check(lane.nailed.visible and not story._previewing, "no other month on this day")
+	await robot.go([Vector2(0.05, 2.75), Vector2(-1.9, 3.3), Vector2(-3.4, 3.05), Vector2(-5.5, 3.0), Vector2(-6.7, 4.0), Vector2(-7.2, 4.4)])
+	await robot.use("look_door")
+	await _hears("moves under one finger")
+	await robot.go([Vector2(-6.4, 1.2), Vector2(-6.4, -9.0), Vector2(-5.2, -12.0), Vector2(-1.9, -12.8)])
+	await robot.use("look_gate")
+	await _hears("On Thursday that bar still lifted")
+	await robot.go([Vector2(4.4, -12.4)])
+	var day: Node = story.get_node("Seventeenth")
+	await robot.until(func() -> bool: return day.heard_road, 60.0, "how the lampman knows about the road")
+	await robot.go([Vector2(-1.2, -12.6), Vector2(-5.2, -12.0), Vector2(-6.4, -9.0), Vector2(-6.4, 1.2), Vector2(-5.6, 3.05), Vector2(-3.4, 3.05), Vector2(-1.9, 3.3), Vector2(0.05, 2.75)])
+	t.same(day._could_say().map(func(line: Array) -> String: return line[0]), ["shut", "door", "road", "well"], "what the card could say")
+	await plays.write_card(["shut", "seen", "today"])
+	t.same([story.doings.card, story.doings.claimed, story.doings.card_worth()], [{"what": "shut", "how": "seen", "when": "today"}, false, "whole"], "the card")
+	await _hears("One does not wash such things out")
+	await plays.give_card()
+	await _hears("had been as old as that")
+	await plays.until_reading()
+	t.same(story._ending.open_pages.page, 1, "the page that comes after 17 August")
+	t.check(Text.AFTER_CARD["shut"]["whole"] in story._ending.open_pages.after, "what became of the card")
+	var again := SaveGame.read()
+	t.check(again["beat"] == "august" and again["knots"]["corners"] == night["knots"]["corners"] and again["seen"] == ["door"], "“Continue” leads back to the beginning of the night, with all its knots")
+	await plays.last_pages()
+
+
+## The same day by the carts. The child has not gone back to the gate, and writes more than it knows.
+func card_carts() -> void:
+	await start_game()
+	main.story.recall_endings(["gate"])
+	await jump("line")
+	var story: Story = main.story
+	t.check(story.way == "gate" and story.person("carter").visible and story.person("reader").visible and not story.person("neighbour").visible, "the day begins by the carts")
+	await plays.look_round()
+	var day: Node = story.get_node("Seventeenth")
+	await robot.until(func() -> bool: return day.heard_road, 40.0, "how the lampman knows about the road")
+	# Back through the dyers' lane: the gate is shut from there as well.
+	await robot.go([Vector2(15.6, -21.6), Vector2(12.0, -22.6), Vector2(8.6, -23.1), Vector2(5.3, -23.0), Vector2(2.4, -22.3), Vector2(-0.4, -22.7), Vector2(-2.1, -20.9), Vector2(-2.35, -18.6), Vector2(-1.25, -16.4), Vector2(-1.78, -15.3)])
+	t.same(day._could_say()[0][0], "gate", "what the child would write without looking")
+	await robot.use("look_gate")
+	await _hears("have come through the wood")
+	t.same(day._could_say()[0][0], "shut", "and after it has looked")
+	await robot.go([Vector2(-1.25, -16.4), Vector2(-2.35, -18.6), Vector2(-2.1, -20.9), Vector2(-0.4, -22.7), Vector2(2.4, -22.3), Vector2(5.3, -23.0), Vector2(8.6, -23.1), Vector2(12.0, -22.6), Vector2(15.6, -21.6)])
+	await plays.write_card(["road", "seen", ""])
+	t.check(story.doings.claimed and story.doings.card_worth() == "undated", "a card that says more than the child knows")
+	t.check("\n".join(robot.heard).contains("It was already written"), "and Mother has asked")
+	await _hears("Then it can be washed")
+	await plays.give_card()
+	await plays.until_reading()
+	var page: Array[String] = story._ending.open_pages.after
+	t.check(Text.AFTER_CARD["road"]["undated"] in page and Text.AFTER_CLAIM in page, "both are told afterwards")
+	await plays.last_pages()
+
+
 ## Goes on with a kept story from the cover.
 func _continue(kept: Dictionary) -> void:
 	await start_game(kept)
@@ -1529,6 +1650,10 @@ func _continue(kept: Dictionary) -> void:
 
 func wild_sunday() -> void:
 	await _wild("bundle", 1008)
+
+
+func wild_line() -> void:
+	await _wild("line", 1947)
 
 
 func wild_july() -> void:

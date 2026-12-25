@@ -18,6 +18,10 @@ var coin := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
 var answer := ""
 var held_hand := false
+## The card of 17 August: what it says, how the child says that it knows, and when that was: names from
+## Text.CARD, "" for a line left empty. `claimed` if it says "I have seen it" about something only heard.
+var card := {}
+var claimed := false
 
 
 func tell(person: String, fact: String, whole: bool) -> void:
@@ -31,6 +35,18 @@ func outcome(person: String) -> String:
 		return ""
 	var about: Dictionary = Text.PASSED_ON.get(person, {})
 	return about[told[person]["fact"]][0] if about.has(told[person]["fact"]) else ""
+
+
+## How much the card was worth to somebody who had to walk on it. A way that has been shut since then
+## helps only if the card says how old it is.
+func card_worth() -> String:
+	if card.is_empty():
+		return ""
+	if card["when"] == "" or (card["what"] == "gate" and card["when"] == "today"):
+		return "undated"
+	if card["how"] == "" and Text.AFTER_CARD[card["what"]].has("bare"):
+		return "bare"
+	return "whole"
 
 
 ## The first of these things that is in the bundle, or "".
@@ -52,6 +68,8 @@ func from_save(data: Variant) -> void:
 	coin = ""
 	answer = ""
 	held_hand = false
+	card = {}
+	claimed = false
 	if not (data is Dictionary):
 		return
 	var things: Variant = data.get("carried", [])

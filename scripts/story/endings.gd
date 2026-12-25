@@ -223,7 +223,7 @@ func _put_down_bundle() -> void:
 	story.person("father").put_down("bundle")
 	var bundle := AssetFactory.create("bundle", {"size": 0.17, "cloth": "madder"})
 	bundle.position = Places.BUNDLE_IN_ROOM
-	story.add_child(bundle)
+	add_child(bundle)
 
 
 func _walk_in(role: String, after: float) -> void:
@@ -483,8 +483,11 @@ func _close_eyes() -> void:
 
 # ---------------------------------------------------------------- the last pages
 
-func pages(which: String) -> void:
+## `from` and `to`: the first page tells of the night, the others of everything after it.
+func pages(which: String, from: int, to: int) -> void:
 	open_pages = EndingPages.new()
+	open_pages.page = from
+	open_pages.last = to
 	open_pages.which = which
 	open_pages.knots = story.knots
 	open_pages.after = Aftermath.lines(which, story.doings, story.knots, story.grandfather_settled())
@@ -496,3 +499,4 @@ func pages(which: String) -> void:
 		story.ambience.master = 0.35
 	await open_pages.done
 	open_pages.queue_free()
+	open_pages = null

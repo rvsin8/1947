@@ -314,10 +314,49 @@ func until_reading() -> void:
 	r.trouble("waited in vain for the last pages")
 
 
-## Turns the last pages and comes back to the cover.
-func last_pages() -> void:
+## The page about the night, then 17 August, with a card written at once from what the child knows.
+func on_to_the_line(card: Array = ["well", "", "today"]) -> void:
 	await until_reading()
-	for i in 5:
+	await turn_page()
+	await beat("line", 12.0)
+	await look_round()
+	await write_card(card)
+	await give_card()
+
+
+## Until the child can walk about on that day.
+func look_round() -> void:
+	await r.until(func() -> bool: return main.hud.aim_text.contains("Look round first"), 70.0, "Mother's card")
+
+
+## Goes to Mother and writes: what, how, when. "" leaves a line out.
+func write_card(card: Array) -> void:
+	await r.go([Vector2(18.4, -20.0)] if main.story.way == "gate" else [Vector2(2.2, 0.8), Vector2(2.9, -0.2)])
+	await r.use("write")
+	await answer(card[0])
+	if card[0] != "well":
+		await answer(card[1] if card[1] != "" else "none")
+	await answer(card[2] if card[2] != "" else "none")
+
+
+func give_card() -> void:
+	await r.until(func() -> bool: return main.hud.aim_text.contains("to the lampman"), 40.0, "a card that is ready")
+	await r.go([Vector2(18.6, -21.2)] if main.story.way == "gate" else [Vector2(2.2, 0.8), Vector2(1.3, 1.9), Vector2(0.05, 2.75), Vector2(-2.2, 2.9), Vector2(-3.4, 3.05)])
+	await r.use("give_card")
+
+
+func turn_page() -> void:
+	await r.rest(0.9)
+	await r.tap(KEY_E)
+	await r.rest(0.7)
+
+
+## Turns the last pages and comes back to the cover, by way of 17 August if that is still to come.
+func last_pages() -> void:
+	if main.story.beat != "line":
+		await on_to_the_line()
+	await until_reading()
+	for i in 4:
 		await r.rest(0.9)
 		await r.tap(KEY_E)
 		await r.rest(0.7)

@@ -40,6 +40,12 @@ Made for this project by software: plaster, brick, earth, wood, clay, rope weave
 newsprint without readable words, and leaves. Their colours are matched to the rooftops picture; none of it was copied into them. The sky over
 the courtyard is the far layer of that picture.
 
+## Finer things (`textures/detail/`) and animals (`meshes/animals/`)
+Made for this project by software, from nothing but numbers: cracks, grit, prints of feet, broom marks,
+soot, chalk, tufts of grass, a pierced screen and block prints (`tools/make_detail_textures.py`), and
+bullocks, a goat, a dog, hens and birds (`tools/make_animals.py`). No photograph, scan or finished model
+went into them.
+
 ## Map (`textures/map/`)
 Drawn for this project from public data, in the style of the same reference picture:
 - Coasts, borders, provinces, rivers and lakes: Natural Earth, public domain (naturalearthdata.com).

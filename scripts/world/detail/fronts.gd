@@ -93,7 +93,7 @@ static func _panel_door(kit: Craft, size: Vector2, paint: Color, manner: String)
 		_rosette(kit, Vector3(x, size.y + 0.115, 0.108), big, frame * 1.25)
 	# Dentils under the cornice.
 	for i in 21:
-		kit.box("painted", Vector3((i - 10) * (size.x + 0.42) / 21.0, size.y + 0.196, 0.125), Vector3(0.036, 0.022, 0.030), frame * 1.15, Vector3.ZERO, 0.003)
+		kit.box("painted", Vector3((i - 10) * (size.x + 0.42) / 21.0, size.y + 0.196, 0.125), Vector3(0.036, 0.022, 0.030), frame * 1.15, Vector3.ZERO, 0.0)
 
 	var head := size.y - 0.04
 	if manner == "arch":
@@ -221,7 +221,7 @@ static func _shutter(kit: Craft, size: Vector2, paint: Color) -> void:
 		var count := roundi((high - low) / 0.040)
 		for i in count:
 			var y := lerpf(low, high, (i + 0.5) / count)
-			kit.box("painted", Vector3(size.x * 0.5, y, 0), Vector3(size.x - 0.085, 0.040, 0.007), paint * kit.rng.randf_range(0.86, 1.10), Vector3(-38, 0, kit.rng.randf_range(-1.2, 1.2)), 0.002)
+			kit.box("painted", Vector3(size.x * 0.5, y, 0), Vector3(size.x - 0.085, 0.040, 0.007), paint * kit.rng.randf_range(0.86, 1.10), Vector3(-38, 0, kit.rng.randf_range(-1.2, 1.2)), 0.0)
 	kit.box("rust", Vector3(0.05, size.y * 0.36, 0.015), Vector3(0.11, 0.022, 0.005), Color(0.8, 0.76, 0.72))
 	kit.box("rust", Vector3(0.05, -size.y * 0.36, 0.015), Vector3(0.11, 0.022, 0.005), Color(0.8, 0.76, 0.72))
 

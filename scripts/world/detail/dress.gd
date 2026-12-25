@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	_seen = now
 	var night: bool = now[1] in ["night", "night_home"]
 	animals.suit(now[0], night)
-	air.suit(not night and Settings.picture < Settings.LIGHTEST, now[0] and now[1] != "dawn")
+	air.suit(not night and Settings.picture < Settings.LIGHTEST, now[1] in ["august", "night", "night_home"])
 	for mark: Decal in find_children("*", "Decal", true, false):
 		mark.visible = Settings.picture < Settings.LIGHTEST
 	for small: String in ["Stones", "GrassOnWalls"]:

@@ -10,6 +10,12 @@ const Settings := preload("res://scripts/core/settings.gd")
 var here := Transform3D.IDENTITY
 
 
+## Browsers and telephones, which draw with OpenGL, get the same things with fewer corners.
+func _init(seed_value: int = 1) -> void:
+	super(seed_value)
+	coarse = Settings.on_opengl()
+
+
 static func place(x: float, y: float, z: float, turn_deg := Vector3.ZERO, k := 1.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(turn_deg * PI / 180.0).scaled(Vector3.ONE * k), Vector3(x, y, z))
 
@@ -84,6 +90,8 @@ func ring(kind: String, middle: Vector3, axis: Vector3, radius: float, fat: floa
 	var u := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
 	var v := axis.cross(u).normalized()
 	var path := []
+	if coarse:
+		steps = maxi(8, steps / 2)
 	for i in steps + 1:
 		var turn := TAU * i / steps
 		path.append(middle + (u * cos(turn) + v * sin(turn)) * radius)

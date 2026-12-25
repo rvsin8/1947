@@ -21,8 +21,8 @@ func fill(stage: Node3D) -> void:
 	_dust = _swarm(self, "Dust", DriftShader, 520, 1)
 	_ash = _swarm(self, "Ash", AshShader, 150, 2)
 	_ash.visible = false
-	_smoke(stage.july, "Smoke", Vector3(-2.90, 0.48, -4.10), 2.4, 0.34)
-	_smoke(self, "CampSmoke", Vector3(23.35, 0.22, -18.55), 3.4, 0.42)
+	_smoke(stage.july, "Smoke", Vector3(-2.90, 0.48, -4.10), 2.4, 1.0)
+	_smoke(self, "CampSmoke", Vector3(23.35, 0.22, -18.55), 3.4, 1.0)
 	for lamp: Node3D in [stage.lane.shop_lamp, stage.lane.room_lamp, stage.home_lamp_lit]:
 		var glow := lamp.get_node("Glow") as Node3D
 		_halo(glow, 0.85, 0.30)

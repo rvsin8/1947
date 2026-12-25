@@ -365,4 +365,5 @@ static func _stones(parent: Node3D) -> void:
 	all.multimesh = many
 	all.material_override = Looks.of("stone")
 	all.visibility_range_end = 45.0
+	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(all)

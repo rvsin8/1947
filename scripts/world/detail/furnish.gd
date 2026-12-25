@@ -191,7 +191,7 @@ static func _shop(parent: Node3D, stage: Node3D) -> void:
 		_put(kit, at + Vector3(0, 0.022, 0), 0.0, func() -> void: Things.heap(kit, 0.068, 0.062, tints[i]))
 	_put(kit, Vector3(7.90, top, -11.62), 78.0, func() -> void: Things.weights(kit))
 	_put(kit, Vector3(7.92, top, -12.62), 95.0, func() -> void: Things.ledger(kit), 0.85)
-	kit.hang(stage.lane.july, "OnTheCounter")
+	kit.hang(stage.lane.july, "OnTheCounter", 30.0)
 
 	var goods := Craft.new(32)
 	# Hung from a pole under the roof, over the ends of the counter.
@@ -226,7 +226,7 @@ static func _shop(parent: Node3D, stage: Node3D) -> void:
 		var x := 9.35 + i * 0.13
 		goods.rod("metal", Vector3(x, 1.95, -14.05), Vector3(x, 1.64, -14.04), 0.0045, Color(0.36, 0.34, 0.30))
 		goods.lump("metal", Vector3(x, 1.62, -14.02), Vector3(0.082, 0.05, 0.055), Color(0.36, 0.34, 0.30), 12)
-	goods.hang(parent, "ShopGoods")
+	goods.hang(parent, "ShopGoods", 30.0)
 
 
 # ---------------------------------------------------------------- across the lane
@@ -265,7 +265,7 @@ static func _neighbour(parent: Node3D) -> void:
 	# A little store of brass and baskets under the shelf by the door.
 	_put(kit, Vector3(-8.68, floor_y + 0.02, 5.78), 0.0, func() -> void: Things.basket(kit, 0.18, 0.20))
 	kit.set_at(Craft.place(-8.68, floor_y + 0.02, 5.78), func() -> void: Things.heaped(kit, 0.12, 0.15, 0.064, 12, Color(0.44, 0.31, 0.14), "gloss"))
-	kit.hang(parent, "NeighbourThings")
+	kit.hang(parent, "NeighbourThings", 20.0)
 	Marks.on_wall(parent, "soot", Transform3D(Basis(Vector3.UP, 0.0), Vector3(-9.35, 0, 2.47)), Vector2(0, 1.1), Vector2(0.8, 1.4), 0.55)
 
 
@@ -308,7 +308,7 @@ static func _dyers(parent: Node3D) -> void:
 			Things.bowl(kit, 0.105, "clay", Color(0.9, 0.86, 0.82))
 			Things.heap(kit, 0.085, 0.045, p[2]))
 	_put(kit, Vector3(13.0, LANE + 0.02, -24.28), 0.0, func() -> void: Things.folded(kit, [Things.UNDYED, Things.UNDYED * 0.92, Things.UNDYED * 1.05, Things.UNDYED * 0.95], Vector2(0.44, 0.32)))
-	kit.hang(parent, "DyersThings")
+	kit.hang(parent, "DyersThings", 45.0)
 	# What has slopped over, round every vat, and drips under the yarn.
 	for v: Array in [[-3.95, -23.6, Things.INDIGO], [-3.95, -21.9, Things.MADDER], [0.3, -24.1, Things.INDIGO], [3.6, -24.05, Things.TURMERIC], [6.6, -21.35, Things.MADDER], [11.6, -24.0, Things.LEAF], [13.2, -24.0, Things.INDIGO]]:
 		var tint: Color = v[2]
@@ -340,7 +340,7 @@ static func _open_ground(parent: Node3D) -> void:
 	_put(kit, Vector3(22.62, LANE + 0.02, -18.95), 0.0, func() -> void: Things.tumbler(kit))
 	_put(kit, Vector3(22.72, LANE + 0.02, -18.10), 0.0, func() -> void: Things.tumbler(kit))
 	_put(kit, Vector3(23.95, LANE + 0.02, -18.15), 0.0, func() -> void: Things.griddle(kit))
-	kit.hang(parent, "Belongings")
+	kit.hang(parent, "Belongings", 45.0)
 	Solid.box(parent, Vector3(20.75, 0.1, -24.2), Vector3(1.4, 0.5, 0.6), 0.0, EDGE)
 	Solid.box(parent, Vector3(20.55, 0.1, -13.5), Vector3(2.2, 0.5, 0.7), 0.0, EDGE)
 	# A bed set up on its side against the wind, more bundles, a cartload.

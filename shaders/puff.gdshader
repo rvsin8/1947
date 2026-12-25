@@ -31,5 +31,5 @@ void fragment() {
 	float round_edge = smoothstep(0.5, 0.0, length(UV - 0.5));
 	float wisps = texture(noise_tex, UV * 0.55 + chance * 3.0 + vec2(0.0, age * 0.25)).r;
 	ALBEDO = colour;
-	ALPHA = round_edge * smoothstep(0.32, 0.70, wisps) * smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.4) * thick;
+	ALPHA = round_edge * smoothstep(0.28, 0.62, wisps) * smoothstep(0.0, 0.10, age) * pow(1.0 - age, 1.4) * thick;
 }

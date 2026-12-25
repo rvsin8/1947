@@ -25,6 +25,7 @@ const Story := preload("res://scripts/story/story.gd")
 const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
+const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
@@ -418,6 +419,7 @@ func world() -> void:
 	await _reach("errand_out", false)
 	await _reach("august", true)
 	await _previews()
+	await _details()
 
 
 ## Metres per second along the lane while these keys are held.
@@ -538,6 +540,51 @@ func _previews() -> void:
 		await robot.tap(KEY_F9)
 		await robot.rest(0.1)
 	t.same(main.stage.season.look, "july", "F9 twice leads back to July")
+
+
+## What only makes the world look lived in: it is there in its month and hour, and minds its own business.
+func _details() -> void:
+	var detail: Node3D = main.stage.get_node("Detail")
+	for kind: String in ["trodden", "swept", "open_ground", "drain_water", "painted", "lattice", "beast", "wings", "tufts", "awning",
+			"line_cloth", "line_print", "line_print_dark", "line_stripes", "glass"] + Looks.SURFACES.keys():
+		var m := Looks.of(kind) as ShaderMaterial
+		t.check(m != null and m.shader != null, "there is a material “%s”" % kind)
+		for one: Dictionary in m.shader.get_shader_uniform_list():
+			if one["name"] == "noise_tex" or String(one["name"]).ends_with("_normal"):
+				t.check(m.get_shader_parameter(one["name"]) != null, "“%s” has its picture %s" % [kind, one["name"]])
+	for piece: GeometryInstance3D in main.stage.find_children("*", "GeometryInstance3D", true, false):
+		if piece is MeshInstance3D and (piece as MeshInstance3D).mesh == null:
+			t.check(false, "%s has nothing to show" % main.stage.get_path_to(piece))
+	var animals: Node3D = main.stage.get_node("Animals")
+	for creature: Node in animals.find_children("*", "CollisionObject3D", true, false):
+		t.check(false, "%s stands in the way" % creature.name)
+	await jump("errand_out")
+	await robot.rest(0.5)
+	t.check((animals.get_node("InJuly") as Node3D).visible, "in July there are hens in the lane")
+	t.check(not (main.stage.get_node("Air/Ash") as Node3D).visible, "no ash in July")
+	# Sparrows fly up in front of a child and come down again behind it.
+	var bird: Dictionary = {}
+	for one: Dictionary in animals._sparrows:
+		if one["home"].distance_to(Vector3(-6.75, Lane.GROUND, -7.6)) < 1.5:
+			bird = one
+	main.player.place(Vector3(-6.4, Lane.GROUND, -2.0), 0.0)
+	await robot.rest(6.0)
+	t.near(bird["bird"].position.y, bird["home"].y, 0.05, "a sparrow on the ground")
+	main.player.place(Vector3(bird["home"].x, Lane.GROUND, bird["home"].z + 0.6), 0.0)
+	await robot.rest(3.0)
+	t.check(bird["bird"].position.distance_to(bird["up"]) < 0.05, "it sits on the wall while somebody stands there")
+	main.player.place(Vector3(-6.4, Lane.GROUND, -1.0), 0.0)
+	await robot.rest(8.0)
+	t.near(bird["bird"].position.y, bird["home"].y, 0.05, "and is down again when they have gone")
+	await jump("august")
+	await robot.rest(0.5)
+	t.check(not (animals.get_node("InJuly") as Node3D).visible, "on 14 August the hens are gone")
+	t.check((main.stage.get_node("Air/Ash") as Node3D).visible, "ash comes down on 14 August")
+	var picture := Settings.picture
+	Settings.picture = Settings.LIGHTEST
+	await robot.rest(0.5)
+	t.check(not (main.stage.get_node("Air/Dust") as Node3D).visible and not (detail.get_node("Stones") as Node3D).visible, "the lightest picture leaves the finest things out")
+	Settings.picture = picture
 
 
 # ---------------------------------------------------------------- overhearing

@@ -207,20 +207,22 @@ static func spinning_wheel(kit: Craft) -> void:
 ## A skein of yarn thrown over a pole at the origin that runs along x, hanging `long` metres down.
 static func skein(kit: Craft, color: Color, long := 0.78) -> void:
 	var twist := kit.rng.randf_range(-0.5, 0.5)
-	for i in 13:
-		var u := (i / 12.0 - 0.5)
+	var threads := 7 if kit.coarse else 13
+	var steps := 9 if kit.coarse else 15
+	for i in threads:
+		var u := (float(i) / (threads - 1) - 0.5)
 		var x := u * 0.115
 		var drop := long * kit.rng.randf_range(0.965, 1.0)
 		var path := []
-		for k in 15:
-			var v := k / 14.0
+		for k in steps:
+			var v := float(k) / (steps - 1)
 			var turn := v * TAU
 			# An endless loop: down the front, up the back.
 			var deep := (1.0 - cos(turn)) * 0.5
 			var side := sin(turn)
 			var gather := 1.0 - 0.45 * sin(PI * minf(deep * 1.1, 1.0))
 			path.append(Vector3(x * gather + 0.02 * sin(deep * 3.0 + twist * 4.0) * deep + twist * 0.04 * side * deep, 0.028 - deep * (drop + 0.028), signf(side) * pow(absf(side), 0.6) * (0.034 + 0.010 * absf(u)) + 0.006 * sin(i * 2.1 + deep * 5.0)))
-		kit.wire("yarn", path, 0.0092, color * kit.vary(0.18), 5)
+		kit.wire("yarn", path, 0.0092 if not kit.coarse else 0.0150, color * kit.vary(0.18), 5)
 
 
 # ---------------------------------------------------------------- a bicycle
@@ -373,7 +375,7 @@ static func on_peg(kit: Craft, color: Color, wide: float, drop: float, kind := "
 			var fold := sin(u * 40.0 + phase + v * 1.2) * 0.022 + sin(u * 17.0 - phase) * 0.014
 			var length := drop * (1.0 - 0.55 * u * u + 0.025 * sin(u * 9.0 + phase))
 			var slope := absf(u) * 0.16 * (1.0 - smoothstep(0.0, 0.35, v))
-			row.append(Vector3(u * wide * open + 0.018 * sin(v * 4.0 + phase), 0.015 - v * length - slope, 0.030 + fold * (0.35 + 0.8 * v) + 0.020 * (1.0 - v)))
+			row.append(Vector3(u * wide * open + 0.018 * sin(v * 4.0 + phase), 0.015 - v * length - slope, 0.050 + fold * (0.35 + 0.8 * v)))
 		rows.append(row)
 	kit.sheet(kind, rows, color, 0.003)
 

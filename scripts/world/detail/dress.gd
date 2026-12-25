@@ -3,16 +3,23 @@ extends Node3D
 ## what makes a lane look lived in. LahoreStage calls this once, after everything else is built.
 ## Nothing here changes where anybody can walk, except for a few things that stand against walls.
 
+const Air := preload("res://scripts/world/detail/air.gd")
+const Animals := preload("res://scripts/world/detail/animals.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Furnish := preload("res://scripts/world/detail/furnish.gd")
 const Growth := preload("res://scripts/world/detail/growth.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 
 ## Where water is spilt in the courtyard: by the pots and round the pump. As in Ground.WET.
 const COURT_WET: Array = [[3.5, 3.55, 0.75, 0.55], [3.75, -3.5, 0.7, 0.45], [0.75, -4.0, 0.45, 0.35]]
 
 var stage: Node3D
+var animals: Animals
+var air: Air
+var _seen: Array = []
+var _wait := 0.0
 
 
 func dress(world: Node3D) -> void:
@@ -24,6 +31,31 @@ func dress(world: Node3D) -> void:
 	Furnish.furnish(self, stage)
 	Washing.hang_anew(stage)
 	Growth.grow(self, stage)
+	animals = Animals.new()
+	animals.settle(stage)
+	air = Air.new()
+	air.fill(stage)
+
+
+## A few times a second is enough to see which month and which hour it is, and how fine the player
+## wants the picture.
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	_wait = 0.3
+	animals.watcher = get_viewport().get_camera_3d()
+	var now := [stage.august.visible, stage.season.look, Settings.picture]
+	if now == _seen:
+		return
+	_seen = now
+	var night: bool = now[1] in ["night", "night_home"]
+	animals.suit(now[0], night)
+	air.suit(not night and Settings.picture < Settings.LIGHTEST, now[0] and now[1] != "dawn")
+	for mark: Decal in find_children("*", "Decal", true, false):
+		mark.visible = Settings.picture < Settings.LIGHTEST
+	for small: String in ["Stones", "GrassOnWalls"]:
+		(get_node(small) as Node3D).visible = Settings.picture < Settings.LIGHTEST
 
 
 ## The lanes get one ground instead of several sheets, and the floors a finer one.

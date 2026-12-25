@@ -162,9 +162,10 @@ static func _lane(parent: Node3D, stage: Node3D) -> void:
 	kit.hang(parent, "LaneThings")
 	Marks.on_wall(parent, "patch", wall, Vector2(0.0, 1.05), Vector2(3.1, 1.5), 0.40, Color(0.55, 0.47, 0.38))
 
+	# Not in the corner north of the neighbour's door: that is where a child can listen unseen.
 	var july := Craft.new(22)
-	_put(july, Vector3(-7.55, LANE + 0.01, 1.36), 90.0, func() -> void: Things.bicycle(july))
-	Solid.box(stage.lane.july, Vector3(-7.62, 0.35, 1.36), Vector3(0.34, 0.9, 1.75), 0.0, EDGE)
+	_put(july, Vector3(-7.55, LANE + 0.01, 6.52), 90.0, func() -> void: Things.bicycle(july))
+	Solid.box(stage.lane.july, Vector3(-7.62, 0.35, 6.52), Vector3(0.34, 0.9, 1.75), 0.0, EDGE)
 	july.hang(stage.lane.july, "Bicycle")
 	Marks.on_ground(parent, "chalk_squares", Vector3(-6.72, LANE, -4.05), Vector2(0.92, 2.3), 4.0, 0.55, Color(1.0, 0.95, 0.86))
 	for s: Array in [["spill", Vector3(-5.7, LANE, -7.1), Vector2(1.3, 1.1), 30.0], ["spill", Vector3(6.0, LANE, -11.1), Vector2(1.2, 1.0), 110.0], ["ash", Vector3(-7.45, LANE, -5.2), Vector2(0.9, 0.7), 0.0], ["spill", Vector3(-7.4, LANE, -4.55), Vector2(1.0, 0.9), 200.0]]:
@@ -343,7 +344,7 @@ static func _open_ground(parent: Node3D) -> void:
 	Solid.box(parent, Vector3(20.75, 0.1, -24.2), Vector3(1.4, 0.5, 0.6), 0.0, EDGE)
 	Solid.box(parent, Vector3(20.55, 0.1, -13.5), Vector3(2.2, 0.5, 0.7), 0.0, EDGE)
 	# A bed set up on its side against the wind, more bundles, a cartload.
-	for made: Array in [["manji", Vector3(24.55, 0.42, -21.55), Vector3(82, 62, 0), {}], ["bundle", Vector3(23.9, LANE + 0.02, -21.05), Vector3(0, 20, 0), {"size": 0.27, "cloth": "madder"}], ["bundle", Vector3(22.2, LANE + 0.02, -13.25), Vector3(0, 80, 0), {"size": 0.25, "cloth": "khes"}],
+	for made: Array in [["manji", Vector3(20.7, 0.40, -12.72), Vector3(-80, 4, 0), {}], ["bundle", Vector3(21.75, LANE + 0.02, -20.15), Vector3(0, 20, 0), {"size": 0.27, "cloth": "madder"}], ["bundle", Vector3(22.2, LANE + 0.02, -13.25), Vector3(0, 80, 0), {"size": 0.25, "cloth": "khes"}],
 			["bundle", Vector3(22.75, LANE + 0.02, -13.05), Vector3(0, 10, 0), {"size": 0.22, "cloth": "turmeric"}], ["bedroll", Vector3(19.0, LANE + 0.02, -24.35), Vector3(0, 6, 0), {}]]:
 		var piece := AssetFactory.create(made[0], made[3])
 		piece.position = made[1]

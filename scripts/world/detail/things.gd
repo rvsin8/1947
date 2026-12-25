@@ -363,14 +363,17 @@ static func on_peg(kit: Craft, color: Color, wide: float, drop: float, kind := "
 	kit.pole("timber", [Vector3(0, 0, -0.03), Vector3(0, 0.022, 0.065)], [0.013, 0.010], 8, DARK_WOOD)
 	var phase := kit.rng.randf() * TAU
 	var rows := []
-	for j in 16:
-		var v := j / 15.0
+	for j in 20:
+		var v := j / 19.0
 		var row := []
-		for i in 29:
-			var u := i / 28.0 - 0.5
-			var open := lerpf(0.10, 1.0, pow(v, 0.55))
-			var fold := sin(u * 34.0 + phase + v * 1.2) * 0.020 + sin(u * 15.0 - phase) * 0.012
-			row.append(Vector3(u * wide * open + 0.02 * sin(v * 5.0 + phase), 0.015 - v * drop * (1.0 + 0.10 * sin(u * 6.0 + phase)) - absf(u) * 0.10 * (1.0 - v), 0.030 + fold * (0.4 + 0.8 * v) + 0.018 * (1.0 - v)))
+		for i in 37:
+			var u := i / 36.0 - 0.5
+			# Bunched at the peg, then falling almost straight, the edges a little shorter than the middle.
+			var open := lerpf(0.12, 0.62, smoothstep(0.0, 0.45, v)) + 0.10 * v
+			var fold := sin(u * 40.0 + phase + v * 1.2) * 0.022 + sin(u * 17.0 - phase) * 0.014
+			var length := drop * (1.0 - 0.55 * u * u + 0.025 * sin(u * 9.0 + phase))
+			var slope := absf(u) * 0.16 * (1.0 - smoothstep(0.0, 0.35, v))
+			row.append(Vector3(u * wide * open + 0.018 * sin(v * 4.0 + phase), 0.015 - v * length - slope, 0.030 + fold * (0.35 + 0.8 * v) + 0.020 * (1.0 - v)))
 		rows.append(row)
 	kit.sheet(kind, rows, color, 0.003)
 
@@ -460,7 +463,7 @@ static func campfire(kit: Craft) -> void:
 
 ## Cut straw thrown down for the animals.
 static func fodder(kit: Craft, r: float, tall: float) -> void:
-	kit.lump("heap", Vector3(0, tall * 0.05, 0), Vector3(r * 1.7, tall * 1.5, r * 1.5), Color(0.62, 0.44, 0.20), 16, 0.16)
+	kit.lump("heap", Vector3(0, tall * 0.05, 0), Vector3(r * 1.7, tall * 1.5, r * 1.5), Color(0.40, 0.27, 0.115), 16, 0.16)
 	for i in 620:
 		var turn := kit.rng.randf() * TAU
 		var out := sqrt(kit.rng.randf()) * 1.22

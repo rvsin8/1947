@@ -10,6 +10,7 @@ const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
 const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
 const TuftShader: Shader = preload("res://shaders/tuft.gdshader")
+const BeastShader: Shader = preload("res://shaders/beast.gdshader")
 const GlassShader: Shader = preload("res://shaders/thin_glass.gdshader")
 const MATERIALS := "res://assets/textures/materials/"
 const DETAIL := "res://assets/textures/detail/"
@@ -49,6 +50,9 @@ static func of(kind: String) -> Material:
 				m = _with(PaintedShader, {"wood_tex": MATERIALS + "wood.webp", "wood_normal": MATERIALS + "wood_normal.jpg"})
 			"lattice":
 				m = _with(LatticeShader, {"lattice_tex": DETAIL + "jali.webp"})
+			"beast", "wings":
+				m = _with(BeastShader, {})
+				m.set_shader_parameter("flies", 1.0 if kind == "wings" else 0.0)
 			"tufts":
 				m = _with(TuftShader, {"tufts_tex": DETAIL + "tufts.webp"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":

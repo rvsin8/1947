@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The last pages: what became of the night, what became of things and people afterwards, what was
+## The last pages: what became of the night, then, after 17 August, what became of things and people afterwards, what was
 ## believed and what was so, when the line was really shown, and the credits. The player turns them.
 
 const Controls := preload("res://scripts/core/controls.gd")
@@ -21,6 +21,7 @@ var after: Array[String] = []
 ## There are ways through the night that the player has not seen.
 var others := true
 var page := 0
+var last := PAGES - 1
 
 var _root: Control
 var _leaf: Control
@@ -45,7 +46,7 @@ func _ready() -> void:
 	_hint = Lettering.hint(Controls.words("E / Space / Click: next page"))
 	_root.add_child(_hint)
 	add_to_group(Lettering.IN_CORNER)
-	_show(0)
+	_show(page)
 
 
 func _show(number: int) -> void:
@@ -174,7 +175,7 @@ func _process(delta: float) -> void:
 		return
 	_leaf.modulate.a = 1.0 - u
 	if u >= 1.0:
-		if page + 1 >= PAGES:
+		if page >= last:
 			set_process(false)
 			done.emit()
 		else:

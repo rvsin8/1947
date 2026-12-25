@@ -21,6 +21,7 @@ const Player := preload("res://scripts/world/player.gd")
 const Procession := preload("res://scripts/story/procession.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const ReplyView := preload("res://scripts/ui/reply_view.gd")
+const Seventeenth := preload("res://scripts/story/seventeenth.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
 const Spot := preload("res://scripts/story/spot.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
@@ -34,7 +35,7 @@ signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
 
-const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "august"]
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "august", "line"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
 
 var stage: LahoreStage
@@ -49,6 +50,7 @@ var talks: Array[Conversation] = []
 var spots: Array[Spot] = []
 var beat := ""
 var month := Facts.JULY
+var _by_day := true
 ## The one thing that Father was told in July; "" for nothing.
 var told := ""
 ## What the child has carried, passed on and answered.
@@ -57,6 +59,8 @@ var doings := Doings.new()
 var ways := {"door": false, "gate": false, "stay": false}
 ## Endings already seen, in any run.
 var seen: Array[String] = []
+## The way that the family has taken through the night: "door", "gate" or "dawn".
+var way := ""
 var speaking := false
 var kerchief: HandkerchiefView
 ## Somebody waits for the child's answer.
@@ -81,6 +85,8 @@ var _since_knock := 99.0
 var _hinted: Array[String] = []
 var _ending: Endings
 var _previewing := false
+## The story as it was kept at the beginning of the night, so that another way can be taken.
+var _night: Dictionary = {}
 ## What the child is about to think, and for how long it has been quiet enough for that.
 var _thoughts: Array[String] = []
 var _thought: Array[String] = []
@@ -108,7 +114,24 @@ func person(role: String) -> Person:
 # ---------------------------------------------------------------- keeping the story
 
 func _keep() -> void:
-	SaveGame.write({"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen})
+	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate()}
+	if beat == "august":
+		_night = data.duplicate(true)
+	elif beat == "line":
+		data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
+	SaveGame.write(data)
+
+
+## Once the last part has been played, "Continue" leads back to the beginning of the night.
+func _keep_night() -> void:
+	if SaveGame.read().is_empty():
+		return
+	var data := _night.duplicate(true)
+	if data.is_empty():
+		data = {"told": told, "knots": knots.to_save(), "doings": doings.to_save()}
+	data["beat"] = "august"
+	data["seen"] = seen.duplicate()
+	SaveGame.write(data)
 
 
 ## Takes up a saved story. False if it cannot be used.
@@ -122,6 +145,14 @@ func restore(data: Dictionary) -> bool:
 	doings.from_save(data.get("doings", {}))
 	recall_endings(data.get("seen", []))
 	beat = at
+	if beat == "line":
+		var taken: Variant = data.get("way", "")
+		way = taken if taken is String and Text.ENDINGS.has(taken) else ""
+		var before: Variant = data.get("night", {})
+		_night = before if before is Dictionary else {}
+		var about: Variant = data.get("answered", [])
+		if about is Array:
+			_answered.assign(about.filter(func(id: Variant) -> bool: return id is String and Facts.has(id)))
 	return true
 
 
@@ -154,7 +185,7 @@ func reading() -> bool:
 
 ## F9: shows the same place in the other month, and back again. Only the look changes.
 func preview_other_month() -> void:
-	if speaking or choosing() or _ending != null:
+	if speaking or choosing() or _ending != null or beat == "line":
 		return
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
@@ -172,6 +203,8 @@ func preview_other_month() -> void:
 
 ## Plays from a part of the story to the end.
 func play(from := "radio") -> void:
+	if from == "line" and way == "":
+		way = seen[-1] if not seen.is_empty() else "door"
 	arrange(from)
 	var next := from
 	while next != "":
@@ -195,6 +228,8 @@ func play(from := "radio") -> void:
 				next = await _tell()
 			"bundle":
 				next = await _bundle()
+			"line":
+				next = await _line()
 			_:
 				next = await _august()
 	finished.emit()
@@ -203,26 +238,42 @@ func play(from := "radio") -> void:
 ## Puts the world, the light, the people and the child where a part of the story begins.
 func arrange(b: String) -> void:
 	var late := b == "august"
-	month = Facts.AUGUST if late else Facts.JULY
+	var away := b == "line" and way == "gate"
+	month = Facts.AUGUST if late or b == "line" else Facts.JULY
+	_by_day = not late
 	_previewing = false
-	stage.set_month(late)
-	stage.season.change("august" if late else str({"errand_back": "july_late", "tell": "july_late", "bundle": "sunday"}.get(b, "july")))
+	stage.set_month(late or away)
+	stage.season.change("august" if late else str({"errand_back": "july_late", "tell": "july_late", "bundle": "sunday", "line": "sunday"}.get(b, "july")))
 	var lane := stage.lane
-	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell"], 0.0)
+	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell", "line"], 0.0)
 	lane.neighbour_door.swing(false, 0.0)
 	lane.dyers_gate.swing(false, 0.0)
-	lane.shutter.visible = late or b == "errand_back" or b == "tell"
+	lane.nailed.visible = b == "line"
+	lane.shutter.visible = late or away or b == "errand_back" or b == "tell"
 	lane.light(lane.room_lamp, late)
 	lane.light(lane.shop_lamp, false)
 	stage.light_home_lamp(late)
 	stage.sky_turn = LahoreStage.CHILD_SKY_TURN
 	for role: String in ROLES:
 		person(role).be(false)
-	for group: Dictionary in Places.CAST[b]:
+	for group: Dictionary in Places.LINE_BY_CARTS if away else Places.CAST[b]:
 		_bring(group)
-	var c: Array = Places.CHILD[b]
+	if b == "line":
+		_who_is_left(away)
+	var c: Array = Places.CHILD_BY_CARTS if away else Places.CHILD[b]
 	player.place(c[0], c[1], c[2])
 	_air(b)
+
+
+## 17 August: who has not left the lane, and who is by the carts, after what the child told them.
+func _who_is_left(away: bool) -> void:
+	var reader := doings.outcome("reader")
+	if away and not reader in ["door", "sits"]:
+		_bring({"reader": Places.WAITING_AT_CARTS["reader"]})
+	elif not away and reader != "gate":
+		_bring({"reader": Places.LANE_ON_SUNDAY["reader"]})
+	if not away and doings.outcome("carter") == "waits":
+		_bring({"carter": Places.LANE_ON_SUNDAY["carter"]})
 
 
 func _bring(group: Dictionary) -> void:
@@ -241,15 +292,15 @@ func _equip(role: String) -> void:
 	var p := person(role)
 	match role:
 		"lampman":
-			var lit := month == Facts.AUGUST
+			var lit := month == Facts.AUGUST and not _by_day
 			var lamp := p.carry("lantern", "Hand", {"lit": lit}, Vector3(0, 20, 0))
 			if lit:
 				stage.lane.glow(lamp, 1.9, 6.5, -0.20).visible = true
 		"reader":
-			if month == Facts.JULY:
+			if _by_day:
 				p.carry("newspaper", Vector3(0.0, 1.02, 0.37), {"wide": 0.46, "tall": 0.33}, Vector3(24, 0, 0))
 		"father":
-			if month == Facts.AUGUST:
+			if not _by_day:
 				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
 
 
@@ -264,10 +315,10 @@ func _air(b: String) -> void:
 	ambience.brush = 0.0
 	ambience.breeze = 0.5
 	ambience.city_hum = 0.45
-	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else 0.0)
+	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
 	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
 	ambience.unrest = 0.30 if b == "august" else 0.0
-	ambience.birds = 0.5 if b == "bundle" else 0.0
+	ambience.birds = 0.5 if b in ["bundle", "line"] else 0.0
 
 
 func _clear() -> void:
@@ -549,9 +600,13 @@ func start_talk(id: String) -> Conversation:
 
 ## Somebody who was told about the neighbour's door on Sunday does not wonder about the hinge.
 func _talk(id: String) -> Dictionary:
-	if id != "doorway" or doings.outcome("reader") != "door":
-		return Text.TALKS[id]
 	var talk: Dictionary = Text.TALKS[id].duplicate(true)
+	if id == "road_today" and way == "gate":
+		talk["people"] = ["lampman", "carter"]
+		for line: Array in talk["lines"]:
+			line[0] = "carter" if line[0] == "keeper" else line[0]
+	if id != "doorway" or doings.outcome("reader") != "door":
+		return talk
 	for line: Array in talk["lines"]:
 		if line[1] == "That old hinge?":
 			line[1] = "So I have heard."
@@ -964,12 +1019,45 @@ func _go(which: String) -> String:
 	await _ending.play(which)
 	if not (which in seen):
 		seen.append(which)
-	# The saved story stays at the beginning of this night, so that another way can be taken.
-	var data := SaveGame.read()
-	if not data.is_empty():
-		data["seen"] = seen
-		SaveGame.write(data)
-	await _ending.pages(which)
+	way = which
+	_keep_night()
+	await _ending.pages(which, 0, 0)
+	_ending.queue_free()
+	_ending = null
+	get_viewport().disable_3d = false
+	arrange("line")
+	return "line"
+
+
+# ---------------------------------------------------------------- 17 August
+
+func _line() -> String:
+	player.can_look = true
+	player.can_move = false
+	hud.lids.closure = 1.0
+	hud.plate(Text.PLATES["line"])
+	await wait(0.8)
+	hud.lids.move_to(0.0, 2.6)
+	await wait(2.2)
+	var day := Seventeenth.new(self)
+	day.name = "Seventeenth"
+	add_child(day)
+	await day.play()
+	hud.drop_hint()
+	spots.clear()
+	player.can_move = false
+	player.can_look = false
+	hud.lids.move_to(1.0, 2.8)
+	if ambience != null:
+		ambience.muffle = 0.8
+	await wait(3.0)
+	await say(Text.SCENES["line_end_carts" if way == "gate" else "line_end_home"])
+	await wait(0.8)
+	day.queue_free()
+	_keep_night()
+	_ending = Endings.new(self)
+	add_child(_ending)
+	await _ending.pages(way, 1, Endings.EndingPages.PAGES - 1)
 	return ""
 
 

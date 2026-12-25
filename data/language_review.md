@@ -24,6 +24,8 @@ in code. The story itself is written in plain English and uses none of them.
 - **Things and food.** The story says “the checked blanket”, “the twist of seeds”, “the rag doll” and
   “roasted chickpeas” in plain English. Is there a word that a child in this lane would have used and
   that an English reader would still understand?
+- **The card of 17 August.** The child writes to “Mother's sister”, whom the last pages call “my aunt”.
+  Which word would the child have used, and in which language and script would it have written?
 - **How the grown-ups talk to each other.** Father calls his own father “Father”, and Grandfather
   speaks of “my son”. Would they have said it like that in front of the children?
 - **Spoken lines are captions only** until recordings are supplied. The wordless murmur in the

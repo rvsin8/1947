@@ -315,7 +315,7 @@
       "id": "story_line_shown",
       "claim": "The line was shown to the public on 17 August 1947, two days after the new countries began.",
       "date": "1947-08-17",
-      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd", "scripts/story/seventeenth.gd"],
       "to_check": "Confirm the day of publication, and that 'two days after' fits both countries: Pakistan first marked 14 or 15 August.",
       "source": "",
       "status": "UNVERIFIED",
@@ -463,9 +463,9 @@
     },
     {
       "id": "story_sunday",
-      "claim": "10 August 1947 was a Sunday and 14 August a Thursday.",
+      "claim": "10 August and 17 August 1947 were Sundays and 14 August a Thursday.",
       "date": "1947-08-10",
-      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd"],
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/story/seventeenth.gd"],
       "to_check": "The days follow from the calendar. Confirm that a Sunday was a free day for this family and this lane, or drop the name of the day.",
       "source": "",
       "status": "UNVERIFIED",
@@ -547,6 +547,66 @@
       "date": "1947",
       "used_in": ["scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
       "to_check": "Confirm the build of the cart against period photographs.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_heard",
+      "claim": "On 17 August 1947 the line was read out on the radio, with names of rivers, districts and villages, and was passed on by mouth where there was no radio.",
+      "date": "1947-08-17",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm how and at what hour the line became known in Lahore, whether the radio read out names that day, and in which language. The game describes the broadcast and does not quote it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_post_across",
+      "claim": "In late August 1947 a card from Lahore could still reach the other side of the line, and twelve days would have been quick.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm whether post crossed in these weeks, by what way, and how long it took. If it did not, the card has to go by hand.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_trains_across",
+      "claim": "A relative on the other side of the line lived one train ride from Lahore, and people still set out by train in the weeks after 17 August 1947.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm which trains still ran, and what the journey was like. The story only says that the road and the station were at times shut; ask a historian whether that is too gentle.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_gates_nailed",
+      "claim": "In August 1947 people in lanes like this one shut their gates for good, by nailing boards across them.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm gates and barriers in lanes, who put them up, and whether they were nailed or locked.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_road_by_day",
+      "claim": "In the days after 14 August 1947 the road to Lahore's station was open by day and shut when it got dark.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm the hours of the curfew in these days, and whether it held for this road.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_waiting_at_carts",
+      "claim": "Families who had left their lanes waited for some days by the carts on open ground before they went on.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm that people gathered like this inside or beside the city, for how long, and who looked after them.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true

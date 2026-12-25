@@ -26,6 +26,7 @@ const PLATES := {
 	"july": "JULY 1947, 5:45 PM",
 	"bundle": "SUNDAY, 10 AUGUST 1947",
 	"august": "14 AUGUST 1947 — LAHORE",
+	"line": "SUNDAY, 17 AUGUST 1947",
 	"preview_july": "PREVIEW: JULY 1947 (F9: back)",
 	"preview_august": "PREVIEW: 14 AUGUST 1947 (F9: back)",
 }
@@ -40,6 +41,7 @@ const PARTS := {
 	"tell": "Father's question",
 	"bundle": "Three things",
 	"august": "14 August",
+	"line": "The line",
 }
 
 ## What the child has to do, in the child's words.
@@ -66,6 +68,8 @@ const AIMS := {
 	"path_sit": "Sit down by Grandfather.",
 	"path_hand": "My little sister is holding out her hand.",
 	"path_open": "Somebody knows how to knock. Open the door.",
+	"card": "Look round first. Then write Mother's card.",
+	"card_give": "Give the card to the lampman. He takes it to the station.",
 }
 
 ## Conversations. Each line: who, words, and what it gives away: fact and part.
@@ -235,6 +239,19 @@ const TALKS := {
 			["mother", "Did you hear anything?"],
 		],
 	},
+	# 17 August: nobody lowers their voice any more. By the carts it is the carter who asks.
+	"road_today": {
+		"people": ["lampman", "keeper"],
+		"open": true,
+		"lines": [
+			["lampman", "The station road is open."],
+			["keeper", "That is what the letter said, in July."],
+			["lampman", "This is not a letter. I walked it myself this morning, there and back."],
+			["keeper", "And tonight?"],
+			["lampman", "When it gets dark, they shut it. Until then it is open. That is all I know."],
+			["keeper", "Then tell people the hour as well."],
+		],
+	},
 }
 
 ## Things people say when the child walks up and talks to them. One after the other, then the last again.
@@ -270,6 +287,14 @@ const CHATS := {
 		"grandfather": ["My father planted the tree behind that wall.", "Go to your father, child."],
 		"mother": ["Speak quietly.", "One bundle for each of us. No more than that."],
 		"sister": ["I am holding my own bundle.", "Do I have to be quiet the whole night?"],
+	},
+	"line": {
+		"grandfather": ["I said that nobody would have to move. I say less now."],
+		"father": ["On paper a line is thin. I would like to know how wide it is when one stands on it."],
+		"sister": ["Can one see it?", "If I stand on it, which side am I on?"],
+		"neighbour": ["Nobody knocked on Friday, and nobody on Saturday. I oiled it all the same."],
+		"reader": ["This one is from today. I am not used to that."],
+		"carter": ["People ask me which side I drive to. I drive to where the road goes."],
 	},
 }
 
@@ -482,7 +507,141 @@ const SCENES := {
 		["father", "It has passed."],
 		["mother", "Tonight it has passed."],
 	],
+	"line_home": [
+		["narrator", "The radio read out names for a long time: rivers, and districts, and villages. Nobody in the courtyard knew all of them."],
+		["father", "So now there is a line."],
+		["sister", "On which side of it are we?"],
+		["father", "On this one."],
+		["mother", "My sister is on the other. She is one train away."],
+		["grandfather", "She was one train away last week, too."],
+		["mother", "She will want to come to us. I have one card, and it has room for three lines."],
+	],
+	"line_carts": [
+		["narrator", "There was no radio by the carts. The names came from mouth to mouth, and some of them were lost on the way."],
+		["father", "So now there is a line."],
+		["sister", "On which side of it are we?"],
+		["father", "That depends on where this cart stops."],
+		["mother", "My sister does not know that we have left. She will come and look for us in our lane."],
+		["mother", "I have one card, and it has room for three lines."],
+	],
+	"line_card": [
+		["mother", "You write it, child. Nobody has listened to this lane as you have."],
+		["mother", "But look round first. Write only what she can walk on."],
+	],
+	"card_what": [
+		["mother", "What does she have to know first?"],
+	],
+	"card_how": [
+		["mother", "And how do we know that? She will ask."],
+	],
+	"card_when": [
+		["mother", "And the day. The post is slow this summer."],
+	],
+	"card_you_saw": [
+		["mother", "You saw it yourself?"],
+		["narrator", "It was already written."],
+	],
+	"card_full": [
+		["mother", "Three lines. Now it is as good as we can make it."],
+	],
+	"card_short": [
+		["mother", "There is still room on it. But she will be glad of any card."],
+	],
+	"kerchief_empty": [
+		["mother", "And my handkerchief?"],
+		["child", "There is nothing in it any more."],
+		["mother", "Then it can be washed."],
+	],
+	"kerchief_knots": [
+		["mother", "And my handkerchief?"],
+		["child", "There are still knots in it."],
+		["mother", "Then keep it. One does not wash such things out."],
+	],
+	"card_given": [
+		["lampman", "For the other side? Then it has to wait at the station until somebody takes it across."],
+		["child", "How long will that take?"],
+		["lampman", "Twelve days, if it is lucky."],
+	],
+	"card_as_old": [
+		["narrator", "Twelve days. The carter's letter had been as old as that."],
+	],
+	"line_end_home": [
+		["narrator", "My sister looked for the line all afternoon. She did not find it."],
+		["narrator", "In the evening I looked for it from the roof. I could see a long way, and there was nothing there."],
+	],
+	"line_end_carts": [
+		["narrator", "My sister looked for the line all afternoon. She did not find it."],
+		["narrator", "In the evening I climbed onto a cart and looked for it. I could see a long way, and there was nothing there."],
+	],
 }
+
+## What the child sees with its own eyes on 17 August, if it goes and looks.
+const LOOKS := {
+	"gate": "Three new nails, and a board. This bar does not lift for anybody.",
+	"gate_known": "Three new nails, and a board. On Thursday that bar still lifted.",
+	"gate_behind": "The points of three nails have come through the wood. On Thursday I lifted that bar myself.",
+	"door": "It moves under one finger. By day it makes no sound either.",
+}
+
+## The card to Mother's sister. The first line says something, the second how the child knows it, the
+## third when that was. The names are used by doings.gd and seventeenth.gd.
+const CARD := {
+	"what": {
+		"gate": "There is a way through the dyers' lane. The bar only rests there. It lifts.",
+		"shut": "The dyers' gate is nailed shut. Do not count on it.",
+		"door": "The door across from ours makes no sound. Knock low, twice.",
+		"road": "The station road is open by day. When it gets dark, they shut it.",
+		"still": "If the noise comes: lamp out, door barred, sit still.",
+		"well": "We are well. All five of us.",
+	},
+	"how": {
+		"seen": "I have seen it myself.",
+		"gate": "The shopkeeper puts the bar back himself, every time.",
+		"door": "The neighbour oils the hinge herself.",
+		"road": "The lampman walked it himself.",
+		"still": "My mother and father have sat through it.",
+	},
+	"when": {
+		"today": "Today, Sunday, 17 August.",
+		"thursday": "That was on Thursday night, 14 August.",
+		"before": "That was before last Thursday.",
+	},
+}
+const LEAVE_OUT := "(Leave this line empty.)"
+
+## What became of the card: with all that it needed ("whole"), without the day ("undated"), or without
+## a word about how the child knew ("bare").
+const AFTER_CARD := {
+	"gate": {
+		"whole": "The card took twelve days. My aunt saw the day on it, and asked at the corner before she trusted the gate. It was nailed shut.",
+		"undated": "My aunt came to the dyers' gate with two children and a bundle. On the card, the bar still lifted.",
+	},
+	"shut": {
+		"whole": "My aunt wrote back that it was the first card that summer to say what was not possible. She did not even try the gate.",
+		"undated": "My aunt read that the gate was shut, and wondered since when. She went and looked. It cost her a day.",
+		"bare": "My aunt read that the gate was shut, and not who said so. She went and looked. It cost her a day.",
+	},
+	"door": {
+		"whole": "In September my aunt knocked across from our door, low, and twice. It made no sound.",
+		"undated": "There was no day on the card. My aunt did not know whether the door was still so quiet. She knocked all the same, low, and twice.",
+		"bare": "My aunt knew of a door, but not how we knew of it. She stood before it for a long time. Then she knocked, low, and twice.",
+	},
+	"road": {
+		"whole": "My aunt saw the day on the card, counted, and asked again at the station. The road was shut that week. She came in the next.",
+		"undated": "The card said that the road was open. My aunt set out on the day it came. They turned her back, and she had to begin again.",
+		"bare": "The card did not say who had walked that road. My aunt went on asking until she found somebody who had.",
+	},
+	"still": {
+		"whole": "My aunt put out her lamp and barred her door, twice that autumn. She wrote to us each time it was over.",
+		"undated": "My aunt put out her lamp and barred her door. She did not know how long ago that had last helped anybody.",
+		"bare": "My aunt put out her lamp and barred her door. She did not know whether that had ever helped anybody.",
+	},
+	"well": {
+		"whole": "My aunt wrote back that she had read one word of the card every evening. The word was “five”.",
+		"undated": "My aunt read that we were well, and did not know when that had been. She wrote back the same day and asked.",
+	},
+}
+const AFTER_CLAIM := "I had written that I had seen it myself. My aunt trusted that line more than the other two. I never told her."
 
 ## Three of these fit into the cloth: what each is called, and what is said when the child picks it up.
 const THINGS := {

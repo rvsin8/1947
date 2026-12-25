@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
 ## or only some of them:
 ##   godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd -- words knots july
+## With `--rendering-method gl_compatibility` as well, the world is put together as browsers get it.
 ## `--fixed-fps 60` lets minutes of the story pass in seconds. The tests keep their own files and never
 ## touch the story or the settings of whoever runs them. The exit code is 1 if anything failed.
 

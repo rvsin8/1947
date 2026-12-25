@@ -9,6 +9,7 @@ const Hud := preload("res://scripts/ui/hud.gd")
 const InkOutline := preload("res://scripts/ui/ink_outline.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
+const Lettering := preload("res://scripts/core/lettering.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const Player := preload("res://scripts/world/player.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
@@ -17,6 +18,7 @@ const Settings := preload("res://scripts/core/settings.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 const Story := preload("res://scripts/story/story.gd")
 const Text := preload("res://scripts/story/script_text.gd")
+const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 
 enum { COVER, INTRO, PLAY }
 
@@ -33,26 +35,38 @@ var pause: PauseMenu
 var ink: InkOutline
 var debug: DebugPage
 var frame_watch: FrameWatch
+var touch: TouchControls
 
 var _cover_layer: CanvasLayer
+var _mouse_held := false
+var _mouse_missing := 0.0
+var _hint_before := ""
 
 
 func _ready() -> void:
 	# This node goes on while the tree is paused, so that Esc also ends a pause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Controls.register()
+	if Controls.hand_held():
+		Controls.pad = Controls.TOUCH
 	Settings.load_all()
 	Settings.apply(get_window())
+	Lettering.fit_to(get_window())
+	get_window().size_changed.connect(func() -> void: Lettering.fit_to(get_window()))
 	_show_cover()
 	# Built now, while the cover is still black, so that the intro starts without a pause.
 	_build_world()
+	if Controls.in_browser:
+		# The page keeps its own picture up until there is something to see.
+		await RenderingServer.frame_post_draw
+		JavaScriptBridge.eval("if (window.gameIsReady) gameIsReady();")
 
 
 # ---------------------------------------------------------------- from hand to hand
 
 func _show_cover() -> void:
 	at = COVER
-	_hold_mouse(false)
+	Controls.hold_mouse(false)
 	if frame_watch != null:
 		frame_watch.set_process(false)
 	_cover_layer = CanvasLayer.new()
@@ -104,6 +118,10 @@ func _build_world() -> void:
 		frame_watch.made_lighter.connect(func() -> void:
 			if at == PLAY and hud.hint_text == "":
 				hud.hint(Text.HINTS["lighter"], 9.0))
+		touch = TouchControls.new()
+		touch.name = "Touch"
+		touch.game = self
+		add_child(touch)
 	_new_story()
 	story.arrange("radio")
 	intro = IntroDirector.new()
@@ -148,7 +166,7 @@ func _begin() -> void:
 	_close_cover()
 	story.recall_endings(before.get("seen", []))
 	at = INTRO
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not Controls.touching():
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	frame_watch.set_process(true)
 	intro.start()
@@ -172,7 +190,7 @@ func _play(from: String) -> void:
 	player.camera.make_current()
 	ink.visible = Settings.ink
 	hud.visible = true
-	_hold_mouse(true)
+	Controls.hold_mouse(true)
 	frame_watch.set_process(true)
 	story.play(from)
 
@@ -191,22 +209,45 @@ func _leave() -> void:
 
 # ---------------------------------------------------------------- pausing and the F keys
 
-func _hold_mouse(on: bool) -> void:
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
+## The child looks about with the mouse now, or would.
+func _wants_mouse() -> bool:
+	return at == PLAY and pause == null and story != null and story.kerchief == null and not story.reading()
+
+
+## A browser gives the mouse back by itself when Esc is pressed, without a word about the key, and it
+## hands the mouse over only on a click.
+func _process(delta: float) -> void:
+	if not Controls.in_browser or Controls.pad != "" or not _wants_mouse():
+		_mouse_held = false
+		_mouse_missing = 0.0
+		return
+	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _mouse_held and not held:
+		_mouse_held = false
+		_pause()
+		return
+	_mouse_held = held
+	_mouse_missing = 0.0 if held else _mouse_missing + delta
+	if _mouse_missing > 0.6:
+		if hud.hint_text != Text.HINTS["click"]:
+			_hint_before = hud.hint_text
+		hud.hint(Text.HINTS["click"], 0.8)
+	elif held and _hint_before != "":
+		hud.hint(_hint_before)
+		_hint_before = ""
 
 
 func _pause() -> void:
 	if pause != null or at != PLAY:
 		return
 	get_tree().paused = true
-	_hold_mouse(false)
+	Controls.hold_mouse(false)
 	hud.show_play(false)
 	pause = PauseMenu.new()
 	pause.name = "Pause"
 	pause.resumed.connect(func() -> void:
 		_resume()
-		_hold_mouse(story.kerchief == null and not story.reading()))
+		Controls.hold_mouse(_wants_mouse()))
 	pause.left.connect(_leave)
 	pause.settings_changed.connect(_on_settings)
 	add_child(pause)
@@ -228,12 +269,15 @@ func _on_settings() -> void:
 
 func _notification(what: int) -> void:
 	# Whoever looks at another window should not find the story further on afterwards.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and at == PLAY and DisplayServer.get_name() != "headless":
+	var left := what == NOTIFICATION_APPLICATION_FOCUS_OUT or (Controls.in_browser and what == NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	if left and at == PLAY and DisplayServer.get_name() != "headless":
 		_pause()
 
 
 func _input(event: InputEvent) -> void:
 	Controls.notice(event)
+	if Controls.in_browser and event is InputEventMouseButton and event.pressed and not Controls.touching() and _wants_mouse():
+		Controls.hold_mouse(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

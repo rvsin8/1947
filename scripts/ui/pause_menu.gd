@@ -13,6 +13,8 @@ const HANDS := [
 	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
 	["hold E", "listen"], ["Tab", "handkerchief"], ["R", "tie or untie a knot"], ["F8", "ink outline"],
 ]
+## Without keys: the last two are done otherwise.
+const FINGERS := 7
 
 var _home: Control
 var _menu: PanelContainer
@@ -47,7 +49,7 @@ func _ready() -> void:
 	keys.add_theme_constant_override("h_separation", 18)
 	keys.add_theme_constant_override("v_separation", 3)
 	both.add_child(keys)
-	for c: Array in HANDS:
+	for c: Array in HANDS.slice(0, FINGERS) if Controls.touching() else HANDS:
 		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
 		keys.add_child(MenuKit.text(c[1], 19))
 	_first.grab_focus()

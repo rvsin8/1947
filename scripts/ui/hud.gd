@@ -8,6 +8,7 @@ const Eyelids := preload("res://scripts/core/eyelids.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 
 const FADE := 0.35
@@ -69,9 +70,8 @@ func _ready() -> void:
 	round_dot.bg_color = Color(Lettering.CREAM, 0.75)
 	round_dot.set_corner_radius_all(4)
 	_dot.add_theme_stylebox_override("panel", round_dot)
-	_dot.set_anchors_preset(Control.PRESET_CENTER)
-	_dot.size = Vector2(5, 5)
-	_dot.position = Vector2(637.5, 357.5)
+	_dot.custom_minimum_size = Vector2(5, 5)
+	_dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_screen.add_child(_dot)
 
 	_aim_box = PanelContainer.new()
@@ -112,6 +112,7 @@ func _ready() -> void:
 	_screen.add_child(lids)
 	for box: Control in [_aim_box, _hint, _prompt, _bar, _dot]:
 		box.visible = false
+	_make_room()
 
 
 func _full(c: Control) -> Control:
@@ -127,6 +128,15 @@ func _note(font_size: int) -> PanelContainer:
 	box.add_child(Lettering.label("", Lettering.sans(500), font_size, Lettering.CREAM))
 	_screen.add_child(box)
 	return box
+
+
+## The thumbs lie on the lower corners of the screen, and a button in the upper right one.
+func _make_room() -> void:
+	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
+	captions.offset_left = taken.x
+	captions.offset_right = -taken.y
+	captions.room = 0.98 if Controls.touching() else 0.86
+	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
 
 
 ## Shows or hides everything but the eyelids, for example under the pause menu.
@@ -214,7 +224,7 @@ func plate(text: String) -> void:
 	for old in _plate_home.get_children():
 		old.queue_free()
 	_plate = Lettering.plate(text)
-	_plate.position = Vector2(-600, 62)
+	_plate.position = Vector2(-600, 62.0 * Lettering.grow)
 	_plate_home.add_child(_plate)
 	_plate_age = 0.0
 
@@ -236,6 +246,7 @@ func _process(delta: float) -> void:
 
 	if _pad != Controls.pad:
 		_pad = Controls.pad
+		_make_room()
 		_hint_label.text = Controls.words(hint_text)
 		_prompt_label.text = Controls.words(prompt_text)
 	_hint_left = maxf(_hint_left - delta, 0.0)
@@ -247,7 +258,7 @@ func _process(delta: float) -> void:
 
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible
-	_centre(_prompt, 420.0)
+	_centre(_prompt, _screen.size.y * 0.5 + 60.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)
@@ -272,7 +283,7 @@ func _process(delta: float) -> void:
 
 ## Lays a box out anew only when its words or the window have changed: this is costly.
 func _centre(box: PanelContainer, y: float) -> void:
-	var now := [(box.get_child(0) as Label).text, _screen.size]
+	var now := [(box.get_child(0) as Label).text, _screen.size, y]
 	if _laid.get(box) == now:
 		return
 	_laid[box] = now

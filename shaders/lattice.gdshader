@@ -11,7 +11,7 @@ varying vec3 at;
 #include "wander.gdshaderinc"
 
 void vertex() {
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz, VERTEX, COLOR.a));
+	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a));
 	at = VERTEX;
 }
 

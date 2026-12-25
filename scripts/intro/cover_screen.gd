@@ -7,6 +7,7 @@ signal begun
 signal continued
 signal quitted
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
@@ -89,7 +90,8 @@ func _build_menu() -> void:
 		_first = _begin
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	list.add_child(MenuKit.button("Credits", _open_credits))
-	list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
+	if not Controls.in_browser:
+		list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
 	_menu.resized.connect(_place_menu)
 	_corner.resized.connect(_place_menu)
 	_place_menu()
@@ -128,7 +130,7 @@ func _open_credits() -> void:
 	panel.add_child(list)
 	list.add_child(MenuKit.title("Credits"))
 	for line: String in Text.CREDITS:
-		list.add_child(MenuKit.text(line, 17, 800))
+		list.add_child(MenuKit.text(line, 17, minf(800.0, size.x * 0.66 / Lettering.grow - 50.0)))
 	var back := MenuKit.button("Back", func() -> void:
 		panel.get_parent().queue_free()
 		_show_menu(true))

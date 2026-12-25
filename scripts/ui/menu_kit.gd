@@ -12,7 +12,7 @@ static func button(text: String, chosen: Callable, size := 24) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_override("font", Lettering.sans(520))
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", Lettering.grown(size))
 	b.add_theme_color_override("font_color", Lettering.CREAM)
 	b.add_theme_color_override("font_focus_color", Color(1.0, 0.90, 0.66))
 	b.add_theme_color_override("font_hover_color", Color(1.0, 0.90, 0.66))
@@ -27,7 +27,7 @@ static func button(text: String, chosen: Callable, size := 24) -> Button:
 	b.pressed.connect(chosen)
 	# The mouse and the keys share one mark.
 	b.mouse_entered.connect(func() -> void:
-		if not b.disabled:
+		if not b.disabled and b.focus_mode != Control.FOCUS_NONE:
 			b.grab_focus())
 	return b
 
@@ -39,8 +39,10 @@ static func _face(strength: float, marked: bool) -> StyleBoxFlat:
 	style.border_width_left = 3 if marked else 0
 	style.content_margin_left = 14
 	style.content_margin_right = 18
-	style.content_margin_top = 4
-	style.content_margin_bottom = 6
+	# On a telephone there is room for a finger.
+	var more := (Lettering.grow - 1.0) * 24.0
+	style.content_margin_top = 4 + more
+	style.content_margin_bottom = 6 + more
 	return style
 
 
@@ -99,7 +101,7 @@ static func text(words: String, size := 19, wide := 0.0, color := Lettering.CREA
 	var l := Lettering.label(words, Lettering.sans(460), size, color)
 	if wide > 0.0:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = wide
+		l.custom_minimum_size.x = Lettering.wide(wide)
 	return l
 
 
@@ -109,7 +111,7 @@ static func slider(words: String, from: float, to: float, step: float, now: floa
 	row.name = words.replace(" ", "")
 	row.add_theme_constant_override("separation", 14)
 	var l := text(words, 20)
-	l.custom_minimum_size.x = 190
+	l.custom_minimum_size.x = 190 * Lettering.grow
 	row.add_child(l)
 	var s := HSlider.new()
 	s.name = "Slider"
@@ -117,7 +119,7 @@ static func slider(words: String, from: float, to: float, step: float, now: floa
 	s.max_value = to
 	s.step = step
 	s.value = now
-	s.custom_minimum_size = Vector2(230, 30)
+	s.custom_minimum_size = Vector2(230, 30) * Lettering.grow
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var groove := StyleBoxFlat.new()
 	groove.bg_color = Color(0.40, 0.31, 0.22, 0.9)

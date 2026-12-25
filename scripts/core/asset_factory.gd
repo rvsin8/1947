@@ -4,6 +4,7 @@ extends RefCounted
 ## planks, clay pots. Use via: const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const LaneShapes := preload("res://scripts/core/lane_shapes.gd")
 const WallShader: Shader = preload("res://shaders/earth_wall.gdshader")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
@@ -114,7 +115,8 @@ static func has_glb(asset_name: String) -> bool:
 	return ResourceLoader.exists(MESH_DIR + asset_name + ".glb")
 
 
-static func create(asset_name: String, params: Dictionary = {}) -> Node3D:
+## With `coarse` it is shaped alike, but with fewer corners.
+static func create(asset_name: String, params: Dictionary = {}, coarse := false) -> Node3D:
 	if has_glb(asset_name):
 		var scene := load(MESH_DIR + asset_name + ".glb") as PackedScene
 		if scene != null:
@@ -126,9 +128,11 @@ static func create(asset_name: String, params: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	root.name = asset_name
 	# Two assets with the same settings share their meshes.
-	var key := asset_name + str(params)
+	var seed_words := asset_name + str(params)
+	var key := seed_words + (" coarse" if coarse else "")
 	if not _shapes.has(key):
-		var kit := MeshKit.new(hash(key))
+		var kit := MeshKit.new(hash(seed_words))
+		kit.coarse = coarse
 		match asset_name:
 			"house":
 				_shape_house(kit, params)
@@ -338,7 +342,7 @@ static func _brick_band(kit: MeshKit, frame: Transform3D, wide: float, y: float,
 	while x < wide * 0.5 + 0.03:
 		var length := minf(kit.rng.randf_range(0.22, 0.29), wide * 0.5 + 0.035 - x)
 		kit.soft_box("band", frame * _place(x + length * 0.5, y + kit.rng.randf_range(-0.004, 0.004), kit.rng.randf_range(-0.006, 0.006)),
-				Vector3(length - 0.007, 0.082, 0.14), {"edge": 0.010, "grain": Vector3.RIGHT,
+				Vector3(length - 0.007, 0.082, 0.14), {"edge": 0.0 if Settings.on_opengl() else 0.010, "grain": Vector3.RIGHT,
 				"shift": Vector2(kit.rng.randf(), kit.rng.randf()), "color": kit.vary(0.13)})
 		x += maxf(length, 0.05)
 
@@ -792,6 +796,45 @@ static func _add_leaves(root: Node3D, p: Dictionary) -> void:
 			n += 1
 	leaves.multimesh = many
 	_shapes[key] = many
+
+
+## Many trees of one kind, drawn at one go. For those on the horizon.
+static func create_grove(params: Dictionary, spots: Array[Transform3D]) -> Node3D:
+	var root := Node3D.new()
+	root.name = "grove"
+	var tree := create("tree", params)
+	for part: GeometryInstance3D in tree.get_children():
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		if part is MultiMeshInstance3D:
+			var one: MultiMesh = part.multimesh
+			many.use_custom_data = true
+			many.use_colors = true
+			many.mesh = one.mesh
+			many.instance_count = one.instance_count * spots.size()
+			for i in one.instance_count:
+				var at := one.get_instance_transform(i)
+				var shade := one.get_instance_color(i)
+				var custom := one.get_instance_custom_data(i)
+				var out := Vector3(custom.r, custom.g, custom.b) * 2.0 - Vector3.ONE
+				for k in spots.size():
+					var n := k * one.instance_count + i
+					var way := (spots[k].basis * out) * 0.5 + Vector3.ONE * 0.5
+					many.set_instance_transform(n, spots[k] * at)
+					many.set_instance_color(n, shade)
+					many.set_instance_custom_data(n, Color(way.x, way.y, way.z, custom.a))
+		else:
+			many.mesh = (part as MeshInstance3D).mesh
+			many.instance_count = spots.size()
+			for k in spots.size():
+				many.set_instance_transform(k, spots[k])
+		var crowd := MultiMeshInstance3D.new()
+		crowd.multimesh = many
+		crowd.material_override = part.material_override
+		crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(crowd)
+	tree.free()
+	return root
 
 
 static func _leaf_material() -> ShaderMaterial:

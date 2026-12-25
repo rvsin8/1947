@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 	if seconds < 1.0:
 		return
 	if weigh(seconds, _pictures):
-		Settings.picture += 1
+		Settings.go_lighter()
 		Settings.apply(get_window())
 		Settings.save_all()
 		made_lighter.emit()
@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 
 ## One more measurement. True if it is time for a lighter picture.
 func weigh(seconds: float, pictures: int) -> bool:
-	if Settings.picture_chosen or Settings.picture >= Settings.LIGHTEST:
+	if not Settings.can_go_lighter():
 		return false
 	if _settling > 0.0:
 		_settling -= seconds

@@ -272,6 +272,9 @@ func _input(event: InputEvent) -> void:
 	var on: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]
 	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
 		on = true
+	if event is InputEventScreenTouch and event.pressed:
+		# Only on the words themselves: a finger that rests on the picture must not end it.
+		on = _skip_hint.get_global_rect().grow(24.0).has_point(event.position)
 	if on:
 		skip()
 		get_viewport().set_input_as_handled()

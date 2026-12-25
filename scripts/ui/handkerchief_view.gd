@@ -57,6 +57,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group(Lettering.IN_CORNER)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
@@ -97,7 +98,6 @@ func _ready() -> void:
 	_deeds.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_deeds.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_deeds.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_deeds.offset_right = -16.0
 	_deeds.offset_bottom = -8.0
 	_root.add_child(_deeds)
 	for part: Control in [_page, _loose, _note]:
@@ -122,14 +122,19 @@ func _lay_out() -> void:
 	_side.custom_minimum_size.x = _wide + 40.0
 	_page.custom_minimum_size = Vector2(_wide, 246.0 if Lettering.grow <= 1.0 else 110.0)
 	_note.custom_minimum_size.x = _wide
+	_deeds.offset_right = -16.0 - Lettering.corner.x
 	_draw_all()
 	_fit_basket()
+
+
+func clear_corner() -> void:
+	_lay_out()
 
 
 func _fit_basket() -> void:
 	var whole := _loose.get_combined_minimum_size().y
 	var taken := _page.get_combined_minimum_size().y + _note.get_combined_minimum_size().y + 40.0 + 2.0 * 12.0
-	var room := _root.size.y - _side.position.y - taken - 46.0 * Lettering.grow
+	var room := _root.size.y - _side.position.y - taken - maxf(46.0 * Lettering.grow, Lettering.corner.y + 6.0)
 	_basket.visible = whole > 0.0
 	_basket.custom_minimum_size.y = minf(whole, maxf(room, 40.0 * Lettering.grow))
 	_side.reset_size()

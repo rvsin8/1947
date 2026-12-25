@@ -202,6 +202,7 @@ func _build() -> void:
 	_subtitle = _make_title("The Crossing", 48, 0.5, 3)
 	_skip_hint = Lettering.hint("")
 	_ui_layer.add_child(_skip_hint)
+	add_to_group(Lettering.IN_CORNER)
 
 	_black = _full_rect(Color(0, 0, 0, 1))
 	_ui_layer.add_child(_black)
@@ -266,6 +267,10 @@ func _finish() -> void:
 	finished.emit()
 
 
+func clear_corner() -> void:
+	Lettering.set_aside(_skip_hint)
+
+
 func _input(event: InputEvent) -> void:
 	if is_finished or not _started:
 		return
@@ -274,7 +279,7 @@ func _input(event: InputEvent) -> void:
 		on = true
 	if event is InputEventScreenTouch and event.pressed:
 		# Only on the words themselves: a finger that rests on the picture must not end it.
-		on = _skip_hint.get_global_rect().grow(24.0).has_point(event.position)
+		on = _skip_hint.get_global_rect().grow(28.0).has_point(event.position)
 	if on:
 		skip()
 		get_viewport().set_input_as_handled()

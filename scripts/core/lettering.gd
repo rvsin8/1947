@@ -18,6 +18,11 @@ const BOX := Color(0.105, 0.085, 0.070, 0.80)
 static var grow := 1.0
 ## The width of the window, in the pixels that the interface is laid out in.
 static var across := 1280.0
+## What is taken of the lower right corner, in the same pixels: whoever serves the page of a browser
+## may put a sign there. Nothing that is read or tapped lies under it.
+static var corner := Vector2.ZERO
+## Whoever puts something into that corner belongs to this group and has a method `clear_corner`.
+const IN_CORNER := "in_corner"
 
 
 ## Measures the window. Whatever is lettered afterwards can be read, and tapped, on this screen.
@@ -25,6 +30,19 @@ static func fit_to(window: Window) -> void:
 	across = window.get_visible_rect().size.x
 	var unit := minf(window.size.x / 1280.0, window.size.y / 720.0) / maxf(DisplayServer.screen_get_scale(), 1.0)
 	grow = clampf(0.72 / maxf(unit, 0.01), 1.0, 1.45) if Controls.hand_held() else 1.0
+
+
+## Asks the browser's page about the lower right corner. True if the answer has changed.
+static func watch_corner(window: Window) -> bool:
+	var now := Vector2.ZERO
+	if Controls.in_browser:
+		var parts := str(JavaScriptBridge.eval("window.cornerTaken ? cornerTaken() : ''")).split_floats(",")
+		if parts.size() == 2:
+			now = window.get_visible_rect().size * Vector2(parts[0], parts[1])
+	if now.is_equal_approx(corner):
+		return false
+	corner = now
+	return true
 
 
 ## Titles are large enough anywhere; everything else grows.
@@ -86,15 +104,24 @@ static func even_width(text: String, face: Font, size: int, widest: float) -> fl
 	return minf(ceilf(fits) + 1.0, widest)
 
 
-## A key hint for the bottom right corner of the screen.
+## A key hint for the bottom right corner of the screen, boxed so that it reads on a pale map as well.
 static func hint(text: String) -> Label:
-	var l := label(text, sans(500), 17, Color(CREAM, 0.80), 5)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var l := label(text, sans(500), 17, Color(CREAM, 0.90))
+	l.add_theme_stylebox_override("normal", box(17))
 	l.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	l.offset_left = -420.0 * grow
-	l.offset_top = -36.0 * grow
-	l.offset_right = -16.0
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	l.offset_top = -8.0
+	l.offset_bottom = -8.0
+	set_aside(l)
 	return l
+
+
+## Puts a key hint into the corner, or beside what is there already.
+static func set_aside(l: Label) -> void:
+	# No wider than its words: it grows to the left.
+	l.offset_right = -16.0 - corner.x
+	l.offset_left = l.offset_right
 
 
 ## The dark rounded box behind captions and the cover's notes.

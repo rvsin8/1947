@@ -26,7 +26,7 @@ const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "july", "silent",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "wild_july", "wild_august"]
 
@@ -889,12 +889,26 @@ func shapes() -> void:
 	t.root.size = usual
 
 
-func _one_shape(name: String, grow: float) -> void:
+## The same with a sign in the lower right corner, as whoever serves the page of a browser may put one
+## there: this wide and high on the glass.
+func corner() -> void:
+	const SIGN := Vector2(201, 64)
+	var usual := t.root.size
+	for shape: Array in [[Vector2i(844, 390), 1.33], [Vector2i(750, 331), 1.45], [Vector2i(667, 331), 1.45], [Vector2i(1280, 720), 1.0], [Vector2i(1720, 720), 1.0]]:
+		t.root.size = shape[0]
+		await _one_shape("%d x %d with a sign" % [shape[0].x, shape[0].y], shape[1], SIGN / Vector2(shape[0]))
+	t.root.size = usual
+
+
+## `taken`: the parts of the width and the height that lie under a sign in the lower right corner.
+func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	await start_game()
 	if grow > 1.0:
 		Controls.pad = Controls.TOUCH
 	Lettering.grow = grow
 	Lettering.across = t.root.get_visible_rect().size.x
+	Lettering.corner = t.root.get_visible_rect().size * taken
+	main.get_tree().call_group(Lettering.IN_CORNER, "clear_corner")
 	# The cover and what is behind its menu, laid out for this window.
 	main._close_cover()
 	main._show_cover()
@@ -930,6 +944,15 @@ func _one_shape(name: String, grow: float) -> void:
 	main.hud.prompt("Hold E: listen", 0.5)
 	await robot.step()
 	_all_inside("the story, " + name)
+	if grow > 1.0:
+		var all := t.root.get_visible_rect()
+		var sign := Rect2(all.end - Lettering.corner, Lettering.corner)
+		for one: Array in TouchControls.BUTTONS:
+			var at: Vector2 = main.touch.middle_of(one)
+			var wide: float = one[4] * grow
+			t.check(all.grow(-wide).has_point(at) and (taken == Vector2.ZERO or at.distance_to(at.clamp(sign.position, sign.end)) >= wide), "the button “%s” at %s lies free, %s" % [one[1], at, name])
+			for other: Array in TouchControls.BUTTONS:
+				t.check(other == one or at.distance_to(main.touch.middle_of(other)) > wide + other[4] * grow, "and not on “%s”" % other[1])
 	# A long line right after a short one gets its place at once.
 	var captions: CaptionDisplay = main.hud.captions
 	for line: String in ["( voices )", "Grandfather: “Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house.”", "Yes."]:
@@ -967,6 +990,7 @@ func _one_shape(name: String, grow: float) -> void:
 	await end_game()
 	Controls.pad = ""
 	Lettering.grow = 1.0
+	Lettering.corner = Vector2.ZERO
 
 
 ## Everything on the screen that is read or pressed lies within the window.
@@ -984,7 +1008,7 @@ func _all_inside(where: String) -> void:
 			folder = folder.get_parent()
 		if folder != null:
 			room = (folder as ScrollContainer).get_global_rect()
-		if not window.encloses(room):
+		if not window.encloses(room) or (Lettering.corner != Vector2.ZERO and Rect2(window.end - Vector2(1.5, 1.5) - Lettering.corner, Lettering.corner).intersects(room)):
 			out.append("“%s” at %s" % [str(c.get("text")).left(40) if c.get("text") != null else c.name, room])
 	t.check(out.is_empty(), "%s: all within %s%s" % [where, window.size - Vector2(3, 3), "" if out.is_empty() else ", but " + "; ".join(out)])
 

@@ -28,6 +28,7 @@ var _picture: TextureRect
 var _title: Label
 var _subtitle: Label
 var _corner: Control
+var _side: MarginContainer
 var _menu: PanelContainer
 var _first: Button
 var _begin: Button
@@ -40,6 +41,7 @@ var _left := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
+	add_to_group(Lettering.IN_CORNER)
 	_picture = TextureRect.new()
 	_picture.texture = Picture
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -99,7 +101,13 @@ func _build_menu() -> void:
 
 
 func _place_menu() -> void:
-	_menu.position = _corner.size - _menu.size - Vector2(18, 18)
+	_menu.position = _corner.size - _menu.size - Vector2(18, maxf(18.0, Lettering.corner.y + 6.0))
+
+
+func clear_corner() -> void:
+	_place_menu()
+	if is_instance_valid(_side):
+		_place_side()
 
 
 func _leave(way: Signal) -> void:
@@ -141,16 +149,24 @@ func _open_credits() -> void:
 
 func _open(panel: Control) -> void:
 	_show_menu(false)
-	# Beside the boy and under the title, never over them.
-	var side := MarginContainer.new()
-	side.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for edge: String in ["margin_right", "margin_bottom"]:
-		side.add_theme_constant_override(edge, 20)
+	_side = MarginContainer.new()
+	_side.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	add_child(side)
-	move_child(side, _black.get_index())
-	side.add_child(panel)
+	add_child(_side)
+	move_child(_side, _black.get_index())
+	_side.add_child(panel)
+	_place_side()
+
+
+## Beside the boy and under the title, never over them. If something else lies in this corner, a low
+## panel stands above it and a high one to its left.
+func _place_side() -> void:
+	var panel := _side.get_child(0) as Control
+	var above := Lettering.corner.y + 6.0
+	var low := panel.get_combined_minimum_size().y + above < size.y * 0.80
+	_side.add_theme_constant_override("margin_bottom", ceili(maxf(20.0, above)) if low else 20)
+	_side.add_theme_constant_override("margin_right", 20 if low else ceili(maxf(20.0, Lettering.corner.x + 6.0)))
 
 
 func _show_menu(on: bool) -> void:

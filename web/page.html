@@ -83,6 +83,49 @@ $GODOT_HEAD_INCLUDE
 		Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 2 });
 	}
 }());
+// A telephone goes dark when nobody touches it, even in the middle of the intro: here it stays lit until
+// ten minutes have passed without a touch. And nothing sounds on behind other pages.
+(function () {
+	const TEN_MINUTES = 600000;
+	const sounding = [];
+	const Sound = window.AudioContext;
+	if (Sound) {
+		window.AudioContext = class extends Sound {
+			constructor(...how) {
+				super(...how);
+				sounding.push(this);
+			}
+		};
+	}
+	let lamp = null;
+	let asked = false;
+	let timer = 0;
+	async function stayLit() {
+		clearTimeout(timer);
+		timer = setTimeout(() => { if (lamp) { lamp.release(); } }, TEN_MINUTES);
+		if (!navigator.wakeLock || document.hidden || asked || (lamp && !lamp.released)) {
+			return;
+		}
+		asked = true;
+		lamp = await navigator.wakeLock.request('screen').catch(() => null);
+		asked = false;
+	}
+	for (const kind of ['touchend', 'click', 'keydown']) {
+		window.addEventListener(kind, stayLit, { capture: true, passive: true });
+	}
+	document.addEventListener('visibilitychange', () => {
+		for (const one of sounding) {
+			if (document.hidden) {
+				one.suspend();
+			} else {
+				one.resume();
+			}
+		}
+		if (!document.hidden) {
+			stayLit();
+		}
+	});
+}());
 // The two large files lie on the server packed (tools/web_pack.gd) and are unpacked while they arrive.
 (function () {
 	const plain = window.fetch.bind(window);
@@ -143,6 +186,25 @@ $GODOT_HEAD_INCLUDE
 		front.style.opacity = 0;
 		setTimeout(() => { front.hidden = again.hidden; }, 750);
 		document.getElementById('canvas').focus();
+	};
+
+	// Whoever serves the page may put a sign of their own into its lower right corner. How much of the
+	// window's width and height that takes, so that the game can keep clear of it (scripts/core/lettering.gd).
+	const ours = ['CANVAS', 'SCRIPT', 'NOSCRIPT'];
+	window.cornerTaken = function () {
+		let wide = 0;
+		let high = 0;
+		for (const one of document.body.children) {
+			const at = one.getBoundingClientRect();
+			if (ours.includes(one.tagName) || one.classList.contains('over') || at.width < 1 || at.height < 1) {
+				continue;
+			}
+			if (at.right > window.innerWidth * 0.9 && at.bottom > window.innerHeight * 0.9 && at.height < window.innerHeight * 0.5) {
+				wide = Math.max(wide, 1 - at.left / window.innerWidth);
+				high = Math.max(high, 1 - at.top / window.innerHeight);
+			}
+		}
+		return wide.toFixed(4) + ',' + high.toFixed(4);
 	};
 
 	document.getElementById('canvas').addEventListener('webglcontextlost', () => {

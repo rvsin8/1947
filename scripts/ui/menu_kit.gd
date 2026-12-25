@@ -152,6 +152,18 @@ static func toggle(words: String, now: bool, changed: Callable) -> Button:
 	return b
 
 
+## A panel in the middle of `home` moves to the left, just so far that it does not reach what else lies
+## in the lower right corner.
+static func keep_clear(home: Control, panel: Control) -> void:
+	var window := home.get_viewport_rect().size
+	var size := panel.get_combined_minimum_size()
+	var free := window - Lettering.corner - Vector2(6, 6)
+	var end := (window + size) * 0.5
+	home.offset_right = 0.0
+	if Lettering.corner != Vector2.ZERO and end.x > free.x and end.y > free.y:
+		home.offset_right = -2.0 * minf(end.x - free.x, maxf(window.x - end.x - 6.0, 0.0))
+
+
 static func shade(alpha: float) -> ColorRect:
 	var r := ColorRect.new()
 	r.color = Color(0.05, 0.035, 0.03, alpha)

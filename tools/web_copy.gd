@@ -24,6 +24,8 @@ const PICTURES: Array = [
 	["assets/textures/people/*", 512, 0.86],
 	["assets/textures/materials/*_normal.*", 512, 0.88],
 	["assets/textures/materials/*", 1024, 0.84],
+	["assets/textures/detail/*_normal.*", 512, 0.90],
+	["assets/textures/detail/*", 1024, 0.88],
 ]
 
 var _target := ""

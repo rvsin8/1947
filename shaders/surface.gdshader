@@ -23,6 +23,7 @@ varying vec3 at;
 varying float facing_up;
 
 #include "wander.gdshaderinc"
+#include "seen.gdshaderinc"
 
 void vertex() {
 	// COLOR.a = 0 marks finely fitted pieces, which move as a whole. Where pieces have been joined
@@ -39,7 +40,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * COLOR.rgb;
+	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * as_seen(COLOR.rgb);
 	vec3 patches = texture(noise_tex, at.xz / 9.0 + at.y * 0.11).rgb;
 	c *= mix(0.88, 1.12, patches.g) * (1.0 + (texture(noise_tex, UV / 0.55).b - 0.5) * grit);
 	c = mix(c, vec3(0.640, 0.485, 0.310), dust * smoothstep(0.3, 0.95, facing_up));

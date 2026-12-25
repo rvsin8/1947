@@ -610,6 +610,119 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "detail_house_fronts",
+      "claim": "Houses in the lanes of Lahore had carved double doors in oil paint, slatted shutters, barred windows, lamp niches and here and there a wooden bay window above the lane.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/fronts.gd"
+      ],
+      "to_check": "Check doors, colours and bay windows against period photographs of ordinary lanes, not only of grand houses.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_electric_wires",
+      "claim": "Wooden poles with electric wires stood in some lanes of Lahore before Partition, while many homes still burned lamps.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/fronts.gd"
+      ],
+      "to_check": "Confirm that such a lane would have had wires, and what the poles looked like.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_hand_pump",
+      "claim": "Some courtyards had a cast-iron hand pump, also where there was a well.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Confirm the type of pump and whether a home like this would have had one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_bicycle",
+      "claim": "Roadster bicycles with rod brakes were common in Lahore.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Confirm that a household like the neighbour's could own one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_household",
+      "claim": "A courtyard kitchen had a clay stove for wood and dung cakes, a hand mill, a griddle, brass vessels, a spinning wheel and a winnowing tray.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Check shapes and materials against museum pieces and photographs.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_shop_goods",
+      "claim": "A corner shop sold spices from open bowls, sweets from glass jars, strings of chillies and garlic, and oil in tins, and weighed with iron weights on hanging scales.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Check the goods, the jars and the form of the weights.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_dyed_cloth",
+      "claim": "Dyers in Lahore hung plain and block-printed cotton in indigo, madder and turmeric yellow across the lane.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/washing.gd",
+        "scripts/world/detail/furnish.gd"
+      ],
+      "to_check": "Check the dyes in use in 1947, when chemical dyes were common, and the patterns.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_animals",
+      "claim": "Humped bullocks drew the carts, and goats, hens and street dogs lived in the lanes; black kites, house crows, pigeons and sparrows were common over the city.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/animals.gd"
+      ],
+      "to_check": "Confirm the breeds and whether goats and hens stood in lanes like this one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_ash",
+      "claim": "Ash from fires in the city drifted down over the lanes on the evening of 14 August.",
+      "date": "1947-08-14",
+      "used_in": [
+        "scripts/world/detail/air.gd"
+      ],
+      "to_check": "Confirm from accounts that ash and smoke reached streets that were not burning themselves.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

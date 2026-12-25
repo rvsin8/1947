@@ -127,8 +127,9 @@ project's settings, under "General", if the team is older than 30 October 2026 o
 - `scripts/ui/` captions and prompts, answers to choose from, the card, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
 - `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
+- `scripts/world/detail/` what makes the place look lived in, put on by `dress.gd` once the world is built: trodden ground, painted doors and windows, household things, washing, trees and grass, animals, smoke and dust. Nothing in the story depends on it.
 - `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.
 - `assets/` pictures, figures and lettering. Sources and licences: `assets/CREDITS.md`.
-- `web/` the page around the browser version; `tools/` make and pack it.
+- `web/` the page around the browser version; `tools/` make and pack it. Also there: `make_detail_textures.py` and `make_animals.py`, which made the pictures in `assets/textures/detail/` and the animals (Python with numpy, scipy, Pillow, scikit-image, trimesh and fast-simplification; the game does not need them).
 - `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.
 - `data/language_review.md` Punjabi/Urdu terms and wording flagged for native review.

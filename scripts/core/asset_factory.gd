@@ -128,6 +128,8 @@ static func create(asset_name: String, params: Dictionary = {}, coarse := false)
 			return holder
 	var root := Node3D.new()
 	root.name = asset_name
+	# For scripts/world/detail, which puts finer shapes in the place of some.
+	root.set_meta("made_of", [asset_name, params])
 	# Two assets with the same settings share their meshes.
 	var seed_words := asset_name + str(params)
 	var key := seed_words + (" coarse" if coarse else "")

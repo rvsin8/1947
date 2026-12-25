@@ -13,8 +13,11 @@ into the corners of your mother's handkerchief is all that your family has to go
 Open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
 pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
 on from there. After an ending it leads back to the beginning of the night, so that another way can be
-taken. On a computer that cannot keep up, the picture becomes simpler by itself, until you choose one
-under Settings, "Picture".
+taken.
+
+It needs a graphics card with Vulkan (on a Mac, Metal). On a computer that cannot keep up, the picture
+becomes simpler by itself, until you choose one under Settings, "Picture". Without Vulkan, Godot falls
+back to OpenGL, where the light is a little harder.
 
 | Key | Gamepad | |
 |---|---|---|
@@ -44,9 +47,10 @@ All five phases are built: the intro, the world, the story with its three ending
 handkerchief, and sound, saving, menus and tests.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
-  presses the real keys, and the scenes looked at in pictures from a software renderer.
-- **Not checked yet:** a real graphics card and its frame rate, Windows and macOS, a gamepad, and any
-  of the sound by ear.
+  presses the real keys, and the scenes looked at in pictures from a software renderer. The exported
+  builds for Linux, and for Windows under Wine, were played from the cover into the courtyard.
+- **Not checked yet:** a real graphics card and its frame rate, Windows itself, macOS, a gamepad in the
+  hand (only its buttons were simulated), and any of the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
   sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
   and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.

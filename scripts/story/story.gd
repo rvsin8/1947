@@ -5,6 +5,8 @@ extends Node
 ## any frame rate and can be played through without a window.
 
 const Controls := preload("res://scripts/core/controls.gd")
+const Crossing := preload("res://scripts/story/crossing.gd")
+const Journey := preload("res://scripts/story/journey.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Doings := preload("res://scripts/story/doings.gd")
 const Endings := preload("res://scripts/story/endings.gd")
@@ -38,7 +40,7 @@ signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
 
-const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line"]
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line", "crossing", "after"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
 
 var stage: LahoreStage
@@ -75,6 +77,8 @@ var family: Procession
 var asking := false
 ## 13 August, while it lasts.
 var morning: Morning
+var crossing: Crossing
+var journey := Journey.new()
 ## Where the voices of strangers come from who are not among `people`: who -> Node3D.
 var voices: Dictionary = {}
 ## The child is lost in something, and has no eyes and ears for anything else.
@@ -95,7 +99,7 @@ var _since_knock := 99.0
 var _hinted: Array[String] = []
 var _ending: Endings
 var _previewing := false
-## The story as it was kept at the beginning of the night, so that another way can be taken.
+## May still be present in a version-one save from the original edition.
 var _night: Dictionary = {}
 ## The same for the beginning of the morning of the train, and how far that morning had got.
 var _dawn: Dictionary = {}
@@ -138,21 +142,16 @@ func _keep() -> void:
 			_night = data.duplicate(true)
 		"line":
 			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
+		"crossing", "after":
+			data.merge({"way":way,"answered":_answered.duplicate(),"journey":journey.to_save()})
 	SaveGame.write(data)
 
 
-## Once the last part has been played, "Continue" leads back to the beginning of the night, or of the
-## morning if the story ended there.
-func _keep_again(part: String) -> void:
-	if SaveGame.read().is_empty():
-		return
-	var data := (_dawn if part == "train" else _night).duplicate(true)
-	if data.is_empty():
-		data = {"told": told, "knots": knots.to_save(), "doings": doings.to_save()}
-	data["beat"] = part
-	data["seen"] = seen.duplicate()
-	data["mornings"] = mornings.duplicate()
-	SaveGame.write(data)
+func checkpoint() -> void:
+	if beat == "train" and morning != null:
+		morning.checkpoint()
+	if beat == "crossing" and crossing != null:
+		crossing.checkpoint()
 
 
 ## Takes up a saved story. False if it cannot be used.
@@ -172,7 +171,14 @@ func restore(data: Dictionary) -> bool:
 		_dawn = first if first is Dictionary else {}
 		var hour: Variant = data.get("hour", {})
 		_hour = hour if hour is Dictionary else {}
-	if beat == "line":
+	if beat in ["crossing", "after"]:
+		journey = Journey.new()
+		if not journey.from_save(data.get("journey")):
+			return false
+		if beat == "after" and journey.step != "done":
+			beat = "crossing"
+	if beat in ["line", "crossing", "after"]:
+		_answered.clear()
 		var taken: Variant = data.get("way", "")
 		way = taken if taken is String and Text.ENDINGS.has(taken) else ""
 		var before: Variant = data.get("night", {})
@@ -221,7 +227,7 @@ func reading() -> bool:
 
 ## F9: shows the same place in the other month, and back again. Only the look changes.
 func preview_other_month() -> void:
-	if speaking or choosing() or _ending != null or beat in ["train", "line"]:
+	if speaking or choosing() or _ending != null or beat in ["train", "line", "crossing", "after"]:
 		return
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
@@ -268,6 +274,19 @@ func play(from := "radio") -> void:
 				next = await _train()
 			"line":
 				next = await _line()
+			"crossing":
+				crossing = Crossing.new(self)
+				crossing.name = "Crossing"
+				add_child(crossing)
+				await crossing.play()
+				next = "after"
+			"after":
+				player.can_look = false
+				player.can_move = false
+				_ending = Endings.new(self)
+				add_child(_ending)
+				await _ending.journal(journey)
+				next = ""
 			_:
 				next = await _august()
 	finished.emit()
@@ -275,6 +294,14 @@ func play(from := "radio") -> void:
 
 ## Puts the world, the light, the people and the child where a part of the story begins.
 func arrange(b: String) -> void:
+	if b in ["crossing","after"]:
+		month = Facts.AUGUST
+		_by_day = true
+		if journey.route == "":
+			journey.route = way if way in Text.ENDINGS else "five"
+		for role: String in ROLES:
+			person(role).be(false)
+		return
 	var late := b == "august"
 	var away := b == "line" and way == "gate"
 	month = Facts.AUGUST if late or b == "line" else Facts.JULY
@@ -1052,15 +1079,22 @@ func _train() -> String:
 		knots.let_time_pass()
 		arrange("august")
 		return "august"
-	var after := morning.lines_after()
-	_keep_again("train")
+	journey.from_train(how, morning.notes_for_home(), morning.lost)
 	_ending = Endings.new(self)
 	add_child(_ending)
-	await _ending.pages_of_morning(how, after)
-	return ""
+	await _ending.pages_of_morning(how)
+	_ending.queue_free()
+	_ending = null
+	_drop_morning()
+	arrange("crossing")
+	return "crossing"
 
 
 func _drop_morning() -> void:
+	# Carriage occupants travelled as children of the moving train.
+	for p: Person in people.values():
+		if p.get_parent() != stage:
+			p.reparent(stage)
 	morning.queue_free()
 	remove_child(morning)
 	morning = null
@@ -1115,7 +1149,9 @@ func _go(which: String) -> String:
 	if not (which in seen):
 		seen.append(which)
 	way = which
-	_keep_again("august")
+	beat = "line"
+	_keep()
+	beat = "august"
 	await _ending.pages(which, 0, 0)
 	_ending.queue_free()
 	_ending = null
@@ -1149,11 +1185,9 @@ func _line() -> String:
 	await say(Text.SCENES["line_end_carts" if way == "gate" else "line_end_home"])
 	await wait(0.8)
 	day.queue_free()
-	_keep_again("august")
-	_ending = Endings.new(self)
-	add_child(_ending)
-	await _ending.pages(way, 1, Endings.EndingPages.PAGES - 1)
-	return ""
+	journey.route = way
+	arrange("crossing")
+	return "crossing"
 
 
 ## True while a knot is tied that has not been talked about as it now stands.

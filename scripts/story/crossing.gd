@@ -1,0 +1,561 @@
+extends Node
+## The eastward leg. The volunteer's board and the copy carried away by
+## the runner are different objects. Kiran can change one after losing the other.
+const East := preload("res://scripts/world/east.gd")
+const Journey := preload("res://scripts/story/journey.gd")
+const Words := preload("res://scripts/story/crossing_text.gd")
+const Person := preload("res://scripts/world/person.gd")
+const Text := preload("res://scripts/story/script_text.gd")
+const Tea := preload("res://scripts/story/tea.gd")
+const Settings := preload("res://scripts/core/settings.gd")
+
+const WITH_US := {
+	"five":["mother","sister","father","grandfather"], "four":["mother","sister","father"],
+	"alone":[], "with_him":["grandfather"], "two":["father"], "found":["father"],
+	"gate":["mother","sister","father","grandfather"], "door":["mother","sister","father","grandfather"],
+	"dawn":["mother","sister","father","grandfather"]
+}
+const FAMILY := {
+	"father":["father",Vector3(3.84,0,6.62),-13.0,Vector3(3.85,0,-27.61),105.0],
+	"mother":["mother",Vector3(2.7,0,6.04),-12.0,Vector3(7.59,0,-28.9),-41.0],
+	"sister":["girl_up",Vector3(1.76,0,5.72),13.0,Vector3(5.94,0,-29.18),0.0],
+	"grandfather":["elder_up",Vector3(4.55,0,5.72),-46.0,Vector3(8.48,0,-27.48),-72.0],
+}
+const PUBLIC := {
+	"leela":["aunt",Vector3(1.99,0,1.32),-25],
+	"sakina":["mother",East.SHADE,50],
+	"baldev":["keeper",Vector3(1.27,0,-7.04),-28],
+	"runner":["lampman",Vector3(-2.9,0,0.9),105],
+}
+const STEPS_AWAY := [Vector3(-3.01,0,0.9),Vector3(-3.12,0,-4.83),Vector3(-1.30,0,-6.6),Vector3(12.2,0,-6.65),Vector3(17,0,-5.9)]
+
+var story: Node
+var east: East
+var j: Journey
+var _doing := ""
+var _live := false
+var _since_save := 0.0
+var _held: Node3D
+var _carry := 0.0
+var _time_cue := ""
+
+
+func _init(teller: Node) -> void:
+	story = teller
+	j = story.journey
+
+
+func play() -> void:
+	story.hud.lids.closure = 1.0
+	story.player.can_move = false
+	story.player.can_look = false
+	story.get_viewport().disable_3d = true
+	story.hud.aim("")
+	story.hud.drop_hint()
+	story.hud.hush()
+	story._thoughts.clear()
+	story._air("line")
+	if story.ambience != null:
+		story.ambience.radio = 0.0
+		story.ambience.steam = 0.50 if j.by_rail() else 0.0
+		story.ambience.city_hum = 0.68
+		story.ambience.breeze = 0.56
+	await story.ticked
+	east = East.new()
+	add_child(east)
+	east.build(j.by_rail())
+	east.reflect(j,true)
+	_cast()
+	_place()
+	if east.train != null:
+		east.train.puffed.connect(func(at: Vector3,_speed: float) -> void: story.sounds.play("chuff",at,-6.0,62.0))
+	story.stage.season.change("sunday" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
+	story.get_viewport().disable_3d = false
+	story.ticked.connect(_tick)
+	_live = true
+	_plate()
+	story.player.can_look = true
+	story.hud.lids.move_to(0.0,1.8)
+	await story.wait(1.54)
+	story._free()
+	while j.step != "done":
+		story.spots.clear()
+		story.look_ahead()
+		_doing = ""
+		match j.step:
+			"arrive":
+				await story.say(Words.ARRIVAL[j.route])
+				_next("notice")
+			"notice": await _notice()
+			"pump": await _pump()
+			"cup": await _cup()
+			"entrust": await _entrust()
+			"pass": await _pass()
+			"door": await _choose_door()
+			"home": await _home()
+			"tap": await _sisters()
+			"book": await _write()
+			"leave": await _close()
+	_live = false
+	story.ticked.disconnect(_tick)
+	story.spots.clear()
+	story.hud.aim("")
+	story.hud.drop_hint()
+	story.hud.hush()
+	story.voices.clear()
+
+
+func _plate() -> void:
+	var when := "13 AUGUST 1947" if j.by_rail() else "SEPTEMBER 1947"
+	if j.reached("tap"):
+		when = "OCTOBER 1947"
+	story.hud.plate("AMRITSAR   ·   "+when)
+
+
+func _cast() -> void:
+	for role: String in PUBLIC:
+		var spec: Array = PUBLIC[role]
+		var p := Person.new(Text.NAMES[role],spec[0])
+		east.add_child(p)
+		p.stand(spec[1],spec[2])
+		p.be(true)
+		story.voices[role] = p
+	# A runner holding a ledger has no reason to be classed as police or an official.
+	if j.copied != "":
+		_send_copy()
+	for role: String in story.people:
+		var p: Person = story.person(role)
+		p.be(false)
+		p.halt()
+		p.gaze = null
+		p.put_down("bundle")
+	for role: String in WITH_US[j.route]:
+		var actor: Array = FAMILY[role]
+		story._bring({role:[actor[0],East.ORIGIN+actor[1],actor[2]]})
+	if j.reached("home"):
+		_at_home(j.reached("tap"))
+		if j.reached("tap"):
+			east.close_yard()
+
+
+func _place() -> void:
+	var pos := Vector3(0,0.02,9.9) if j.by_rail() else Vector3(11.6,0.02,5.7)
+	var yaw := 0.0 if j.by_rail() else 69.0
+	var pitch := 0.0
+	if j.reached("tap"):
+		pos = Vector3(6,0.02,-24.0)
+		yaw = 0.0
+		pitch = -4.0
+	if not j.position.is_empty():
+		pos = Vector3(j.position[0],0.018,j.position[1])
+		yaw = wrapf(j.position[2],-180,180)
+		pitch = clampf(j.position[3],-79,79)
+	story.player.place(East.ORIGIN+pos,yaw,pitch)
+	if j.step == "cup":
+		_hold_cup()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_held):
+		_held.queue_free()
+
+
+func checkpoint() -> void:
+	if not _live:
+		return
+	_since_save = 0.0
+	var p: Node = story.player
+	var here: Vector3 = p.global_position-East.ORIGIN
+	j.position = [here.x,here.z,rad_to_deg(p.yaw),rad_to_deg(p.pitch)]
+	story._keep()
+
+
+func _next(to: String) -> void:
+	j.step = to
+	east.reflect(j)
+	checkpoint()
+
+
+func _spot(id: String, prompt: String, place: Variant, reach := 2.15, hold := 0.0) -> void:
+	var at: Variant = place + East.ORIGIN if place is Vector3 else place
+	story.add_spot(id,prompt,at,func() -> void: _doing = id).reaching(reach).holding(hold)
+
+
+func _act() -> String:
+	await story.until(func() -> bool: return _doing != "")
+	story.spots.clear()
+	var was := _doing
+	_doing = ""
+	return was
+
+
+func _tick(delta: float) -> void:
+	if not _live:
+		return
+	if is_instance_valid(_held):
+		var step: float = story.player.velocity.length()
+		_carry += delta*(3.2+step)
+		_held.position.y = -0.259 if Settings.steady_view else -0.259+0.004*sin(_carry*2)*minf(3,step)
+	if j.reached("tap"):
+		return
+	_since_save += delta
+	var before := j.elapsed
+	var took_copy := j.advance(delta)
+	east.advance(j)
+	if story.ambience != null and j.by_rail():
+		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))
+	if before < Journey.TRAIN_MOVES and j.elapsed >= Journey.TRAIN_MOVES and j.by_rail():
+		story.sounds.play("whistle",East.ORIGIN+Vector3(3,2,14),-8.0,48.0)
+		_time_cue = "( The engine whistles. The carriages move away. )"
+	if before < Journey.COPY_AT*0.5 and j.elapsed >= Journey.COPY_AT*0.5:
+		story.sounds.play("handbell",East.ORIGIN+East.SLATE,-1.0,50.0)
+		_time_cue = "( First bell. At the next one he'll copy the board. )"
+	if took_copy:
+		east.reflect(j)
+		_send_copy()
+		story.sounds.play("handbell",East.ORIGIN+East.SLATE,1.0,65.0)
+		_time_cue = "( Second bell. The runner has taken his copy. )"
+	if j.copied != "":
+		_move_runner(delta)
+	if _time_cue != "" and not story.choosing() and not story.reading():
+		story.hud.hint(_time_cue,5.0)
+		_time_cue = ""
+	if _since_save >= 5.0 or took_copy:
+		checkpoint()
+
+
+func _send_copy() -> void:
+	var runner: Person = story.voices.runner
+	runner.carry("newspaper",Vector3(0.07,1.02,0.31),{"wide":0.28,"tall":0.16},Vector3(23,0,0))
+	_move_runner(0.05)
+
+
+## Reconstruct the walk from the clock even if the game stopped mid-stride.
+func _move_runner(delta: float) -> void:
+	var runner: Person = story.voices.runner
+	if not runner.visible:
+		return
+	var left := (j.elapsed-Journey.COPY_AT)*1.75
+	for i in range(1,STEPS_AWAY.size()):
+		var start: Vector3 = STEPS_AWAY[i-1]
+		var end: Vector3 = STEPS_AWAY[i]
+		var length := start.distance_to(end)
+		if left < length:
+			var stride := minf(left,delta*1.75)
+			runner.position = start.lerp(end,(left-stride)/length)
+			runner.go_along([end],stride,delta)
+			return
+		left -= length
+	runner.be(false)
+
+
+func _hold_cup() -> void:
+	if is_instance_valid(_held):
+		return
+	_held = Tea.tumbler(story.player.camera,1)
+	_held.position = Vector3(0.205,-0.259,-0.40)
+	_held.rotation_degrees.z = -5.0
+
+
+func _notice() -> void:
+	story.hud.aim("Ask about my family at the board under the red awning.")
+	_spot("names","ask who can see the names",East.SLATE,2.85)
+	_spot("leela","speak to the woman keeping the list",story.voices.leela,2.15)
+	await _act()
+	await story.say(Words.SLATE,true)
+	j.board = await story.ask(Words.NAME)
+	j.first_board = j.board
+	story.sounds.play("cloth")
+	_next("pump")
+	await story.say(Words.CHALK[j.board]+Words.WATER,true)
+
+
+func _change() -> void:
+	j.board = await story.ask(Words.NAME)
+	story.sounds.play("cloth")
+	east.reflect(j)
+	checkpoint()
+	var what := "The chalk comes off. He still has the paper." if j.copied != "" else "His page is still empty."
+	await story.say([["narrator",what]])
+
+
+func _edit() -> void:
+	_spot("edit","change my own line",East.SLATE+Vector3.DOWN*0.45,2.24,0.42)
+
+
+func _pump() -> void:
+	story.hud.aim("Fill the brass cup at the pump under the tree, right of the board.")
+	_edit()
+	_spot("fill","work the pump",East.PUMP+Vector3.UP*0.84,2.0,1.15)
+	if await _act() == "edit":
+		await _change()
+		return
+	story.sounds.play("pump",East.ORIGIN+East.PUMP)
+	east.water.visible = true
+	await story.wait(1.24)
+	east.water.visible = false
+	_hold_cup()
+	_next("cup")
+
+
+func _cup() -> void:
+	story.hud.aim("Take the water to the woman under the blue awning.")
+	_spot("drink","give Sakina the water",story.voices.sakina,2.50,0.47)
+	await _act()
+	j.water = true
+	_held.queue_free()
+	_held = null
+	story.sounds.play("cup",East.ORIGIN+East.SHADE)
+	_next("entrust")
+	await story.say(Words.BLUE,true)
+
+
+func _entrust() -> void:
+	story.hud.aim("Sakina wants her address taken off the board. Decide what to leave instead.")
+	_edit()
+	_spot("blue","take Sakina's address off the board",East.SLATE+Vector3.DOWN*0.11,2.37,0.67)
+	_spot("ask_leela","speak to Leela about Sakina",story.voices.leela,2.18)
+	if await _act() == "edit":
+		await _change()
+		return
+	await story.say(Words.REQUEST,true)
+	j.message = await story.ask(Words.MESSAGE)
+	j.address = false
+	story.sounds.play("cloth")
+	_next("pass")
+	if j.copied_address:
+		await story.say(Words.LATE)
+	elif j.message == "refuse":
+		await story.say([["leela","I'll deal with the board. You see to your own name."],["child","Will you go with her?"],["leela","I'll go with her as far as the carts."]])
+	elif j.message == "stitch":
+		await story.say([["leela","The blue quilt is finished. I'll put that where her name was."]])
+	else:
+		await story.say([["leela","He's by the desk with the red book. If he goes, he goes. You can tell me instead."]])
+	story.look_ahead()
+
+
+func _pass() -> void:
+	var carry_word := j.message == "private" and not ("runner" in j.talked or "blue" in j.talked)
+	var aim := "Try the striped arch or the small arch behind the washing."
+	if carry_word:
+		aim = "Tell the runner or Leela about the quilt, or go on to either arch."
+	story.hud.aim(aim)
+	_edit()
+	_spot("arch","ask the man to lift the bar",story.voices.baldev,2.6)
+	_spot("short","slip behind the washing",East.BACK+Vector3.UP,2.07,0.7)
+	if carry_word:
+		_spot("whisper","whisper the message to the runner",story.voices.runner,2.62)
+		_spot("keep","tell Leela quietly",story.voices.leela,2.17)
+	if not "road" in j.talked:
+		_spot("word","ask which way to the quilt-makers",story.voices.sakina,2.25)
+	if j.copied == "":
+		_spot("dawdle","wait here until he takes his copy",East.SLATE+Vector3(-2.32,-0.64,-0.91),1.8,1.50)
+	var how := await _act()
+	match how:
+		"edit":
+			await _change()
+			return
+		"dawdle":
+			j.elapsed = maxf(j.elapsed,Journey.COPY_AT-0.18)
+			await story.wait(0.82)
+			return
+		"whisper":
+			j.talked.append("runner")
+			checkpoint()
+			await story.say(Words.QUICK)
+			return
+		"keep":
+			j.talked.append("blue")
+			checkpoint()
+			await story.say([["leela","The blue quilt is finished."],["child","Will you remember?"],["leela","I stitched the border. I'll remember."]])
+			return
+		"word":
+			j.talked.append("road")
+			checkpoint()
+			await story.say([["sakina","Either arch. My aunt and yours used to sew together."],["child","How do you know who I am?"],["sakina","You both make that face when you ask a question."]])
+			return
+		"short":
+			j.record_claim("back")
+			_next("door")
+			await story.say(Words.SHORTCUT,true)
+		"arch":
+			await story.say(Words.ARGUMENT,true)
+			j.record_claim(await story.ask(Words.IDENTITY))
+			_next("door")
+			await story.say(Words.AT_GATE[j.claim],true)
+			if j.overheard:
+				await story.say(Words.CONTRADICTION,true)
+	story.sounds.play("bar")
+	if "road" in j.talked:
+		await story.say([["narrator","The two openings led into the very same lane."]])
+	story.look_ahead()
+
+
+func _choose_door() -> void:
+	var side := j.claim in ["back","muslim","quiet"] or j.overheard
+	var place := "Go through the little arch by the washing." if side else "Go through the wide striped arch."
+	var knows: bool = story.knots.is_tied("aunt_house") or "road" in j.talked
+	var which := "Third door. A tree in the wall." if knows else "Find my aunt among the quilt-makers."
+	story.hud.aim(place+" "+which)
+	for i in 3:
+		var id: String = Journey.HOME[i]
+		_spot(id,"knock on the "+id+" door",Vector3((i-1)*6,1.12,-21.92),2.18,0.45)
+	var chosen := await _act()
+	var again := chosen in j.doors
+	if not again:
+		j.doors.append(chosen)
+	checkpoint()
+	story.sounds.play("knock_low")
+	await story.wait(0.51)
+	if chosen != "third":
+		if again:
+			await story.say([["voice","The third door, child. The one with the little tree."]])
+		else:
+			await story.say(Words.FIRST_DOOR if chosen=="first" else Words.SECOND_DOOR)
+		return
+	await _threshold()
+
+
+func _threshold() -> void:
+	var ready := (j.copied == "full" and j.elapsed > Journey.COPY_AT+16) or (j.copied=="pet" and j.route in ["two","found"])
+	if ready:
+		await story.say([["aunty","Billo?" if j.copied=="pet" else "Kiran Kaur?"],["child","You knew?"],["aunty","A boy read me your name. I've been telling the kettle to wait."]],true)
+	else:
+		await story.say([["aunty","Who's asking?"],["child","My mother says you never finish sewing the border."],["aunty","My sister says that? Come here, let me see you."]],true)
+	if j.route in ["alone","with_him"]:
+		await story.say([["aunty","And where's the little one?"],["child","I don't know."],["aunty","Stay here. I'll be the one who goes to ask."]],true)
+	elif j.route in ["two","found"]:
+		await story.say([["sister","You were supposed to wait under the clock!"],["child","I did. The wrong clock." if "clock" in j.train_notes else "I thought it was you who had to wait."]])
+	elif not story.doings.card.is_empty():
+		if story.doings.claimed:
+			await story.say([["aunty","I got your card. And you saw all that, with these two eyes?"],["narrator","I was very busy taking off my shoes."]],true)
+		elif story.doings.card.what == "well":
+			await story.say([["aunty","I know your writing. Five, you wrote."],["child","Did I spell it right?"],["aunty","I know that word by heart now."]])
+		else:
+			await story.say([["aunty","Your card is under the tea tin so that I can find it."]])
+	story.sounds.play("door",East.ORIGIN+East.THIRD)
+	_next("home")
+	_at_home(false)
+
+
+func _at_home(later: bool) -> void:
+	if not story.voices.has("aunty"):
+		var aunt := Person.new("Masi","aunt")
+		east.add_child(aunt)
+		story.voices.aunty = aunt
+	var p: Person = story.voices.aunty
+	p.stand(Vector3(4.49,0,-29.01) if later else Vector3(6.94,0,-24.08),-36 if not later else 26)
+	p.be(true)
+	p.gaze = story.player
+	if not later:
+		return
+	# No October scene with a grandfather who stayed behind in Lahore.
+	for role: String in FAMILY:
+		if role == "grandfather" and role not in WITH_US[j.route]:
+			continue
+		var spec: Array = FAMILY[role]
+		story._bring({role:[spec[0],East.ORIGIN+spec[3],spec[4]]})
+	for role: String in PUBLIC:
+		story.voices[role].be(false)
+	if east.train != null:
+		east.train.visible = false
+	if story.ambience != null:
+		story.ambience.steam = 0.0
+		story.ambience.city_hum = 0.35
+		story.ambience.birds = 0.62
+
+
+func _home() -> void:
+	story.hud.aim("Go inside. Take my aunt's hand.")
+	_spot("in","take my aunt's hand",story.voices.aunty,1.64,0.60)
+	await _act()
+	story.player.can_move = false
+	story.hud.aim("")
+	story.hud.lids.move_to(1.0,1.5)
+	await story.wait(1.65)
+	if j.route in ["alone","with_him"]:
+		await story.say([["narrator","In September, one night, three taps on the gate. By the time I reached the yard Mother had got through it."],["narrator","My sister was asleep in Father's arms. Her feet were sticking out of the end of his shawl."]])
+	else:
+		await story.say([["narrator","I thought we'd be going back after the rains. Then it was October."]])
+	if j.copied_address:
+		await story.say([["narrator","Leela walked the uncle to the carts. When she came back she had his house key sewn into her sleeve."]])
+	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
+		await story.say([["narrator","A woman came to ask where the blue quilt was. I told her. Only her."]])
+	if not j.reached("tap"):
+		j.advance(Journey.COPY_AT+20.0)
+		story.player.place(East.ORIGIN+Vector3(6,0.02,-24.0),0,-5)
+		_next("tap")
+	_at_home(true)
+	# The cut is forward in time. The part of the lane we knew has moved on.
+	east.close_yard()
+	story.stage.season.change("sunday")
+	_plate()
+	story.hud.lids.move_to(0.0,1.7)
+	await story.wait(1.6)
+	story._free()
+
+
+func _sisters() -> void:
+	story.hud.aim("My sister has opened our shop again. Answer her cup with mine.")
+	_spot("secret","answer my sister",story.person("sister"),3.26)
+	_spot("spoon","tap my cup",East.COUNTER+Vector3(-0.49,0.87,0),2.14)
+	await _act()
+	var old: String = story.doings.tap
+	if old == "":
+		await story.say([["sister","You tap the cup and I'll answer. Then I'll always know it's you."]])
+	else:
+		await story.say([["sister","Billo! Have you forgotten how to get in?"]])
+	j.answer = await story.ask(Tea.REPLY)
+	checkpoint()
+	await Tea.taps(story,j.answer)
+	if old != "" and old != j.answer:
+		await story.say([["sister","That's somebody else's knock. Ours goes like this."]])
+		await Tea.taps(story,old)
+		await story.say([["child","Can we keep both?"],["sister","Only if you never forget mine again."]])
+	else:
+		await story.wait(0.35)
+		await Tea.taps(story,j.answer)
+		await story.say([["sister","Even with my eyes shut."]])
+	var d: RefCounted = story.doings
+	if d.answer != "":
+		if d.held_hand:
+			await story.say([["sister","Your hand isn't cold today."],["child","I'm holding the cup."]])
+		elif d.answer == "noise":
+			await story.say([["sister","I know the difference, now. Between a noise and people."]])
+		else:
+			await story.say([["sister","I told my doll what you said that night. Even the bits you didn't know."]] if "doll" in d.carried else [["sister","I kept hold of your hand all that night."]])
+	var who: String = d.tea[0] if not d.tea.is_empty() else ""
+	if who == "grandfather" and not story.person("grandfather").visible:
+		who = "away"
+	await story.say(Words.MEMORY[who])
+	_next("book")
+
+
+func _write() -> void:
+	story.hud.aim("Write in our shop book. My sister is keeping accounts.")
+	_spot("book","open the red book",east.ledger,2.36,0.52)
+	await _act()
+	await story.say(Words.BOOK,true)
+	j.entry = await story.ask(Words.LAST)
+	_next("leave")
+	story.sounds.play("cloth")
+	await story.say(Words.ANSWER[j.entry],true)
+	if j.entry == "human":
+		await story.say([["sister","You left out Kaur."],["child","I've written it up here. See? Both of them fit."]])
+
+
+func _close() -> void:
+	story.hud.aim("Pour the first cup.")
+	_spot("pour","pour tea for my sister",story.person("sister"),2.88,0.83)
+	await _act()
+	story.hud.aim("")
+	story.player.can_move = false
+	story.sounds.play("pump",East.ORIGIN+East.COUNTER,-9.0)
+	east.serve()
+	await story.wait(1.25)
+	await story.say(Words.SEND)
+	await Tea.taps(story,story.doings.tap if story.doings.tap!="" else j.answer)
+	story.hud.lids.move_to(1.0,2.65)
+	await story.wait(2.75)
+	story.player.can_look = false
+	_next("done")

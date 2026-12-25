@@ -3,6 +3,7 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
@@ -497,12 +498,25 @@ func pages(which: String, from: int, to: int) -> void:
 
 
 ## The last pages for a family that left with the morning train, or a part of it.
-func pages_of_morning(how: String, after: Array[String]) -> void:
+func pages_of_morning(how: String) -> void:
 	open_pages = EndingPages.new()
 	open_pages.words = MorningText.ENDS[how]
-	open_pages.after = after
-	var known: int = story.mornings.size()
-	open_pages.others = MorningText.OTHER_MORNINGS % TownClock.NUMBERS[known] if known < MorningText.ALL_ENDS.size() else ""
+	open_pages.last = 0
+	await _read_pages()
+
+
+func journal(j: Journey) -> void:
+	open_pages = EndingPages.new()
+	open_pages.words = Aftermath.east(j)
+	if j.route in Text.ENDINGS:
+		open_pages.after = Aftermath.lines(j.route,story.doings,story.knots,story.grandfather_settled())
+	else:
+		for id: String in j.train_notes:
+			if id != "lost_time":
+				open_pages.after.append(MorningText.AFTER[id])
+		if j.lost >= 14 and j.route in ["two","found","alone"]:
+			open_pages.after.append(MorningText.AFTER.lost_time % str(j.lost))
+	open_pages.others = Text.OTHER_WAYS
 	await _read_pages()
 
 

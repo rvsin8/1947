@@ -26,3 +26,29 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 		if doings.claimed:
 			out.append(Text.AFTER_CLAIM)
 	return out
+
+
+## A page written from the two pieces of paper, once the story has ended.
+static func east(j: RefCounted) -> Dictionary:
+	var list := {
+		"full":"For years my aunt kept the sheet with my name on it. There were three Kiran Kaurs. One was sixty.",
+		"first":"We found a second Kiran in the next lane. For a time we both came running when anybody called.",
+		"pet":"In the next lane somebody called me Billo, quite seriously. My sister had given me a name that could travel.",
+		"blank":"I never appeared on the list. My aunt wrote the date I came on the back of a flour bill.",
+	}
+	var paper: String = list.get(j.copied,list.blank)
+	if j.copied != j.board:
+		paper = "I had changed the chalk. The words on the boy's paper stayed as they were."
+	var blue := "I never learned whether the two sisters found one another."
+	if j.copied_address:
+		blue = "The boy took the address before we could rub it out. Leela said he tore up his sheet at the bridge. She had only heard it."
+	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
+		blue = "A corner of blue cloth came back with a carter. I knew the stitch. I could not say who had sewn it."
+	var entries := {
+		"human":"My sister wrote the word again on the next page, by herself. She had left room for everyone’s name.",
+		"sikh":"She copied my answer down the page. Then she went back with a rubber. Each customer must tell us, she said.",
+		"place":"In her best writing the tail of Lahore went right across the line for what I owed.",
+		"name":"The schoolmistress called me Kiran. Everyone who bought tea knew me as Billo.",
+		"empty":"The page stayed empty for a long time. There is a ring on it where somebody put down a cup.",
+	}
+	return {"title":"THE SHOP BOOK","text":"\n\n".join([paper,blue,entries.get(j.entry,entries.empty)])}

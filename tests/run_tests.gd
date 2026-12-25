@@ -10,7 +10,7 @@ extends SceneTree
 const CHECKS := "res://tests/checks.gd"
 ## A group that goes on for longer than this, or after a script error for longer than that, in steps
 ## of the game's clock, has got stuck.
-const TOO_LONG := 20 * 60 * 60
+const TOO_LONG := 40 * 60 * 60
 const AFTER_ERROR := 90 * 60
 
 var passed := 0
@@ -92,6 +92,11 @@ func _run() -> void:
 		for words in complaints.take():
 			check(false, "the engine reported: " + words)
 		print("   %s, %.1f s" % ["fine" if failed.size() == before else "%d FAILED" % (failed.size() - before), (Time.get_ticks_msec() - began) / 1000.0])
+	# AudioServer frees retired players after the next few real mix cycles.
+	# Fixed-fps tests may finish hundreds of frames in a single audio buffer.
+	OS.delay_msec(145)
+	for i in 4:
+		await process_frame
 	_report()
 
 

@@ -7,8 +7,9 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump"]
 const VOICES := {
+	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
 	"woman": ["high", 0.94], "teaman": ["low", 1.14], "driver": ["low", 0.86], "porter": ["low", 1.02],
@@ -151,6 +152,7 @@ func _make_all() -> void:
 	_made["shutter"] = _join([_knock_on_wood(rng, 170.0, 0.5), _scrape(rng, 0.35, 0.25), _knock_on_wood(rng, 150.0, 0.6), _knock_on_wood(rng, 185.0, 0.4)])
 	_made["coins"] = _coins(rng)
 	_made["cup"] = _bell(rng, 0.74, [[781.0, 0.42, 8.4], [1683.0, 0.48, 6.7], [2781.0, 0.28, 10.8], [4103.0, 0.2, 15.1]], 0.49)
+	_made["pump"] = _pour(rng)
 	_made["cloth"] = _scrape(rng, 0.42, 0.10, 0.55)
 	_made["puff"] = _scrape(rng, 0.26, 0.22, 0.35)
 	_made["stroke"] = _bell(rng, 3.6, [[147.0, 0.30, 0.9], [294.0, 0.55, 1.1], [352.0, 0.34, 1.5], [441.0, 0.24, 2.0], [589.0, 0.26, 2.3], [884.0, 0.12, 3.6], [1250.0, 0.06, 6.0]], 0.62)
@@ -384,4 +386,25 @@ func _murmur(rng: RandomNumberGenerator, seconds: float, pitch: float, tones: Ar
 		low += (v - low) * 0.20
 		# Fades at both ends, so that a repeat does not click.
 		out[i] = low * loud * sin(PI * clampf(u, 0.0, 1.0)) * minf(t * 6.0, 1.0) * minf((seconds - t) * 6.0, 1.0) * 2.6
+	return out
+
+
+## Falling drops, then the higher resonance of the cup as it fills.
+func _pour(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var duration := 1.28
+	out.resize(int(RATE*duration))
+	var low := 0.0
+	for i in out.size():
+		var t := float(i)/RATE
+		low += (rng.randf_range(-1.0,1.0)-low)*0.23
+		out[i] = low*0.37*smoothstep(0.0,0.23,t)*(1.0-smoothstep(0.91,1.18,t))
+	for drop in 140:
+		var when := rng.randf_range(0.05,1.12)
+		var base := int(when*RATE)
+		var pitch := rng.randf_range(530.0,1490.0)*(0.68+0.64*when)
+		var pressure := rng.randf_range(0.015,0.070)
+		for i in int(RATE*0.092):
+			var t := float(i)/RATE
+			out[base+i] += sin(TAU*pitch*t*(1.0+1.04*t))*pressure*exp(-t*52.0)*smoothstep(0.0,0.001,t)
 	return out

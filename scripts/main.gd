@@ -98,6 +98,8 @@ func _watch_corner() -> void:
 
 ## Where a kept story stands, in words.
 func _where(kept: Dictionary) -> String:
+	if kept["beat"] in ["crossing","after"]:
+		return Text.PARTS[kept.beat]
 	var morning: bool = kept["beat"] == "train"
 	var seen: Variant = kept.get("mornings" if morning else "seen", [])
 	var all: Array = MorningText.ALL_ENDS if morning else Text.ENDINGS.keys()
@@ -268,8 +270,7 @@ func _process(delta: float) -> void:
 func _pause() -> void:
 	if pause != null or at != PLAY:
 		return
-	if story.morning != null:
-		story.morning.checkpoint()
+	story.checkpoint()
 	get_tree().paused = true
 	Controls.hold_mouse(false)
 	hud.show_play(false)
@@ -298,8 +299,8 @@ func _on_settings() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and story != null and story.morning != null:
-		story.morning.checkpoint()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and story != null:
+		story.checkpoint()
 	# Whoever looks at another window should not find the story further on afterwards.
 	var left := what == NOTIFICATION_APPLICATION_FOCUS_OUT or (Controls.in_browser and what == NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	if left and at == PLAY and DisplayServer.get_name() != "headless":

@@ -1,0 +1,488 @@
+extends Node3D
+## A fictional pocket of Amritsar. Local coordinates run north from the
+## sidings, through two archways and towards a quilt-makers' courtyard.
+const Ground := preload("res://scripts/world/detail/ground.gd")
+const Factory := preload("res://scripts/core/asset_factory.gd")
+const Punjabi := preload("res://scripts/language/punjabi.gd")
+const Craft := preload("res://scripts/world/detail/craft.gd")
+const Things := preload("res://scripts/world/detail/things.gd")
+const Fronts := preload("res://scripts/world/detail/fronts.gd")
+const Solid := preload("res://scripts/world/solid.gd")
+const Rail := preload("res://scripts/world/rail/station_shapes.gd")
+const Crowd := preload("res://scripts/world/rail/crowd.gd")
+const Train := preload("res://scripts/world/rail/train.gd")
+const Journey := preload("res://scripts/story/journey.gd")
+const Tea := preload("res://scripts/story/tea.gd")
+
+const ORIGIN := Vector3(420, 0, 0)
+const SLATE := Vector3(0, 1.38, 1.2)
+const PUMP := Vector3(5.8, 0, -0.8)
+const SHADE := Vector3(-5.0, 0, -1.7)
+const ARCH := Vector3(0, 0, -8)
+const BACK := Vector3(-10, 0, -8)
+const THIRD := Vector3(6, 0, -22)
+const COUNTER := Vector3(6, 0, -28.4)
+const BLUE := Color(0.040, 0.108, 0.181)
+const FIRE := Color(0.43, 0.065, 0.046)
+const HONEY := Color(0.68, 0.31, 0.066)
+const MILK := Color(0.84, 0.73, 0.50)
+const MOSS := Color(0.15, 0.23, 0.14)
+const CHALK := Color("f6e6ba")
+const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran • Lahore", "pet":"Billo • Lahore", "blank":"", "":""}
+
+var train: Train
+var name_line: Label3D
+var blue_line: Label3D
+var clock_hand: Node3D
+var gate: Node3D
+var back: Node3D
+var door: Node3D
+var cup: Node3D
+var water: Node3D
+var runner_copy: Node3D
+var cup_on_step: Node3D
+var ledger: Node3D
+var _street_gate: StaticBody3D
+var _rear_gate: StaticBody3D
+var _home_gate: StaticBody3D
+
+
+func build(rail: bool) -> void:
+	name = "Amritsar"
+	position = ORIGIN
+	_rim()
+	_sidings(rail)
+	_shelter()
+	_fountain()
+	_passages()
+	_lane()
+	_yard()
+	_people()
+
+
+func _put(asset: String, at: Vector3, yaw := 0.0, params := {}) -> Node3D:
+	var item := Factory.create(asset, params)
+	add_child(item)
+	item.position = at
+	item.rotation_degrees.y = yaw
+	return item
+
+
+func _words(words: String, at: Vector3, tall: float, color := CHALK, script := -1, yaw := 0.0) -> Label3D:
+	var text := Rail.letters(words, tall, color)
+	if script >= 0:
+		text.font = Punjabi.FACES[script]
+		text.text_direction = TextServer.DIRECTION_RTL if script == 1 else TextServer.DIRECTION_LTR
+		text.language = "pa_Arab" if script == 1 else "pa_Guru"
+	add_child(text)
+	text.shaded = false
+	text.position = at
+	text.rotation_degrees.y = yaw
+	return text
+
+
+func _rim() -> void:
+	var k := Craft.new(419)
+	k.box("earth", Vector3(0,-1.44,0), Vector3(260,0.24,240))
+	var texture := func(p: Vector2) -> Array:
+		var rain := 0.85*exp(-pow(p.distance_to(Vector2(5.42,0.07))/1.35,2))
+		rain += 0.36*exp(-pow(p.distance_to(Vector2(-7.16,-5.44))/1.62,2))
+		var x := absf(p.x-6*smoothstep(9.0,18.0,-p.y))
+		var road := minf(x,minf(absf(p.y-5.2),absf(p.y+5.5)))
+		var traffic := 1.0-smoothstep(0.42,3.25,road)
+		var height := -0.012 + 0.008*sin(p.x*0.7)*cos(p.y*0.63)
+		if p.x>3.5 and p.y>0.0:
+			height -= 0.023*exp(-pow((absf(p.y-4.65)-0.7)/0.23,2))
+		return [height,Color(0.056+rain,traffic,0.36*(1.0-traffic),1.0)]
+	Ground.stretch(self,"EastSoil",Rect2(-24.0,-35.8,48,47.8),0.36,texture)
+	k.box("brickwork",Vector3(0,-0.72,11.83),Vector3(48,1.3,0.34))
+	Solid.box(self, Vector3(0,-0.2,-11.9), Vector3(38,0.4,47.8))
+	Solid.box(self, Vector3(0,1,11.5), Vector3(38,2,0.3), 0, Solid.Layer.EDGE)
+	for side: int in [-1,1]:
+		Solid.box(self, Vector3(side*16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
+		for j in 5:
+			var z := 10.0-j*10.0
+			var high := k.rng.randf_range(3.5,7.8)
+			if j != 0:
+				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4), Color(0.90,0.87,0.79))
+				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7))
+		for x in 14:
+			var h := k.rng.randf_range(3.5, 8.4)
+			var at := Vector3((x-7)*7.6, h*0.5-1.35, 44*side+k.rng.randf_range(-4,4))
+			k.box("wall", at, Vector3(7.65,h,9.6), Color(0.92,0.84,0.75))
+			k.box("parapet", at+Vector3.UP*h*0.5, Vector3(7.84,0.17,9.9))
+		var trees: Array[Transform3D] = []
+		for j in 14:
+			trees.append(Craft.place((j-7)*7.0 + k.rng.randf_range(-3,3), -1.35, 32*side+k.rng.randf_range(-6,5), Vector3(0,j*35,0), k.rng.randf_range(0.73,1.25)))
+		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
+	k.hang(self, "OtherStreets")
+
+
+func _sidings(rail: bool) -> void:
+	var k := Craft.new(8183)
+	k.box("stone",Vector3(0,-0.08,11.22),Vector3(70,0.16,1.6))
+	k.box("brickwork",Vector3(0,-0.76,11.7),Vector3(70,1.22,0.5))
+	k.set_at(Craft.place(0,-1.2,14.3),func() -> void: Rail.track(k,-86,86))
+	k.set_at(Craft.place(0,-1.2,20.0),func() -> void: Rail.track(k,-80,80))
+	for i in 4:
+		k.set_at(Craft.place(-26+10*i,-1.08,20.0),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
+	for x: float in [-15,-7,7,15]:
+		k.set_at(Craft.place(x,0,10.25),func() -> void: Rail.post(k,4.0))
+		Solid.post(self,Vector3(x,0,10.25),0.13,4)
+	k.set_at(Craft.place(0,0,10.25),func() -> void: Rail.iron_roof(k,-18,18,Vector2(-2.7,4.5),Vector2(1.9,4.0)))
+	for x: float in [-12,12]:
+		k.set_at(Craft.place(x,0,8.1),func() -> void: Rail.bench(k,2.75))
+		Solid.box(self,Vector3(x,0.37,8.1),Vector3(2.75,0.74,0.55))
+	k.box("painted",Vector3(-9.5,2.27,4.6),Vector3(5.2,1.22,0.1),HONEY)
+	for s: float in [-1,1]:
+		k.rod("iron",Vector3(-9.5+s*2.2,0,4.6), Vector3(-9.5+s*2.2,3.0,4.6),0.067)
+		Solid.post(self,Vector3(-9.5+s*2.2,0,4.6),0.085,2.9)
+	_words("AMRITSAR",Vector3(-9.5,2.04,4.665),0.36,Color("17141b"))
+	_words(Punjabi.SIGNS.city[0],Vector3(-10.54,2.58,4.665),0.32,Color("17141b"),0)
+	_words(Punjabi.SIGNS.city[1],Vector3(-8.48,2.58,4.665),0.41,Color("17141b"),1)
+	k.set_at(Craft.place(13.8,0,3.0,Vector3(0,-70,0)),func() -> void: Rail.tonga(k,Fronts.GREEN))
+	Solid.box(self,Vector3(13.8,0.7,3.0),Vector3(3,1.4,1.9))
+	k.hang(self,"Sidings")
+	if rail:
+		var ground := Node3D.new()
+		add_child(ground)
+		ground.position = Vector3(1,-1.06,14.3-Train.TRACK)
+		train = Train.new()
+		ground.add_child(train)
+		train.build()
+		train.stand_at(510)
+
+
+func _shelter() -> void:
+	var k := Craft.new(351)
+	k.steady = true
+	k.set_at(Craft.place(SLATE.x,SLATE.y,SLATE.z),func() -> void: Rail.board(k,Vector2(3.24,1.48)))
+	for s: float in [-1,1]:
+		k.box("painted",Vector3(s*1.48,1.45,1.16),Vector3(0.095,2.9,0.13),Fronts.TEAL)
+		k.box("beam",Vector3(s*1.48,0.05,1.16),Vector3(0.24,0.10,1.0))
+	k.box("cloth",Vector3(0,2.72,1.8),Vector3(5.7,0.07,2.7),FIRE,Vector3(6,0,0))
+	for i in 17:
+		k.box("quilt",Vector3((i-8)*0.332,2.50,3.125),Vector3(0.33,0.16,0.022),FIRE if i%2 == 0 else MILK,Vector3(-8,0,0))
+	for x: float in [-2.68,2.68]:
+		k.rod("bark",Vector3(x,0,2.94),Vector3(x,2.70,2.94),0.035)
+		Solid.post(self,Vector3(x,0,2.94),0.045,2.72)
+	k.box("timber",Vector3(0,0.578,1.29),Vector3(3.52,0.035,0.28))
+	k.box("matt",Vector3(-0.88,0.61,1.32),Vector3(0.09,0.016,0.012),MILK,Vector3(0,34,0))
+	Solid.box(self,Vector3(0,1.13,1.18),Vector3(3.46,2.26,0.25))
+	_words("LOOKING FOR",SLATE+Vector3(-0.35,0.53,0.035),0.123)
+	_words(Punjabi.SIGNS.looking[0],SLATE+Vector3(0.62,0.53,0.035),0.123,CHALK,0)
+	_words(Punjabi.SIGNS.looking[1],SLATE+Vector3(1.12,0.53,0.035),0.155,CHALK,1)
+	for i in 3:
+		k.box("matt",SLATE+Vector3(0,0.368-i*0.328,0.020),Vector3(2.97,0.009,0.003),Color(0.35,0.36,0.35))
+	_words("S. Devi    /    Gujranwala",SLATE+Vector3(0,0.212,0.032),0.111)
+	blue_line = _words("Sakina    /    Blue courtyard",SLATE+Vector3(0,-0.114,0.035),0.111)
+	name_line = _words("",SLATE+Vector3(0,-0.441,0.036),0.117,Color("ffcf70"))
+	var desk := Vector3(-2.4,0,0.1)
+	_table(k,desk,1.64,0.92,0.735)
+	k.set_at(Craft.place(-2.5,0.735,0.19,Vector3(0,42,0)),func() -> void: Things.ledger(k))
+	var pad := Craft.new(41)
+	pad.box("matt",Vector3.ZERO,Vector3(0.20,0.006,0.32),MILK)
+	for j in 9:
+		pad.box("matt",Vector3(0,0.0034,-0.12+j*0.029),Vector3(0.17,0.001,0.001),BLUE)
+	runner_copy = pad.hang(self,"NamesOnPaper")
+	runner_copy.position = Vector3(-2.12,0.741,0.0)
+	k.hang(self,"Slate")
+	# The indigo shelter on the west side, reached without crossing the arch.
+	k = Craft.new(1444)
+	for x: float in [-7.65,-3.65]:
+		for z: float in [-3.75,-0.1]:
+			k.rod("timber",Vector3(x,0,z),Vector3(x,2.48,z),0.047)
+			Solid.post(self,Vector3(x,0,z),0.057,2.5)
+	for i in 10:
+		var x := -7.9+i*0.5
+		k.box("cloth",Vector3(x,2.7-absf(x+5.65)*0.12,-1.94),Vector3(0.512,0.021,4.54),BLUE if i%2==0 else BLUE*1.24,Vector3(0,0,7 if i<5 else -7))
+	k.box("quilt",Vector3(-5.65,2.23,0.28),Vector3(4.98,0.38,0.028),BLUE)
+	for i in 22:
+		k.box("cloth",Vector3(-8.02+i*0.225,2.08,0.3),Vector3(0.127,0.127,0.014),HONEY,Vector3(0,0,45))
+	k.set_at(Craft.place(-5.55,0.004,-1.98),func() -> void: Things.rug(k,Vector2(3.7,2.9),[FIRE,MILK,BLUE]))
+	for i in 4:
+		k.set_at(Craft.place(-7.15+i*0.76,0.008,-3.08,Vector3(0,i*6,0)),func() -> void: Things.folded(k,[MILK,MOSS,FIRE,BLUE],Vector2(0.67,0.51)))
+	k.set_at(Craft.place(-6.9,0,-2),func() -> void: Things.spinning_wheel(k))
+	k.hang(self,"BlueAwning")
+	_put("trunk",Vector3(-6.1,0,-1.18),14)
+	Solid.box(self,Vector3(-6.1,0.29,-1.18),Vector3(0.87,0.58,0.55),0.24)
+	cup = Tea.tumbler(self,1)
+	cup.position = Vector3(-5.3,0.018,-0.87)
+
+
+func _table(k: Craft, at: Vector3, wide: float, deep: float, tall: float) -> void:
+	k.box("timber",at+Vector3.UP*(tall-0.034),Vector3(wide,0.068,deep))
+	for x in [-1,1]:
+		for z in [-1,1]:
+			k.box("beam",at+Vector3(x*(wide*0.5-0.07),tall*0.5,z*(deep*0.5-0.07)),Vector3(0.088,tall-0.018,0.088))
+	Solid.box(self,at+Vector3.UP*tall*0.5,Vector3(wide,tall,deep))
+
+
+func _fountain() -> void:
+	var k := Craft.new(371)
+	k.set_at(Craft.place(PUMP.x,0.19,PUMP.z,Vector3(0,0,0),1.24),func() -> void: Things.pump(k))
+	k.box("stone",PUMP+Vector3.UP*0.09,Vector3(1.32,0.20,1.60),Color(0.81,0.75,0.70))
+	Solid.box(self,PUMP+Vector3.UP*0.57,Vector3(0.54,1.14,0.59))
+	for i in 3:
+		k.set_at(Craft.place(6.93+i*0.38,0.004,-1.33+i*0.29),func() -> void: Things.pot(k,1.6,"clay",false))
+		k.set_at(Craft.place(5.03+i*0.68,0.0,-2.94),func() -> void: Things.basket(k,0.24,0.35))
+	k.set_at(Craft.place(4.26,0.01,-2.3),func() -> void: Rail.lamp_post(k))
+	k.hang(self,"DrinkingPlace")
+	Solid.post(self,Vector3(4.26,0,-2.3),0.095,3.1)
+	var tree := _put("tree",Vector3(8.9,0,-2.37),38,{"tall":8.1,"seed":83})
+	Solid.post(self,tree.position,0.33,4.0)
+	var stream := Craft.new(388)
+	stream.rod("gloss",Vector3(0,0.85,0.28),Vector3(0,0.49,0.30),0.011,Color(0.42,0.67,0.73))
+	water = stream.hang(self,"Stream")
+	water.position = PUMP
+	water.visible = false
+
+
+func _passages() -> void:
+	var k := Craft.new(869)
+	k.set_at(Craft.place(0,0,-8),func() -> void:
+		Rail.arcade(k,-16,16,0,4.46,0.74,[[-10,1.1,2.1,0,0.82],[0,2.0,2.45,0,1.68]],"wall",false))
+	k.box("parapet",Vector3(0,4.47,-8.36),Vector3(32.5,0.23,1.22))
+	for measure: Array in [[-16,-11.1],[-8.9,-2],[2,16]]:
+		var mid: float = (measure[0]+measure[1])*0.5
+		var wide: float = measure[1]-measure[0]
+		Solid.box(self,Vector3(mid,2.24,-8.37),Vector3(wide,4.5,0.74))
+		k.box("painted",Vector3(mid,0.47,-7.993),Vector3(wide,0.94,0.026),Fronts.TEAL)
+		k.box("band",Vector3(mid,0.987,-7.98),Vector3(wide,0.074,0.042))
+	for arch: Array in [[-10,1.1,2.1,0.82],[0,2.0,2.45,1.68]]:
+		var half: float = arch[1]
+		for s: float in [-1,1]:
+			var side: float = arch[0]+s*(half+0.18)
+			k.box("limewash",Vector3(side,arch[2]*0.5,-7.92),Vector3(0.36,arch[2],0.16))
+		for j in 29:
+			var a := PI*(j+0.5)/29.0
+			var p := Vector3(arch[0]+(half+0.18)*cos(a),arch[2]+(arch[3]+0.18)*sin(a),-7.91)
+			k.box("matt",p,Vector3(0.366,PI*(half+0.18)/29.0,0.14),MILK if j%2==0 else FIRE,Vector3(0,0,rad_to_deg(a)))
+	_kiosk_clock(k)
+	for x: float in [5.25,11.3,-5.6,-13.18]:
+		k.set_at(Craft.place(x,1.97,-7.86),func() -> void: Fronts._window(k,Vector2(1.4,1.48),Fronts.BLUE,"screen",[84,32]))
+		k.box("beam",Vector3(x,1.16,-7.82),Vector3(1.74,0.11,0.44))
+	k.set_at(Craft.place(11,0,-7.36,Vector3(0,14,0)),func() -> void: Things.bicycle(k))
+	k.set_at(Craft.place(-13,0,-7.50),func() -> void: Things.fodder(k,0.65,0.85))
+	k.hang(self,"TheTwoArches")
+	gate = _barrier(ARCH,3.98)
+	back = _barrier(BACK,2.18)
+	_street_gate = Solid.box(self,ARCH+Vector3(0,0.85,-0.22),Vector3(4,1.7,0.20))
+	_rear_gate = Solid.box(self,BACK+Vector3(0,0.85,-0.22),Vector3(2.2,1.7,0.20))
+	var washing := Craft.new(818)
+	washing.slack("rope",Vector3(-11.8,2.96,-7.7),Vector3(-8.13,2.96,-7.7),0.28,0.009)
+	for i in 3:
+		washing.set_at(Craft.place(-11.38+i*1.32,2.87 if i != 1 else 2.69,-7.7),func() -> void: Things.on_peg(washing,[MILK,BLUE,FIRE][i],1.46,1.53))
+	washing.hang(self,"Shawls")
+
+
+func _kiosk_clock(k: Craft) -> void:
+	var at := Vector3(-3.26,3.40,-7.75)
+	k.set_at(Craft.place(at.x,at.y,at.z),func() -> void: Rail.clock_face(k,0.60))
+	k.set_at(Craft.place(at.x,at.y,at.z+0.032,Vector3(0,0,180)),func() -> void: Rail.clock_hand(k,0.31,0.04))
+	var hand := Craft.new(117)
+	Rail.clock_hand(hand,0.48,0.028)
+	clock_hand = hand.hang(self,"MinuteHand")
+	clock_hand.position = at+Vector3.BACK*0.06
+
+
+func _barrier(at: Vector3, wide: float) -> Node3D:
+	var k := Craft.new(190)
+	k.box("beam",Vector3(0.5*wide,0.88,0),Vector3(wide,0.14,0.09))
+	for i in 4:
+		k.box("painted",Vector3((i+0.5)*wide/4.0,0.88,0.048),Vector3(wide*0.132,0.145,0.01),FIRE)
+	var hinge := k.hang(self,"Bar")
+	hinge.position = at-Vector3(wide*0.5,0,0.22)
+	return hinge
+
+
+func _lane() -> void:
+	var k := Craft.new(2207)
+	for s: float in [-1,1]:
+		var h := 6.5 if s<0 else 4.37
+		k.box("wall",Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
+		Solid.box(self,Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
+		k.box("parapet",Vector3(s*15.7,h,-15.35),Vector3(7.5,0.16,13.8))
+		for j in 3:
+			var z := -11.4-4.3*j
+			k.set_at(Craft.place(s*12.19,1.79,z,Vector3(0,-s*90,0)),func() -> void:
+				Fronts._window(k,Vector2(1.52,1.26),[Fronts.OCHRE,Fronts.GREEN,Fronts.BLUE][j],"curtain",[40,75]))
+	for i in 3:
+		var x := (i-1)*6.0
+		var tint: Color = [Fronts.GREEN,Fronts.OXBLOOD,Fronts.BLUE][i]
+		var tall: float = [4.55,6.7,4.0][i]
+		var shrink := 0.82 if i==2 else 0.0
+		for s: float in [-1,1]:
+			var mid := x+s*(1.5+shrink*0.5)
+			k.box("wall",Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68),[Color(0.84,0.81,0.70),Color(0.89,0.70,0.61),Color(0.77,0.91,0.95)][i])
+			Solid.box(self,Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68))
+			k.set_at(Craft.place(x+s*2.1,1.8,-21.89),func() -> void: Fronts._window(k,Vector2(1.05,1.12),tint,"screen",[66,15]))
+			k.box("beam",Vector3(x+s*2.1,1.18,-21.82),Vector3(1.43,0.09,0.48))
+		k.box("parapet",Vector3(x,tall,-22.19),Vector3(6.0,0.16,1.54))
+		k.box("wall",Vector3(x,tall*0.5+1.2,-22.34),Vector3(1.655,tall-2.40,0.68))
+		k.box("band",Vector3(x,3.0,-21.94),Vector3(6.0,0.12,0.22))
+		if i<2:
+			k.set_at(Craft.place(x,0,-21.95),func() -> void: Fronts._panel_door(k,Vector2(1.46,2.22),tint,"arch"))
+		else:
+			var leaf := Craft.new(22)
+			leaf.set_at(Craft.place(0.82,0,0),func() -> void: Fronts._panel_door(leaf,Vector2(1.61,2.24),tint,"panels"))
+			door = leaf.hang(self,"TheThirdDoor")
+			door.position = THIRD + Vector3(-0.82,0,0.02)
+			_home_gate = Solid.box(self,THIRD,Vector3(1.64,4.5,0.12))
+		if i == 1:
+			k.set_at(Craft.place(x,4.55,-21.94),func() -> void: Fronts._bay(k,Vector2(2.80,1.95),Fronts.OCHRE))
+	for s: float in [-1,1]:
+		k.box("wall",Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
+		Solid.box(self,Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
+		k.set_at(Craft.place(s*10,0,-21.2),func() -> void: Things.quern(k))
+	var tree := _put("tree",THIRD + Vector3(1.06,2.13,0.28),-38,{"tall":6.45,"seed":67})
+	tree.scale = Vector3.ONE*0.58
+	for i in 6:
+		var start := THIRD+Vector3(1.06,2.28,0.26)
+		var end := start+Vector3(0.17*i-0.24,-1.45+0.2*i,-0.09)
+		k.wire("bark",[start,start.lerp(end,0.5)+Vector3(0.09,0.05,0.07),end],0.009+0.002*i)
+	k.hang(self,"QuiltMakersLane")
+	for i in 3:
+		_quilts(-11.56,11.56,-11.9-3.87*i,3.68+0.24*i,i)
+	_put("trunk", Vector3(-3,0,-21.48),9)
+	_put("tree",Vector3(-10.86,0,-17.82),11,{"tall":7.48,"seed":98})
+	Solid.post(self,Vector3(-10.86,0,-17.82),0.34,3)
+
+
+## Square and diamond stitchwork is geometry. The quilt sags between
+## pegs and the bottom edge turns more than the top in the wind.
+func _quilts(left: float, right: float, z: float, y: float, index: int) -> void:
+	var k := Craft.new(473+index)
+	var span := right-left
+	var shades := [HONEY,BLUE,FIRE,MOSS,MILK]
+	k.slack("rope",Vector3(left,y,z),Vector3(right,y,z),0.53,0.011)
+	for j in 9:
+		# A break in the line of quilts frames the tree in the wall.
+		if j in [4,5,6] or (index==1 and j==1):
+			continue
+		var u := (j+0.5)*0.111111
+		var x := lerpf(left,right,u)
+		var edge: Color = shades[(j*3+index+4)%5]
+		var main: Color = shades[(j*3+index)%5]
+		var drop := k.rng.randf_range(1.18,1.97)
+		var top := y-2.12*u*(1.0-u)
+		var rows := []
+		for v in 9:
+			var row := []
+			for n in 17:
+				var a := n/16.0-0.5
+				var b := v/8.0
+				row.append(Vector3(x+2.07*a,top-b*drop-0.067*cos(a*PI),z+0.047*sin(a*22+b)+0.05*b*b))
+			rows.append(row)
+		k.sheet("quilt",rows,main,0.003)
+		for s: float in [-1,1]:
+			k.box("cloth",Vector3(x+s*0.96,top-drop*0.5,z+0.06),Vector3(0.106,drop,0.016),edge)
+		for n in 7:
+			var size := 0.165 if n%2==0 else 0.113
+			for v in 2:
+				var stitch := Vector3(x+(n-3)*0.24,top-0.28-v*(drop-0.53),z+0.108)
+				k.box("cloth",stitch,Vector3(size,size,0.011),edge,Vector3(0,0,45))
+				k.box("cloth",stitch+Vector3.BACK*0.009,Vector3(size*0.54,size*0.54,0.012),main,Vector3(0,0,45))
+	k.hang(self,"Quilts")
+
+
+func _yard() -> void:
+	var k := Craft.new(998)
+	for side: float in [-1,1]:
+		var x := 6+side*4.3
+		k.box("wall",Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
+		Solid.box(self,Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
+		k.box("parapet",Vector3(x,4.62,-27.5),Vector3(1,0.19,10.3))
+		for i in 4:
+			k.box("timber",Vector3(x-0.28*side,3.15,-23.9-2.3*i),Vector3(1.2,0.17,0.16))
+		k.set_at(Craft.place(x-0.42*side,1.92,-26.7,Vector3(0,-90*side,0)),func() -> void: Fronts._window(k,Vector2(1.5,1.3),Fronts.GREEN,"blind",[42,99]))
+	k.box("limewash",Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
+	Solid.box(self,Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
+	k.box("parapet",Vector3(6,4.71,-32.48),Vector3(8.6,0.16,1.31))
+	k.box("band",Vector3(6,0.28,-32.08),Vector3(8.15,0.55,0.13))
+	k.set_at(Craft.place(8.0,0,-31.95),func() -> void: Fronts._panel_door(k,Vector2(1.42,2.12),Fronts.TEAL,"arch"))
+	k.set_at(Craft.place(4.56,2.0,-31.95),func() -> void: Fronts._window(k,Vector2(1.82,1.46),Fronts.OCHRE,"curtain",[22,74]))
+	k.slack("rope",Vector3(2,3.1,-30.7),Vector3(10,3.1,-30.7),0.34,0.016)
+	for i in 5:
+		k.set_at(Craft.place(2.8+i*1.55,3.02-0.26*sin(i*PI*0.25),-30.7),func() -> void: Things.on_peg(k,[MOSS,MILK,HONEY,BLUE,FIRE][i],1.97,1.64))
+	k.set_at(Craft.place(5.55,0.002,-28.18),func() -> void: Things.rug(k,Vector2(4.0,3.06),[FIRE,BLUE,FIRE,MILK]))
+	_table(k,COUNTER,2.00,0.81,0.72)
+	k.set_at(Craft.place(6.62,0.725,-28.45),func() -> void: Things.pot(k,1.0))
+	k.set_at(Craft.place(5.46,0.727,-28.45),func() -> void: Things.plate(k,0.18))
+	k.set_at(Craft.place(3.02,0.01,-27.33),func() -> void: Things.stove(k,true))
+	k.set_at(Craft.place(2.56,0,-25.54,Vector3(0,68,0)),func() -> void: Things.bicycle(k))
+	k.set_at(Craft.place(9.34,0.02,-27.43),func() -> void: Things.spinning_wheel(k))
+	k.set_at(Craft.place(8.46,0.018,-23.26),func() -> void: Things.shoes(k))
+	k.set_at(Craft.place(4.71,0.03,-21.5),func() -> void: Things.shoes(k))
+	k.hang(self,"TheBackRoom")
+	cup_on_step = Tea.tumbler(self,2)
+	cup_on_step.position = THIRD + Vector3(-0.62,0.012,0.31)
+	var book := Craft.new(991)
+	book.set_at(Craft.place(0,0,0,Vector3(0,-10,0),1.49),func() -> void: Things.ledger(book))
+	ledger = book.hang(self,"AccountBook")
+	ledger.position = COUNTER + Vector3(0,0.72,0.04)
+	_put("trunk",Vector3(9.25,0,-29.33),-46)
+	_put("tree",Vector3(3.36,0,-30.1),31,{"tall":8.22,"seed":14})
+	Solid.post(self,Vector3(3.36,0,-30.1),0.33,3)
+
+
+func _people() -> void:
+	var k := Craft.new(252)
+	var queue := []
+	for group: Vector3 in [Vector3(-13.6,0,4),Vector3(-7,0,9.6),Vector3(9.87,0,5.37),
+			Vector3(9.53,0,-4.18),Vector3(-13,0,-2.86), Vector3(-7,0,-15.46)]:
+		for i in 5:
+			var rad := TAU*i/5.0 + 0.34
+			var outfit: String = ["reader","aunt","girl_up","elder_up","mother"][(i+k.rng.randi()%3)%5]
+			var shift := Vector3(cos(rad)*1.2,0,sin(rad)*1.2)
+			var dye := Color(k.rng.randf_range(-0.19,0.08),k.rng.randf_range(-0.21,0.10),k.rng.randf_range(-0.19,0.08))
+			queue.append([outfit,group+shift,rad_to_deg(atan2(-shift.x,-shift.z)),dye])
+		k.set_at(Craft.place(group.x,0,group.z,Vector3(0,k.rng.randi_range(-63,63),0)),func() -> void:
+			Things.folded(k,[HONEY,MOSS,BLUE],Vector2(0.63,0.57)))
+	k.hang(self,"WaitingBundles")
+	Crowd.gather(self,"OtherJourneys",queue,65.0)
+
+
+func reflect(j: Journey, snap := false) -> void:
+	name_line.text = ON_BOARD[j.board]
+	blue_line.text = "Sakina    /    Blue courtyard" if j.address else ("The blue quilt is finished" if j.message == "stitch" else "")
+	runner_copy.visible = j.copied == ""
+	cup.visible = j.step != "cup" and not j.reached("home")
+	cup.position = PUMP+Vector3(-0.46,0.195,0.22) if j.step == "pump" else Vector3(-5.3,0.018,-0.87)
+	cup_on_step.visible = not j.reached("tap")
+	var side := j.claim in ["back","muslim","quiet"] or j.overheard
+	var front := j.reached("door") and not side
+	var rear := j.reached("door") and side
+	var home := j.step == "home"
+	for pair: Array in [[gate,_street_gate,front],[back,_rear_gate,rear],[door,_home_gate,home]]:
+		var body: StaticBody3D = pair[1]
+		var hinge: Node3D = pair[0]
+		var open: bool = pair[2]
+		var angle := PI*0.49 if open else 0.0
+		body.collision_layer = 0 if open else Solid.Layer.WORLD
+		if snap:
+			hinge.rotation.y = angle
+		elif not is_equal_approx(hinge.rotation.y,angle):
+			hinge.create_tween().tween_property(hinge,"rotation:y",angle,0.88).set_trans(Tween.TRANS_CUBIC)
+	advance(j)
+
+
+func advance(j: Journey) -> void:
+	clock_hand.rotation.z = -TAU*(j.elapsed/600.0)
+	if train != null and train.visible:
+		var seconds := maxf(j.elapsed-Journey.TRAIN_MOVES,0.0)
+		train.stand_at(Train.LEAVES + seconds/Train.SECONDS)
+
+
+func serve() -> void:
+	cup_on_step.visible = true
+	cup_on_step.position = COUNTER+Vector3(-0.54,0.74,-0.05)
+	var tea := Craft.new(112)
+	tea.turned("gloss",Transform3D.IDENTITY,[[0.0,0.0],[0.031,0.0],[0.032,0.002],[0.0,0.002]],18,Color(0.39,0.16,0.048))
+	var milk := tea.hang(cup_on_step,"Tea")
+	milk.create_tween().tween_property(milk,"position:y",0.104,1.13)
+
+
+func close_yard() -> void:
+	door.rotation.y = 0.0
+	_home_gate.collision_layer = Solid.Layer.WORLD

@@ -6,6 +6,11 @@ const FACES := [
 	preload("res://assets/fonts/NotoNaskhArabic.ttf"),
 	preload("res://assets/fonts/SourceSans3.ttf"),
 ]
+const SIGNS := {
+	"city":["ਅੰਮ੍ਰਿਤਸਰ", "امرتسر", "Amritsar"],
+	"looking":["ਤਲਾਸ਼", "تلاش", "Talaash"],
+}
+
 const LINES := {
 	"Billo, come here!": ["ਬਿੱਲੋ, ਐਧਰ ਆ!", "بلّو، ایدھر آ!", "Billo, aidhar aa!"],
 	"Who told you my name was Billo?": ["ਤੈਨੂੰ ਕਿਹਨੇ ਆਖਿਆ ਮੇਰਾ ਨਾਂ ਬਿੱਲੋ ਏ?", "تینوں کِہنے آکھیا میرا ناں بلّو اے؟", "Tainu kihne aakhia mera naa Billo ae?"],

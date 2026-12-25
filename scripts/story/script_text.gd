@@ -22,7 +22,14 @@ const NAMES := {
 	"teaman": "Tea seller",
 	"driver": "Engine driver",
 	"porter": "Porter",
-	"child": "Me",
+	"leela": "Leela",
+	"sakina": "Sakina",
+	"baldev": "Baldev",
+	"runner": "Runner",
+	"runner_far": "A voice in the crowd",
+	"aunty": "Masi",
+	"voice": "Behind the door",
+	"child": "Kiran",
 	"narrator": "",
 }
 
@@ -48,6 +55,8 @@ const PARTS := {
 	"train": "The morning train",
 	"august": "14 August",
 	"line": "The line",
+	"crossing": "Amritsar • The third door",
+	"after": "Amritsar • The shop book",
 }
 
 ## What the child has to do, in the child's words.
@@ -1008,7 +1017,7 @@ const ENDINGS := {
 }
 const LAST_WORDS := "The Punjab boundary was published on 17 August 1947. Lahore was in Pakistan. Amritsar was in India. Millions crossed in both directions."
 
-const OTHER_WAYS := "There were other ways through that night. “Continue” on the cover goes back to its beginning."
+const OTHER_WAYS := "The lane, the people and the two registers are fictional. The names on them belong to this story."
 
 const CREDITS: Array[String] = [
 	"A story about what people know, how they know it, and when. The family, the neighbours and the lane are invented.",
@@ -1018,7 +1027,7 @@ const CREDITS: Array[String] = [
 	"Background reading includes the Partition Museum, Amritsar and Delhi",
 	"Bodies: MakeHuman base mesh, shapes and skeleton (CC0). Clothes, turbans, hair and fabrics made for this game",
 	"Map data: Natural Earth (public domain); Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA, U.S. Geological Survey)",
-	"Lettering: Crimson Pro, Archivo Narrow, Source Sans 3 (SIL Open Font License)",
+	"Lettering: Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License)",
 	"All sounds are generated while you play. Made with the Godot Engine",
 ]
 

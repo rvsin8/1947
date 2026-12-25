@@ -612,4 +612,4 @@ const AFTER_MISSED := {
 	"late": "We had missed that train by three minutes. For a long time I was angry with them, one after the other.",
 }
 
-const OTHER_MORNINGS := "This morning can go in seven ways. You have seen %s of them. “Continue” on the cover goes back to its beginning."
+const OTHER_MORNINGS := "A morning can go in seven ways. You have lived through %s of them."

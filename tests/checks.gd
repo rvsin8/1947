@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const Controls := preload("res://scripts/core/controls.gd")
@@ -32,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -40,9 +41,9 @@ const COVER := 0
 const INTRO := 1
 const PLAY := 2
 
-## Words that must not appear anywhere in the story: religion decides nothing here, no real person
+## Words that must not appear anywhere in the story: no real person
 ## speaks, and nothing is named that did not belong to Lahore in 1947.
-const NEVER_SAID := ["muslim", "hindu", "sikh", "christian", "islam", "allah", "guru", "mosque", "temple", "gurdwara", "church",
+const NEVER_SAID := [
 		"nehru", "jinnah", "gandhi", "mountbatten", "radcliffe", "patel", "ismay",
 		"basant", "kite", "paise", "lahore dawn", "minar", "wagah", "refugee camp", "disguise"]
 
@@ -119,8 +120,10 @@ func night_with(ids: Array, done := {}, told := "") -> Dictionary:
 
 func words() -> void:
 	_ledger()
-	for line: String in CaptionDisplay.Punjabi.LINES:
-		var readings: Array = CaptionDisplay.Punjabi.LINES[line]
+	var corpus := CaptionDisplay.Punjabi.LINES.duplicate()
+	corpus.merge(CaptionDisplay.Punjabi.SIGNS)
+	for line: String in corpus:
+		var readings: Array = corpus[line]
 		t.same(readings.size(), 3, "three readings for " + line)
 		for i in 3:
 			var face: Font = CaptionDisplay.Punjabi.FACES[i]
@@ -1261,8 +1264,8 @@ func july() -> void:
 	await plays.quiet_door()
 	await plays.last_pages()
 	t.same(SaveGame.read().get("seen"), ["door"], "ways seen")
-	t.same(SaveGame.read().get("beat"), "august", "where the story is kept afterwards")
-	t.check(main.cover.can_continue and main.cover.kept_words.contains("1 of 3"), "the cover says so: “%s”" % main.cover.kept_words)
+	t.same(SaveGame.read().get("beat"), "after", "the shop book is kept afterwards")
+	t.check(main.cover.can_continue and main.cover.kept_words.contains("shop book"), "the cover says so: “%s”" % main.cover.kept_words)
 
 
 ## A child who listens to nobody, ties nothing and tells nothing still gets to the end.
@@ -1707,11 +1710,16 @@ func card() -> void:
 	await _hears("One does not wash such things out")
 	await plays.give_card()
 	await _hears("had been as old as that")
-	await plays.until_reading()
-	t.same(story._ending.open_pages.page, 1, "the page that comes after 17 August")
+	if not t.check(await plays.journey(), "the family reaches Amritsar carrying the memory of the card"):
+		return
+	t.same(story._ending.open_pages.page, 0, "the shop book that comes after October")
 	t.check(Text.AFTER_CARD["shut"]["whole"] in story._ending.open_pages.after, "what became of the card")
 	var again := SaveGame.read()
-	t.check(again["beat"] == "august" and again["knots"]["corners"] == night["knots"]["corners"] and again["seen"] == ["door"], "“Continue” leads back to the beginning of the night, with all its knots")
+	t.same(again.beat,"after","the story did not rewind to the night")
+	t.same(again.knots.corners,kept.knots.corners,"only the knot that was still tied at the start of 17 August remains tied")
+	t.check(again.knots.ever.has("station_road") and again.knots.ever.has("dyers_gate"),"the untied corners also survive as memories")
+	t.same(again.seen,["door"],"remember the chosen door")
+	t.same(again.doings.card,story.doings.card,"keep the entire dated card")
 	await plays.last_pages()
 
 
@@ -1737,7 +1745,8 @@ func card_carts() -> void:
 	t.check("\n".join(robot.heard).contains("It was already written"), "and Mother has asked")
 	await _hears("Then it can be washed")
 	await plays.give_card()
-	await plays.until_reading()
+	if not t.check(await plays.journey(), "the family brings the doubtful card to Amritsar"):
+		return
 	var page: Array[String] = story._ending.open_pages.after
 	t.check(Text.AFTER_CARD["road"]["undated"] in page and Text.AFTER_CLAIM in page, "both are told afterwards")
 	await plays.last_pages()
@@ -1946,3 +1955,102 @@ func _rail_trip(result: String) -> void:
 		return
 	await robot.until(func() -> bool: return main.story.reading(), 680.0, "the page about " + result)
 	t.same(main.story._ending.open_pages.words, MorningText.ENDS[result], "the family count on the page")
+	await plays.last_pages()
+	var record := SaveGame.read()
+	t.check(record.beat == "after" and record.journey.route == result and record.journey.entry == "human","the rail outcome reaches the final book")
+
+
+func arrival(how: String) -> Dictionary:
+	var j := Journey.new()
+	j.route = how
+	return {"beat":"crossing","journey":j.to_save(),"doings":{"tea":["father","mother","grandfather"],"tap":"three"}}
+
+
+func book() -> void:
+	for line: String in Journey.BOARD:
+		var page := Journey.new()
+		page.route = "alone"
+		page.board = line
+		page.step = "pass"
+		t.check(not page.advance(119.99) and page.copied=="","paper is empty before the bell")
+		t.check(page.advance(0.02) and page.copied == line,"copied at the bell")
+		page.board = "blank"
+		page.address = false
+		page.advance(505.0)
+		t.check(page.copied == line and page.copied_address,"the runner keeps what he took")
+		var saved := Journey.new()
+		t.check(saved.from_save(JSON.parse_string(JSON.stringify(page.to_save()))) and saved.copied == line and saved.copied_address and not saved.address,"paper and chalk persist separately")
+		for claim: String in Journey.ARCH:
+			page.record_claim(claim)
+			t.check(page.route == "alone" and page.claim == claim and page.overheard == (line=="full" and claim in ["muslim","hindu"]),"a question only draws attention when a name is already known")
+	var broken := Journey.new()
+	t.check(not broken.from_save([]) and not broken.from_save({"route":"ghost"}),"refuse a missing journey")
+	t.check(broken.from_save({"route":"five","step":12,"position":[true,1,32,89],"board":5,"elapsed":"many","claim":"other","train_notes":["junk",4],"doors":[9]})
+			and broken.position.is_empty() and broken.claim=="" and broken.train_notes.is_empty() and broken.step=="arrive","drop malformed choices")
+
+
+func east() -> void:
+	await _continue(arrival("five"))
+	if not t.check(await plays.journey(),"a whole family can finish in Amritsar"):
+		return
+	var page: Dictionary = SaveGame.read()
+	t.check(page.beat=="after" and page.journey.entry=="human" and page.journey.answer=="two","Kiran's private answer is kept")
+	t.check(robot.heard.any(func(words: String) -> bool: return words.contains("both") or words.contains("Both of them fit")),"the name and the choice both fit")
+	await plays.last_pages()
+	await _continue(page)
+	t.check(main.story.reading() and main.story.journey.entry=="human","Continue reads the same book")
+	await plays.last_pages()
+
+
+func east_late() -> void:
+	await _continue(arrival("gate"))
+	if not await plays.arrive_east("full"):
+		return
+	await robot.rest(122)
+	t.check(main.story.journey.copied_address and main.story.journey.copied=="full","the runner does not wait")
+	if not await plays.fill_cup() or not await plays.drink("private") or not await plays.change_line("pet"):
+		return
+	if not await plays.pass_arch("hindu"):
+		return
+	t.check(main.story.journey.overheard and not main.story.journey.address,"the paper drew attention even after the board was rubbed out")
+	if not await plays.find_home(true) or not await plays.tea_again("sikh","three"):
+		return
+	t.same(main.story.journey.doors,["first","second","third"] as Array[String],"all three doors answer")
+	await plays.last_pages()
+
+
+func east_secret() -> void:
+	await _continue(arrival("two"))
+	if not await plays.arrive_east("pet") or not await plays.fill_cup() or not await plays.drink("refuse"):
+		return
+	if not await plays.pass_arch("back") or not await plays.find_home() or not await plays.tea_again("place","three"):
+		return
+	t.check(main.story.journey.claim=="back" and not main.story.journey.public_question,"the covered walk avoids the question entirely")
+	await plays.last_pages()
+
+
+func east_reload() -> void:
+	await _continue(arrival("alone"))
+	if not await plays.arrive_east("blank") or not await plays.fill_cup():
+		return
+	var place := robot.at()
+	main._pause()
+	var cup: Dictionary = SaveGame.read()
+	main._resume()
+	await _continue(cup)
+	if not await plays.offer("drink"):
+		return
+	t.check(place.distance_to(robot.at())<0.2 and is_instance_valid(main.story.crossing._held),"the cup and the carrying position survive a pause and restart")
+	if not await plays.drink("private") or not await plays.pass_arch("muslim"):
+		return
+	await robot.rest(123)
+	main._pause()
+	var arch: Dictionary = SaveGame.read()
+	main._resume()
+	await _continue(arch)
+	if not await plays.offer("third"):
+		return
+	t.check(main.story.journey.copied=="blank" and main.story.journey.claim=="muslim" and not main.story.voices.runner.visible,"keep an irreversible answer, including a blank name")
+	if not await plays.find_home() or not await plays.tea_again("empty","one"):
+		return
+	await plays.last_pages()

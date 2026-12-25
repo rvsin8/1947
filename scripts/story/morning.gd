@@ -1202,36 +1202,28 @@ func _at_home_again() -> void:
 
 # ---------------------------------------------------------------- the last page
 
-## How it went on for everybody.
-func lines_after() -> Array[String]:
-	var out: Array[String] = []
-	var knots: RefCounted = story.knots
-	var heard: bool = "aunt_house" in from_mother
-	var house := "tied" if knots.is_tied("aunt_house") else ("loose" if heard else "never")
+## Carry only what happened in Lahore. Finding the door happens in play.
+func notes_for_home() -> Array[String]:
 	var stayed: bool = home.doing["grandfather"] == "sits"
 	var ids: Array[String] = []
 	match how:
 		"five", "four":
-			ids = ["house_told" if heard else "house_never", "clerk"]
-		"two":
-			ids = ["left_house_" + house]
+			ids.append("clerk")
 		"found":
-			ids = ["left_house_" + house, "clock" if sat_under_clock else "last_halt"]
+			ids.append("clock" if sat_under_clock else "last_halt")
 		"alone":
-			ids = ["alone_" + house, "alone_family"]
+			ids.append("alone_family")
 		"with_him":
-			ids = ["him_house_" + house, "him_family", "walked"]
-	if how == "five":
+			ids.append("him_family")
+	if how in ["five","with_him"]:
 		ids.append("walked")
-	elif how != "with_him":
-		ids.append(("stayed_seen" if bread else "stayed_unseen") if stayed else "nearly")
+	elif stayed:
+		ids.append("stayed_seen" if bread else "stayed_unseen")
+	else:
+		ids.append("nearly")
 	if bread:
-		ids.append("bread" if how in ["five", "four"] else "bread_left")
-	for id in ids:
-		out.append(Words.AFTER[id])
-	if lost >= 14.0 and how in ["two", "found", "alone"]:
-		out.append(Words.AFTER["lost_time"] % TownClock.NUMBERS[mini(int(lost), 20)].capitalize() if lost < 20.5 else Words.AFTER["lost_time"] % ("%d" % int(lost)))
-	return out
+		ids.append("bread" if how in ["five","four"] else "bread_left")
+	return ids
 
 
 # ---------------------------------------------------------------- keeping the story

@@ -2,6 +2,7 @@ extends RefCounted
 ## The ways a player can take through the story, walked by the robot. Each returns when the next part
 ## of the story has begun.
 
+const East := preload("res://scripts/world/east.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Robot := preload("res://tests/robot.gd")
 
@@ -365,13 +366,130 @@ func turn_page() -> void:
 	await r.rest(0.7)
 
 
-## Turns the last pages and comes back to the cover, by way of 17 August if that is still to come.
-func last_pages() -> void:
-	if main.story.beat != "line":
-		await on_to_the_line()
+
+func east_walk(points: Array) -> bool:
+	var world := []
+	for here: Vector2 in points:
+		world.append(here+Vector2(East.ORIGIN.x,East.ORIGIN.z))
+	return await r.go(world)
+
+
+func offer(id: String, limit := 72.0) -> bool:
+	var ready := func() -> bool:
+		for spot: RefCounted in main.story.spots:
+			if spot.id == id and spot.offered():
+				return true
+		return false
+	return await r.until(ready,limit,"being offered "+id+" in Amritsar")
+
+
+func arrive_east(name := "first") -> bool:
+	if not await beat("crossing",100.0) or not await offer("names"):
+		return false
+	if not main.story.journey.by_rail():
+		if not await east_walk([Vector2(10.33,3.62),Vector2(5.2,3.75),Vector2(0,3.95)]):
+			return false
+	if not await east_walk([Vector2(0,3.0)]) or not await r.use("names"):
+		return false
+	await answer(name,65.0)
+	return await offer("fill")
+
+
+func fill_cup() -> bool:
+	if not await east_walk([Vector2(1,3.96),Vector2(4.37,3.94),Vector2(5.56,0.52)]):
+		return false
+	if not await r.use("fill") or not await offer("drink"):
+		return false
+	return true
+
+
+func drink(what := "stitch") -> bool:
+	if not await east_walk([Vector2(4.62,3.8),Vector2(-4.52,3.76),Vector2(-4.85,-0.28)]):
+		return false
+	if not await r.use("drink") or not await offer("blue"):
+		return false
+	if not await east_walk([Vector2(-4.8,3.78),Vector2(0.23,3.75),Vector2(0,2.68)]):
+		return false
+	if not await r.use("blue"):
+		return false
+	await answer(what)
+	return await offer("arch")
+
+
+func change_line(id: String) -> bool:
+	if not await r.use("edit"):
+		return false
+	await answer(id)
+	return await offer("arch")
+
+
+func pass_arch(claim := "aunt") -> bool:
+	if claim == "back":
+		if not await east_walk([Vector2(0,4),Vector2(-8.34,3.81),Vector2(-9.95,-6.42)]):
+			return false
+		if not await r.use("short"):
+			return false
+	else:
+		if not await east_walk([Vector2(0.31,3.96),Vector2(3.75,3.72),Vector2(3.44,0.24),Vector2(0,-3),Vector2(0,-5.96)]):
+			return false
+		if not await r.use("arch"):
+			return false
+		await answer(claim,75.0)
+	if not await offer("third"):
+		return false
+	if claim in ["back","muslim","quiet"] or main.story.journey.overheard:
+		if claim!="back" and not await east_walk([Vector2(-3.4,-5.60),Vector2(-9.9,-5.7)]):
+			return false
+		return await east_walk([Vector2(-10,-7.6),Vector2(-10,-10.3),Vector2(-2,-12.7),Vector2(0,-15)])
+	return await east_walk([Vector2(0,-9.5),Vector2(0,-14.3)])
+
+
+func find_home(others := false) -> bool:
+	if others:
+		if not await east_walk([Vector2(-5.9,-18.24),Vector2(-6,-20.75)]) or not await r.use("first"):
+			return false
+		if not await offer("third") or not await east_walk([Vector2(-3.54,-19.15),Vector2(0,-20.68)]) or not await r.use("second"):
+			return false
+		if not await offer("third"):
+			return false
+	if not await east_walk([Vector2(5.98,-19.69),Vector2(6,-20.88)]) or not await r.use("third"):
+		return false
+	if not await offer("in") or not await east_walk([Vector2(6.0,-23.30)]) or not await r.use("in"):
+		return false
+	return await offer("secret")
+
+
+func tea_again(ritual := "human",tap := "two") -> bool:
+	if not await east_walk([Vector2(5.84,-26.94)]) or not await r.use("secret"):
+		return false
+	await answer(tap)
+	if not await offer("book",101.0) or not await r.use("book"):
+		return false
+	await answer(ritual,80.0)
+	if not await offer("pour") or not await r.use("pour"):
+		return false
 	await until_reading()
-	for i in 4:
-		await r.rest(0.9)
-		await r.tap(KEY_E)
-		await r.rest(0.7)
-	await r.until(func() -> bool: return main.at == COVER, 12.0, "the cover after the last page")
+	return main.story.beat == "after"
+
+
+func journey() -> bool:
+	if not await arrive_east() or not await fill_cup() or not await drink():
+		return false
+	if not await pass_arch() or not await find_home() or not await tea_again():
+		return false
+	return true
+
+
+## Turns the last pages by way of the seventeenth and Amritsar, if still to come.
+func last_pages() -> void:
+	if main.story.beat == "train":
+		await until_reading()
+		await turn_page()
+	elif main.story.beat not in ["line","crossing","after"]:
+		await on_to_the_line()
+	if main.story.beat != "after" and not await journey():
+		return
+	await until_reading()
+	for i in 5:
+		await turn_page()
+	await r.until(func() -> bool: return main.at == COVER,12.0,"the cover after the shop book")

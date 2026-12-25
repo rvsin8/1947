@@ -37,6 +37,10 @@ const CAST := {
 		"mother": ["mother", Vector3(-0.62, 0.0, 0.42), 62.0],
 		"father": ["father", Vector3(0.42, 0.0, 0.98), 242.0],
 	}],
+	"bundle": [FAMILY_AT_RADIO, {
+		"mother": ["mother", Vector3(-0.82, 0.0, -1.95), -84.0],
+		"father": ["father", Vector3(1.05, 0.0, 3.30), 212.0],
+	}],
 	"august": [{
 		"grandfather": ["elder_up", Vector3(-1.05, 0.0, -0.62), 30.0],
 		"mother": ["mother", Vector3(-0.85, 0.0, 0.92), 24.0],
@@ -49,6 +53,29 @@ const LANE_IN_AUGUST := {
 	"reader": ["reader", Vector3(-6.28, LANE, 4.66), -96.0],
 	"lampman": ["lampman", Vector3(6.72, LANE, -11.90), 96.0],
 }
+## 10 August: who is in the lane while the child says goodbye.
+const LANE_ON_SUNDAY := {
+	"carter": ["carter", Vector3(-9.62, LANE, -2.05), 88.0],
+	"reader": ["reader", Vector3(-8.62, LANE, -0.42), -148.0],
+	"neighbour": ["aunt", Vector3(-7.62, 0.0, 4.52), 92.0],
+}
+## Mother and Grandfather, once the child is out of the way.
+const HE_STAYS := {
+	"mother": ["mother", Vector3(-0.62, 0.0, 0.42), 62.0],
+	"grandfather": ["elder_up", Vector3(0.42, 0.0, 0.98), 242.0],
+}
+## Where the things are that the family could carry: position and turn.
+const THINGS := {
+	"key": [Vector3(4.44, 1.38, 1.62), -90.0],
+	"seeds": [Vector3(2.14, 0.475, -1.02), 20.0],
+	"pot": [Vector3(1.32, 0.02, -3.98), 0.0],
+	"blanket": [Vector3(2.90, 0.475, -2.06), 62.0],
+	"papers": [Vector3(-1.45, 0.812, -4.08), 8.0],
+	"doll": [Vector3(2.52, 0.02, 0.55), 118.0],
+}
+## The cloth lies on the bare bed; each thing in it has its place.
+const CLOTH := Vector3(-2.28, 0.475, -1.60)
+const IN_CLOTH: Array[Vector3] = [Vector3(-0.30, 0.018, 0.02), Vector3(0.02, 0.018, -0.12), Vector3(0.28, 0.018, 0.08)]
 ## Mother and Father move closer together to talk while the child is out: the way, then what each faces.
 const MARCH := {
 	"father": [[Vector3(0.55, 0, 1.65), Vector3(0.95, 0, 0.1), Vector3(0.10, 0, -1.95)], Vector3(0.95, 1.4, -0.65)],
@@ -64,6 +91,7 @@ const CHILD := {
 	"errand_out": [Vector3(-3.3, 0.0, 2.95), 90.0, 0.0],
 	"errand_back": [Vector3(6.3, LANE, -12.2), 90.0, 0.0],
 	"tell": [Vector3(-0.75, 0.0, 1.62), -60.0, -4.0],
+	"bundle": [Vector3(0.55, 0.0, 1.25), 47.0, -6.0],
 	"august": [Vector3(1.95, 0.0, 1.95), 84.0, -2.0],
 }
 
@@ -126,6 +154,9 @@ const SITTING_STILL := {
 	"mother": ["mother", Vector3(3.55, 0.0, -0.35), -100.0],
 	"sister": ["girl", Vector3(3.0, 0.0, 0.10), -110.0],
 }
+## Somebody who knocks: behind the neighbour's door, then inside, beside it.
+const READER_KNOCKS: Array = ["reader", Vector3(-7.45, 0.0, 4.40), -90.0]
+const READER_INSIDE: Array = ["reader", Vector3(-8.72, 0.02, 4.78), -104.0]
 ## Beside the door, out of the child's way to it.
 const FATHER_BY_DOOR := Vector3(-2.55, 0.0, 3.86)
 const GRANDFATHERS_PLACE := Vector3(2.4, 0.55, -1.1)

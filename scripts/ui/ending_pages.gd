@@ -1,6 +1,6 @@
 extends CanvasLayer
-## The last pages: what became of the night, what people believed and what was so, when the line was
-## really shown, and the credits. The player turns them.
+## The last pages: what became of the night, what became of things and people afterwards, what was
+## believed and what was so, when the line was really shown, and the credits. The player turns them.
 
 const Controls := preload("res://scripts/core/controls.gd")
 const Facts := preload("res://scripts/story/facts.gd")
@@ -11,11 +11,13 @@ const Text := preload("res://scripts/story/script_text.gd")
 
 signal done
 
-const PAGES := 4
+const PAGES := 5
 const TURN := 0.55
 
 var which := "door"
 var knots: Handkerchief
+## What became of things and people, line by line (aftermath.gd).
+var after: Array[String] = []
 ## There are ways through the night that the player has not seen.
 var others := true
 var page := 0
@@ -58,8 +60,10 @@ func _show(number: int) -> void:
 			list.add_child(_middle(MenuKit.title(Text.ENDINGS[which]["title"], 50)))
 			list.add_child(_middle(MenuKit.text(Text.ENDINGS[which]["text"], 29, 800)))
 		1:
-			_beliefs(list)
+			_afterwards(list)
 		2:
+			_beliefs(list)
+		3:
 			list.add_child(_middle(MenuKit.text(Text.LAST_WORDS, 29, 800)))
 			if others:
 				list.add_child(_middle(MenuKit.text("\n" + Text.OTHER_WAYS, 21, 860, Lettering.GOLD)))
@@ -79,6 +83,26 @@ func _middle(l: Label) -> Label:
 	if l.custom_minimum_size.x > 0.0:
 		l.custom_minimum_size.x = Lettering.even_width(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"), l.custom_minimum_size.x)
 	return l
+
+
+## What became of what was carried, and of the people in the lane.
+func _afterwards(list: VBoxContainer) -> void:
+	list.add_child(_middle(MenuKit.title("Afterwards", 34)))
+	var wide := minf(Lettering.across * 0.90, 860.0 * Lettering.grow)
+	var room := _root.size.y - 150.0 * Lettering.grow - 14.0 * after.size()
+	var face := Lettering.sans(460)
+	var size := 25
+	while size > 11:
+		var high := 0.0
+		for line in after:
+			high += face.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, wide, Lettering.grown(size)).y * 1.12
+		if high <= room:
+			break
+		size -= 1
+	for line in after:
+		var l := MenuKit.text(line, size, 100.0)
+		l.custom_minimum_size.x = wide
+		list.add_child(_middle(l))
 
 
 ## Everything that was heard: what was said, how they knew, and what was so.

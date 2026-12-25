@@ -61,6 +61,22 @@ func add(who: Person, behind: float, aside := 0.0) -> void:
 	_walkers.append(w)
 
 
+## Somebody goes on so far to one side of the way. Returns where they went before.
+func step_aside(who: Person, aside: float) -> float:
+	for w in _walkers:
+		if w.who == who:
+			var before := w.aside
+			w.aside = aside
+			return before
+	return 0.0
+
+
+## Somebody who had stopped on the way falls in again from where they stand.
+func rejoin(who: Person, behind: float, aside := 0.0) -> void:
+	add(who, behind, aside)
+	_walkers[-1].along = mark(who.position)
+
+
 func remove(who: Person) -> void:
 	_walkers = _walkers.filter(func(w: Walker) -> bool: return w.who != who)
 

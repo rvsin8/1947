@@ -32,15 +32,21 @@ back to OpenGL, where the light is a little harder.
 | Space, Enter | A | choose in the menus, skip the intro, turn the last pages |
 | F8 | | ink outline |
 | F9 | | look at the same place in the other month |
-| F10 | | what is believed next to what is so; 1 to 7 start at any part, 0 hears everything |
+| F10 | | what is believed next to what is so; 1 to 8 start at any part, 0 hears everything |
 
 - **Listening.** People go on talking while they feel alone. If they see you, or hear you run, they
   say something harmless and wait. Get out of sight, or go down low and keep still.
 - **The handkerchief.** Every belief has three parts: what is said, how they know, and when that was.
   Four corners hold four knots, and one corner is taken by the coins until you have paid. By August
   only the knots are left.
+- **10 August.** One cloth, and room for three of six things. Each belongs to somebody, and each comes
+  back later. Then the child says goodbye in the lane and can tell the carter, the man with the
+  newspaper and the neighbour one thing each. They ask how it knows; on half a thing nobody acts.
 - **14 August.** Father asks how somebody knows a thing, and when. There are three ways through the
   night, and none is the right one. A child with an empty handkerchief is sent out to listen again.
+- **What comes of it.** What Father was told in July, what lies in the bundle, who was told what, and
+  how the child answers its sister change who knocks, who waits by the carts, whether Grandfather
+  comes along, and the page “Afterwards”. No choice is marked as right.
 
 ## Status
 All five phases are built: the intro, the world, the story with its three endings, listening and the
@@ -78,9 +84,9 @@ refuses a downloaded copy until it is allowed under System Settings, "Privacy & 
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
 - `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
-- `scripts/story/` the parts of the story (`story.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), the handkerchief, overheard talk, places and paths.
+- `scripts/story/` the parts of the story (`story.gd`), the Sunday of the bundle (`packing.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), what the child has done (`doings.gd`) and what became of it (`aftermath.gd`), the handkerchief, overheard talk, places and paths.
 - `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision.
-- `scripts/ui/` captions and prompts, handkerchief, pause, settings, last pages, F8 and F10.
+- `scripts/ui/` captions and prompts, answers, handkerchief, pause, settings, last pages, F8 and F10.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
 - `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
 - `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.

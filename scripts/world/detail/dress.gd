@@ -3,6 +3,7 @@ extends Node3D
 ## what makes a lane look lived in. LahoreStage calls this once, after everything else is built.
 ## Nothing here changes where anybody can walk, except for a few things that stand against walls.
 
+const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 
 ## Where water is spilt in the courtyard: by the pots and round the pump. As in Ground.WET.
@@ -16,6 +17,7 @@ func dress(world: Node3D) -> void:
 	name = "Detail"
 	world.add_child(self)
 	_lay_ground()
+	Fronts.build(self, stage)
 
 
 ## The lanes get one ground instead of several sheets, and the floors a finer one.

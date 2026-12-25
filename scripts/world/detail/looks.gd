@@ -7,6 +7,7 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const TroddenShader: Shader = preload("res://shaders/trodden.gdshader")
 const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
+const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
 const GlassShader: Shader = preload("res://shaders/thin_glass.gdshader")
 const MATERIALS := "res://assets/textures/materials/"
@@ -46,6 +47,13 @@ static func of(kind: String) -> Material:
 				m = _with(PaintedShader, {"wood_tex": MATERIALS + "wood.webp", "wood_normal": MATERIALS + "wood_normal.jpg"})
 			"lattice":
 				m = _with(LatticeShader, {"lattice_tex": DETAIL + "jali.webp"})
+			"awning", "line_cloth", "line_print":
+				m = _with(ClothShader, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg", "prints_tex": DETAIL + "prints.webp"})
+				if kind == "awning":
+					m.set_shader_parameter("stripes", 0.30)
+				else:
+					m.set_shader_parameter("sway", 1.0)
+					m.set_shader_parameter("printed", 1.0 if kind == "line_print" else 0.0)
 			"glass":
 				m = ShaderMaterial.new()
 				(m as ShaderMaterial).shader = GlassShader

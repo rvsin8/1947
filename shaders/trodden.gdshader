@@ -42,14 +42,14 @@ void fragment() {
 	vec4 marks = texture(marks_tex, p / MARKS_TILE);
 	vec4 marks_n = texture(marks_normal, p / MARKS_TILE) * 2.0 - 1.0;
 	// Mud cracks where water stood and has gone.
-	float cracked = smoothstep(0.55, 0.70, field.r + (1.0 - worn) * 0.08) * (1.0 - smoothstep(0.35, 0.6, wet)) * (1.0 - swept);
+	float cracked = smoothstep(0.58, 0.76, field.r + (0.5 - worn) * 0.22) * (1.0 - smoothstep(0.35, 0.6, wet)) * (1.0 - swept);
 	float grit = mix(0.95, 0.40, worn);
 	float straw = marks.b * smoothstep(0.30, 0.75, COLOR.b + (near_field.b - 0.5) * 0.8);
 	// Feet leave prints where it is soft, neither dust nor water.
 	float soft = smoothstep(0.10, 0.30, wet + (field.g - 0.45) * 0.8) * (1.0 - smoothstep(0.70, 0.9, wet));
 
 	c *= mix(0.90, 1.12, field.g) * mix(0.93, 1.08, worn);
-	c *= 1.0 - marks.r * cracked * 0.62;
+	c *= 1.0 - marks.r * cracked * 0.55;
 	c *= 1.0 + (marks.g - 0.22) * 0.50 * grit;
 	c *= 1.0 + (marks.a - 0.5) * 0.55 * soft;
 	c = mix(c, vec3(0.62, 0.47, 0.25), straw * 0.72);

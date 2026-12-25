@@ -1006,16 +1006,16 @@ const ENDINGS := {
 		"text": "We did not go anywhere. We sat close together in the dark and kept still, and it went past.\n\nAt first light Father took the bar off the door, and we looked out.",
 	},
 }
-const LAST_WORDS := "The line was shown to the public on 17 August 1947, two days after the new countries began. Millions of people crossed it, in both directions."
+const LAST_WORDS := "The Punjab boundary was published on 17 August 1947. Lahore was in Pakistan. Amritsar was in India. Millions crossed in both directions."
 
 const OTHER_WAYS := "There were other ways through that night. “Continue” on the cover goes back to its beginning."
 
 const CREDITS: Array[String] = [
 	"A story about what people know, how they know it, and when. The family, the neighbours and the lane are invented.",
-	"No real person speaks in it. Every historical claim still waits for a source: data/historical_claims.json",
+	"The train timetable and individual journeys are fictional. Historical notes accompany the game.",
 	"",
-	"Cover: after a photograph by Margaret Bourke-White, Delhi, 1947",
-	"Painted scenes and reference pictures: supplied by the project owner",
+	"Cover illustration made with OpenAI image generation for this edition",
+	"Background reading includes the Partition Museum, Amritsar and Delhi",
 	"Bodies: MakeHuman base mesh, shapes and skeleton (CC0). Clothes, turbans, hair and fabrics made for this game",
 	"Map data: Natural Earth (public domain); Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA, U.S. Geological Survey)",
 	"Lettering: Crimson Pro, Archivo Narrow, Source Sans 3 (SIL Open Font License)",

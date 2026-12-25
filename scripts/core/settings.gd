@@ -19,6 +19,7 @@ static var invert_look := false
 static var view_angle := 62.0
 static var brightness := 1.0
 static var text_size := 1.0
+static var punjabi := 0
 static var steady_view := false
 static var ink := false
 static var full_screen := false
@@ -46,6 +47,7 @@ static func load_all() -> void:
 	view_angle = clampf(_number(file, "view", "view_angle", view_angle), 55.0, 85.0)
 	brightness = clampf(_number(file, "view", "brightness", brightness), 0.7, 1.6)
 	steady_view = bool(file.get_value("view", "steady_view", steady_view))
+	punjabi = clampi(int(_number(file, "text", "punjabi", punjabi)), 0, 3)
 	text_size = clampf(_number(file, "text", "text_size", text_size), 0.8, 1.6)
 	ink = bool(file.get_value("view", "ink", ink))
 	# A browser fills the screen only when it is asked to by a click or a tap, never at the start.
@@ -114,6 +116,7 @@ static func save_all() -> void:
 	file.set_value("view", "picture_chosen", picture_chosen)
 	file.set_value("view", "extra", extra)
 	file.set_value("text", "text_size", text_size)
+	file.set_value("text", "punjabi", punjabi)
 	file.save(path)
 
 

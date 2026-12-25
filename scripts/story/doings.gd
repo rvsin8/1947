@@ -12,6 +12,8 @@ const PEOPLE: Array[String] = ["carter", "reader", "neighbour"]
 
 ## What is in the bundle, in the order in which it was laid there.
 var carried: Array[String] = []
+var tea: Array[String] = []
+var tap := ""
 ## Whom the child told what on 10 August: person -> {"fact": id, "whole": the child knew how they know}.
 var told: Dictionary = {}
 ## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
@@ -61,12 +63,14 @@ func first_of(things: Array[String]) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin, "missed": missed}
+	return {"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin, "missed": missed}
 
 
 ## Reads it back and drops whatever makes no sense. A story kept by an older game has none of it.
 func from_save(data: Variant) -> void:
 	carried.clear()
+	tea.clear()
+	tap = ""
 	told.clear()
 	coin = ""
 	missed = ""
@@ -76,6 +80,12 @@ func from_save(data: Variant) -> void:
 	claimed = false
 	if not (data is Dictionary):
 		return
+	if data.get("tea") is Array:
+		for who: Variant in data.tea:
+			if who is String and who in ["mother", "father", "grandfather"] and not who in tea:
+				tea.append(who)
+	if data.get("tap") in ["one", "two", "three"] and tea.size() == 3:
+		tap = data.tap
 	var things: Variant = data.get("carried", [])
 	if things is Array:
 		for thing: Variant in things:

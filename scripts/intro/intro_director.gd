@@ -5,12 +5,11 @@ extends Node
 
 signal finished
 
+const Settings := preload("res://scripts/core/settings.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
-const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
-const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
@@ -25,19 +24,22 @@ const FADE := 0.8
 # The map moves to its own clock, which runs this much faster than the intro's.
 const MAP_PACE := 1.28
 const BRUSH_START := 24.0  # On the map's clock.
-# The split screen of painted scenes opens over the map, first the upper half, then the lower (its
-# timing is in story_frames.gd). Punjab slides down into the lower half to make room.
 const STORY_START := 28.6
-const STORY_FADE_START := 52.2
-const STORY_FADE_END := 53.8
-# The rooftops shot: when it starts running (under the split screen) and its dissolve into the courtyard.
-const ROOFS_START := 51.9
+const ROOFS_START := 52.0
 const ROOFS_FADE_START := 64.0
-const ROOFS_FADE_END := 66.5
-# The way down from the roofs into the courtyard, flown as one smooth curve: time, position,
-# [yaw, pitch] in degrees, field of view. The first key looks out as the rooftops picture does,
-# with the horizon at the same height, so the dissolve joins up.
+
+# Before the descent, four fragments of the child's lane. Each is a camera move in
+# the same space the player is about to enter. [cut, from, to, subject, vertical FOV]
+const MEMORIES: Array = [
+	[STORY_START, Vector3(-6.46, 1.38, 5.2), Vector3(-6.49, 1.34, 3.6), Vector3(-6.4, 1.7, -7), 46.0],
+	[35.0, Vector3(-3.45, 1.2, 3.05), Vector3(-3.08, 1.28, 2.78), Vector3(1.1, 1.15, -1), 42.0],
+	[41.0, Vector3(3.5, 1.32, -12.3), Vector3(4.6, 1.24, -12.9), Vector3(8.5, 1.1, -12.15), 39.0],
+	[46.5, Vector3(3.45, 1.28, -0.34), Vector3(3.54, 1.34, -0.51), Vector3(4.64, 1.37, -0.8), 36.0],
+]
+# Down over the roofs to the family listening. Time, position, yaw and pitch, lens.
 const COURT_KEYS: Array = [
+	[52.0, Vector3(-4.0, 10.3, 16.0), Vector2(-5.0, -7.0), 41.0],
+	[56.8, Vector3(-2.75, 8.95, 14.2), Vector2(-2.0, -5.9), 48.0],
 	[61.5, Vector3(-1.75, 7.65, 12.3), Vector2(0.0, -4.9), 55.0],
 	[65.9, Vector3(-1.25, 7.35, 10.4), Vector2(0.0, -6.5), 55.0],
 	[69.7, Vector3(0.0, 6.15, 6.6), Vector2(-13.0, -26.0), 56.5],
@@ -50,21 +52,18 @@ const CHILD_SKY_TURN := LahoreStage.CHILD_SKY_TURN
 const TITLE_START := 82.3
 const TITLE_END := 88.0
 
-## Which caption box a line belongs to: the whole screen's, or one half of the split screen.
-enum { SCREEN, UPPER, LOWER }
-
-# [start, end, box, speaker, text]. The narrator's wording follows the project brief and its reference
-# pictures. A named person is only ever given words on record: see data/historical_claims.json.
+# Time in, time out, cue ID, speaker and text. Recollections belong to a fictional child.
 const CAPTIONS: Array = [
-	[2.4, 8.0, SCREEN, "Narrator", "1947. After nearly two centuries, British rule is ending."],
-	[9.8, 16.9, SCREEN, "Narrator", "June 3: a plan is announced to divide the country in two, India and Pakistan."],
-	[19.4, 25.6, SCREEN, "Narrator", "Punjab will be split. No one knows where."],
-	[31.0, 41.6, UPPER, "Mountbatten", "…the only alternative to coercion is partition."],
-	[36.0, 47.0, LOWER, "Narrator", "A migration of millions begins across the newly drawn borders, leaving ancestral homes behind."],
-	[42.2, 53.0, UPPER, "Narrator", "Overcrowded trains became the desperate lifeline for families crossing the new borders."],
-	[47.4, 53.0, LOWER, "Narrator", "For millions of others, the migration was an arduous trek on foot and bullock carts."],
-	[54.4, 59.0, SCREEN, "Narrator", "Since spring, violence has torn through neighborhoods."],
-	[59.6, 63.9, SCREEN, "Narrator", "In July, lawyers argue over the line."],
+	[2.2, 8.6, "independence", "", "In 1947 British rule in India is ending."],
+	[9.3, 17.2, "plan", "", "3 June. A plan for partition is announced. Two countries will emerge, India and Pakistan."],
+	[18.6, 26.8, "punjab", "", "Punjab will be divided. The final boundary has yet to be published."],
+	[29.3, 34.6, "count", "Kiran", "I could have drawn our lane with my eyes shut."],
+	[35.4, 40.6, "wash", "Kiran", "On washing days it was narrower by two sheets."],
+	[41.3, 46.2, "shop", "Kiran", "At the bend you could smell the shop before you saw it."],
+	[46.8, 51.6, "radio", "Kiran", "Then Father bought a radio. Our house got very crowded."],
+	[53.3, 59.6, "march", "", "In March, violence broke out in Lahore and Amritsar."],
+	[60.4, 66.0, "july", "Kiran", "By July we knew who had a radio in every street."],
+	[67.2, 73.9, "tea", "Kiran", "Mother said we should start charging for the tea."],
 ]
 const LAHORE_PLATE := "JULY 1947 — LAHORE"
 
@@ -82,13 +81,9 @@ var is_finished := false
 var stage: LahoreStage
 var camera: Camera3D
 var map: Control
-var story: StoryFrames
-var rooftops: RooftopsView
 var captions: CaptionDisplay
 var audio: ProceduralAudio
 
-var _roofs_layer: CanvasLayer
-var _story_layer: CanvasLayer
 var _map_layer: CanvasLayer
 var _post_layer: CanvasLayer
 var _ui_layer: CanvasLayer
@@ -145,20 +140,6 @@ func _build() -> void:
 	camera.far = 300.0
 	add_child(camera)
 	camera.current = true
-
-	_roofs_layer = CanvasLayer.new()
-	_roofs_layer.layer = 0
-	add_child(_roofs_layer)
-	rooftops = RooftopsView.new()
-	rooftops.name = "Rooftops"
-	_roofs_layer.add_child(rooftops)
-
-	_story_layer = CanvasLayer.new()
-	_story_layer.layer = 2
-	add_child(_story_layer)
-	story = StoryFrames.new()
-	story.name = "StoryFrames"
-	_story_layer.add_child(story)
 
 	_map_layer = CanvasLayer.new()
 	_map_layer.layer = 1
@@ -259,8 +240,6 @@ func _finish() -> void:
 	_black.color.a = 0.0
 	_skip_hint.visible = false
 	_map_layer.visible = false
-	story.show_at(0.0, 0.0)
-	rooftops.show_at(0.0, 0.0, 0.0)
 	_lids.closure = 0.0
 	_show_stage(true)
 	_place_child_camera(0.0)
@@ -289,7 +268,6 @@ func _input(event: InputEvent) -> void:
 
 func _apply(t: float) -> void:
 	_apply_map(t)
-	_apply_story(t)
 	_apply_rooftops(t)
 	_apply_camera(t)
 	_apply_captions(t)
@@ -299,10 +277,8 @@ func _apply(t: float) -> void:
 		_show_stage(_stage_needed(t))
 
 
-## The courtyard is far heavier to draw than the paintings, so it is drawn only from just before the
-## rooftops picture starts to dissolve into it.
 func _stage_needed(t: float) -> bool:
-	return t >= ROOFS_FADE_START - 0.25
+	return t >= STORY_START - 0.3
 
 
 func _show_stage(on: bool) -> void:
@@ -336,47 +312,47 @@ func _apply_map(now: float) -> void:
 	center = center.lerp(Vector2(74.2, 31.4), u3)
 	zoom = lerpf(zoom, 3.2, u3)
 	zoom += _seg(t, 31.0, 38.0) * 0.15
-	center.y += 1.72 * _seg(now, STORY_START - 0.6, STORY_START + 2.4)
 	m.view_center = center
 	m.zoom = zoom
 	m.lettering["title"] = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 19.0, 22.5))
 	m.lettering["places"] = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 20.0, 23.0))
-	# June 3: the plan. Punjab is painted in two halves with a red line between them.
-	m.divided_spread = _seg(t, 12.2, 14.9)
-	m.line_drawn = _seg(t, 12.6, 14.9)
-	m.lettering["divided"] = _seg(t, 13.2, 14.8) * (1.0 - _seg(t, 21.2, 23.4))
+	# A final boundary over the 3 June announcement would give the child
+	# knowledge that even the adults do not have. Only show the river country.
+	m.divided_strength = 0.0
+	m.line_strength = 0.0
 	m.lettering["cities"] = _seg(t, 13.2, 14.8) * (1.0 - _seg(t, 22.5, 24.0))
-	# Then it washes out to one undivided province: no one knows where the line will fall.
-	m.divided_strength = 1.0 - _seg(t, 21.8, 25.0)
-	m.line_strength = 1.0 - _seg(t, 21.8, 24.4)
-	m.whole_spread = _seg(t, 21.8, 28.0)
+	m.whole_spread = _seg(t, 12.2, 22.0)
 	m.whole_strength = 1.0
 	m.lettering["whole"] = _seg(t, 25.5, 28.0)
 	m.brush_t = t - BRUSH_START if t >= BRUSH_START and t <= BRUSH_START + m.brush_duration() + 3.0 else -1.0
-	_map_layer.visible = not StoryFrames.covers_at(now)
-
-
-func _apply_story(t: float) -> void:
-	story.show_at(t, 0.0 if t < STORY_START else 1.0 - _seg(t, STORY_FADE_START, STORY_FADE_END))
+	_map_layer.visible = now < STORY_START
 
 
 func _apply_rooftops(t: float) -> void:
-	var opacity := 0.0 if t < ROOFS_START else 1.0 - _seg(t, ROOFS_FADE_START, ROOFS_FADE_END)
-	# Holds on the picture while the split screen clears, then glides until the dissolve is over.
-	rooftops.show_at(t - ROOFS_START, _seg(t, STORY_FADE_START + 0.6, ROOFS_FADE_END + 1.0), opacity)
-	var out := _seg(t, STORY_FADE_END - 0.4, STORY_FADE_END + 0.5) * (1.0 - _seg(t, ROOFS_FADE_START - 0.6, ROOFS_FADE_START + 0.4))
+	var out := _seg(t, ROOFS_START + 0.4, ROOFS_START + 1.4) * (1.0 - _seg(t, 64.0, 65.0))
 	_lahore_plate.visible = out > 0.0
 	_lahore_plate.position.x = (out - 1.0) * (_lahore_plate.size.x + 8.0)
-	# The courtyard stands under the same smoke, at the same moment of its drift.
-	stage.smoke_clock = maxf(t - ROOFS_START, 0.0)
+	stage.smoke_clock = maxf(t - STORY_START, 0.0)
 
 
 func _apply_camera(t: float) -> void:
+	if t < ROOFS_START:
+		for i in MEMORIES.size():
+			var shot: Array = MEMORIES[i]
+			var end: float = MEMORIES[i+1][0] if i+1 < MEMORIES.size() else ROOFS_START
+			if t < end:
+				var u := 0.5 if Settings.steady_view else _seg(t, shot[0], end)
+				camera.position = (shot[1] as Vector3).lerp(shot[2], u)
+				camera.look_at(shot[3])
+				camera.fov = shot[4]
+				return
 	# Behind closed eyelids the view changes over to the child's.
 	if t >= LID_KEYS[1][0]:
 		_place_child_camera(t)
 		return
 	stage.sky_turn = 0.0
+	if Settings.steady_view:
+		t = 61.5 if t < 69.7 else 75.2
 	var last := COURT_KEYS.size() - 1
 	var i := 0
 	while i < last - 1 and t > COURT_KEYS[i + 1][0]:
@@ -395,22 +371,19 @@ func _apply_camera(t: float) -> void:
 
 
 func _place_child_camera(t: float) -> void:
-	camera.position = CHILD_POS + Vector3(0, sin(t * 1.3) * 0.006, 0)
+	camera.position = CHILD_POS + Vector3(0, 0.0 if Settings.steady_view else sin(t * 1.3) * 0.006, 0)
 	camera.fov = 62.0
 	stage.sky_turn = CHILD_SKY_TURN
 	camera.look_at(stage.radio_pos + Vector3(0, 0.2, 0), Vector3.UP)
 
 
 func _apply_captions(t: float) -> void:
-	var boxes: Array[CaptionDisplay] = [captions, story.captions[0], story.captions[1]]
-	for i in boxes.size():
-		var text := ""
-		var a := 0.0
-		for c: Array in CAPTIONS:
-			if c[2] == i and t >= c[0] and t <= c[1]:
-				text = "%s: \"%s\"" % [c[3], c[4]]
-				a = minf((t - c[0]) / FADE, (c[1] - t) / FADE)
-		boxes[i].show_caption(text, a)
+	for c: Array in CAPTIONS:
+		if t >= c[0] and t <= c[1]:
+			var text: String = c[4] if c[3] == "" else "%s  ·  %s" % [c[3], c[4]]
+			captions.show_caption(text, minf((t - c[0]) / FADE, (c[1] - t) / FADE))
+			return
+	captions.clear_caption()
 
 
 func lid_closure(t: float) -> float:
@@ -426,6 +399,8 @@ func lid_closure(t: float) -> float:
 
 func _apply_overlays(t: float) -> void:
 	_black.color.a = 1.0 - _seg(t, 0.0, 2.5)
+	for cut: float in [STORY_START, ROOFS_START]:
+		_black.color.a = maxf(_black.color.a, 1.0 - _seg(absf(t - cut), 0.0, 0.9))
 	_lids.closure = lid_closure(t)
 	# Paper grain and dark corners belong to the map. They ease off for the painted scenes, which
 	# carry their own light, and stay faint in the courtyard.
@@ -449,9 +424,9 @@ func _apply_audio(t: float) -> void:
 	a.master = _seg(t, 0.0, 3.0)
 	a.breeze = 0.22 + 0.5 * _seg(t, 34.5, 40.0) - 0.15 * _seg(t, 71.0, 77.0)
 	a.city_hum = 0.65 * _seg(t, 34.5, 40.0)
-	a.steam = 0.8 * _seg(t, 41.4, 43.0) * (1.0 - _seg(t, 47.5, 53.5))
+	a.birds = 0.45 * _seg(t, 27.0, 32.0) * (1.0 - _seg(t, 66.0, 74.0))
 	a.brush = 0.7 if brush_active else 0.0
-	a.radio = 0.9 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
+	a.radio = 0.62 * _seg(t, 46.1, 47.2) * (1.0 - _seg(t, 50.4, 53.1)) + 0.9 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
 	a.heartbeat = 0.8 * _seg(t, 73.9, 76.7) * (1.0 - _seg(t, 78.6, 85.5))
 	var closed := lid_closure(t)
 	a.muffle = clampf(closed, 0.0, 1.0)

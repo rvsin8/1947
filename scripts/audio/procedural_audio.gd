@@ -78,6 +78,13 @@ func _ready() -> void:
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(_player):
+		_player.stop()
+		_player.stream = null
+	_playback = null
+
+
 func _start_loops() -> void:
 	for part: String in PARTS:
 		var p := AudioStreamPlayer.new()

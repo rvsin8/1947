@@ -27,7 +27,6 @@ const SaveGame := preload("res://scripts/core/save_game.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Story := preload("res://scripts/story/story.gd")
-const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
@@ -120,6 +119,16 @@ func night_with(ids: Array, done := {}, told := "") -> Dictionary:
 
 func words() -> void:
 	_ledger()
+	for line: String in CaptionDisplay.Punjabi.LINES:
+		var readings: Array = CaptionDisplay.Punjabi.LINES[line]
+		t.same(readings.size(), 3, "three readings for " + line)
+		for i in 3:
+			var face: Font = CaptionDisplay.Punjabi.FACES[i]
+			var missing := ""
+			for sign: String in readings[i]:
+				if not face.has_char(sign.unicode_at(0)):
+					missing += sign
+			t.same(missing, "", "the font has every character in " + readings[i])
 	_facts()
 	_script()
 	_paths()
@@ -1073,12 +1082,10 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 			var from: Vector2 = intro.map.to_screen(Vector2(sheet.x, sheet.y))
 			var to: Vector2 = intro.map.to_screen(Vector2(sheet.x + sheet.z, sheet.y - sheet.w))
 			t.check(from.x <= 1.0 and from.y <= 1.0 and to.x >= intro.map.size.x - 1.0 and to.y >= intro.map.size.y - 1.0, "the map fills the window after %.0f s, %s: %s to %s" % [at, name, from, to])
-	var frames: StoryFrames = intro.story
-	for i in StoryFrames.SCENES.size():
-		var view: Vector4 = (frames._paintings[i].material as ShaderMaterial).get_shader_parameter("view")
-		var half: Vector2 = frames._halves[0].size
-		t.near(view.z / view.w * StoryFrames.SHAPE, half.x / half.y, 0.05, "the shape of the scene “%s”, %s" % [StoryFrames.SCENES[i][1], name])
-		t.check(view.x > -0.001 and view.y > -0.001 and view.x + view.z < 1.001 and view.y + view.w < 1.001, "and it is filled")
+	for shot: Array in IntroDirector.MEMORIES:
+		intro._apply(shot[0] + 2.0)
+		t.check(not intro._map_layer.visible and not main.get_viewport().disable_3d, "the camera is in Lahore")
+		t.check(intro.camera.is_position_in_frustum(shot[3]), "the subject stays in frame")
 	# The story.
 	main._play("radio")
 	await robot.rest(3.0)
@@ -1096,6 +1103,16 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 				t.check(other == one or at.distance_to(main.touch.middle_of(other)) > wide + other[4] * grow, "and not on “%s”" % other[1])
 	# A long line right after a short one gets its place at once.
 	var captions: CaptionDisplay = main.hud.captions
+	var old_script := Settings.punjabi
+	for script in 4:
+		Settings.punjabi = script
+		captions.set_size_now(43)
+		for line: String in CaptionDisplay.Punjabi.LINES:
+			captions.show_caption("Mother: " + line, 1.0, line)
+			t.same(captions._punjabi.visible, script < 3, "Punjabi script choice")
+			t.check(captions._box.position.y >= 0 and captions._box.position.x >= 0, "the two readings fit %s, script %d, %s @ %s in %s: %s" % [name, script, captions._box.size, captions._box.position, captions.size, line])
+	Settings.punjabi = old_script
+	main.hud.refresh()
 	for line: String in ["( voices )", "Grandfather: “Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house.”", "Yes."]:
 		captions.show_caption(line, 1.0)
 		t.same(captions.text, line, "the caption")

@@ -27,6 +27,7 @@ const Seventeenth := preload("res://scripts/story/seventeenth.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
 const Spot := preload("res://scripts/story/spot.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## The last page has been turned.
@@ -768,8 +769,12 @@ func _free() -> void:
 func _radio() -> String:
 	_free()
 	hud.plate(Text.PLATES["july"])
-	hud.aim(Text.AIMS["radio"])
 	hint_once("walk", 12.0)
+	var tea := Tea.new()
+	add_child(tea)
+	if doings.tap == "":
+		await tea.play(self)
+	hud.aim(Text.AIMS["radio"])
 	_offer_chats("radio")
 	await wait(3.0)
 	var talk := start_talk("radio")
@@ -783,6 +788,7 @@ func _radio() -> String:
 	await until(func() -> bool: return player.crouching, 14.0)
 	hud.drop_hint()
 	await wait(1.6)
+	tea.queue_free()
 	return "whisper"
 
 

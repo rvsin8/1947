@@ -7,7 +7,6 @@ extends Node3D
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
-const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
@@ -206,11 +205,6 @@ func _build_light() -> void:
 func _build_sky() -> void:
 	_dome = ShaderMaterial.new()
 	_dome.shader = DomeShader
-	_dome.set_shader_parameter("layer_tex", load(RooftopsView.TEXTURES + "layer4.webp"))
-	_dome.set_shader_parameter("motion_tex", load(RooftopsView.TEXTURES + "motion.png"))
-	_dome.set_shader_parameter("rect", RooftopsView.LAYERS[4])
-	_dome.set_shader_parameter("picture", RooftopsView.PICTURE)
-	_dome.set_shader_parameter("focal", RooftopsView.focal())
 	_dome.set_shader_parameter("sun_way", sun.basis.z)
 	var ball := SphereMesh.new()
 	ball.radius = 10.0

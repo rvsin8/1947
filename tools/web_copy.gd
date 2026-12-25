@@ -8,18 +8,16 @@ extends SceneTree
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 
-const LEFT_OUT: Array[String] = [".git", ".godot", ".github", ".vscode", "build", "tests", "tools"]
+const LEFT_OUT: Array[String] = [".git", ".godot", ".github", ".vscode", "build", "tests", "tools", "archive", "festival"]
 ## Not pictures but numbers (depth, movement, chance): the smallest change would tear what they shape.
 const EXACT: Array[String] = ["*/depth*.png", "*/motion.png", "*_map.png", "*_drift.png", "*/noise.png"]
 ## The longest side a picture may have, and how closely it keeps to the original (0..1). The first line
 ## that fits counts.
 const PICTURES: Array = [
-	["assets/cover/icon*", 512, 0.90],
+	["assets/cover/mark*", 512, 0.90],
 	["assets/cover/*", 2048, 0.86],
 	["assets/handkerchief/*", 900, 0.88],
 	["assets/textures/map/*", 2048, 0.84],
-	["assets/textures/rooftops/*", 2048, 0.84],
-	["assets/textures/story/*", 2048, 0.86],
 	["assets/textures/people/*_normal.*", 512, 0.88],
 	["assets/textures/people/*", 512, 0.86],
 	["assets/textures/materials/*_normal.*", 512, 0.88],

@@ -35,7 +35,7 @@ const LETTER_ZOOM := 0.64
 # [group, lon/lat, text, face, size, colour, how much of the map's zoom the lettering follows,
 # paper behind it]
 const LABELS: Array = [
-	["title", Vector2(79.1, 23.0), "BRITISH INDIA", "title", 33, TITLE_INK, 1.0, PAPER],
+	["title", Vector2(79.1, 23.0), "SOUTH ASIA  ·  1947", "title", 33, TITLE_INK, 1.0, PAPER],
 	["places", Vector2(76.6, 34.0), "KASHMIR", "place", 18, TEXT_INK, 1.0, PAPER],
 	["places", Vector2(65.7, 28.2), "BALUCHISTAN", "place", 18, TEXT_INK, 1.0, PAPER],
 	["places", Vector2(68.75, 25.65), "SINDH", "place", 18, TEXT_INK, 1.0, PAPER],

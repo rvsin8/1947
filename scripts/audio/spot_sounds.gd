@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup"]
 const VOICES := {
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
@@ -150,6 +150,7 @@ func _make_all() -> void:
 	_made["bar"] = _join([_scrape(rng, 0.7, 0.30), _knock_on_wood(rng, 120.0, 0.6)])
 	_made["shutter"] = _join([_knock_on_wood(rng, 170.0, 0.5), _scrape(rng, 0.35, 0.25), _knock_on_wood(rng, 150.0, 0.6), _knock_on_wood(rng, 185.0, 0.4)])
 	_made["coins"] = _coins(rng)
+	_made["cup"] = _bell(rng, 0.74, [[781.0, 0.42, 8.4], [1683.0, 0.48, 6.7], [2781.0, 0.28, 10.8], [4103.0, 0.2, 15.1]], 0.49)
 	_made["cloth"] = _scrape(rng, 0.42, 0.10, 0.55)
 	_made["puff"] = _scrape(rng, 0.26, 0.22, 0.35)
 	_made["stroke"] = _bell(rng, 3.6, [[147.0, 0.30, 0.9], [294.0, 0.55, 1.1], [352.0, 0.34, 1.5], [441.0, 0.24, 2.0], [589.0, 0.26, 2.3], [884.0, 0.12, 3.6], [1250.0, 0.06, 6.0]], 0.62)

@@ -1,7 +1,5 @@
 extends Control
-## The game's cover: the project's cover picture with the title in its sky and a small menu. It waits
-## for the player, then fades to black and hands over. The picture is only framed and slowly closed in
-## on, never altered.
+## The child, the knot and the distant morning train.
 
 signal begun
 signal morning
@@ -12,11 +10,12 @@ const Controls := preload("res://scripts/core/controls.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const Text := preload("res://scripts/story/script_text.gd")
-const Picture: Texture2D = preload("res://assets/cover/cover.webp")
+const Picture: Texture2D = preload("res://assets/cover/knot.png")
 
-## Where the view closes in, in parts of the picture: the boy's face.
-const HEART := Vector2(0.155, 0.175)
+## Where the view closes in, in parts of the picture: the knot.
+const HEART := Vector2(0.237, 0.56)
 const FADE_IN := 1.8
 const FADE_OUT := 0.9
 
@@ -50,14 +49,13 @@ func _ready() -> void:
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_picture)
 
-	_title = Lettering.label("PUNJAB, 1947", Lettering.serif(600, 9), 88, Color(0.150, 0.100, 0.070))
-	_subtitle = Lettering.label("The Crossing", Lettering.serif(580, 4), 38, Color(0.150, 0.100, 0.070))
+	_title = Lettering.label("PUNJAB, 1947", Lettering.serif(560, 7), 88, Color("17263f"))
+	_subtitle = Lettering.label("The Crossing", Lettering.serif(560, 2), 40, Color("8a3524"))
 	for l: Label in [_title, _subtitle]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(l)
 
 	_build_menu()
-	_note("After a photograph by Margaret Bourke-White, Delhi, 1947", 14, Control.PRESET_BOTTOM_LEFT)
 
 	_black = ColorRect.new()
 	_black.color = Color.BLACK
@@ -74,6 +72,7 @@ func _build_menu() -> void:
 	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_corner)
 	_menu = MenuKit.panel(10)
+	_menu.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_menu.name = "Menu"
 	_corner.add_child(_menu)
 	var list := MenuKit.column(1)
@@ -82,7 +81,7 @@ func _build_menu() -> void:
 		_first = MenuKit.button("Continue", func() -> void: _leave(continued))
 		list.add_child(_first)
 		if kept_words != "":
-			var where := MenuKit.text(kept_words, 15, 0.0, Lettering.GOLD)
+			var where := MenuKit.text(kept_words, 15, 0.0, Color("7d3528"))
 			var inset := MarginContainer.new()
 			inset.add_theme_constant_override("margin_left", 15)
 			inset.add_theme_constant_override("margin_bottom", 6)
@@ -98,14 +97,35 @@ func _build_menu() -> void:
 	list.add_child(MenuKit.button("Credits", _open_credits))
 	if not Controls.in_browser:
 		list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
+	for item in list.get_children():
+		if item is Button:
+			_ink(item)
 	_menu.resized.connect(_place_menu)
 	_corner.resized.connect(_place_menu)
 	_place_menu()
 	_first.grab_focus.call_deferred()
 
 
+func _ink(item: Button) -> void:
+	item.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	item.custom_minimum_size.x = 280
+	item.add_theme_font_override("font", Lettering.serif(570, 0))
+	item.add_theme_font_size_override("font_size", Lettering.grown(27))
+	for state: String in ["normal", "focus", "hover", "hover_pressed", "pressed"]:
+		var colour := "font_color" if state == "normal" else "font_" + state + "_color"
+		item.add_theme_color_override(colour, Color("17263f") if state == "normal" else Color("fff0d1"))
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color.TRANSPARENT if state == "normal" else Color("8a3524")
+		style.set_content_margin_all(5)
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		item.add_theme_stylebox_override(state, style)
+
+
 func _place_menu() -> void:
-	_menu.position = _corner.size - _menu.size - Vector2(18, maxf(18.0, Lettering.corner.y + 6.0))
+	var centre := Vector2(_corner.size.x * 0.66, _corner.size.y * 0.54)
+	_menu.position = (centre - _menu.size * 0.5).floor()
+	_menu.position.y = minf(_menu.position.y, _corner.size.y * 0.89 - _menu.size.y)
 
 
 func clear_corner() -> void:
@@ -182,16 +202,6 @@ func _show_menu(on: bool) -> void:
 
 
 ## A line of text in a dark box, in one of the bottom corners.
-func _note(text: String, font_size: int, corner: Control.LayoutPreset) -> PanelContainer:
-	var note := PanelContainer.new()
-	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_theme_stylebox_override("panel", Lettering.box(font_size))
-	note.add_child(Lettering.label(text, Lettering.sans(500), font_size, Lettering.CREAM))
-	add_child(note)
-	note.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 18)
-	return note
-
-
 func _process(delta: float) -> void:
 	# A long first frame, while the world is being built, must not swallow the fade.
 	_seconds += minf(delta, 0.05)
@@ -214,18 +224,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_first.grab_focus()
 
 
-## Fills the window from the top of the picture down, so that no window shape cuts off the boy's head.
+## Keep the knot clear of the menu and the train below the lettering.
 func _frame() -> void:
 	var full := Picture.get_size()
 	var fill := maxf(size.x / full.x, size.y / full.y)
-	var closer := 1.0 + 0.045 * (0.5 - 0.5 * cos(_seconds * 0.10))
+	var closer := 1.0 if Settings.steady_view else 1.0 + 0.014 * (1.0 - cos(_seconds * 0.10))
 	_picture.size = full * fill * closer
-	var spare := size - full * fill
-	_picture.position = Vector2(spare.x * 0.25, 0.0) - full * fill * (closer - 1.0) * Vector2(HEART.x, 0.0)
-	# The title stands in the sky to the right of the boy.
-	var left := full.x * fill * 0.335 + spare.x * 0.25
+	_picture.position = (size - _picture.size) * Vector2(HEART.x, 0.54)
+	var w := size.x * 0.64
 	for l: Label in [_title, _subtitle]:
-		l.position.x = left
-		l.size.x = size.x - left - 12.0
-	_title.position.y = size.y * 0.018 - 10.0
-	_subtitle.position.y = size.y * 0.018 + 86.0
+		l.position.x = size.x * 0.66 - w * 0.5
+		l.size.x = w
+	var high := minf(size.y * 0.13, _menu.position.y - 156.0)
+	_title.position.y = maxf(2.0, high)
+	_subtitle.position.y = _title.position.y + 100.0

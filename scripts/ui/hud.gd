@@ -17,6 +17,7 @@ var captions: CaptionDisplay
 var lids: Eyelids
 ## The line on screen, for tests and for the debug page.
 var spoken := ""
+var original := ""
 var aim_text := ""
 var hint_text := ""
 var prompt_text := ""
@@ -149,6 +150,7 @@ func show_play(on: bool) -> void:
 
 ## One spoken line. `who` may be empty for the child's own thoughts.
 func say(who: String, text: String, seconds: float) -> void:
+	original = text
 	spoken = text if who == "" else "%s: “%s”" % [who, text]
 	_spoken_for = seconds
 	_spoken_left = seconds
@@ -157,6 +159,7 @@ func say(who: String, text: String, seconds: float) -> void:
 ## Somebody is talking, but it cannot be made out.
 func murmur(seconds: float) -> void:
 	if _spoken_left <= 0.1 or spoken == "( voices )":
+		original = ""
 		spoken = "( voices )"
 		_spoken_for = seconds
 		_spoken_left = seconds
@@ -237,7 +240,7 @@ func attend(amount: float) -> void:
 func _process(delta: float) -> void:
 	_spoken_left = maxf(_spoken_left - delta, 0.0)
 	var a := minf(_spoken_left / FADE, 1.0) * minf((_spoken_for - _spoken_left) / 0.18 + 0.15, 1.0)
-	captions.show_caption(spoken if _spoken_left > 0.0 else "", a)
+	captions.show_caption(spoken if _spoken_left > 0.0 else "", a, original if _spoken_left > 0.0 else "")
 	if _spoken_left <= 0.0:
 		spoken = ""
 

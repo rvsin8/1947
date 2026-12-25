@@ -108,6 +108,16 @@ func show(id: String) -> void:
 
 ## From the courtyard to Mother's handkerchief. With `curious` false the child hears nothing on purpose.
 func whisper(curious := true) -> void:
+	await r.go([Vector2(2.0, 1.08)])
+	await r.use("shop_game")
+	await r.until(func() -> bool: return main.hud.aim_text.begins_with("Who pays"), 50.0, "the sisters play shop")
+	await r.go([Vector2(2.50, -0.36)])
+	for who: String in (["mother", "father", "grandfather"] if curious else ["grandfather", "mother", "father"]):
+		await r.until(func() -> bool: return not main.story.speaking and main.story.spots.any(func(spot: RefCounted) -> bool: return spot.id == "serve_" + who), 42.0, "ready for the next cup")
+		await r.use("serve_" + who, 40.0)
+	await answer("three" if curious else "one", 55.0)
+	await r.until(func() -> bool: return not main.story.speaking, 20.0, "back to the radio")
+	await r.go([Vector2(1.0, 1.8)])
 	await r.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the hint about going down low")
 	r.press(KEY_CTRL)
 	await beat("whisper")

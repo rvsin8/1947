@@ -243,7 +243,7 @@ func _until_dawn() -> void:
 	story.sounds.play("puff")
 	story.stage.light_home_lamp(false)
 	hud.drop_hint()
-	story.stage.season.change("night", 25.0)
+	story.stage.season.change("night_home", 25.0)
 	_noise(0.45, 15.0)
 	await story.wait(1.0)
 	await story.say(Text.SCENES["stay_dark"])

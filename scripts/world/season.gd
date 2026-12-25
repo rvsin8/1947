@@ -39,6 +39,13 @@ const LOOKS := {
 		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
 		"tint": Color(0.15, 0.13, 0.15), "veil": Color(0.115, 0.085, 0.085, 0.65), "glow": Color(0.13, 0.12, 0.14), "fire": Color(1.0, 0.36, 0.10, 0.42),
 	},
+	# At home without a lamp, once the eyes have grown used to the dark.
+	"night_home": {
+		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.36,
+		"above": Color(0.43, 0.46, 0.61), "level": Color(0.46, 0.42, 0.47), "below": Color(0.35, 0.30, 0.31), "shade": 0.52,
+		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
+		"tint": Color(0.17, 0.15, 0.18), "veil": Color(0.130, 0.100, 0.105, 0.65), "glow": Color(0.15, 0.14, 0.17), "fire": Color(1.0, 0.36, 0.10, 0.42),
+	},
 	# First light on 15 August.
 	"dawn": {
 		"sun": Vector2(11.0, 68.0), "light": Color(1.0, 0.83, 0.68), "strength": 0.95,

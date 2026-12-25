@@ -29,6 +29,7 @@ var alpha: float:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_to_group(Lettering.IN_CORNER)
 	_box = PanelContainer.new()
 	_box.name = "CaptionBox"
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,4 +88,20 @@ func _place() -> void:
 			broken.append(text.substr(part.x, part.y - part.x).strip_edges())
 	_label.text = "\n".join(broken)
 	_box.reset_size()
-	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * (1.0 - gap) - _box.size.y).round()
+	_box.position = Vector2((size.x - _box.size.x) * 0.5, minf(size.y * (1.0 - gap), _floor(widest)) - _box.size.y).round()
+
+
+## The lowest that captions may stand. All of them stand above a taken corner if the longest line would
+## reach it, so that they do not hop up and down.
+func _floor(widest: float) -> float:
+	if Lettering.corner == Vector2.ZERO or not is_inside_tree():
+		return size.y
+	var here := get_global_rect()
+	var window := get_viewport_rect().size
+	if here.get_center().x + widest * 0.5 + Lettering.box_for(_pixels()).content_margin_right < window.x - Lettering.corner.x:
+		return size.y
+	return size.y - maxf(here.end.y - (window.y - Lettering.corner.y - 6.0), 0.0)
+
+
+func clear_corner() -> void:
+	_place()

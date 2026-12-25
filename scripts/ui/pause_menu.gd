@@ -53,6 +53,15 @@ func _ready() -> void:
 		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
 		keys.add_child(MenuKit.text(c[1], 19))
 	_first.grab_focus()
+	add_to_group(MenuKit.Lettering.IN_CORNER)
+	clear_corner()
+
+
+## The menu or the settings, whichever is open, keep clear of what else lies in the corner.
+func clear_corner() -> void:
+	for panel: Control in _home.get_children():
+		if panel.visible and not panel.is_queued_for_deletion():
+			MenuKit.keep_clear(_home, panel)
 
 
 func _open_settings() -> void:
@@ -61,8 +70,10 @@ func _open_settings() -> void:
 	panel.changed.connect(func() -> void: settings_changed.emit())
 	panel.closed.connect(func() -> void:
 		_menu.visible = true
-		_first.grab_focus())
+		_first.grab_focus()
+		MenuKit.keep_clear(_home, _menu))
 	_home.add_child(panel)
+	clear_corner()
 
 
 func _unhandled_input(event: InputEvent) -> void:

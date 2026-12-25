@@ -10,7 +10,10 @@ into the corners of your mother's handkerchief is all that your family has to go
 14 August. Project rules: `.github/copilot-instructions.md`.
 
 ## Play
-Open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
+**In a browser:** https://rvsin8-punjab-1947.netlify.app, on a computer or on a telephone held sideways.
+About 40 MB are loaded the first time.
+
+**From this project:** open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
 pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
 on from there. After an ending it leads back to the beginning of the night, so that another way can be
 taken.
@@ -54,13 +57,18 @@ Screen" in the share menu gives the game the whole screen.
 
 ## Status
 All five phases are built: the intro, the world, the story with its three endings, listening and the
-handkerchief, and sound, saving, menus and tests.
+handkerchief, and sound, saving, menus and tests. A version for browsers and telephones is built from the
+same project.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
   presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
-  went through the whole story inside the exported builds for Linux, and for Windows under Wine.
-- **Not checked yet:** a real graphics card and its frame rate, Windows itself, macOS, a gamepad in the
-  hand (only its buttons were simulated), and any of the sound by ear (only its levels were measured).
+  went through the whole story inside the exported builds for Linux, and for Windows under Wine, and in
+  the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
+  mouse and keys and with fingers on a screen of an iPhone's shape, and so was the first scene on the
+  public page.
+- **Not checked yet:** a real graphics card and its frame rate, an iPhone, Safari or any other real
+  telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
+  the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
   sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
   and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.
@@ -98,8 +106,13 @@ godot --headless --path . --script res://tools/web_pack.gd -- build/web
 ```
 `build/web` then holds about 40 MB that any web server can serve; `web/page.html` unpacks the two large
 files itself. To try it here, run `python3 -m http.server --directory build/web 8000` and open
-http://localhost:8000. For Netlify, `web/_headers` goes with it. It asks search engines to stay away, as
-long as permission for the cover and the painted scenes is missing.
+http://localhost:8000.
+
+The public page is the Netlify project `rvsin8-punjab-1947`. For a new version, upload the folder
+`build/web` there, under "Deploys". `web/_headers` goes with it and asks search engines to stay away, as
+long as permission for the cover and the painted scenes is missing. Netlify's free plan lays a sign of its
+own over the lower right corner; the game notices and keeps clear of it. It can be switched off in the
+project's settings, under "General", if the team is older than 30 October 2026 or on a paid plan.
 
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.

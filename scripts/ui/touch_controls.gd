@@ -63,6 +63,10 @@ func shown() -> bool:
 
 
 func _process(_delta: float) -> void:
+	_show_or_hide()
+
+
+func _show_or_hide() -> void:
 	var on: bool = Controls.touching() and game.at == game.PLAY and game.pause == null \
 			and game.story != null and game.story.kerchief == null and not game.story.reading()
 	if not on:
@@ -103,6 +107,10 @@ func middle_of(button: Array) -> Vector2:
 # ---------------------------------------------------------------- fingers
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not Controls.touching():
+		# The first finger after a key counts at once.
+		Controls.notice(event)
+		_show_or_hide()
 	if not _sheet.visible:
 		return
 	if event is InputEventScreenTouch:

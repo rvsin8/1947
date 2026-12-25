@@ -120,7 +120,7 @@ func _lay_out() -> void:
 	_cloth.size = Vector2(cloth, cloth)
 	_side.position = Vector2(left + cloth + gap, _cloth.position.y)
 	_side.custom_minimum_size.x = _wide + 40.0
-	_page.custom_minimum_size = Vector2(_wide, 246.0)
+	_page.custom_minimum_size = Vector2(_wide, 246.0 if Lettering.grow <= 1.0 else 110.0)
 	_note.custom_minimum_size.x = _wide
 	_draw_all()
 	_fit_basket()

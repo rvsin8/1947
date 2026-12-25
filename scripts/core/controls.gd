@@ -104,7 +104,7 @@ static func touching() -> bool:
 ## Takes the mouse for looking about, or gives it back. A finger has none.
 static func hold_mouse(on: bool) -> void:
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and not touching() else Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and not touching() and not hand_held() else Input.MOUSE_MODE_VISIBLE
 
 
 ## The browser on an iPhone never gives a page the whole screen.
@@ -121,7 +121,11 @@ static func notice(event: InputEvent) -> void:
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		if pad == "" or pad == TOUCH:
 			pad = _maker(Input.get_joy_name(event.device).to_lower())
-	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
+	elif event is InputEventKey:
+		pad = ""
+	elif hand_held():
+		return  # Its browser makes up a mouse for fingers, too.
+	elif event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 3.0):
 		pad = ""
 
 

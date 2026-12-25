@@ -19,9 +19,8 @@ var room := 0.86:
 var _box: PanelContainer
 var _label: Label
 
-var text: String:
-	get:
-		return _label.text if _label != null else ""
+## The line as it was given, without the breaks that the box needs.
+var text := ""
 var alpha: float:
 	get:
 		return modulate.a if text != "" else 0.0
@@ -46,8 +45,8 @@ func _ready() -> void:
 func show_caption(new_text: String, new_alpha: float) -> void:
 	if _label == null:
 		return
-	if _label.text != new_text:
-		_label.text = new_text
+	if text != new_text:
+		text = new_text
 		_place()
 	modulate.a = clampf(new_alpha, 0.0, 1.0)
 	visible = modulate.a > 0.0 and new_text != ""
@@ -72,13 +71,20 @@ func clear_caption() -> void:
 	show_caption("", 0.0)
 
 
-## Fits the box to the text on one line, or on as few even lines as the window allows.
+## Fits the box to the text on one line, or on as few even lines as the window allows. The lines are
+## broken here, because a label that does it by itself does not know its height until it is drawn.
 func _place() -> void:
 	var widest := size.x * room
 	var face := _label.get_theme_font("font")
-	var line := face.get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _pixels()).x + 2.0
-	var wraps := line > widest
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
-	_label.custom_minimum_size.x = Lettering.even_width(_label.text, face, _pixels(), widest) if wraps else line
+	var broken: PackedStringArray = [text]
+	if face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _pixels()).x > widest and widest > 0.0:
+		var lines := TextParagraph.new()
+		lines.add_string(text, face, _pixels())
+		lines.width = Lettering.even_width(text, face, _pixels(), widest)
+		broken.clear()
+		for i in lines.get_line_count():
+			var part := lines.get_line_range(i)
+			broken.append(text.substr(part.x, part.y - part.x).strip_edges())
+	_label.text = "\n".join(broken)
 	_box.reset_size()
 	_box.position = Vector2((size.x - _box.size.x) * 0.5, size.y * (1.0 - gap) - _box.size.y).round()

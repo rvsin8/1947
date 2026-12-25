@@ -17,22 +17,26 @@ taken.
 
 It needs a graphics card with Vulkan (on a Mac, Metal). On a computer that cannot keep up, the picture
 becomes simpler by itself, until you choose one under Settings, "Picture". Without Vulkan, Godot falls
-back to OpenGL, where the light is a little harder.
+back to OpenGL, where sunlit walls are a little harder.
 
-| Key | Gamepad | |
-|---|---|---|
-| W A S D, arrows | left stick | walk |
-| Mouse | right stick | look |
-| Shift | press left stick | hurry |
-| Ctrl (hold) or C (on and off) | LB or B | go down low |
-| E | X | talk, do; hold it near people who are talking to listen |
-| Tab | Y | open the handkerchief |
-| R | RB | tie a knot, or untie it |
-| Esc | Start | pause, settings, back to the cover |
-| Space, Enter | A | choose in the menus, skip the intro, turn the last pages |
-| F8 | | ink outline |
-| F9 | | look at the same place in the other month |
-| F10 | | what is believed next to what is so; 1 to 7 start at any part, 0 hears everything |
+| Key | Gamepad | On the glass | |
+|---|---|---|---|
+| W A S D, arrows | left stick | left thumb, from wherever it comes down | walk |
+| Mouse | right stick | a finger on the right | look |
+| Shift | press left stick | push the thumb further | hurry |
+| Ctrl (hold) or C (on and off) | LB or B | Low | go down low |
+| E | X | Use | talk, do; hold it near people who are talking to listen |
+| Tab | Y | Cloth | open the handkerchief |
+| R | RB | Tie, Untie | tie a knot, or untie it |
+| Esc | Start | Pause | pause, settings, back to the cover |
+| Space, Enter | A | tap | choose in the menus, skip the intro, turn the last pages |
+| F8 | | | ink outline |
+| F9 | | | look at the same place in the other month |
+| F10 | | | what is believed next to what is so; 1 to 7 start at any part, 0 hears everything |
+
+In a browser, only C goes down low, because Ctrl together with W would close the game. A click hands the
+mouse to the game, and Esc takes it back. On a telephone, hold it sideways; on an iPhone, "Add to Home
+Screen" in the share menu gives the game the whole screen.
 
 - **Listening.** People go on talking while they feel alone. If they see you, or hear you run, they
   say something harmless and wait. Get out of sight, or go down low and keep still.
@@ -44,13 +48,17 @@ back to OpenGL, where the light is a little harder.
 
 ## Status
 All five phases are built: the intro, the world, the story with its three endings, listening and the
-handkerchief, and sound, saving, menus and tests.
+handkerchief, and sound, saving, menus and tests. A version for browsers and telephones is built from the
+same project.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
   presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
-  went through the whole story inside the exported builds for Linux, and for Windows under Wine.
-- **Not checked yet:** a real graphics card and its frame rate, Windows itself, macOS, a gamepad in the
-  hand (only its buttons were simulated), and any of the sound by ear (only its levels were measured).
+  went through the whole story inside the exported builds for Linux, and for Windows under Wine, and in
+  the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
+  mouse and keys and with fingers on a screen of an iPhone's shape.
+- **Not checked yet:** a real graphics card and its frame rate, an iPhone, Safari or any other real
+  telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
+  the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
   sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
   and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.
@@ -61,7 +69,9 @@ godot --headless --path . --import
 godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
 ```
 About two minutes. Add `-- july` or other group names to run only a part; the names are at the top of
-`tests/checks.gd`. The tests keep their own files and leave your story and settings alone.
+`tests/checks.gd`. The tests keep their own files and leave your story and settings alone. With
+`--rendering-method gl_compatibility` as well, they run in the world as a browser gets it, with its
+scenery joined into large pieces.
 
 ## Export
 Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use
@@ -75,15 +85,30 @@ godot --headless --path . --export-release macOS
 The builds land in `build/`, which Git leaves alone. The one for macOS is not notarized by Apple: macOS
 refuses a downloaded copy until it is allowed under System Settings, "Privacy & Security".
 
+## The browser version
+It plays on computers and telephones with WebGL 2. The project is copied first, with smaller pictures
+and ready-made sounds, and the copy is what gets exported:
+```
+mkdir -p build/web
+godot --headless --path . --script res://tools/web_copy.gd -- build/web_copy
+godot --headless --path build/web_copy --export-release Web ../web/index.html
+godot --headless --path . --script res://tools/web_pack.gd -- build/web
+```
+`build/web` then holds about 40 MB that any web server can serve; `web/page.html` unpacks the two large
+files itself. To try it here, run `python3 -m http.server --directory build/web 8000` and open
+http://localhost:8000. For Netlify, `web/_headers` goes with it. It asks search engines to stay away, as
+long as permission for the cover and the painted scenes is missing.
+
 ## Layout
 - `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
 - `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
 - `scripts/story/` the parts of the story (`story.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), the handkerchief, overheard talk, places and paths.
-- `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision.
-- `scripts/ui/` captions and prompts, handkerchief, pause, settings, last pages, F8 and F10.
+- `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision. `gather.gd` joins scenery that never moves, for OpenGL.
+- `scripts/ui/` captions and prompts, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
 - `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
 - `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
 - `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.
 - `assets/` pictures, figures and lettering. Sources and licences: `assets/CREDITS.md`.
+- `web/` the page around the browser version; `tools/` make and pack it.
 - `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.
 - `data/language_review.md` Punjabi/Urdu terms and wording flagged for native review.

@@ -47,8 +47,8 @@ All five phases are built: the intro, the world, the story with its three ending
 handkerchief, and sound, saving, menus and tests.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
-  presses the real keys, and the scenes looked at in pictures from a software renderer. The exported
-  builds for Linux, and for Windows under Wine, were played from the cover into the courtyard.
+  presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
+  went through the whole story inside the exported builds for Linux, and for Windows under Wine.
 - **Not checked yet:** a real graphics card and its frame rate, Windows itself, macOS, a gamepad in the
   hand (only its buttons were simulated), and any of the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),

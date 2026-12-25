@@ -41,6 +41,7 @@ var _cover_layer: CanvasLayer
 var _mouse_held := false
 var _mouse_missing := 0.0
 var _hint_before := ""
+var _corner_seen := 0.0
 
 
 func _ready() -> void:
@@ -52,7 +53,9 @@ func _ready() -> void:
 	Settings.load_all()
 	Settings.apply(get_window())
 	Lettering.fit_to(get_window())
-	get_window().size_changed.connect(func() -> void: Lettering.fit_to(get_window()))
+	get_window().size_changed.connect(func() -> void:
+		Lettering.fit_to(get_window())
+		_watch_corner())
 	_show_cover()
 	# Built now, while the cover is still black, so that the intro starts without a pause.
 	_build_world()
@@ -83,6 +86,12 @@ func _show_cover() -> void:
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(func() -> void: get_tree().quit())
 	_cover_layer.add_child(cover)
+
+
+func _watch_corner() -> void:
+	_corner_seen = 0.0
+	if Lettering.watch_corner(get_window()):
+		get_tree().call_group(Lettering.IN_CORNER, "clear_corner")
 
 
 ## Where a kept story stands, in words.
@@ -217,6 +226,10 @@ func _wants_mouse() -> bool:
 ## A browser gives the mouse back by itself when Esc is pressed, without a word about the key, and it
 ## hands the mouse over only on a click.
 func _process(delta: float) -> void:
+	if Controls.in_browser:
+		_corner_seen += delta
+		if _corner_seen > 1.0:
+			_watch_corner()
 	if not Controls.in_browser or Controls.pad != "" or Controls.hand_held() or not _wants_mouse():
 		_mouse_held = false
 		_mouse_missing = 0.0

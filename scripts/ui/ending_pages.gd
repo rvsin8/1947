@@ -22,6 +22,7 @@ var page := 0
 
 var _root: Control
 var _leaf: Control
+var _hint: Label
 var _fade := 0.0
 var _leaving := false
 var _first := true
@@ -39,7 +40,9 @@ func _ready() -> void:
 	ground.color = Color(0.045, 0.030, 0.026)
 	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(ground)
-	_root.add_child(Lettering.hint(Controls.words("E / Space / Click: next page")))
+	_hint = Lettering.hint(Controls.words("E / Space / Click: next page"))
+	_root.add_child(_hint)
+	add_to_group(Lettering.IN_CORNER)
 	_show(0)
 
 
@@ -49,7 +52,7 @@ func _show(number: int) -> void:
 		_leaf.queue_free()
 	_leaf = CenterContainer.new()
 	_leaf.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_leaf.offset_bottom = -30 * Lettering.grow
+	_leaf.offset_bottom = -_foot()
 	_root.add_child(_leaf)
 	var list := MenuKit.column(14)
 	_leaf.add_child(list)
@@ -71,6 +74,16 @@ func _show(number: int) -> void:
 	_leaf.modulate.a = 0.0
 	_fade = 0.0
 	_leaving = false
+
+
+## What the hint, or whatever else lies in the lower right corner, takes of the height.
+func _foot() -> float:
+	return maxf(38.0 * Lettering.grow, Lettering.corner.y)
+
+
+func clear_corner() -> void:
+	Lettering.set_aside(_hint)
+	_leaf.offset_bottom = -_foot()
 
 
 func _middle(l: Label) -> Label:
@@ -98,7 +111,7 @@ func _beliefs(list: VBoxContainer) -> void:
 	var whole := minf(Lettering.across * 0.94, 1212.0 * Lettering.grow) - 52.0
 	var wide: Array[float] = [whole * 0.36, whole * 0.28, whole * 0.36]
 	var size := 20
-	while size > 11 and _height(rows, wide, size) > _root.size.y - 120.0 * Lettering.grow:
+	while size > 11 and _height(rows, wide, size) > _root.size.y - _foot() - 82.0 * Lettering.grow:
 		size -= 1
 	var table := GridContainer.new()
 	table.name = "Beliefs"

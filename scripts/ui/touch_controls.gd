@@ -40,7 +40,7 @@ var _drawn: Array = []
 
 ## How much of the width the thumbs need on the left and on the right.
 static func taken() -> Vector2:
-	return Vector2(130.0, 292.0) * Lettering.grow
+	return Vector2(130.0 * Lettering.grow, maxf(292.0 * Lettering.grow, Lettering.corner.x + 14.0))
 
 
 func _init() -> void:
@@ -75,7 +75,7 @@ func _show_or_hide() -> void:
 			_sheet.visible = false
 		return
 	_sheet.visible = true
-	var now := [_sheet.size, _from, _thumb, _walker, _held.values(), Lettering.grow]
+	var now := [_sheet.size, _from, _thumb, _walker, _held.values(), Lettering.grow, Lettering.corner]
 	for b: Array in BUTTONS:
 		now.append(is_offered(b[0]))
 		now.append(is_lit(b[0]))
@@ -101,7 +101,11 @@ func is_lit(action: String) -> bool:
 
 func middle_of(button: Array) -> Vector2:
 	var from_edge := Vector2(button[2], button[3]) * Lettering.grow
-	return Vector2(_sheet.size.x - from_edge.x, _sheet.size.y - from_edge.y if from_edge.y > 0.0 else -from_edge.y)
+	if from_edge.y < 0.0:
+		return Vector2(_sheet.size.x - from_edge.x, -from_edge.y)
+	# All of them stand above what else lies in this corner: the lowest is 34 from the edge.
+	var lift := maxf(Lettering.corner.y + 4.0 - 34.0 * Lettering.grow, 0.0)
+	return Vector2(_sheet.size.x - from_edge.x, _sheet.size.y - from_edge.y - lift)
 
 
 # ---------------------------------------------------------------- fingers

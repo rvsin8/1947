@@ -11,7 +11,7 @@ into the corners of your mother's handkerchief is all that your family has to go
 
 ## Play
 **In a browser:** https://rvsin8-punjab-1947.netlify.app, on a computer or on a telephone held sideways.
-About 40 MB are loaded the first time.
+About 43 MB are loaded the first time.
 
 **From this project:** open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
 pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
@@ -65,15 +65,15 @@ handkerchief, and sound, saving, menus and tests. A version for browsers and tel
 same project.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
-  presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
-  went through the whole story inside the exported builds for Linux, and for Windows under Wine, and in
-  the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
-  mouse and keys and with fingers on a screen of an iPhone's shape, and so was the first scene on the
-  public page.
-- **Not checked yet:** 10 August, 17 August and what comes of them, in the exported builds and in a
-  browser (they came later); a real graphics card and its frame rate, an iPhone, Safari or any other real
-  telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
-  the sound by ear (only its levels were measured).
+  presses the real keys, and the scenes looked at in pictures from a software renderer. In the browser
+  version, in Chromium, the same robot played every part of the story and each of the three endings, from
+  the cover to the last page. Inside the exported builds for Linux, and for Windows under Wine, it played
+  the story as it was before 10 and 17 August were added. The public page was tried in parts, with
+  fingers on a screen of an iPhone's shape.
+- **Not checked yet:** 10 August, 17 August and what comes of them, and the finer courtyard and lanes, in
+  the exported builds (they came later); a real graphics card and its frame rate, an iPhone, Safari or
+  any other real telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were
+  simulated), and any of the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
   sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
   and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.
@@ -109,7 +109,7 @@ godot --headless --path . --script res://tools/web_copy.gd -- build/web_copy
 godot --headless --path build/web_copy --export-release Web ../web/index.html
 godot --headless --path . --script res://tools/web_pack.gd -- build/web
 ```
-`build/web` then holds about 40 MB that any web server can serve; `web/page.html` unpacks the two large
+`build/web` then holds about 43 MB that any web server can serve; `web/page.html` unpacks the two large
 files itself. To try it here, run `python3 -m http.server --directory build/web 8000` and open
 http://localhost:8000.
 

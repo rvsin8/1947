@@ -101,6 +101,26 @@ static func floor_of(parent: Node3D, middle: Vector3, size: Vector2, wet: Array,
 	_sheet(parent, "courtyard_floor", points, colors, indices, kind).position = middle
 
 
+## Any other stretch of ground. `at` says for a point on the plan [how high it lies, its state as in
+## _state()].
+static func stretch(parent: Node3D, title: String, edges: Rect2, step: float, at: Callable, kind := "open_ground") -> Node3D:
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var nx := ceili(edges.size.x / step)
+	var nz := ceili(edges.size.y / step)
+	for j in nz + 1:
+		for i in nx + 1:
+			var p := edges.position + edges.size * Vector2(float(i) / nx, float(j) / nz)
+			var here: Array = at.call(p)
+			points.append(Vector3(p.x, here[0], p.y))
+			colors.append(here[1])
+			if i < nx and j < nz:
+				var a := j * (nx + 1) + i
+				indices.append_array([a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1])
+	return _sheet(parent, title, points, colors, indices, kind)
+
+
 ## The street as far as the haze, left open where the lanes' own ground lies.
 static func street(parent: Node3D) -> void:
 	var holes: Array[Rect2] = []

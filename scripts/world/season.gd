@@ -39,6 +39,32 @@ const LOOKS := {
 		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0,
 		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.08), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
+	# 13 August, seven in the morning: the sun has just come over the roofs in the east.
+	"morning": {
+		"sun": Vector2(19.0, 98.0), "light": Color(1.0, 0.86, 0.69), "strength": 1.12,
+		"above": Color(0.82, 0.83, 0.90), "level": Color(0.97, 0.89, 0.83), "below": Color(0.87, 0.75, 0.67), "shade": 0.72,
+		"air": Color(0.81, 0.74, 0.66), "from": 7.0, "to": 135.0,
+		"tint": Color(0.98, 0.95, 0.95), "veil": Color(0.84, 0.77, 0.70, 0.18), "glow": Color(1.0, 0.88, 0.70), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	# The same day about a quarter to nine.
+	"forenoon": {
+		"sun": Vector2(40.0, 82.0), "light": Color(1.0, 0.95, 0.86), "strength": 1.34,
+		"above": Color(0.88, 0.86, 0.88), "level": Color(0.99, 0.91, 0.84), "below": Color(0.93, 0.80, 0.71), "shade": 0.76,
+		"air": Color(0.82, 0.75, 0.66), "from": 9.0, "to": 155.0,
+		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.10), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	"noon": {
+		"sun": Vector2(70.0, 8.0), "light": Color(1.0, 0.98, 0.94), "strength": 1.42,
+		"above": Color(0.90, 0.87, 0.86), "level": Color(1.0, 0.92, 0.85), "below": Color(0.95, 0.82, 0.73), "shade": 0.74,
+		"air": Color(0.84, 0.78, 0.69), "from": 9.0, "to": 145.0,
+		"tint": Color(1.0, 0.99, 0.97), "veil": Color(0.86, 0.80, 0.71, 0.14), "glow": Color(0.97, 0.90, 0.76), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	"evening": {
+		"sun": Vector2(12.0, -84.0), "light": Color(1.0, 0.76, 0.50), "strength": 1.12,
+		"above": Color(0.72, 0.67, 0.70), "level": Color(0.93, 0.76, 0.63), "below": Color(0.78, 0.60, 0.50), "shade": 0.58,
+		"air": Color(0.77, 0.58, 0.41), "from": 7.0, "to": 120.0,
+		"tint": Color(0.98, 0.83, 0.68), "veil": Color(0.79, 0.57, 0.38, 0.22), "glow": Color(1.0, 0.77, 0.47), "fire": Color(1.0, 0.45, 0.16, 0.05),
+	},
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,
@@ -101,6 +127,16 @@ func change(to: String, seconds := 0.0) -> void:
 		_show()
 	else:
 		_from = _now.duplicate()
+
+
+## The light of an hour between two looks, for a day that goes by the clock: `u` from 0 to 1.
+func between(a: String, b: String, u: float) -> void:
+	look = a if u < 0.5 else b
+	_seconds = 0.0
+	_passed = 0.0
+	for key: String in LOOKS[a]:
+		_now[key] = lerp(LOOKS[a][key], LOOKS[b][key], u)
+	_show()
 
 
 func advance(delta: float) -> void:

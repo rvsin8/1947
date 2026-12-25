@@ -14,11 +14,13 @@ uniform vec3 glow_through : source_color = vec3(0.0);  // Light that comes throu
 uniform float dust : hint_range(0.0, 1.0) = 0.0;  // Courtyard dust in the lowest hems.
 uniform vec3 neck = vec3(0.0, 1.4, 0.0);  // The point the head turns about.
 uniform float pace = 1.0;  // Everyone breathes and shifts in their own time.
+uniform float dyed = 0.0;  // 1 for the clothes of a crowd: INSTANCE_CUSTOM.rgb is what each one's dye adds, .a their time.
 
 instance uniform vec2 look = vec2(0.0);  // Where the head is turned: sideways and down, in radians.
 instance uniform vec2 gait = vec2(0.0);  // Walking: how much, and where in the stride.
 
 varying float low;
+varying vec3 dye;
 
 vec3 turned(vec3 p, vec2 by) {
 	p.xz = mat2(vec2(cos(by.x), -sin(by.x)), vec2(sin(by.x), cos(by.x))) * p.xz;
@@ -52,7 +54,8 @@ void walk(inout vec3 p, inout vec3 n) {
 
 void vertex() {
 	low = VERTEX.y;
-	float t = TIME * pace;
+	dye = vec3(1.0) + INSTANCE_CUSTOM.rgb * dyed;
+	float t = TIME * pace + INSTANCE_CUSTOM.a * 40.0;
 	// Small slow turns of a listening head, never the same twice.
 	vec2 by = vec2(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.3), 0.7 * sin(t * 0.47 + 0.6) + 0.35 * sin(t * 1.7)) * vec2(0.030, 0.016) * UV2.x;
 	by += look * UV2.x;
@@ -66,7 +69,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * COLOR.r;
+	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * dye * COLOR.r;
 	c = mix(c, vec3(0.45, 0.33, 0.21) * (0.5 + 0.5 * COLOR.r), dust * smoothstep(0.42, 0.02, low));
 	// Deep folds are lit by the earth and walls around, so they turn warm rather than grey.
 	ALBEDO = c * mix(vec3(0.62, 0.49, 0.38), vec3(1.0), smoothstep(0.0, 0.9, COLOR.g));

@@ -28,8 +28,12 @@ var home_door: Door
 var neighbour_door: Door
 var dyers_gate: Door
 var gate_bar: Node3D
+## The gate at the station end, and the bar across it.
+var south_gate: Door
+var south_bar: Node3D
 ## Somebody has nailed a board across it: from 17 August on.
 var nailed: Node3D
+var cart_road_edge: StaticBody3D
 var shutter: Node3D
 var shop_lamp: Node3D
 var room_lamp: Node3D
@@ -63,6 +67,8 @@ func set_month(is_august: bool, solid := true) -> void:
 	gate_bar.position = DYERS_GATE + BAR_REST
 	gate_bar.rotation = Vector3.ZERO
 	nailed.visible = false
+	south_gate.swing(false, 0.0)
+	south_bar.visible = true
 	if solid:
 		harden([july, august])
 	shutter.visible = is_august
@@ -173,10 +179,13 @@ func _build_first_stretch() -> void:
 
 	# The gate at the station end, kept shut.
 	put("gate_frame", SOUTH_GATE, 180.0, {"wide": 2.5})
+	south_gate = Door.new()
+	south_gate.position = SOUTH_GATE + Vector3(0, 0, 0.02)
+	add_child(south_gate)
+	south_gate.setup("gate_leaf", 1.22, 2.3, 98.0)
+	south_bar = put("bar", SOUTH_GATE + Vector3(0, 1.10, -0.14), 180.0, {"long": 2.3})
 	for s: float in [-1.0, 1.0]:
-		put("gate_leaf", SOUTH_GATE + Vector3(s * 1.22, 0, 0.02), 180.0 if s > 0.0 else 0.0, {"wide": 1.21, "leaf": s})
-	put("bar", SOUTH_GATE + Vector3(0, 1.10, -0.14), 180.0, {"long": 2.3})
-	Solid.box(self, SOUTH_GATE + Vector3(0, 1.4, 0), Vector3(3.0, 3.0, 0.3))
+		Solid.box(self, SOUTH_GATE + Vector3(s * 1.36, 1.4, 0), Vector3(0.28, 3.0, 0.3))
 
 	# Shade beside the lane, with a rope bed to sit on.
 	put("shelter", SHELTER, 90.0, {"size": Vector2(3.2, 2.5)})
@@ -356,7 +365,7 @@ func _build_open_ground() -> void:
 	for b: Array in [[21.2, -19.9, 0.27, "madder"], [21.7, -19.5, 0.22, "khes"], [22.3, -15.9, 0.26, "indigo"], [18.9, -23.9, 0.24, "turmeric"]]:
 		put("bundle", Vector3(b[0], GROUND + 0.02, b[1]), b[0] * 90.0, {"size": b[2], "cloth": b[3]})
 	thing("trunk", Vector3(19.7, GROUND, -23.8), 8.0, Vector3(0.95, 0.75, 0.55))
-	# Unseen edges.
-	for e: Array in [[Vector3(25.4, 1, -18.5), Vector3(0.4, 4, 16)], [Vector3(20.5, 1, -24.9), Vector3(12, 4, 0.4)], [Vector3(21.0, 1, -12.4), Vector3(10, 4, 0.4)],
-			[Vector3(16.9, 1, -13.9), Vector3(0.4, 4, 3.4)]]:
-		Solid.box(self, e[0], e[1], 0.0, Solid.Layer.EDGE)
+	# Unseen edges. The last one lies across the cart road, which can be opened.
+	for e: Array in [[Vector3(25.4, 1, -18.5), Vector3(0.4, 4, 16)], [Vector3(20.5, 1, -24.9), Vector3(12, 4, 0.4)],
+			[Vector3(16.9, 1, -13.9), Vector3(0.4, 4, 3.4)], [Vector3(21.0, 1, -12.4), Vector3(10, 4, 0.4)]]:
+		cart_road_edge = Solid.box(self, e[0], e[1], 0.0, Solid.Layer.EDGE)

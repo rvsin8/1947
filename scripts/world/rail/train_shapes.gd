@@ -1,0 +1,250 @@
+extends RefCounted
+## The shapes of the train: a black engine with its tender, and wooden third-class carriages with
+## barred windows. Everything lies along x, the engine's front at x 0 and the top of the rails at y 0;
+## the platform is on the side of -z. A stylised train, not one particular engine.
+
+const Craft := preload("res://scripts/world/detail/craft.gd")
+const StationShapes := preload("res://scripts/world/rail/station_shapes.gd")
+
+const BLACK := Color(0.022, 0.022, 0.024)
+const SOOT := Color(0.040, 0.036, 0.034)
+const RED := Color(0.30, 0.030, 0.022)
+const PAINT := Color(0.245, 0.070, 0.038)  ## The carriages: a dull red-brown.
+const LINE := Color(0.62, 0.52, 0.30)
+const WOOD := Color(0.36, 0.215, 0.110)
+
+## The big wheels: how large they are, and where their axles stand.
+const DRIVER := 0.76
+const AXLES: Array[float] = [-3.75, -5.45, -7.15]
+const CRANK := 0.30
+
+const LONG := 13.4  ## One carriage,
+const PITCH := 14.15  ## and from the middle of one to the middle of the next.
+const HALF := 1.45
+const FLOOR := 0.86
+const EAVES := 3.16
+const DOORS: Array[float] = [-4.4, 4.4]
+const DOOR_HALF := 0.46
+const DOOR_TALL := 1.96
+const WINDOWS: Array[float] = [-5.85, -2.95, -1.77, -0.59, 0.59, 1.77, 2.95, 5.85]
+const WINDOW := Vector2(0.80, 0.76)
+const SILL := 0.96
+const BENCHES: Array[float] = [-3.55, -1.18, 1.18, 3.55]
+
+
+# ---------------------------------------------------------------- the engine
+
+static func engine(kit: Craft) -> void:
+	# Frame, buffer beam and the iron grid in front that keeps cattle off the line.
+	kit.box("gloss", Vector3(-4.7, 0.98, 0), Vector3(9.2, 0.34, 1.25), BLACK)
+	kit.box("gloss", Vector3(-0.10, 0.98, 0), Vector3(0.14, 0.42, 2.55), RED, Vector3.ZERO, 0.012)
+	for s: float in [-1.0, 1.0]:
+		kit.rod("metal", Vector3(-0.05, 1.0, s * 0.86), Vector3(0.36, 1.0, s * 0.86), 0.075, Color(0.17, 0.165, 0.16), 12)
+		kit.turned("metal", kit.place(0.36, 1.0, s * 0.86, Vector3(0, 0, -90)), [[0.0, 0.0], [0.21, 0.0], [0.21, 0.035], [0.0, 0.055]], 18, Color(0.24, 0.23, 0.22))
+	for i in 11:
+		var z := (i - 5) * 0.225
+		kit.rod("gloss", Vector3(0.02, 0.78, z), Vector3(0.62 - absf(z) * 0.42, 0.12, z * 0.86), 0.028, BLACK)
+	kit.box("gloss", Vector3(0.40, 0.14, 0), Vector3(0.09, 0.05, 1.9), BLACK)
+	# The boiler with its bands, the smokebox and its round door.
+	kit.pole("gloss", [Vector3(-6.7, 2.28, 0), Vector3(-2.15, 2.28, 0)], [0.80, 0.80], 30, BLACK)
+	kit.pole("gloss", [Vector3(-2.20, 2.28, 0), Vector3(-0.72, 2.28, 0)], [0.86, 0.86], 30, SOOT)
+	for x: float in [-5.9, -4.8, -3.4, -2.3]:
+		kit.ring("brassware" if x == -2.3 else "gloss", Vector3(x, 2.28, 0), Vector3.RIGHT, 0.805 if x < -2.3 else 0.87, 0.016, Color.WHITE if x == -2.3 else BLACK * 1.8, 34, 5)
+	kit.turned("gloss", kit.place(-0.72, 2.28, 0, Vector3(0, 0, -90)), [[0.80, 0.0], [0.78, 0.05], [0.70, 0.07], [0.45, 0.13], [0.0, 0.17]], 30, SOOT * 1.1)
+	kit.ring("metal", Vector3(-0.67, 2.28, 0), Vector3.RIGHT, 0.72, 0.018, Color(0.20, 0.19, 0.18), 34, 5)
+	kit.rod("metal", Vector3(-0.56, 2.28, 0), Vector3(-0.42, 2.28, 0), 0.030, Color(0.5, 0.48, 0.45), 8)
+	kit.box("metal", Vector3(-0.45, 2.28, 0), Vector3(0.03, 0.34, 0.035), Color(0.5, 0.48, 0.45), Vector3(24, 0, 0))
+	for y: float in [2.02, 2.54]:
+		kit.box("gloss", Vector3(-0.62, y, 0.40), Vector3(0.04, 0.05, 0.66), BLACK * 1.6)
+	# Chimney, dome, safety valves and whistle.
+	kit.turned("gloss", kit.place(-1.42, 3.05, 0), [[0.44, 0.0], [0.33, 0.10], [0.27, 0.24], [0.25, 0.78], [0.30, 0.86], [0.335, 0.90], [0.335, 0.97], [0.25, 1.0], [0.21, 0.96], [0.20, 0.50]], 24, SOOT)
+	kit.turned("gloss", kit.place(-3.95, 3.02, 0), [[0.52, 0.0], [0.42, 0.10], [0.40, 0.40], [0.34, 0.56], [0.18, 0.66], [0.0, 0.69]], 24, BLACK)
+	kit.ring("brassware", Vector3(-3.95, 3.18, 0), Vector3.UP, 0.415, 0.022, Color.WHITE, 26, 5)
+	for z: float in [-0.12, 0.12]:
+		kit.turned("brassware", kit.place(-5.75, 3.06, z), [[0.07, 0.0], [0.06, 0.20], [0.085, 0.24], [0.05, 0.34], [0.0, 0.36]], 12)
+	kit.turned("brassware", kit.place(-6.35, 3.08, 0.30), [[0.025, 0.0], [0.025, 0.12], [0.05, 0.14], [0.05, 0.27], [0.0, 0.31]], 10)
+	# The headlamp.
+	kit.box("gloss", Vector3(-0.92, 3.30, 0), Vector3(0.34, 0.36, 0.34), BLACK, Vector3.ZERO, 0.03)
+	kit.turned("dull_glass", kit.place(-0.75, 3.30, 0, Vector3(0, 0, -90)), [[0.13, 0.0], [0.13, 0.02], [0.0, 0.05]], 18)
+	kit.ring("brassware", Vector3(-0.735, 3.30, 0), Vector3.RIGHT, 0.135, 0.018, Color.WHITE, 20, 5)
+	# The running board along both sides, with splashers over the wheels, pipes and a handrail.
+	for s: float in [-1.0, 1.0]:
+		kit.box("gloss", Vector3(-3.95, 1.58, s * 1.12), Vector3(6.6, 0.05, 0.62), BLACK * 1.4)
+		kit.box("gloss", Vector3(-3.95, 1.53, s * 1.42), Vector3(6.6, 0.13, 0.03), RED)
+		for x in AXLES:
+			var over := []
+			for j in 2:
+				var row := []
+				for i in 11:
+					var turn := lerpf(0.10, PI - 0.10, i / 10.0)
+					row.append(Vector3(x + cos(turn) * (DRIVER + 0.10), DRIVER + sin(turn) * (DRIVER + 0.10) + 0.05, s * (0.72 if (j == 0) == (s > 0.0) else 1.06)))
+				over.append(row)
+			kit.sheet("gloss", over, BLACK * 1.2, 0.012)
+		kit.rod("metal", Vector3(-6.6, 2.62, s * 0.84), Vector3(-0.9, 2.62, s * 0.92), 0.018, Color(0.52, 0.50, 0.46), 6)
+		kit.wire("brassware", [Vector3(-6.4, 2.95, s * 0.52), Vector3(-4.2, 2.90, s * 0.66), Vector3(-2.5, 2.82, s * 0.74), Vector3(-2.3, 1.7, s * 0.95)], 0.020)
+		# The cylinder with its slide bars.
+		kit.rod("gloss", Vector3(-2.35, 0.86, s * 1.16), Vector3(-1.15, 0.86, s * 1.16), 0.33, BLACK, 20)
+		kit.rod("metal", Vector3(-1.15, 0.86, s * 1.16), Vector3(-1.08, 0.86, s * 1.16), 0.24, Color(0.40, 0.38, 0.35), 18)
+		kit.rod("gloss", Vector3(-2.30, 1.28, s * 1.12), Vector3(-1.20, 1.28, s * 1.12), 0.17, BLACK, 16)
+		kit.box("metal", Vector3(-2.95, 1.02, s * 1.16), Vector3(1.15, 0.05, 0.10), Color(0.33, 0.32, 0.30))
+		# Small wheels in front.
+		for x: float in [-0.95, -2.62]:
+			StationShapes.wheel(kit, Vector3(x, 0.42, s * 0.838), 0.42, true)
+	kit.rod("iron", Vector3(-0.95, 0.42, -0.8), Vector3(-0.95, 0.42, 0.8), 0.06)
+	kit.rod("iron", Vector3(-2.62, 0.42, -0.8), Vector3(-2.62, 0.42, 0.8), 0.06)
+	_cab(kit)
+
+
+static func _cab(kit: Craft) -> void:
+	# The firebox end with its dials, seen from the platform through the open side.
+	kit.box("gloss", Vector3(-6.95, 2.0, 0), Vector3(0.5, 2.1, 2.2), BLACK)
+	kit.turned("embers", kit.place(-7.21, 1.75, 0, Vector3(0, 0, 90)), [[0.0, 0.0], [0.20, 0.0], [0.20, 0.01], [0.0, 0.012]], 16)
+	kit.ring("iron", Vector3(-7.22, 1.75, 0), Vector3.RIGHT, 0.22, 0.03, Color.WHITE, 18, 5)
+	for z: float in [-0.45, 0.0, 0.42]:
+		kit.turned("brassware", kit.place(-7.20, 2.62 + 0.12 * absf(z), z, Vector3(0, 0, 90)), [[0.0, 0.0], [0.11, 0.0], [0.11, 0.04], [0.0, 0.05]], 16)
+	for z: float in [-0.7, -0.2, 0.25, 0.65]:
+		kit.rod("metal", Vector3(-7.20, 2.25, z), Vector3(-7.42, 2.12 + 0.2 * z, z * 0.9), 0.016, Color(0.55, 0.53, 0.5))
+	kit.box("gloss", Vector3(-8.0, 1.50, 0), Vector3(1.9, 0.06, 2.5), BLACK * 1.5)
+	for s: float in [-1.0, 1.0]:
+		kit.box("gloss", Vector3(-7.05, 2.55, s * 1.27), Vector3(0.62, 2.1, 0.05), BLACK)
+		kit.box("gloss", Vector3(-8.0, 1.95, s * 1.27), Vector3(1.5, 0.90, 0.05), BLACK)
+		kit.box("gloss", Vector3(-8.0, 3.45, s * 1.27), Vector3(1.9, 0.32, 0.05), BLACK)
+		kit.rod("brassware", Vector3(-8.72, 1.55, s * 1.32), Vector3(-8.72, 3.3, s * 1.32), 0.020)
+		kit.box("gloss", Vector3(-8.0, 2.42, s * 1.27), Vector3(1.5, 0.05, 0.12), WOOD)
+	kit.set_at(kit.place(-7.95, 0, 0), func() -> void: StationShapes.curved_roof(kit, 2.35, 1.38, 3.58, 0.30, BLACK * 1.3))
+
+
+## One axle with its two big wheels, its middle at the origin.
+static func drivers(kit: Craft) -> void:
+	for s: float in [-1.0, 1.0]:
+		StationShapes.wheel(kit, Vector3(0, 0, s * 0.838), DRIVER, true, Color(0.075, 0.020, 0.016))
+		kit.rod("metal", Vector3(CRANK * (1.0 if s > 0.0 else 0.0), CRANK * (0.0 if s > 0.0 else 1.0), s * 0.86), Vector3(CRANK * (1.0 if s > 0.0 else 0.0), CRANK * (0.0 if s > 0.0 else 1.0), s * 1.02), 0.055, Color(0.45, 0.43, 0.40), 10)
+	kit.rod("iron", Vector3(0, 0, -0.8), Vector3(0, 0, 0.8), 0.085)
+
+
+## The rod that ties the big wheels of one side together, its middle at the crank of the middle axle.
+static func rod(kit: Craft) -> void:
+	var long := AXLES[0] - AXLES[2]
+	kit.box("metal", Vector3.ZERO, Vector3(long, 0.095, 0.05), Color(0.50, 0.48, 0.45), Vector3.ZERO, 0.010)
+	for x: float in [-long * 0.5, 0.0, long * 0.5]:
+		kit.rod("metal", Vector3(x, 0, -0.04), Vector3(x, 0, 0.04), 0.095, Color(0.42, 0.40, 0.37), 14)
+
+
+## The tender, its front at x 0: water below, coal on top.
+static func tender(kit: Craft) -> void:
+	kit.box("gloss", Vector3(-3.0, 1.0, 0), Vector3(5.9, 0.26, 2.0), BLACK)
+	kit.box("gloss", Vector3(-3.1, 1.95, 0), Vector3(5.5, 1.55, 2.62), BLACK, Vector3.ZERO, 0.05)
+	for s: float in [-1.0, 1.0]:
+		kit.box("gloss", Vector3(-3.1, 2.86, s * 1.27), Vector3(5.5, 0.34, 0.05), BLACK)
+		kit.box("gloss", Vector3(-3.1, 2.35, s * 1.318), Vector3(5.1, 0.025, 0.006), LINE)
+		kit.box("gloss", Vector3(-3.1, 1.42, s * 1.318), Vector3(5.1, 0.025, 0.006), LINE)
+		for x: float in [-1.15, -3.0, -4.85]:
+			StationShapes.wheel(kit, Vector3(x, 0.45, s * 0.838), 0.45, false)
+			kit.box("iron", Vector3(x, 0.62, s * 1.06), Vector3(0.30, 0.34, 0.12))
+		kit.box("iron", Vector3(-3.0, 0.86, s * 1.05), Vector3(5.4, 0.16, 0.09))
+	kit.box("gloss", Vector3(-5.82, 2.86, 0), Vector3(0.05, 0.34, 2.6), BLACK)
+	kit.lump("heap", Vector3(-2.6, 2.70, 0), Vector3(4.6, 1.15, 2.3), Color(0.030, 0.030, 0.034), 16, 0.16)
+	for i in 34:
+		var at := Vector3(kit.rng.randf_range(-4.4, -0.8), 0, kit.rng.randf_range(-0.85, 0.85))
+		at.y = 2.70 + 0.52 * sqrt(maxf(1.0 - pow((at.x + 2.6) / 2.4, 2.0) - pow(at.z / 1.25, 2.0), 0.0)) + 0.05
+		kit.box("matt", at, Vector3.ONE * kit.rng.randf_range(0.10, 0.22), Color(0.026, 0.026, 0.030), Vector3(kit.rng.randf() * 90.0, kit.rng.randf() * 90.0, 0), 0.02)
+
+
+# ---------------------------------------------------------------- a carriage
+
+## One carriage, its middle at x 0. The doors on the platform's side stand open.
+static func coach(kit: Craft) -> void:
+	kit.box("iron", Vector3(0, FLOOR - 0.17, 0), Vector3(LONG, 0.24, 2.1))
+	kit.soft_box("timber", kit.place(0, FLOOR - 0.03, 0), Vector3(LONG, 0.06, HALF * 2.0), {"edge": 0.0, "grain": Vector3.RIGHT, "color": Color(0.92, 0.86, 0.80)})
+	for s: float in [-1.0, 1.0]:
+		_side(kit, s)
+		_end(kit, s)
+		# A step along the whole side, for those who find no room inside.
+		kit.box("timber", Vector3(0, FLOOR - 0.42, s * (HALF + 0.12)), Vector3(LONG - 0.8, 0.045, 0.24), Color(0.75, 0.70, 0.66))
+		for x: float in [-5.4, -1.8, 1.8, 5.4]:
+			kit.box("iron", Vector3(x, FLOOR - 0.30, s * (HALF + 0.02)), Vector3(0.05, 0.26, 0.12))
+		for bogie: float in [-4.7, 4.7]:
+			for x: float in [-0.92, 0.92]:
+				StationShapes.wheel(kit, Vector3(bogie + x, 0.42, s * 0.838), 0.42, false)
+				kit.box("iron", Vector3(bogie + x, 0.46, s * 1.03), Vector3(0.26, 0.30, 0.13))
+			kit.box("iron", Vector3(bogie, 0.55, s * 1.02), Vector3(2.5, 0.13, 0.08))
+		kit.rod("metal", Vector3(s * LONG * 0.5, 0.98, -0.62), Vector3(s * (PITCH * 0.5 - 0.02), 0.98, -0.62), 0.07, Color(0.2, 0.19, 0.18), 10)
+		kit.rod("metal", Vector3(s * LONG * 0.5, 0.98, 0.62), Vector3(s * (PITCH * 0.5 - 0.02), 0.98, 0.62), 0.07, Color(0.2, 0.19, 0.18), 10)
+	StationShapes.curved_roof(kit, LONG + 0.16, HALF + 0.09, EAVES, 0.42, Color(0.245, 0.225, 0.20))
+	kit.box("painted", Vector3(0, EAVES + 0.33, 0), Vector3(LONG - 0.1, 0.05, 0.12), Color(0.55, 0.50, 0.40))
+	for i in 5:
+		kit.turned("matt", kit.place((i - 2) * 2.7, EAVES + 0.40, 0), [[0.11, 0.0], [0.10, 0.10], [0.16, 0.13], [0.13, 0.19], [0.0, 0.21]], 10, Color(0.20, 0.185, 0.17))
+	for x in BENCHES:
+		_benches(kit, x, true, true)
+	_benches(kit, -LONG * 0.5 + 0.14, true, false)
+	_benches(kit, LONG * 0.5 - 0.14, false, true)
+	# Racks for the luggage over the windows on the far side.
+	for i in 5:
+		kit.rod("timber", Vector3(-LONG * 0.5 + 0.1, FLOOR + 1.98, HALF - 0.12 - i * 0.10), Vector3(LONG * 0.5 - 0.1, FLOOR + 1.98, HALF - 0.12 - i * 0.10), 0.016)
+
+
+## A side of the carriage: boards below, a row of barred windows, two doors.
+static func _side(kit: Craft, s: float) -> void:
+	var z := s * (HALF - 0.03)
+	var holes: Array = []
+	for x in DOORS:
+		holes.append([x, DOOR_HALF, 0.0, DOOR_TALL])
+	for x in WINDOWS:
+		holes.append([x, WINDOW.x * 0.5, SILL, SILL + WINDOW.y])
+	holes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var top := EAVES - FLOOR
+	var x := -LONG * 0.5
+	for h: Array in holes + [[LONG * 0.5, 0.0, 0.0, 0.0]]:
+		_boards(kit, x, float(h[0]) - float(h[1]), 0.0, top, z, s)
+		if float(h[1]) > 0.0:
+			_boards(kit, float(h[0]) - float(h[1]), float(h[0]) + float(h[1]), 0.0, float(h[2]), z, s)
+			_boards(kit, float(h[0]) - float(h[1]), float(h[0]) + float(h[1]), float(h[3]), top, z, s)
+		x = float(h[0]) + float(h[1])
+	for y: float in [0.05, SILL - 0.06, SILL + WINDOW.y + 0.07, top - 0.05]:
+		for part: Array in [[-LONG * 0.5, DOORS[0] - DOOR_HALF], [DOORS[0] + DOOR_HALF, DOORS[1] - DOOR_HALF], [DOORS[1] + DOOR_HALF, LONG * 0.5]]:
+			kit.box("painted", Vector3((part[0] + part[1]) * 0.5, FLOOR + y, z + s * 0.040), Vector3(part[1] - part[0], 0.055, 0.030), LINE if y == SILL - 0.06 else PAINT * 0.8, Vector3.ZERO, 0.006)
+	for w in WINDOWS:
+		for i in 4:
+			kit.rod("iron", Vector3(w - WINDOW.x * 0.5, FLOOR + SILL + 0.12 + i * 0.17, z), Vector3(w + WINDOW.x * 0.5, FLOOR + SILL + 0.12 + i * 0.17, z), 0.011, Color.WHITE, 5)
+		for e: float in [-1.0, 1.0]:
+			kit.box("painted", Vector3(w + e * (WINDOW.x * 0.5 + 0.03), FLOOR + SILL + WINDOW.y * 0.5, z + s * 0.030), Vector3(0.07, WINDOW.y + 0.10, 0.045), PAINT * 0.72, Vector3.ZERO, 0.006)
+	for d in DOORS:
+		for e: float in [-1.0, 1.0]:
+			kit.box("painted", Vector3(d + e * (DOOR_HALF + 0.03), FLOOR + DOOR_TALL * 0.5, z + s * 0.02), Vector3(0.07, DOOR_TALL + 0.06, 0.075), PAINT * 0.72, Vector3.ZERO, 0.006)
+			kit.rod("brassware", Vector3(d + e * (DOOR_HALF + 0.12), FLOOR + 0.45, z + s * 0.085), Vector3(d + e * (DOOR_HALF + 0.12), FLOOR + 1.45, z + s * 0.085), 0.014)
+		if s < 0.0:
+			# Folded back against the wall inside.
+			kit.box("painted", Vector3(d + DOOR_HALF + 0.44, FLOOR + 0.97, z + 0.10), Vector3(0.80, 1.90, 0.035), PAINT * 1.15, Vector3.ZERO, 0.005)
+			kit.box("painted", Vector3(d + DOOR_HALF + 0.44, FLOOR + 0.97, z + 0.125), Vector3(0.56, 1.60, 0.02), PAINT * 0.9, Vector3.ZERO, 0.005)
+		else:
+			kit.box("painted", Vector3(d, FLOOR + 0.97, z), Vector3(DOOR_HALF * 2.0, 1.94, 0.035), PAINT * 1.1, Vector3.ZERO, 0.005)
+			kit.box("painted", Vector3(d, FLOOR + 0.60, z + 0.025), Vector3(DOOR_HALF * 1.5, 0.80, 0.03), PAINT * 0.9, Vector3.ZERO, 0.005)
+
+
+## Upright boards from x `from` to `to`, between two heights above the floor.
+static func _boards(kit: Craft, from: float, to: float, low: float, high: float, z: float, s: float) -> void:
+	if to - from < 0.02 or high - low < 0.02:
+		return
+	var count := maxi(1, roundi((to - from) / (0.19 if not kit.coarse else 0.30)))
+	var wide := (to - from) / count
+	for i in count:
+		kit.box("painted", Vector3(from + (i + 0.5) * wide, FLOOR + (low + high) * 0.5, z + s * kit.rng.randf_range(0.0, 0.004)), Vector3(wide - 0.006, high - low, 0.055),
+				PAINT * kit.rng.randf_range(0.82, 1.16), Vector3.ZERO, 0.004)
+
+
+static func _end(kit: Craft, s: float) -> void:
+	var x := s * (LONG * 0.5 - 0.03)
+	for i in 10:
+		kit.box("painted", Vector3(x, (FLOOR + EAVES + 0.12) * 0.5, (i - 4.5) * 0.29), Vector3(0.055, EAVES - FLOOR + 0.12, 0.284), PAINT * kit.rng.randf_range(0.82, 1.12), Vector3.ZERO, 0.004)
+	kit.box("painted", Vector3(x, EAVES + 0.20, 0), Vector3(0.05, 0.22, 2.0), PAINT * 0.9, Vector3.ZERO, 0.004)
+
+
+## A back with slatted seats on one or both sides of it. The way through is on the platform's side.
+static func _benches(kit: Craft, x: float, after: bool, before: bool) -> void:
+	for i in 4:
+		kit.box("painted", Vector3(x, FLOOR + 0.60 + i * 0.14, 0.72), Vector3(0.035, 0.115, 1.34), WOOD * kit.rng.randf_range(0.85, 1.15), Vector3.ZERO, 0.004)
+	kit.box("painted", Vector3(x, FLOOR + 0.56, 0.06), Vector3(0.06, 1.10, 0.06), WOOD * 0.8, Vector3.ZERO, 0.006)
+	for side: float in ([1.0] if after else []) + ([-1.0] if before else []):
+		for i in 4:
+			kit.box("painted", Vector3(x + side * (0.08 + i * 0.105), FLOOR + 0.44, 0.72), Vector3(0.090, 0.028, 1.34), WOOD * kit.rng.randf_range(0.9, 1.25), Vector3.ZERO, 0.004)
+		kit.box("painted", Vector3(x + side * 0.40, FLOOR + 0.21, 0.10), Vector3(0.05, 0.42, 0.05), WOOD * 0.8)

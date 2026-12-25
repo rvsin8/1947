@@ -18,11 +18,12 @@ const float BRICK_TILE = 2.0;
 varying vec3 at;
 varying float facing_up;
 
+uniform float steady : hint_range(0.0, 1.0) = 0.0;  // 1 for what was built with a ruler.
 #include "wander.gdshaderinc"
 
 void vertex() {
 	// COLOR.a = 0 marks finely fitted pieces, which move as a whole. CUSTOM0: see surface.gdshader.
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a));
+	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
 	at = VERTEX;
 	facing_up = NORMAL.y;
 }

@@ -40,6 +40,13 @@ static func of(kind: String) -> Material:
 	if _made.has(kind):
 		return _made[kind]
 	var m: Material
+	if kind.ends_with("!"):
+		# The same, but it does not waver: see Craft.steady.
+		m = of(kind.trim_suffix("!")).duplicate() as Material
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter("steady", 1.0)
+		_made[kind] = m
+		return m
 	if SURFACES.has(kind):
 		m = _surface(SURFACES[kind])
 	else:

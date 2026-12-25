@@ -11,6 +11,8 @@ const SMALL := &"small_things"
 
 ## Where the next pieces are put.
 var here := Transform3D.IDENTITY
+## True for what was built with a ruler, and for what drives about: nothing in it wavers.
+var steady := false
 
 
 ## Browsers and telephones, which draw with OpenGL, get the same things with fewer corners.
@@ -55,7 +57,7 @@ func hang(parent: Node3D, title: String, far := 0.0, shadows := true) -> Node3D:
 		var part := MeshInstance3D.new()
 		part.name = kind
 		part.mesh = made[kind]
-		part.material_override = Looks.of(kind)
+		part.material_override = Looks.of(kind + "!" if steady else kind)
 		# OpenGL is spared the shadows of small things by lamplight, as in gather.gd.
 		if Settings.on_opengl():
 			part.layers = Settings.TRIFLES

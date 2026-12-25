@@ -66,7 +66,8 @@ same project.
   the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
   mouse and keys and with fingers on a screen of an iPhone's shape, and so was the first scene on the
   public page.
-- **Not checked yet:** a real graphics card and its frame rate, an iPhone, Safari or any other real
+- **Not checked yet:** the Sunday of 10 August and what comes of it, in the exported builds and in a
+  browser (they came later, and the public page does not have them yet); a real graphics card and its frame rate, an iPhone, Safari or any other real
   telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
   the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),

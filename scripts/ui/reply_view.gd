@@ -25,6 +25,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group(Lettering.IN_CORNER)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
@@ -54,9 +55,18 @@ func _ready() -> void:
 	_buttons[0].grab_focus()
 
 
-## In the lower middle, where the captions stand, so that the face above stays free.
+## In the lower middle, where the captions stand, so that the face above stays free. It moves to the left
+## of what else lies in the lower right corner.
 func _lay_out() -> void:
-	_box.position = Vector2((_root.size.x - _box.size.x) * 0.5, maxf(_root.size.y - _box.size.y - 46.0 * Lettering.grow, 8.0)).round()
+	var at := Vector2((_root.size.x - _box.size.x) * 0.5, maxf(_root.size.y - _box.size.y - 46.0 * Lettering.grow, 8.0))
+	var free := _root.size - Lettering.corner - Vector2(6, 6)
+	if Lettering.corner != Vector2.ZERO and at.y + _box.size.y > free.y:
+		at.x = maxf(minf(at.x, free.x - _box.size.x), 8.0)
+	_box.position = at.round()
+
+
+func clear_corner() -> void:
+	_lay_out()
 
 
 func _process(delta: float) -> void:

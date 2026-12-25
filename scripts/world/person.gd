@@ -1,0 +1,238 @@
+extends Node3D
+## Someone in the story: a dressed figure that can turn its head, walk along a path and see the
+## child. What a person looks like comes from AssetFactory; what they say comes from the story.
+
+const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const Solid := preload("res://scripts/world/solid.gd")
+
+signal arrived
+
+## Every adult stands this tall. Some figures were modelled smaller or taller, with these heights.
+const ADULT := 1.72
+const MODELLED := {"mother": 1.60, "aunt": 1.55, "keeper": 1.70, "lampman": 1.74, "reader": 1.70}
+## How far, and how wide to each side, a person notices a child; less so when the child is low.
+const SIGHT_FAR := 9.0
+const SIGHT_NEAR := 5.0
+const SIGHT_WIDE := 52.0
+const SIGHT_NARROW := 32.0
+
+var role := ""
+var figure := ""
+## Height of the eyes above the feet.
+var eye := 1.55
+var seated := false
+var walking := false
+## What the head turns to: a Node3D, a Vector3, or null for straight ahead.
+var gaze: Variant = null
+
+var _holder: Node3D
+var _size := 1.0
+var _parts: Array[MeshInstance3D] = []
+var _collider: StaticBody3D
+var _look := Vector2.ZERO
+var _path: Array[Vector3] = []
+var _speed := 1.1
+var _stride := 0.0
+var _gait := 0.0
+var _turn_to: Variant = null
+var _goal: Variant = null
+var _pace := 0.0
+var _carried: Dictionary = {}
+
+
+func _init(who: String = "", asset: String = "") -> void:
+	role = who
+	name = who.replace(" ", "")
+	_collider = Solid.post(self, Vector3.ZERO, 0.24, 1.6, Solid.Layer.PEOPLE)
+	if asset != "":
+		wear(asset)
+
+
+## Changes the figure, for example from sitting to standing.
+func wear(asset: String) -> void:
+	if asset == figure:
+		return
+	figure = asset
+	if _holder != null:
+		_holder.queue_free()
+	for thing: Node3D in _carried.values():
+		thing.queue_free()
+	_carried.clear()
+	_holder = AssetFactory.create(asset)
+	_size = ADULT / float(MODELLED.get(asset, ADULT))
+	_holder.scale = Vector3.ONE * _size
+	add_child(_holder)
+	_parts.clear()
+	for part: MeshInstance3D in _holder.find_children("*", "MeshInstance3D", true, false):
+		_parts.append(part)
+	var neck := _holder.find_child("Neck", true, false) as Node3D
+	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
+	seated = asset in ["elder", "girl", "carter"]
+	_look = Vector2.ZERO
+	_show_pose()
+
+
+## Puts something into a figure's hands. `spot` names a point in the figure, or gives one.
+func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> Node3D:
+	put_down(what)
+	var settings := params.duplicate()
+	settings["held"] = true
+	var thing := AssetFactory.create(what, settings)
+	var at := Vector3.ZERO
+	if spot is Vector3:
+		at = spot
+	else:
+		var mark := _holder.find_child(str(spot), true, false) as Node3D
+		at = mark.position * _size if mark != null else Vector3(0, 1.0, 0.3)
+	thing.position = at
+	thing.rotation_degrees = turn
+	add_child(thing)
+	_carried[what] = thing
+	return thing
+
+
+func put_down(what: String) -> void:
+	if _carried.has(what):
+		(_carried[what] as Node3D).queue_free()
+		_carried.erase(what)
+
+
+func stand(at: Vector3, turn_deg: float) -> void:
+	walking = false
+	_path.clear()
+	_turn_to = null
+	_goal = null
+	_pace = 0.0
+	position = at
+	rotation = Vector3(0, deg_to_rad(turn_deg), 0)
+	_gait = 0.0
+	_show_pose()
+
+
+## Shows or hides the person, collider and all.
+func be(here: bool) -> void:
+	visible = here
+	_collider.collision_layer = Solid.Layer.PEOPLE if here and not walking and not seated and _goal == null else 0
+
+
+func eyes() -> Vector3:
+	return global_position + Vector3(0, eye, 0)
+
+
+## The way the face points on the ground, head turn included.
+func facing() -> Vector3:
+	var turn := global_rotation.y + _look.x
+	return Vector3(sin(turn), 0, cos(turn))
+
+
+## Walks from point to point, then emits `arrived`.
+func walk(points: Array[Vector3], speed := 1.1) -> void:
+	_path = points.duplicate()
+	_goal = null
+	_speed = speed
+	walking = not _path.is_empty()
+	_turn_to = null
+	be(visible)
+
+
+## Turns the whole body, unhurried, to face a point.
+func turn_to(at: Vector3) -> void:
+	var way := at - global_position
+	_turn_to = atan2(way.x, way.z)
+
+
+## Keeps up with a point that moves along: called every step while following somebody.
+func keep_up(at: Vector3) -> void:
+	var began := _goal == null
+	_goal = at
+	if began:
+		walking = false
+		_path.clear()
+		be(visible)
+
+
+func can_see(point: Vector3, low: bool) -> bool:
+	if not visible or not is_inside_tree():
+		return false
+	var from := eyes()
+	var way := point - from
+	var far := Vector2(way.x, way.z).length()
+	if far > SIGHT_FAR * (0.62 if low else 1.0):
+		return false
+	var off := rad_to_deg(facing().angle_to(Vector3(way.x, 0, way.z))) if far > 0.05 else 0.0
+	if off > (SIGHT_WIDE if far < SIGHT_NEAR else SIGHT_NARROW):
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(from, point, Solid.SIGHT)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func _process(delta: float) -> void:
+	if walking:
+		_walk_on(delta)
+	elif _goal != null:
+		_keep_up(delta)
+	elif _turn_to != null:
+		var left := wrapf(float(_turn_to) - rotation.y, -PI, PI)
+		rotation.y += clampf(left, -delta * 2.4, delta * 2.4)
+		if absf(left) < 0.02:
+			_turn_to = null
+	_gait = move_toward(_gait, 1.0 if walking else clampf(_pace / 1.1, 0.0, 1.0), delta * 3.5)
+	var want := Vector2.ZERO
+	var at: Variant = gaze
+	if at is Node3D and is_instance_valid(at):
+		at = (at as Node3D).call("eyes") if (at as Node3D).has_method("eyes") else (at as Node3D).global_position
+	if at is Vector3 and is_inside_tree():
+		var way: Vector3 = (at as Vector3) - eyes()
+		var side := wrapf(atan2(way.x, way.z) - global_rotation.y, -PI, PI)
+		if absf(side) < 2.3:
+			want = Vector2(clampf(side, -0.95, 0.95), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -0.35, 0.45))
+	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
+	_show_pose()
+
+
+func _walk_on(delta: float) -> void:
+	var to := _path[0] - position
+	to.y = 0.0
+	var left := to.length()
+	var step := _speed * delta
+	if left <= step + 0.02:
+		position = _path.pop_front()
+		if _path.is_empty():
+			walking = false
+			be(visible)
+			arrived.emit()
+		return
+	var turn := wrapf(atan2(to.x, to.z) - rotation.y, -PI, PI)
+	rotation.y += clampf(turn, -delta * 4.5, delta * 4.5)
+	# Slows down in tight turns.
+	step *= clampf(1.15 - absf(turn) * 0.6, 0.25, 1.0)
+	var on := to / left * step
+	position += Vector3(on.x, (_path[0].y - position.y) * step / left, on.z)
+	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+
+
+func _keep_up(delta: float) -> void:
+	var to: Vector3 = (_goal as Vector3) - position
+	var left := Vector2(to.x, to.z).length()
+	# Sets off when the gap has grown, hurries if it is wide, and comes to rest softly.
+	var want := 0.0
+	if left > (0.12 if _pace > 0.1 else 0.45):
+		want = clampf(left * 2.3, 0.5, 2.7)
+	_pace = move_toward(_pace, want, delta * 3.0)
+	if _pace <= 0.02 or left < 0.01:
+		return
+	var step := minf(_pace * delta, left)
+	position += Vector3(to.x, 0, to.z) / left * step + Vector3(0, to.y * minf(step / left, 1.0), 0)
+	var turn := wrapf(atan2(to.x, to.z) - rotation.y, -PI, PI)
+	rotation.y += clampf(turn, -delta * 4.0, delta * 4.0)
+	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+
+
+func _show_pose() -> void:
+	for part in _parts:
+		part.set_instance_shader_parameter(&"look", _look)
+		part.set_instance_shader_parameter(&"gait", Vector2(_gait, _stride))
+	for thing: Node3D in _carried.values():
+		if thing.name == "lantern":
+			thing.rotation.x = 0.10 * _gait * sin(_stride)
+			thing.rotation.z = 0.05 * _gait * cos(_stride)

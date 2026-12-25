@@ -4,22 +4,120 @@
 
 *After a photograph by Margaret Bourke-White, Delhi, 1947. Permission to use it has not been confirmed: see `assets/CREDITS.md`.*
 
-First-person painterly historical adventure in Godot 4.8 (Forward+, GDScript, Jolt). Project rules: `.github/copilot-instructions.md`.
+A first-person story in Godot 4.8 (Forward+, GDScript, Jolt). Lahore, summer of 1947: you are eleven
+years old, small and quiet, and you hear what the adults in your lane tell each other. What you tie
+into the corners of your mother's handkerchief is all that your family has to go by on the night of
+14 August. Project rules: `.github/copilot-instructions.md`.
+
+## Play
+**In a browser:** https://rvsin8-punjab-1947.netlify.app, on a computer or on a telephone held sideways.
+About 40 MB are loaded the first time.
+
+**From this project:** open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
+pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
+on from there. After an ending it leads back to the beginning of the night, so that another way can be
+taken.
+
+It needs a graphics card with Vulkan (on a Mac, Metal). On a computer that cannot keep up, the picture
+becomes simpler by itself, until you choose one under Settings, "Picture". Without Vulkan, Godot falls
+back to OpenGL, where sunlit walls are a little harder.
+
+| Key | Gamepad | On the glass | |
+|---|---|---|---|
+| W A S D, arrows | left stick | left thumb, from wherever it comes down | walk |
+| Mouse | right stick | a finger on the right | look |
+| Shift | press left stick | push the thumb further | hurry |
+| Ctrl (hold) or C (on and off) | LB or B | Low | go down low |
+| E | X | Use | talk, do; hold it near people who are talking to listen |
+| Tab | Y | Cloth | open the handkerchief |
+| R | RB | Tie, Untie | tie a knot, or untie it |
+| Esc | Start | Pause | pause, settings, back to the cover |
+| Space, Enter | A | tap | choose in the menus, skip the intro, turn the last pages |
+| F8 | | | ink outline |
+| F9 | | | look at the same place in the other month |
+| F10 | | | what is believed next to what is so; 1 to 7 start at any part, 0 hears everything |
+
+In a browser, only C goes down low, because Ctrl together with W would close the game. A click hands the
+mouse to the game, and Esc takes it back. On a telephone, hold it sideways; on an iPhone, "Add to Home
+Screen" in the share menu gives the game the whole screen.
+
+- **Listening.** People go on talking while they feel alone. If they see you, or hear you run, they
+  say something harmless and wait. Get out of sight, or go down low and keep still.
+- **The handkerchief.** Every belief has three parts: what is said, how they know, and when that was.
+  Four corners hold four knots, and one corner is taken by the coins until you have paid. By August
+  only the knots are left.
+- **14 August.** Father asks how somebody knows a thing, and when. There are three ways through the
+  night, and none is the right one. A child with an empty handkerchief is sent out to listen again.
 
 ## Status
-- Phase 1 (cinematic intro): runs start to finish in Godot 4.8-stable on Linux, both headless and rendered with Forward+ on a software Vulkan driver. **Not yet checked** on a real GPU, on Windows or macOS, or by ear.
-- Phases 2-5: not started.
+All five phases are built: the intro, the world, the story with its three endings, listening and the
+handkerchief, and sound, saving, menus and tests. A version for browsers and telephones is built from the
+same project.
 
-## Run
-Open the folder in Godot 4.8 and press F5. Space, Enter or a click leaves the cover and starts the 90-second intro; Space, Enter or Esc skips it.
-After the intro, Esc releases or captures the mouse; left-click also recaptures it.
+- **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
+  presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
+  went through the whole story inside the exported builds for Linux, and for Windows under Wine, and in
+  the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
+  mouse and keys and with fingers on a screen of an iPhone's shape, and so was the first scene on the
+  public page.
+- **Not checked yet:** a real graphics card and its frame rate, an iPhone, Safari or any other real
+  telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
+  the sound by ear (only its levels were measured).
+- **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
+  sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
+  and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.
+
+## Tests
+```
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
+```
+About two minutes. Add `-- july` or other group names to run only a part; the names are at the top of
+`tests/checks.gd`. The tests keep their own files and leave your story and settings alone. With
+`--rendering-method gl_compatibility` as well, they run in the world as a browser gets it, with its
+scenery joined into large pieces.
+
+## Export
+Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use
+Project, "Export", or:
+```
+mkdir -p build/windows build/linux build/macos
+godot --headless --path . --export-release Windows
+godot --headless --path . --export-release Linux
+godot --headless --path . --export-release macOS
+```
+The builds land in `build/`, which Git leaves alone. The one for macOS is not notarized by Apple: macOS
+refuses a downloaded copy until it is allowed under System Settings, "Privacy & Security".
+
+## The browser version
+It plays on computers and telephones with WebGL 2. The project is copied first, with smaller pictures
+and ready-made sounds, and the copy is what gets exported:
+```
+mkdir -p build/web
+godot --headless --path . --script res://tools/web_copy.gd -- build/web_copy
+godot --headless --path build/web_copy --export-release Web ../web/index.html
+godot --headless --path . --script res://tools/web_pack.gd -- build/web
+```
+`build/web` then holds about 40 MB that any web server can serve; `web/page.html` unpacks the two large
+files itself. To try it here, run `python3 -m http.server --directory build/web 8000` and open
+http://localhost:8000.
+
+The public page is the Netlify project `rvsin8-punjab-1947`. For a new version, upload the folder
+`build/web` there, under "Deploys". `web/_headers` goes with it and asks search engines to stay away, as
+long as permission for the cover and the painted scenes is missing. Netlify's free plan lays a sign of its
+own over the lower right corner; the game notices and keeps clear of it. It can be switched off in the
+project's settings, under "General", if the team is older than 30 October 2026 or on a paid plan.
 
 ## Layout
-- `scenes/main.tscn` minimal root; `scripts/main.gd` shows the cover, then starts the intro.
-- `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, captions, lettering.
-- `scripts/intro/` cover, director (timeline), map, split screen of painted scenes, Lahore rooftops shot, courtyard stage.
-- `scripts/audio/procedural_audio.gd` generated ambience.
-- `shaders/` map, painted scenes, rooftop layers, plaster walls, surfaces, leaves, sky and paint-post shaders. `gouache.gdshader` is not used at the moment.
-- `assets/cover/` cover and icon; `assets/textures/` map sheets, painted scenes, rooftop picture layers and courtyard materials; `assets/fonts/` lettering. Sources and licences: `assets/CREDITS.md`.
-- `data/language_review.md` Punjabi/Urdu terms flagged for native review.
+- `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
+- `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
+- `scripts/story/` the parts of the story (`story.gd`), its three endings, every word (`script_text.gd`), beliefs and truth (`facts.gd`), the handkerchief, overheard talk, places and paths.
+- `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision. `gather.gd` joins scenery that never moves, for OpenGL.
+- `scripts/ui/` captions and prompts, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
+- `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
+- `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
+- `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.
+- `assets/` pictures, figures and lettering. Sources and licences: `assets/CREDITS.md`.
+- `web/` the page around the browser version; `tools/` make and pack it.
 - `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.
+- `data/language_review.md` Punjabi/Urdu terms and wording flagged for native review.

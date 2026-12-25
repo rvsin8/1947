@@ -1,0 +1,296 @@
+extends CanvasLayer
+## What is drawn over the world while playing: captions, the child's aim, key hints, what has just
+## been heard, the plate with date and place, and the eyelids.
+
+const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
+const Controls := preload("res://scripts/core/controls.gd")
+const Eyelids := preload("res://scripts/core/eyelids.gd")
+const Facts := preload("res://scripts/story/facts.gd")
+const Lettering := preload("res://scripts/core/lettering.gd")
+const Settings := preload("res://scripts/core/settings.gd")
+const TouchControls := preload("res://scripts/ui/touch_controls.gd")
+const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
+
+const FADE := 0.35
+
+var captions: CaptionDisplay
+var lids: Eyelids
+## The line on screen, for tests and for the debug page.
+var spoken := ""
+var aim_text := ""
+var hint_text := ""
+var prompt_text := ""
+var heard_text := ""
+
+var _screen: Control
+var _post: ShaderMaterial
+var _aim: Label
+var _aim_box: PanelContainer
+var _hint: PanelContainer
+var _hint_label: Label
+var _prompt: PanelContainer
+var _prompt_label: Label
+var _bar: ColorRect
+var _dot: Panel
+var _heard: VBoxContainer
+var _plate_home: Control
+var _plate: PanelContainer
+var _spoken_left := 0.0
+var _spoken_for := 0.0
+var _aim_fresh := 0.0
+var _hint_left := 0.0
+var _heard_left := 0.0
+var _plate_age := -1.0
+var _hold := 0.0
+var _attention := 0.0
+var _shade := -1.0
+var _laid: Dictionary = {}
+var _pad := ""
+
+
+func _init() -> void:
+	layer = 4
+
+
+func _ready() -> void:
+	_screen = _full(Control.new())
+	add_child(_screen)
+	var paint := _full(ColorRect.new()) as ColorRect
+	paint.name = "PaintPost"
+	_post = ShaderMaterial.new()
+	_post.shader = PaintPost
+	_post.set_shader_parameter("vignette", 0.16)
+	_post.set_shader_parameter("grain", 0.012)
+	paint.material = _post
+	_screen.add_child(paint)
+
+	_dot = Panel.new()
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var round_dot := StyleBoxFlat.new()
+	round_dot.bg_color = Color(Lettering.CREAM, 0.75)
+	round_dot.set_corner_radius_all(4)
+	_dot.add_theme_stylebox_override("panel", round_dot)
+	_dot.custom_minimum_size = Vector2(5, 5)
+	_dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_screen.add_child(_dot)
+
+	_aim_box = PanelContainer.new()
+	_aim_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_box.add_theme_stylebox_override("panel", Lettering.box(20))
+	_aim_box.position = Vector2(16, 14)
+	_aim = Lettering.label("", Lettering.sans(500), 20, Lettering.GOLD)
+	_aim_box.add_child(_aim)
+	_screen.add_child(_aim_box)
+
+	_hint = _note(19)
+	_hint_label = _hint.get_child(0)
+	_prompt = _note(22)
+	_prompt_label = _prompt.get_child(0)
+	_bar = ColorRect.new()
+	_bar.color = Lettering.GOLD
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_bar)
+
+	_heard = VBoxContainer.new()
+	_heard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_heard.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_heard.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_heard.offset_right = -16
+	_heard.offset_top = 14
+	_screen.add_child(_heard)
+
+	_plate_home = _full(Control.new())
+	_screen.add_child(_plate_home)
+
+	captions = CaptionDisplay.new()
+	captions.name = "Captions"
+	captions.font_size = roundi(27 * Settings.text_size)
+	_screen.add_child(captions)
+
+	lids = Eyelids.new()
+	lids.name = "Eyelids"
+	_screen.add_child(lids)
+	for box: Control in [_aim_box, _hint, _prompt, _bar, _dot]:
+		box.visible = false
+	_make_room()
+
+
+func _full(c: Control) -> Control:
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+func _note(font_size: int) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", Lettering.box(font_size))
+	box.add_child(Lettering.label("", Lettering.sans(500), font_size, Lettering.CREAM))
+	_screen.add_child(box)
+	return box
+
+
+## The thumbs lie on the lower corners of the screen, and a button in the upper right one.
+func _make_room() -> void:
+	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
+	captions.offset_left = taken.x
+	captions.offset_right = -taken.y
+	captions.room = 0.98 if Controls.touching() else 0.86
+	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
+
+
+## Shows or hides everything but the eyelids, for example under the pause menu.
+func show_play(on: bool) -> void:
+	for box: Control in [_aim_box, _hint, _prompt, _bar, _dot, _heard, _plate_home, captions]:
+		box.modulate.a = 1.0 if on else 0.0
+
+
+# ---------------------------------------------------------------- lines and hints
+
+## One spoken line. `who` may be empty for the child's own thoughts.
+func say(who: String, text: String, seconds: float) -> void:
+	spoken = text if who == "" else "%s: “%s”" % [who, text]
+	_spoken_for = seconds
+	_spoken_left = seconds
+
+
+## Somebody is talking, but it cannot be made out.
+func murmur(seconds: float) -> void:
+	if _spoken_left <= 0.1 or spoken == "( voices )":
+		spoken = "( voices )"
+		_spoken_for = seconds
+		_spoken_left = seconds
+
+
+func hush() -> void:
+	_spoken_left = 0.0
+	spoken = ""
+
+
+func aim(text: String) -> void:
+	if text == aim_text:
+		return
+	aim_text = text
+	_aim.text = text
+	_aim_box.reset_size()
+	_aim_box.visible = text != ""
+	_aim_fresh = 7.0
+
+
+## Brings the aim back to full strength, for example when the handkerchief is opened.
+func remind() -> void:
+	_aim_fresh = 4.0
+
+
+func hint(text: String, seconds := 9.0) -> void:
+	hint_text = text
+	_hint_label.text = Controls.words(text)
+	_hint_left = seconds
+
+
+func drop_hint() -> void:
+	_hint_left = minf(_hint_left, FADE)
+
+
+## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
+func prompt(text: String, hold := -1.0) -> void:
+	_hold = hold
+	if text != prompt_text:
+		prompt_text = text
+		_prompt_label.text = Controls.words(text)
+
+
+## Something was heard: its name, and which of its three parts are known.
+func show_heard(id: String, parts: int, renewed := false) -> void:
+	for old in _heard.get_children():
+		old.queue_free()
+	heard_text = Facts.name_of(id)
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", Lettering.box(20))
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", -2)
+	row.add_child(Lettering.label(("Heard again: " if renewed else "Heard: ") + Facts.name_of(id), Lettering.sans(560), 20, Lettering.GOLD))
+	var words := ""
+	for part: int in Facts.PARTS:
+		words += ("●  " if parts & part else "○  ") + str(Facts.PART_NAMES[part]).to_lower() + "     "
+	row.add_child(Lettering.label(words.strip_edges(), Lettering.sans(480), 16, Lettering.CREAM))
+	box.add_child(row)
+	_heard.add_child(box)
+	_heard_left = 6.0
+
+
+func plate(text: String) -> void:
+	for old in _plate_home.get_children():
+		old.queue_free()
+	_plate = Lettering.plate(text)
+	_plate.position = Vector2(-600, 62.0 * Lettering.grow)
+	_plate_home.add_child(_plate)
+	_plate_age = 0.0
+
+
+## 0..1: how closely the child is listening. The edges of the view darken.
+func attend(amount: float) -> void:
+	_attention = amount
+
+
+func _process(delta: float) -> void:
+	_spoken_left = maxf(_spoken_left - delta, 0.0)
+	var a := minf(_spoken_left / FADE, 1.0) * minf((_spoken_for - _spoken_left) / 0.18 + 0.15, 1.0)
+	captions.show_caption(spoken if _spoken_left > 0.0 else "", a)
+	if _spoken_left <= 0.0:
+		spoken = ""
+
+	_aim_fresh = maxf(_aim_fresh - delta, 0.0)
+	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.62, minf(delta * 3.0, 1.0))
+
+	if _pad != Controls.pad:
+		_pad = Controls.pad
+		_make_room()
+		_hint_label.text = Controls.words(hint_text)
+		_prompt_label.text = Controls.words(prompt_text)
+	_hint_left = maxf(_hint_left - delta, 0.0)
+	_hint.visible = _hint_left > 0.0
+	_hint.modulate.a = minf(_hint_left / FADE, 1.0)
+	if not _hint.visible:
+		hint_text = ""
+	_centre(_hint, 96.0)
+
+	_prompt.visible = prompt_text != ""
+	_dot.visible = _prompt.visible
+	_centre(_prompt, _screen.size.y * 0.5 + 60.0)
+	_bar.visible = _prompt.visible and _hold >= 0.0
+	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
+	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)
+
+	_heard_left = maxf(_heard_left - delta, 0.0)
+	_heard.visible = _heard_left > 0.0
+	_heard.modulate.a = minf(_heard_left / FADE, 1.0)
+	if _heard_left <= 0.0:
+		heard_text = ""
+
+	if _plate_age >= 0.0 and is_instance_valid(_plate):
+		_plate_age += delta
+		var out := smoothstep(0.0, 0.8, _plate_age) * (1.0 - smoothstep(6.0, 6.8, _plate_age))
+		_plate.position.x = (out - 1.0) * (_plate.size.x + 8.0)
+		if _plate_age > 7.0:
+			_plate_age = -1.0
+			_plate.queue_free()
+	if not is_equal_approx(_shade, _attention):
+		_shade = _attention
+		_post.set_shader_parameter("vignette", lerpf(0.16, 0.52, _attention))
+
+
+## Lays a box out anew only when its words or the window have changed: this is costly.
+func _centre(box: PanelContainer, y: float) -> void:
+	var now := [(box.get_child(0) as Label).text, _screen.size, y]
+	if _laid.get(box) == now:
+		return
+	_laid[box] = now
+	box.reset_size()
+	box.position = Vector2((_screen.size.x - box.size.x) * 0.5, y).round()
+
+
+## The caption size follows the settings.
+func refresh() -> void:
+	captions.set_size_now(roundi(27 * Settings.text_size))

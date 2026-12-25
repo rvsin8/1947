@@ -15,6 +15,9 @@ uniform float damp : hint_range(0.0, 1.0) = 0.0;  // Sprinkled water: dark patch
 uniform float glow = 0.0;
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform float grit : hint_range(0.0, 1.0) = 0.0;  // Fine grain for looking at from close by.
+uniform float steady : hint_range(0.0, 1.0) = 0.0;  // 1 for things people carry, which must stay in their hands.
+uniform float sway : hint_range(0.0, 1.0) = 0.0;  // How much the air moves it: cloth on a line.
+uniform float hung_at = 2.4;  // Height of that line.
 
 varying vec3 at;
 varying float facing_up;
@@ -22,8 +25,15 @@ varying float facing_up;
 #include "wander.gdshaderinc"
 
 void vertex() {
-	// COLOR.a = 0 marks finely fitted pieces, which move as a whole.
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz, VERTEX, COLOR.a));
+	// COLOR.a = 0 marks finely fitted pieces, which move as a whole. Where pieces have been joined
+	// (scripts/world/gather.gd), CUSTOM0 still knows where each of them stands.
+	vec3 stands = MODEL_MATRIX[3].xyz + CUSTOM0.xyz;
+	VERTEX += wander(mix(stands, VERTEX, COLOR.a)) * (1.0 - steady);
+	if (sway > 0.0) {
+		float hang = clamp((hung_at - VERTEX.y) / 1.5, 0.0, 1.2);
+		float when = TIME * 1.15 + dot(stands.xz, vec2(0.7, 1.3));
+		VERTEX.z += sway * hang * (0.055 * sin(when) + 0.022 * sin(when * 2.3 + VERTEX.x * 4.0) + 0.012 * sin(when * 4.1 - VERTEX.x * 9.0 + VERTEX.y * 3.0));
+	}
 	at = VERTEX;
 	facing_up = NORMAL.y;
 }

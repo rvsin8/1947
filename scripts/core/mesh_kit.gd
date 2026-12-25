@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 ## Pieces made while this is on keep their exact shape and are only moved as a whole by the
 ## wandering in wander.gdshaderinc. For finely fitted things such as the radio.
 var stiff := false
+## Fewer corners, for what is only seen from far away.
+var coarse := false
 
 var _bags: Dictionary = {}
 
@@ -71,9 +73,12 @@ func meshes() -> Dictionary:
 ##   grain: Vector3 axis the texture's u runs along (timber); shift: moves the texture;
 ##   holes: {side: [Rect2]} openings cut out of a side, measured from its centre;
 ##   skip: sides left out; color: tint.
-func soft_box(material: String, at: Transform3D, size: Vector3, options: Dictionary = {}) -> void:
+## Returns the grid of each side with holes, for reveal(): {side: [lines across, lines up]}.
+func soft_box(material: String, at: Transform3D, size: Vector3, options: Dictionary = {}) -> Dictionary:
 	var edge: float = options.get("edge", 0.01)
-	var cell: float = options.get("cell", INF)
+	if coarse and edge < 0.03:
+		edge = 0.0
+	var cell: float = options.get("cell", INF) * (2.2 if coarse else 1.0)
 	var grain: Vector3 = options.get("grain", Vector3.ZERO)
 	var shift: Vector2 = options.get("shift", Vector2.ZERO)
 	var color: Color = options.get("color", Color.WHITE)
@@ -89,6 +94,7 @@ func soft_box(material: String, at: Transform3D, size: Vector3, options: Diction
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var base := bag.points.size()
+	var grids := {}
 	for side in SIDES.size():
 		if side in skip:
 			continue
@@ -98,6 +104,8 @@ func soft_box(material: String, at: Transform3D, size: Vector3, options: Diction
 		var cut: Array = holes.get(side, [])
 		var xs := _lines(absf(half.dot(across)), edge, cell, cut, 0)
 		var ys := _lines(absf(half.dot(up)), edge, cell, cut, 1)
+		if not cut.is_empty():
+			grids[side] = [xs, ys]
 		# The texture's u axis: along the grain if this side shows it, else straight across.
 		var u_axis := across
 		if grain != Vector3.ZERO and absf(grain.dot(out)) < 0.5:
@@ -134,6 +142,7 @@ func soft_box(material: String, at: Transform3D, size: Vector3, options: Diction
 				var a := first + j * row + i
 				indices.append_array([a, a + row, a + row + 1, a, a + row + 1, a + 1])
 	_append(bag, points, normals, tangents, uvs, colors, indices)
+	return grids
 
 
 ## Grid lines across one side: close together where the edge turns, and one at every opening.
@@ -141,7 +150,7 @@ func _lines(half: float, edge: float, cell: float, cut: Array, axis: int) -> Pac
 	var lines := PackedFloat32Array([-half, half])
 	if edge > 0.0:
 		lines.append_array([-half + edge, half - edge])
-		if edge > 0.03:
+		if edge > 0.03 and not coarse:
 			lines.append_array([-half + edge * 0.5, half - edge * 0.5])
 	var span := (half - edge) * 2.0
 	if cell < span:
@@ -159,20 +168,31 @@ func _lines(half: float, edge: float, cell: float, cut: Array, axis: int) -> Pac
 
 
 ## The inside faces of an opening, `depth` into the wall, closed at the back if `back` is a material.
-## They start a finger's width outside the opening, so no daylight shows through the join.
-func reveal(material: String, at: Transform3D, r: Rect2, depth: float, back: String = "") -> void:
+## They start a finger's width outside the opening, so no daylight shows through the join. `grid` is
+## what soft_box returned for that side: divided like the wall around it, the lining bends with it.
+func reveal(material: String, at: Transform3D, r: Rect2, depth: float, back: String = "", grid: Array = []) -> void:
 	r = r.grow(0.014)
-	var a := Vector3(r.position.x, r.position.y, -0.004)
-	var b := Vector3(r.end.x, r.position.y, -0.004)
-	var c := Vector3(r.end.x, r.end.y, -0.004)
-	var d := Vector3(r.position.x, r.end.y, -0.004)
 	var into := Vector3(0, 0, -depth)
-	quad(material, at, [a, b, b + into, a + into])
-	quad(material, at, [b, c, c + into, b + into])
-	quad(material, at, [c, d, d + into, c + into])
-	quad(material, at, [d, a, a + into, d + into])
+	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		var from: Vector2 = corners[i]
+		var to: Vector2 = corners[(i + 1) % 4]
+		var axis := i % 2
+		var stops: Array[float] = [0.0, 1.0]
+		if not grid.is_empty():
+			for line: float in grid[axis]:
+				var u := inverse_lerp(from[axis], to[axis], line)
+				if u > 0.02 and u < 0.98:
+					stops.append(u)
+		stops.sort()
+		for k in stops.size() - 1:
+			var a := from.lerp(to, stops[k])
+			var b := from.lerp(to, stops[k + 1])
+			var p := Vector3(a.x, a.y, -0.004)
+			var q := Vector3(b.x, b.y, -0.004)
+			quad(material, at, [p, q, q + into, p + into])
 	if back != "":
-		quad(back, at, [a + into, b + into, c + into, d + into])
+		quad(back, at, corners.map(func(c: Vector2) -> Vector3: return Vector3(c.x, c.y, -0.004) + into))
 
 
 ## Four corners, counter-clockwise as seen from the front.
@@ -199,6 +219,8 @@ func quad(material: String, at: Transform3D, p: Array, color: Color = Color.WHIT
 
 ## A round pole through `path`, `radii` thick at each point, with closed ends.
 func pole(material: String, path: Array, radii: Array, sides: int = 8, color: Color = Color.WHITE) -> void:
+	if coarse:
+		sides = maxi(5, sides / 2)
 	var bag := _bag(material)
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()

@@ -1,12 +1,13 @@
 extends Node
-## Phase 1 cinematic intro (90 s, skippable with Space / Enter / Esc).
+## Phase 1 cinematic intro (90 s, skippable with Space, Enter or Esc, or A or Start on a gamepad).
 ## The whole timeline is a pure function of the clock `t`, so it is deterministic,
 ## skippable, and testable headless via advance(dt).
 
 signal finished
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
-const LahoreStage := preload("res://scripts/intro/lahore_stage.gd")
+const Controls := preload("res://scripts/core/controls.gd")
+const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const StoryFrames := preload("res://scripts/intro/story_frames.gd")
@@ -14,6 +15,7 @@ const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const Eyelids := preload("res://scripts/core/eyelids.gd")
 
 const TOTAL := 90.0
 const CHILD_EYE_HEIGHT := 1.40
@@ -44,7 +46,7 @@ const COURT_KEYS: Array = [
 	[81.0, Vector3(1.2, 1.5, 1.9), Vector2(-51.0, -2.0), 62.0],
 ]
 # While the eyes are shut the sky turns, so that the tallest smoke stands over the child's wall.
-const CHILD_SKY_TURN := 54.0
+const CHILD_SKY_TURN := LahoreStage.CHILD_SKY_TURN
 const TITLE_START := 82.3
 const TITLE_END := 88.0
 
@@ -76,6 +78,7 @@ var with_audio := true
 var clock := 0.0
 var is_finished := false
 
+## The world and the sound may be given before prepare(); otherwise the director makes its own.
 var stage: LahoreStage
 var camera: Camera3D
 var map: Control
@@ -92,16 +95,11 @@ var _ui_layer: CanvasLayer
 var _black: ColorRect
 var _dim: ColorRect
 var _post: ColorRect
-var _lid_top: Polygon2D
-var _lid_bottom: Polygon2D
-var _lid_top_soft: Polygon2D
-var _lid_bottom_soft: Polygon2D
+var _lids: Eyelids
 var _title: Label
 var _subtitle: Label
 var _lahore_plate: PanelContainer
 var _skip_hint: Label
-var _yaw := 0.0
-var _pitch := 0.0
 var _built := false
 var _warming := false
 var _started := false
@@ -128,15 +126,17 @@ func start() -> void:
 	if _started:
 		return
 	prepare()
+	_skip_hint.text = Controls.words("Space / Enter / Esc: skip")
 	_started = true
 	set_process(autoplay)
 
 
 func _build() -> void:
-	stage = LahoreStage.new()
-	stage.name = "Stage"
-	add_child(stage)
-	stage.build()
+	if stage == null:
+		stage = LahoreStage.new()
+		stage.name = "Stage"
+		add_child(stage)
+		stage.build()
 
 	camera = Camera3D.new()
 	camera.name = "IntroCamera"
@@ -186,10 +186,9 @@ func _build() -> void:
 	_dim = _full_rect(Color(0.04, 0.03, 0.07, 0.0))
 	_ui_layer.add_child(_dim)
 
-	_lid_top_soft = _lid_poly(Color(0.05, 0.02, 0.03, 0.45))
-	_lid_bottom_soft = _lid_poly(Color(0.05, 0.02, 0.03, 0.45))
-	_lid_top = _lid_poly(Color(0.045, 0.025, 0.03, 1.0))
-	_lid_bottom = _lid_poly(Color(0.045, 0.025, 0.03, 1.0))
+	_lids = Eyelids.new()
+	_lids.name = "Eyelids"
+	_ui_layer.add_child(_lids)
 
 	_lahore_plate = Lettering.plate(LAHORE_PLATE)
 	_lahore_plate.position.y = 16.0
@@ -201,13 +200,14 @@ func _build() -> void:
 
 	_title = _make_title("PUNJAB, 1947", 92, 0.33, 9)
 	_subtitle = _make_title("The Crossing", 48, 0.5, 3)
-	_skip_hint = Lettering.hint("Space / Enter / Esc: skip")
+	_skip_hint = Lettering.hint("")
 	_ui_layer.add_child(_skip_hint)
+	add_to_group(Lettering.IN_CORNER)
 
 	_black = _full_rect(Color(0, 0, 0, 1))
 	_ui_layer.add_child(_black)
 
-	if with_audio:
+	if with_audio and audio == null:
 		audio = ProceduralAudio.new()
 		audio.name = "Audio"
 		add_child(audio)
@@ -219,13 +219,6 @@ func _full_rect(c: Color) -> ColorRect:
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
-
-
-func _lid_poly(c: Color) -> Polygon2D:
-	var p := Polygon2D.new()
-	p.color = c
-	_ui_layer.add_child(p)
-	return p
 
 
 func _make_title(text: String, font_size: int, top_anchor: float, spacing: int) -> Label:
@@ -268,40 +261,28 @@ func _finish() -> void:
 	_map_layer.visible = false
 	story.show_at(0.0, 0.0)
 	rooftops.show_at(0.0, 0.0, 0.0)
-	_set_lids(0.0)
+	_lids.closure = 0.0
 	_show_stage(true)
 	_place_child_camera(0.0)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	finished.emit()
+
+
+func clear_corner() -> void:
+	Lettering.set_aside(_skip_hint)
 
 
 func _input(event: InputEvent) -> void:
 	if is_finished or not _started:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
-			skip()
-			get_viewport().set_input_as_handled()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	# Control after the intro: look around only (movement arrives in Phase 2).
-	if not is_finished or camera == null:
-		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+	var on: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]
+	if event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
+		on = true
+	if event is InputEventScreenTouch and event.pressed:
+		# Only on the words themselves: a finger that rests on the picture must not end it.
+		on = _skip_hint.get_global_rect().grow(28.0).has_point(event.position)
+	if on:
+		skip()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		get_viewport().set_input_as_handled()
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_yaw -= event.relative.x * 0.0025
-		_pitch = clampf(_pitch - event.relative.y * 0.0025, -1.2, 1.2)
-		_apply_look()
-
-
-func _apply_look() -> void:
-	camera.rotation = Vector3(_pitch, _yaw, 0.0)
 
 
 # ---------------------------------------------------------------- timeline
@@ -417,11 +398,7 @@ func _place_child_camera(t: float) -> void:
 	camera.position = CHILD_POS + Vector3(0, sin(t * 1.3) * 0.006, 0)
 	camera.fov = 62.0
 	stage.sky_turn = CHILD_SKY_TURN
-	if is_finished:
-		return
 	camera.look_at(stage.radio_pos + Vector3(0, 0.2, 0), Vector3.UP)
-	_yaw = camera.rotation.y
-	_pitch = camera.rotation.x
 
 
 func _apply_captions(t: float) -> void:
@@ -434,15 +411,6 @@ func _apply_captions(t: float) -> void:
 				text = "%s: \"%s\"" % [c[3], c[4]]
 				a = minf((t - c[0]) / FADE, (c[1] - t) / FADE)
 		boxes[i].show_caption(text, a)
-
-
-## The newest line on screen at `t`, without its speaker.
-func caption_at(t: float) -> String:
-	var newest := ""
-	for c: Array in CAPTIONS:
-		if t >= c[0] and t <= c[1]:
-			newest = c[4]
-	return newest
 
 
 func lid_closure(t: float) -> float:
@@ -458,7 +426,7 @@ func lid_closure(t: float) -> float:
 
 func _apply_overlays(t: float) -> void:
 	_black.color.a = 1.0 - _seg(t, 0.0, 2.5)
-	_set_lids(lid_closure(t))
+	_lids.closure = lid_closure(t)
 	# Paper grain and dark corners belong to the map. They ease off for the painted scenes, which
 	# carry their own light, and stay faint in the courtyard.
 	var after_map := _seg(t, STORY_START, STORY_START + 2.4)
@@ -470,46 +438,6 @@ func _apply_overlays(t: float) -> void:
 	_subtitle.modulate.a = _seg(t, TITLE_START + 0.8, TITLE_START + 2.4) * (1.0 - _seg(t, TITLE_END, TOTAL - 0.5))
 	_dim.color.a = 0.55 * title_a
 	_skip_hint.modulate.a = 1.0 - _seg(t, 8.0, 10.0) * 0.5
-
-
-func _set_lids(c: float) -> void:
-	var vp := get_viewport().get_visible_rect().size
-	var w := vp.x
-	var h := vp.y
-	var top := PackedVector2Array()
-	var bottom := PackedVector2Array()
-	var top_soft := PackedVector2Array()
-	var bottom_soft := PackedVector2Array()
-	if c <= 0.001:
-		_lid_top.polygon = top
-		_lid_bottom.polygon = bottom
-		_lid_top_soft.polygon = top_soft
-		_lid_bottom_soft.polygon = bottom_soft
-		return
-	# The opening is an almond: the lids meet at the sides first and at the centre last, at c = 1.
-	var steps := 32
-	top.append(Vector2(0, 0))
-	top.append(Vector2(w, 0))
-	bottom.append(Vector2(0, h))
-	bottom.append(Vector2(w, h))
-	top_soft.append(Vector2(0, 0))
-	top_soft.append(Vector2(w, 0))
-	bottom_soft.append(Vector2(0, h))
-	bottom_soft.append(Vector2(w, h))
-	for i in range(steps, -1, -1):
-		var u := float(i) / steps
-		var side := pow(2.0 * u - 1.0, 2.0)  # 0 at the centre, 1 at the sides.
-		var x := u * w
-		var y := h * 0.5 * minf(c * (1.0 + 0.6 * side), 1.0)
-		top.append(Vector2(x, y))
-		bottom.append(Vector2(x, h - y))
-		var soft := 26.0 * c
-		top_soft.append(Vector2(x, y + soft))
-		bottom_soft.append(Vector2(x, h - y - soft))
-	_lid_top.polygon = top
-	_lid_bottom.polygon = bottom
-	_lid_top_soft.polygon = top_soft
-	_lid_bottom_soft.polygon = bottom_soft
 
 
 func _apply_audio(t: float) -> void:

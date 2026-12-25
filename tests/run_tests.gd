@@ -1,0 +1,125 @@
+extends SceneTree
+## All tests, without a window:
+##   godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
+## or only some of them:
+##   godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd -- words knots july
+## With `--rendering-method gl_compatibility` as well, the world is put together as browsers get it.
+## `--fixed-fps 60` lets minutes of the story pass in seconds. The tests keep their own files and never
+## touch the story or the settings of whoever runs them. The exit code is 1 if anything failed.
+
+const CHECKS := "res://tests/checks.gd"
+## A group that goes on for longer than this, or after a script error for longer than that, in steps
+## of the game's clock, has got stuck.
+const TOO_LONG := 20 * 60 * 60
+const AFTER_ERROR := 90 * 60
+
+var passed := 0
+var failed: Array[String] = []
+## Everything the engine complained about, whether or not a test asked.
+var complaints := Complaints.new()
+
+var _group := ""
+var _steps := 0
+var _steps_since_error := 0
+
+
+## Listens to the engine's errors, script errors included. Warnings are left out.
+class Complaints extends Logger:
+	var broken := false
+	var _found: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor: bool, kind: int, _traces: Array[ScriptBacktrace]) -> void:
+		if kind == ERROR_TYPE_WARNING:
+			return
+		_lock.lock()
+		broken = broken or kind == ERROR_TYPE_SCRIPT
+		_found.append("%s (%s, %s:%d)" % [rationale if rationale != "" else code, function, file, line])
+		_lock.unlock()
+
+	func take() -> Array[String]:
+		_lock.lock()
+		var out := _found.duplicate()
+		_found.clear()
+		_lock.unlock()
+		return out
+
+
+func _initialize() -> void:
+	OS.add_logger(complaints)
+	process_frame.connect(_watch)
+	_run()
+
+
+## A script error can cut a test short without a word. Then the run ends here instead of waiting forever.
+func _watch() -> void:
+	_steps += 1
+	_steps_since_error = _steps_since_error + 1 if complaints.broken else 0
+	if _steps < TOO_LONG and _steps_since_error < AFTER_ERROR:
+		return
+	for words in complaints.take():
+		check(false, "the engine reported: " + words)
+	check(false, "this group got stuck")
+	_report()
+
+
+func _run() -> void:
+	await process_frame
+	var script := load(CHECKS) as GDScript
+	if script == null or not script.can_instantiate():
+		check(false, "%s cannot be read by the engine" % CHECKS)
+		_report()
+		return
+	var checks: RefCounted = script.new(self)
+	var wanted := OS.get_cmdline_user_args()
+	for name in wanted:
+		if not name in checks.GROUPS:
+			print("There is no test group “%s”. There are: %s" % [name, ", ".join(checks.GROUPS)])
+			quit(2)
+			return
+	for name: String in checks.GROUPS:
+		if not wanted.is_empty() and not name in wanted:
+			continue
+		_group = name
+		_steps = 0
+		complaints.broken = false
+		var began := Time.get_ticks_msec()
+		var before := failed.size()
+		complaints.take()
+		print("== ", name)
+		await checks.call(name)
+		await checks.end_game()
+		for words in complaints.take():
+			check(false, "the engine reported: " + words)
+		print("   %s, %.1f s" % ["fine" if failed.size() == before else "%d FAILED" % (failed.size() - before), (Time.get_ticks_msec() - began) / 1000.0])
+	_report()
+
+
+func _report() -> void:
+	process_frame.disconnect(_watch)
+	print("\n%d checks passed, %d failed" % [passed, failed.size()])
+	for f in failed:
+		print("  FAILED ", f)
+	OS.remove_logger(complaints)
+	quit(0 if failed.is_empty() else 1)
+
+
+func check(ok: bool, what: String) -> bool:
+	if ok:
+		passed += 1
+	else:
+		failed.append("[%s] %s" % [_group, what])
+		print("   FAILED: ", what)
+	return ok
+
+
+func same(is_now: Variant, should: Variant, what: String) -> bool:
+	return check(is_now == should, "%s: is %s, should be %s" % [what, is_now, should])
+
+
+func near(is_now: float, should: float, by: float, what: String) -> bool:
+	return check(absf(is_now - should) <= by, "%s: is %.3f, should be %.3f ± %.3f" % [what, is_now, should, by])
+
+
+func note(words: String) -> void:
+	print("   ", words)

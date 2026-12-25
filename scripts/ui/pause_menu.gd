@@ -1,0 +1,84 @@
+extends CanvasLayer
+## Esc: the world stands still, with the way on, the settings, the controls and the way out.
+
+const Controls := preload("res://scripts/core/controls.gd")
+const MenuKit := preload("res://scripts/ui/menu_kit.gd")
+const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
+
+signal resumed
+signal left
+signal settings_changed
+
+const HANDS := [
+	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
+	["hold E", "listen"], ["Tab", "handkerchief"], ["R", "tie or untie a knot"], ["F8", "ink outline"],
+]
+## Without keys: the last two are done otherwise.
+const FINGERS := 7
+
+var _home: Control
+var _menu: PanelContainer
+var _first: Button
+
+
+func _init() -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	add_child(MenuKit.shade(0.62))
+	_home = CenterContainer.new()
+	_home.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_home)
+	_menu = MenuKit.panel(24)
+	_home.add_child(_menu)
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 46)
+	_menu.add_child(both)
+	var list := MenuKit.column(4)
+	both.add_child(list)
+	list.add_child(MenuKit.title("Paused"))
+	_first = MenuKit.button("Go on", func() -> void: resumed.emit())
+	list.add_child(_first)
+	list.add_child(MenuKit.button("Settings", _open_settings))
+	list.add_child(MenuKit.button("Leave to the cover", func() -> void: left.emit()))
+	list.add_child(MenuKit.text("The story is kept at the\nbeginning of each part.", 16))
+	var keys := GridContainer.new()
+	keys.columns = 2
+	keys.add_theme_constant_override("h_separation", 18)
+	keys.add_theme_constant_override("v_separation", 3)
+	both.add_child(keys)
+	for c: Array in HANDS.slice(0, FINGERS) if Controls.touching() else HANDS:
+		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
+		keys.add_child(MenuKit.text(c[1], 19))
+	_first.grab_focus()
+	add_to_group(MenuKit.Lettering.IN_CORNER)
+	clear_corner()
+
+
+## The menu or the settings, whichever is open, keep clear of what else lies in the corner.
+func clear_corner() -> void:
+	for panel: Control in _home.get_children():
+		if panel.visible and not panel.is_queued_for_deletion():
+			MenuKit.keep_clear(_home, panel)
+
+
+func _open_settings() -> void:
+	_menu.visible = false
+	var panel := SettingsPanel.new()
+	panel.changed.connect(func() -> void: settings_changed.emit())
+	panel.closed.connect(func() -> void:
+		_menu.visible = true
+		_first.grab_focus()
+		MenuKit.keep_clear(_home, _menu))
+	_home.add_child(panel)
+	clear_corner()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _menu.visible:
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		resumed.emit()

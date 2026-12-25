@@ -21,8 +21,8 @@ varying float facing_up;
 #include "wander.gdshaderinc"
 
 void vertex() {
-	// COLOR.a = 0 marks finely fitted pieces, which move as a whole.
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz, VERTEX, COLOR.a));
+	// COLOR.a = 0 marks finely fitted pieces, which move as a whole. CUSTOM0: see surface.gdshader.
+	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a));
 	at = VERTEX;
 	facing_up = NORMAL.y;
 }

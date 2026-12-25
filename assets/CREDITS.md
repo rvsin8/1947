@@ -22,9 +22,22 @@ the courtyard. The picture was enlarged and split into five depth layers and thr
 each layer hides was filled in by software. Where the picture came from and its licence are **not
 recorded here**: the project owner needs to confirm both.
 
-## Courtyard and streets (`textures/materials/`)
-Made for this project by software: plaster, brick, earth, wood, clay, rope weave, checked cotton and
-leaves. Their colours are matched to the rooftops picture; none of it was copied into them. The sky over
+## People (`meshes/`, `textures/people/`)
+Eleven figures made for this project by software. Nobody in them is a real person, and no face was
+taken from a photograph.
+- Bodies, face shapes, skeleton and the eye picture: MakeHuman base mesh and targets, released by the
+  MakeHuman project under CC0 1.0 (`LICENSE.ASSETS.md` in github.com/makehumancommunity/makehuman).
+- Clothes, shawls, turbans and hair were cut, draped and wound by scripts written for this project, in
+  Blender. Skin, cotton, checks, sprigs and dots are generated pictures.
+- What they wear follows seven photographs supplied by the project owner as references. The
+  photographs themselves are not part of this repository.
+
+## Handkerchief (`handkerchief/`)
+Made for this project: cloth simulated and rendered in Blender, flat and with its corners tied.
+
+## Courtyard, lane and streets (`textures/materials/`)
+Made for this project by software: plaster, brick, earth, wood, clay, rope weave, checked cotton,
+newsprint without readable words, and leaves. Their colours are matched to the rooftops picture; none of it was copied into them. The sky over
 the courtyard is the far layer of that picture.
 
 ## Map (`textures/map/`)
@@ -42,3 +55,7 @@ SIL Open Font License 1.1; the licence texts are next to the fonts.
 - Source Sans 3 (`SourceSans3-OFL.txt`)
 - Crimson Pro (`CrimsonPro-OFL.txt`)
 - Archivo Narrow (`ArchivoNarrow-OFL.txt`)
+
+## Sound
+There are no sound files. Everything heard is generated while the game runs, by
+`scripts/audio/procedural_audio.gd` and `scripts/audio/spot_sounds.gd`.

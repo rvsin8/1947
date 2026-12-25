@@ -1,0 +1,1014 @@
+extends Node
+## Plays the story, from any of its parts to the end: July, the errand, 14 August, and the way that
+## the family takes through the night. The world, the people and the screen are given to it; it says
+## who stands where, what is said, and what E does. Runs on the physics clock, so it is the same at
+## any frame rate and can be played through without a window.
+
+const Controls := preload("res://scripts/core/controls.gd")
+const Conversation := preload("res://scripts/story/conversation.gd")
+const Endings := preload("res://scripts/story/endings.gd")
+const Facts := preload("res://scripts/story/facts.gd")
+const Handkerchief := preload("res://scripts/story/handkerchief.gd")
+const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
+const Hud := preload("res://scripts/ui/hud.gd")
+const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
+const Lane := preload("res://scripts/world/lane.gd")
+const Person := preload("res://scripts/world/person.gd")
+const Places := preload("res://scripts/story/places.gd")
+const Player := preload("res://scripts/world/player.gd")
+const Procession := preload("res://scripts/story/procession.gd")
+const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
+const SaveGame := preload("res://scripts/core/save_game.gd")
+const Spot := preload("res://scripts/story/spot.gd")
+const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
+const Text := preload("res://scripts/story/script_text.gd")
+
+## The last page has been turned.
+signal finished
+signal beat_began(beat: String)
+## Something the story waits for: what, and which.
+signal happened(what: String, which: String)
+## One step of the story's own clock.
+signal ticked(delta: float)
+
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "august"]
+const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
+
+var stage: LahoreStage
+var player: Player
+var hud: Hud
+var ambience: ProceduralAudio
+var sounds: SpotSounds
+
+var knots := Handkerchief.new()
+var people: Dictionary = {}
+var talks: Array[Conversation] = []
+var spots: Array[Spot] = []
+var beat := ""
+var month := Facts.JULY
+## The one thing that Father was told in July; "" for nothing.
+var told := ""
+## The ways through the night that the family has agreed to.
+var ways := {"door": false, "gate": false, "stay": false}
+## Endings already seen, in any run.
+var seen: Array[String] = []
+var speaking := false
+var kerchief: HandkerchiefView
+## The family, walking behind the child.
+var family: Procession
+## Somebody wants to be shown a knot.
+var asking := false
+
+var _answered: Array[String] = []
+## What was already known of a knot when it was last shown.
+var _shown_with: Dictionary = {}
+var _use_down := false
+var _use_fresh := false
+## E went down in this step.
+var _use_now := false
+var _held := 0.0
+var _held_on: Spot
+var _chats: Dictionary = {}
+var _knocks := 0
+var _since_knock := 99.0
+var _hinted: Array[String] = []
+var _ending: Endings
+var _previewing := false
+
+
+func setup(world: LahoreStage, child: Player, screen: Hud, air: ProceduralAudio, noises: SpotSounds) -> void:
+	stage = world
+	player = child
+	hud = screen
+	ambience = air
+	sounds = noises
+	for role: String in ROLES:
+		var p := Person.new(Text.NAMES[role])
+		people[role] = p
+		stage.add_child(p)
+		p.be(false)
+	player.stepped.connect(_on_step)
+
+
+func person(role: String) -> Person:
+	return people[role]
+
+
+# ---------------------------------------------------------------- keeping the story
+
+func _keep() -> void:
+	SaveGame.write({"beat": beat, "told": told, "knots": knots.to_save(), "seen": seen})
+
+
+## Takes up a saved story. False if it cannot be used.
+func restore(data: Dictionary) -> bool:
+	var at: Variant = data.get("beat", "")
+	if not (at is String) or not (at in BEATS):
+		return false
+	knots.from_save(data.get("knots", {}))
+	var said: Variant = data.get("told", "")
+	told = said if said is String and Facts.has(said) else ""
+	recall_endings(data.get("seen", []))
+	beat = at
+	return true
+
+
+## Takes over which ways through the night have been seen, leaving out anything unknown.
+func recall_endings(before: Variant) -> void:
+	seen.clear()
+	if before is Array:
+		for e: Variant in before:
+			if e is String and Text.ENDINGS.has(e) and not (e in seen):
+				seen.append(e)
+
+
+func _exit_tree() -> void:
+	# The people stand in the world, not under this node.
+	for p: Person in people.values():
+		if is_instance_valid(p):
+			p.queue_free()
+	people.clear()
+
+
+## True while the last pages are open.
+func reading() -> bool:
+	return _ending != null and _ending.open_pages != null
+
+
+## F9: shows the same place in the other month, and back again. Only the look changes.
+func preview_other_month() -> void:
+	if speaking or kerchief != null or _ending != null:
+		return
+	_previewing = not _previewing
+	var late := (month == Facts.AUGUST) != _previewing
+	var bar := stage.lane.gate_bar.transform
+	stage.set_month(late, false)
+	stage.lane.gate_bar.transform = bar
+	stage.season.change("august" if late else "july")
+	stage.light_home_lamp(late)
+	if not _previewing:
+		stage.lane.shutter.visible = late or beat == "errand_back" or beat == "tell"
+	hud.plate(Text.PLATES["preview_august" if late else "preview_july"] if _previewing else Text.PLATES["august" if late else "july"])
+
+
+# ---------------------------------------------------------------- the run of the story
+
+## Plays from a part of the story to the end.
+func play(from := "radio") -> void:
+	arrange(from)
+	var next := from
+	while next != "":
+		beat = next
+		_clear()
+		family = null
+		_keep()
+		beat_began.emit(beat)
+		match beat:
+			"radio":
+				next = await _radio()
+			"whisper":
+				next = await _whisper()
+			"handkerchief":
+				next = await _handkerchief()
+			"errand_out":
+				next = await _errand_out()
+			"errand_back":
+				next = await _errand_back()
+			"tell":
+				next = await _tell()
+			_:
+				next = await _august()
+	finished.emit()
+
+
+## Puts the world, the light, the people and the child where a part of the story begins.
+func arrange(b: String) -> void:
+	var late := b == "august"
+	month = Facts.AUGUST if late else Facts.JULY
+	_previewing = false
+	stage.set_month(late)
+	stage.season.change("august" if late else ("july_late" if b in ["errand_back", "tell"] else "july"))
+	var lane := stage.lane
+	lane.home_door.swing(b in ["handkerchief", "errand_out", "errand_back", "tell"], 0.0)
+	lane.neighbour_door.swing(false, 0.0)
+	lane.dyers_gate.swing(false, 0.0)
+	lane.shutter.visible = late or b == "errand_back" or b == "tell"
+	lane.light(lane.room_lamp, late)
+	lane.light(lane.shop_lamp, false)
+	stage.light_home_lamp(late)
+	stage.sky_turn = LahoreStage.CHILD_SKY_TURN
+	for role: String in ROLES:
+		person(role).be(false)
+	for group: Dictionary in Places.CAST[b]:
+		_bring(group)
+	var c: Array = Places.CHILD[b]
+	player.place(c[0], c[1], c[2])
+	_air(b)
+
+
+func _bring(group: Dictionary) -> void:
+	for role: String in group:
+		var spec: Array = group[role]
+		var p := person(role)
+		p.wear(spec[0])
+		p.stand(spec[1], spec[2])
+		p.gaze = null
+		p.be(true)
+		_equip(role)
+
+
+## What people have in their hands.
+func _equip(role: String) -> void:
+	var p := person(role)
+	match role:
+		"lampman":
+			var lit := month == Facts.AUGUST
+			var lamp := p.carry("lantern", "Hand", {"lit": lit}, Vector3(0, 20, 0))
+			if lit:
+				stage.lane.glow(lamp, 1.9, 6.5, -0.20).visible = true
+		"reader":
+			if month == Facts.JULY:
+				p.carry("newspaper", Vector3(0.0, 1.02, 0.37), {"wide": 0.46, "tall": 0.33}, Vector3(24, 0, 0))
+		"father":
+			if month == Facts.AUGUST:
+				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+
+
+## How the air sounds in each part.
+func _air(b: String) -> void:
+	if ambience == null:
+		return
+	ambience.master = 1.0
+	ambience.muffle = 0.0
+	ambience.heartbeat = 0.0
+	ambience.steam = 0.0
+	ambience.brush = 0.0
+	ambience.breeze = 0.5
+	ambience.city_hum = 0.45
+	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else 0.0
+	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
+	ambience.unrest = 0.30 if b == "august" else 0.0
+	ambience.birds = 0.0
+
+
+func _clear() -> void:
+	for t in talks:
+		t.finish()
+		t.queue_free()
+	talks.clear()
+	spots.clear()
+	_held_on = null
+	asking = false
+
+
+# ---------------------------------------------------------------- the clock and the keys
+
+func _physics_process(delta: float) -> void:
+	if beat == "":
+		return
+	_use_now = _use_fresh
+	_use_fresh = false
+	stage.season.advance(delta)
+	_since_knock += delta
+	var listens := _use_down and not speaking and kerchief == null and _held_on == null
+	var closest := 0.0
+	for t in talks:
+		t.advance(delta, player, listens)
+		if t.listening:
+			closest = 1.0
+	player.attention = move_toward(player.attention, closest, delta * 2.6)
+	hud.attend(player.attention)
+	if ambience != null:
+		ambience.duck = player.attention
+	if family != null:
+		family.advance(player.global_position, delta)
+	_offer(delta)
+	ticked.emit(delta)
+
+
+func _notification(what: int) -> void:
+	# A key that was let go of during a pause would otherwise count as held for good.
+	if what == NOTIFICATION_UNPAUSED:
+		_use_down = Input.is_action_pressed("use")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if beat == "":
+		return
+	if event.is_action_pressed("use"):
+		_use_down = true
+		_use_fresh = true
+	elif event.is_action_released("use"):
+		_use_down = false
+	elif event.is_action_pressed("handkerchief") and knots_given() and not speaking and player.can_look:
+		get_viewport().set_input_as_handled()
+		open_kerchief()
+
+
+## The handkerchief is Mother's until she gives it.
+func knots_given() -> bool:
+	return BEATS.find(beat) > BEATS.find("handkerchief") or (beat == "handkerchief" and Handkerchief.COINS in knots.corners)
+
+
+## Finds what E would do here, says so, and does it.
+func _offer(delta: float) -> void:
+	if speaking or kerchief != null or not player.can_look:
+		hud.prompt("")
+		_held = 0.0
+		_held_on = null
+		return
+	var best := _best_spot()
+	if best == null:
+		_held = 0.0
+		_held_on = null
+		_offer_listening()
+		return
+	if best.low and not player.crouching:
+		hud.prompt(best.words + " (go down low first)")
+		return
+	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + best.words, clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0)
+	if best.hold <= 0.0:
+		if _use_now:
+			best.act.call()
+		return
+	if _use_now:
+		_held_on = best
+	if _use_down and _held_on == best:
+		_held += delta
+		if _held >= best.hold:
+			_held = 0.0
+			_held_on = null
+			best.act.call()
+	else:
+		_held = 0.0
+		_held_on = null
+
+
+func _offer_listening() -> void:
+	for t in talks:
+		if t.open or not t.in_earshot(player):
+			continue
+		if t.state == Conversation.TALKING:
+			hud.prompt("" if _use_down else "Hold E: listen")
+			return
+	hud.prompt("")
+
+
+func _best_spot() -> Spot:
+	var best: Spot = null
+	var least := 1e9
+	var from := player.eyes()
+	var ahead := -player.camera.global_basis.z
+	for s in spots:
+		if not s.offered():
+			continue
+		var way := s.place() - from
+		var flat := Vector2(way.x, way.z).length()
+		if flat > s.reach:
+			continue
+		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
+		# Of somebody right beside the child, a shoulder in the corner of the eye is enough.
+		if off > (42.0 if flat > 0.55 else 75.0):
+			continue
+		# What the child looks at counts for more than what happens to stand closer.
+		var cost := off * 1.5 + flat * 6.0
+		if cost < least:
+			least = cost
+			best = s
+	return best
+
+
+func add_spot(id: String, words: String, at: Variant, act: Callable) -> Spot:
+	var s := Spot.new(id, words, at, act)
+	spots.append(s)
+	return s
+
+
+func drop_spot(id: String) -> void:
+	spots = spots.filter(func(s: Spot) -> bool: return s.id != id)
+
+
+# ---------------------------------------------------------------- waiting and speaking
+
+func wait(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0:
+		left -= await ticked
+
+
+## Waits until `ask` is true, at most `limit` seconds. False if the time ran out.
+func until(ask: Callable, limit := 1e9) -> bool:
+	var left := limit
+	while left > 0.0:
+		if ask.call():
+			return true
+		left -= await ticked
+	return ask.call()
+
+
+## Lines said openly, one after the other. E goes on to the next.
+func say(lines: Array, freeze := false) -> void:
+	var could := player.can_move
+	if freeze:
+		player.can_move = false
+	speaking = true
+	for line: Array in lines:
+		await _say_one(line)
+	speaking = false
+	if freeze:
+		player.can_move = could
+
+
+func _say_one(line: Array) -> void:
+	var seconds := Conversation.reading_time(line[1])
+	hud.say(Text.NAMES[line[0]], line[1], seconds)
+	_attend_to(line[0])
+	if people.has(line[0]):
+		sounds.speak(line[0], person(line[0]), seconds, 1.0)
+	var left := seconds + 0.2
+	while left > 0.0:
+		left -= await ticked
+		if _use_now and left < seconds - 0.15:
+			break
+
+
+## Everyone near looks at whoever speaks; whoever speaks looks at the child.
+func _attend_to(role: String) -> void:
+	if not people.has(role):
+		return
+	var speaker := person(role)
+	for r: String in people:
+		var p := person(r)
+		if p.visible and p != speaker and p.global_position.distance_to(speaker.global_position) < 7.0:
+			p.gaze = speaker
+	speaker.gaze = player if speaker.global_position.distance_to(player.global_position) < 7.0 else null
+
+
+func look_ahead() -> void:
+	for r: String in people:
+		person(r).gaze = null
+
+
+func hint_once(id: String, seconds := 9.0) -> void:
+	if id in _hinted:
+		return
+	_hinted.append(id)
+	hud.hint(Text.HINTS[id], seconds)
+
+
+# ---------------------------------------------------------------- talk among others
+
+func start_talk(id: String) -> Conversation:
+	var t := Conversation.new()
+	t.name = "Talk_" + id
+	add_child(t)
+	t.setup(Text.TALKS[id], people)
+	t.title = id
+	t.said.connect(_on_said)
+	t.learned.connect(_on_learned)
+	t.hushed.connect(_on_hushed)
+	talks.append(t)
+	t.begin()
+	return t
+
+
+func stop_talk(id: String) -> void:
+	for t in talks.duplicate():
+		if t.title == id:
+			t.finish()
+			talks.erase(t)
+			t.queue_free()
+
+
+func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
+	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
+	if speaking:
+		return
+	if clear:
+		hud.say(Text.NAMES[who], text, seconds)
+	else:
+		hud.murmur(seconds)
+		hint_once("listen")
+
+
+func _on_learned(id: String, part: int) -> void:
+	var again := knots.heard.has(id) and knots.month(id) != month
+	if knots.hear(id, part, month):
+		hud.show_heard(id, knots.parts(id), again)
+
+
+func _on_hushed(_by: String) -> void:
+	if beat != "errand_back":
+		hint_once("stay_hidden")
+
+
+## Walking up to someone and talking.
+func _offer_chats(b: String) -> void:
+	for role: String in Text.CHATS[b]:
+		var r := role
+		add_spot("chat_" + r, "talk to " + _called(r), person(r), func() -> void: _chat(b, r)).reaching(1.9)
+
+
+func _called(role: String) -> String:
+	match role:
+		"grandfather", "mother", "father":
+			return Text.NAMES[role]
+		"sister":
+			return "my little sister"
+	return "the " + str(Text.NAMES[role]).to_lower()
+
+
+func _chat(b: String, role: String) -> void:
+	var lines: Array = Text.CHATS[b][role]
+	var key := b + role
+	var n: int = _chats.get(key, 0)
+	_chats[key] = n + 1
+	await say([[role, lines[mini(n, lines.size() - 1)]]])
+	person(role).gaze = null
+
+
+# ---------------------------------------------------------------- the handkerchief
+
+func open_kerchief(ask := false) -> void:
+	if kerchief != null:
+		return
+	kerchief = HandkerchiefView.new()
+	kerchief.knots = knots
+	kerchief.asking = ask or (asking and _father_near())
+	kerchief.may_say_nothing = beat == "tell"
+	kerchief.answered = _answered
+	kerchief.closed.connect(close_kerchief)
+	kerchief.knotted.connect(func(id: String) -> void:
+		sounds.play("cloth")
+		happened.emit("tied", id))
+	kerchief.unknotted.connect(func(_id: String) -> void: sounds.play("cloth"))
+	kerchief.shown.connect(func(id: String) -> void:
+		close_kerchief()
+		happened.emit("shown", id))
+	add_child(kerchief)
+	player.can_move = false
+	player.can_look = false
+	hud.remind()
+	hud.drop_hint()
+	sounds.play("cloth")
+	Controls.hold_mouse(false)
+	happened.emit("opened", "")
+
+
+func close_kerchief() -> void:
+	if kerchief == null:
+		return
+	kerchief.queue_free()
+	kerchief = null
+	player.can_move = true
+	player.can_look = true
+	_use_down = false
+	Controls.hold_mouse(true)
+	happened.emit("closed", "")
+
+
+func _father_near() -> bool:
+	var f := person("father")
+	return f.visible and f.global_position.distance_to(player.global_position) < 4.5
+
+
+# ---------------------------------------------------------------- July
+
+func _free() -> void:
+	player.can_move = true
+	player.can_look = true
+
+
+func _radio() -> String:
+	_free()
+	hud.plate(Text.PLATES["july"])
+	hud.aim(Text.AIMS["radio"])
+	hint_once("walk", 12.0)
+	_offer_chats("radio")
+	await wait(3.0)
+	var talk := start_talk("radio")
+	await talk.ended
+	stop_talk("radio")
+	await wait(1.2)
+	await say(Text.SCENES["sister_low"])
+	look_ahead()
+	if not player.crouching:
+		hint_once("crouch", 14.0)
+	await until(func() -> bool: return player.crouching, 14.0)
+	hud.drop_hint()
+	await wait(1.6)
+	return "whisper"
+
+
+func _whisper() -> String:
+	_free()
+	var lane := stage.lane
+	sounds.play("knock", Lane.HOME_DOOR + Vector3(0, 1.1, 0))
+	await wait(0.45)
+	sounds.play("knock", Lane.HOME_DOOR + Vector3(0, 1.1, 0))
+	await wait(0.8)
+	await say(Text.SCENES["knock"])
+	look_ahead()
+	var mother := person("mother")
+	_bring({"neighbour": ["aunt", Vector3(-5.52, -0.03, 3.05), 90.0]})
+	mother.walk(Places.MOTHER_TO_DOOR, 1.35)
+	await until(func() -> bool: return not mother.walking, 25.0)
+	mother.turn_to(Lane.HOME_DOOR)
+	sounds.play("door", Lane.HOME_DOOR)
+	lane.home_door.swing(true, 1.3)
+	await wait(1.4)
+	hud.aim(Text.AIMS["whisper"])
+	var talk := start_talk("whisper")
+	var rounds := [0]
+	talk.ended.connect(func() -> void: rounds[0] += 1)
+	var done := func() -> bool:
+		if knots.parts("quiet_door") == Facts.ALL and talk.at_line >= talk.lines.size() - 1:
+			return true
+		return rounds[0] >= (1 if knots.parts("quiet_door") == Facts.ALL else 2) or talk.times_hushed >= 5
+	await until(done, 170.0)
+	await wait(1.6)
+	stop_talk("whisper")
+	return "handkerchief"
+
+
+func _handkerchief() -> String:
+	_free()
+	var mother := person("mother")
+	var neighbour := person("neighbour")
+	if neighbour.visible:
+		neighbour.walk(Places.NEIGHBOUR_HOME, 1.2)
+		_let_neighbour_in()
+	mother.turn_to(Vector3(0, 0, 2.2))
+	hud.aim(Text.AIMS["handkerchief"])
+	var given := [false]
+	add_spot("give", "talk to Mother", mother, func() -> void: given[0] = true).reaching(2.3)
+	# Not through the washing: the child has to come round it.
+	await until(func() -> bool: return given[0] or (player.global_position.z > 2.3 and player.global_position.distance_to(mother.global_position) < 1.35))
+	drop_spot("give")
+	player.can_move = false
+	await say(Text.SCENES["give"], true)
+	sounds.play("coins")
+	knots.put_coins(0)
+	player.can_move = true
+	hud.aim(Text.AIMS["knot"])
+	hud.hint(Text.HINTS["open"], 60.0)
+	var used := [false]
+	var watch := func(what: String, _which: String) -> void:
+		if what == "closed":
+			used[0] = true
+	happened.connect(watch)
+	await until(func() -> bool: return used[0], 60.0)
+	happened.disconnect(watch)
+	hud.drop_hint()
+	var aside: Array[Vector3] = [Vector3(-3.05, 0.0, 3.72)]
+	mother.walk(aside, 1.0)
+	await say(Text.SCENES["give_after"])
+	mother.turn_to(Vector3(-3.05, 0, 0))
+	look_ahead()
+	return "errand_out"
+
+
+## Her door opens and shuts without a sound.
+func _let_neighbour_in() -> void:
+	var door := stage.lane.neighbour_door
+	var neighbour := person("neighbour")
+	await until(func() -> bool: return neighbour.global_position.x < -7.0, 12.0)
+	door.swing(true, 1.0)
+	await until(func() -> bool: return not neighbour.walking, 12.0)
+	door.swing(false, 1.4)
+	await wait(1.6)
+	if beat != "august":
+		neighbour.be(false)
+
+
+func _errand_out() -> String:
+	_free()
+	_bring(Places.LANE_IN_JULY)
+	stage.season.change("july_lane", 12.0)
+	hud.aim(Text.AIMS["errand_out"])
+	_offer_chats("errand_out")
+	start_talk("shelter")
+	var shop := start_talk("shop")
+	var bought := [false]
+	add_spot("buy", "buy salt and matches", person("keeper"), func() -> void: bought[0] = true).reaching(2.6).only(
+			func() -> bool: return not player.crouching)
+	while not bought[0]:
+		var near := player.global_position.distance_to(Vector3(7.3, player.global_position.y, -12.2))
+		if near < 2.4 and not player.crouching and shop.state == Conversation.TALKING:
+			# Nobody can stand at the counter unseen.
+			shop.alarm = 1.0
+		if near < 6.0:
+			hint_once("counter")
+		await ticked
+	stop_talk("shop")
+	await say(Text.SCENES["buy"].slice(0, 2), true)
+	sounds.play("coins")
+	knots.spend_coins()
+	await say(Text.SCENES["buy"].slice(2), true)
+	await say(Text.SCENES["buy_after"])
+	look_ahead()
+	return "errand_back"
+
+
+func _errand_back() -> String:
+	_free()
+	hud.aim(Text.AIMS["errand_back"])
+	stage.season.change("july_late", 50.0)
+	if ambience != null:
+		ambience.radio = 0.0
+		ambience.crickets = 0.25
+	var lampman := person("lampman")
+	if lampman.visible:
+		lampman.walk(Places.LAMPMAN_LEAVES, 1.5)
+	person("keeper").be(false)
+	if not stage.lane.shutter.visible:
+		sounds.play("shutter", Lane.COUNTER)
+		stage.lane.shutter.visible = true
+	# At home, out of sight from here, Mother and Father have found a corner to talk in.
+	var home: Dictionary = Places.CAST["errand_back"][1]
+	_bring(home)
+	_offer_chats("errand_back")
+	var talk := start_talk("evening")
+	var given := [false]
+	add_spot("deliver", "give Mother the salt and the matches", person("mother"), func() -> void: given[0] = true).reaching(2.3)
+	while not given[0]:
+		for role: String in ["lampman", "carter", "reader"]:
+			var p := person(role)
+			if p.visible and not _in_view(p) and p.global_position.distance_to(player.global_position) > 5.0:
+				p.be(false)
+		await ticked
+	stop_talk("evening")
+	talk = null
+	await say(Text.SCENES["deliver"], true)
+	return "tell"
+
+
+## True if the child could see this person now, walls left out.
+func _in_view(p: Person) -> bool:
+	return player.camera.is_position_in_frustum(p.global_position + Vector3(0, 1.0, 0))
+
+
+func _tell() -> String:
+	_free()
+	hud.aim(Text.AIMS["tell"])
+	hud.hint(Text.HINTS["show"], 20.0)
+	_offer_chats("tell")
+	asking = true
+	add_spot("show", "answer Father", person("father"), func() -> void: open_kerchief(true)).reaching(3.0)
+	open_kerchief(true)
+	var id: String = await _shown()
+	asking = false
+	told = id
+	if id == "":
+		await say(Text.SCENES["tell_nothing"], true)
+	else:
+		await say([["child", Facts.words(id, Facts.Part.WHAT, month) if knots.knows(id, Facts.Part.WHAT) else Text.SHOWN["no_what"][0][1]]], true)
+		await say(Text.TOLD[id], true)
+	hud.aim("")
+	spots.clear()
+	await say(Text.SCENES["july_end"].slice(0, 1), true)
+	player.can_move = false
+	player.can_look = false
+	hud.lids.move_to(1.0, 2.6)
+	if ambience != null:
+		ambience.muffle = 1.0
+	await wait(3.0)
+	await say(Text.SCENES["july_end"].slice(1))
+	await wait(0.8)
+	knots.let_time_pass()
+	arrange("august")
+	return "august"
+
+
+## Waits until a knot, or nothing, has been held out.
+func _shown() -> String:
+	while true:
+		var e: Array = await happened
+		if e[0] == "shown":
+			return e[1]
+	return ""
+
+
+# ---------------------------------------------------------------- 14 August
+
+func _august() -> String:
+	player.can_look = true
+	player.can_move = false
+	_answered.clear()
+	_shown_with.clear()
+	ways = {"door": false, "gate": false, "stay": false}
+	hud.lids.closure = 1.0
+	hud.plate(Text.PLATES["august"])
+	await wait(0.8)
+	hud.lids.move_to(0.0, 3.0)
+	await wait(2.6)
+	await say(Text.SCENES["august_start_told_road" if told == "station_road" else "august_start"], true)
+	look_ahead()
+	_free()
+	_offer_chats("august")
+	asking = true
+	add_spot("show", "show Father a knot", person("father"), func() -> void: open_kerchief(true)).reaching(3.0)
+	if _left_to_show():
+		hud.aim(Text.AIMS["show"])
+		hud.hint(Text.HINTS["show"], 20.0)
+	else:
+		await _send_out()
+	while true:
+		var e: Array = await happened
+		match e[0]:
+			"shown":
+				await _answer(e[1])
+			"knocked":
+				return await _go("door")
+			"lifted":
+				return await _go("gate")
+			"lamp":
+				return await _go("dawn")
+	return ""
+
+
+## One of the three ways through the night, to its last page.
+func _go(which: String) -> String:
+	_clear()
+	_ending = Endings.new(self)
+	add_child(_ending)
+	await _ending.play(which)
+	if not (which in seen):
+		seen.append(which)
+	# The saved story stays at the beginning of this night, so that another way can be taken.
+	var data := SaveGame.read()
+	if not data.is_empty():
+		data["seen"] = seen
+		SaveGame.write(data)
+	await _ending.pages(which)
+	return ""
+
+
+## True while a knot is tied that has not been talked about as it now stands.
+func _left_to_show() -> bool:
+	for id in knots.tied():
+		if not (id in _answered) and int(_shown_with.get(id, -1)) != _worth(id):
+			return true
+	return false
+
+
+## What is known of a knot, counting what it needs from another one.
+func _worth(id: String) -> int:
+	var n := knots.parts(id)
+	if id == "dyers_gate":
+		n += 8 * int(_sound("lamp_man"))
+	elif id == "lamp_man":
+		n += 8 * int(_sound("dyers_gate"))
+	return n
+
+
+## Tied, and with what was said and how they know it.
+func _sound(id: String) -> bool:
+	return knots.is_tied(id) and knots.knows(id, Facts.Part.WHAT | Facts.Part.CAUSE)
+
+
+## The child lays one knot open, and the family weighs it: who says so, how they know, and when.
+func _answer(id: String) -> void:
+	if id == "":
+		return
+	_shown_with[id] = _worth(id)
+	var m := knots.month(id)
+	var s := Text.SHOWN
+	if not knots.knows(id, Facts.Part.WHAT):
+		await say(s["no_what"], true)
+	else:
+		await say([["child", Facts.words(id, Facts.Part.WHAT, m)], s["ask_cause"]], true)
+		if not knots.knows(id, Facts.Part.CAUSE):
+			await say([s["no_cause"]] + s["half"], true)
+		else:
+			await say([["child", Facts.words(id, Facts.Part.CAUSE, m)], s["ask_time"]], true)
+			await say([["child", Facts.words(id, Facts.Part.TIME, m)] if knots.knows(id, Facts.Part.TIME) else s["no_time"]], true)
+			await _weigh(id)
+	look_ahead()
+	if not _any_way() and not _left_to_show():
+		await _send_out()
+
+
+func _weigh(id: String) -> void:
+	match id:
+		"quiet_door":
+			await say(Text.ANSWERS["quiet_door"], true)
+			_open_way("door", id)
+		"noise_passes":
+			await say(Text.ANSWERS["noise_passes"], true)
+			_open_way("stay", id)
+		"dyers_gate", "lamp_man":
+			var other := "lamp_man" if id == "dyers_gate" else "dyers_gate"
+			if _sound(other):
+				await say([["child", Facts.words(other, Facts.Part.WHAT, knots.month(other))]] + Text.ANSWERS["both"], true)
+				_answered.append(other)
+				_open_way("gate", id)
+			else:
+				await say(Text.ANSWERS[id + "_alone"], true)
+		_:
+			# It was true once, or never. The knot comes undone, and the corner is free again.
+			await say(Text.ANSWERS[id], true)
+			knots.untie(knots.corner_of(id))
+			knots.heard.erase(id)
+			knots.changed.emit()
+			sounds.play("cloth")
+			_answered.append(id)
+
+
+func _any_way() -> bool:
+	return ways["door"] or ways["gate"] or ways["stay"]
+
+
+func _open_way(way: String, id: String) -> void:
+	ways[way] = true
+	_answered.append(id)
+	for talk: String in ["march", "doorway", "shutter"]:
+		stop_talk(talk)
+	match way:
+		"door":
+			hud.aim(Text.AIMS["path_door"])
+			hint_once("knock", 14.0)
+			person("neighbour").be(false)
+			person("reader").be(false)
+			_open_home_door()
+			drop_spot("knock")
+			var at := Lane.NEIGHBOUR_DOOR + Vector3(0.45, 0.85, 0.0)
+			var s := add_spot("knock", "knock", at, _knock).reaching(1.7)
+			s.low = true
+		"gate":
+			hud.aim(Text.AIMS["path_gate"])
+			_bring({"lampman": Places.LAMPMAN_AT_GATE})
+			_open_home_door()
+			lead_family()
+			drop_spot("bar")
+			add_spot("bar", "lift the bar", Lane.DYERS_GATE + Vector3(0, 1.05, 0.2), func() -> void: happened.emit("lifted", "")).reaching(1.9).holding(1.6)
+		"stay":
+			hud.aim(Text.AIMS["path_stay"])
+			drop_spot("lamp")
+			add_spot("lamp", "put out the lamp", stage.home_lamp_lit, func() -> void: happened.emit("lamp", "")).reaching(1.8)
+
+
+## The family falls in behind the child, one after the other.
+func lead_family() -> void:
+	family = Procession.new(Places.BEHIND_THE_LAMP, Lane.HOME_DOOR, Places.at_home)
+	family.add(person("father"), 2.3, 0.0)
+	family.add(person("mother"), 3.5, -0.28)
+	family.add(person("sister"), 3.6, 0.36)
+	family.add(person("grandfather"), 4.9, 0.0)
+	family.begin(player.global_position)
+
+
+func _open_home_door() -> void:
+	if not stage.lane.home_door.is_open:
+		sounds.play("door", Lane.HOME_DOOR)
+		stage.lane.home_door.swing(true, 1.6)
+
+
+## Low, and twice.
+func _knock() -> void:
+	sounds.play("knock_low", Lane.NEIGHBOUR_DOOR + Vector3(0.1, 0.6, 0))
+	_knocks = _knocks + 1 if _since_knock < 5.0 else 1
+	_since_knock = 0.0
+	if _knocks >= 2:
+		_knocks = 0
+		happened.emit("knocked", "")
+
+
+## Nothing in the handkerchief helps: the child goes out to listen once more.
+func _send_out() -> void:
+	await say(Text.SCENES["nothing_left"], true)
+	look_ahead()
+	hud.aim(Text.AIMS["listen_again"])
+	if talks.is_empty():
+		_bring(Places.LANE_IN_AUGUST)
+		var keeper := person("keeper")
+		keeper.wear("keeper")
+		keeper.stand(Vector3(8.35, 0.10, -12.2), -90.0)
+		keeper.be(true)
+		start_talk("doorway")
+		start_talk("shutter")
+		_talk_at_home()
+	_open_home_door()
+
+
+## Once the child has gone out, Mother and Father move into the far corner and talk there.
+func _talk_at_home() -> void:
+	await until(func() -> bool: return player.global_position.x < -4.9 or _any_way() or _ending != null)
+	if _any_way() or _ending != null:
+		return
+	for role: String in Places.MARCH:
+		var way: Array[Vector3] = []
+		way.assign(Places.MARCH[role][0])
+		person(role).walk(way, 1.3)
+	await until(func() -> bool: return not person("father").walking and not person("mother").walking, 20.0)
+	if _any_way() or _ending != null:
+		return
+	for role: String in Places.MARCH:
+		person(role).turn_to(Places.MARCH[role][1])
+	start_talk("march")
+
+
+# ---------------------------------------------------------------- small things
+
+func _on_step(hurrying: bool) -> void:
+	sounds.step(player.global_position, hurrying)

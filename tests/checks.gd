@@ -1104,6 +1104,10 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	# A long line right after a short one gets its place at once.
 	var captions: CaptionDisplay = main.hud.captions
 	var old_script := Settings.punjabi
+	for reading in [3, 1, 2, 0]:
+		Settings.punjabi = reading
+		captions.show_caption("Human.", 1.0, "Human.")
+		t.check(captions._punjabi.visible == (reading < 3) and (reading == 3 or captions._punjabi.text == CaptionDisplay.Punjabi.LINES["Human."][reading]), "a change of script takes effect within the same line")
 	for script in 4:
 		Settings.punjabi = script
 		captions.set_size_now(43)
@@ -1479,9 +1483,18 @@ func doings() -> void:
 	t.same(d.outcome("carter"), "waits", "and a whole one does")
 	d.carried.assign(["key", "doll"])
 	d.coin = "coin"
+	d.answer = "unknown"
+	d.held_hand = true
+	d.card = {"what": "door", "how": "seen", "when": "thursday"}
+	d.claimed = true
 	var again := Doings.new()
 	again.from_save(JSON.parse_string(JSON.stringify(d.to_save())))
 	t.check(again.carried == d.carried and again.outcome("carter") == "waits" and again.coin == "coin", "doings are kept and read back")
+	t.check(again.card == d.card and again.claimed and again.answer == "unknown" and again.held_hand, "the answer, the hand and the exact card make it across")
+	d.card = {}
+	d.claimed = false
+	again.from_save({"carried":["key","doll"], "answer":"none", "held_hand":"yes", "card":{"what":"well","how":"seen","when":2}, "claimed":true})
+	t.check(again.answer == "" and not again.held_hand and not again.claimed and again.card_worth() == "undated", "a damaged postmark cannot invent a witness")
 	t.same(again.first_of(["pot", "doll"] as Array[String]), "doll", "the first thing that was carried")
 	for nonsense: Variant in [null, 5, [], {"carried": "key", "told": [1], "coin": 7}, {"told": {"carter": "x", "nobody": {"fact": "road_shut"}, "reader": {"fact": "ghost", "whole": 1}}}]:
 		again.from_save(nonsense)
@@ -1525,7 +1538,7 @@ func doings() -> void:
 	d.claimed = true
 	t.same(Aftermath.lines("door", d, Handkerchief.new()).slice(5), [Text.AFTER_CARD["gate"]["whole"], Text.AFTER_CLAIM] as Array[String], "the card on the page")
 	d.from_save(d.to_save())
-	t.check(d.card.is_empty() and not d.claimed, "the card is written anew each time")
+	t.check(d.card.what == "gate" and d.card.when == "thursday" and not d.claimed, "a blank witness stays blank when the card crosses")
 	var known := Handkerchief.new()
 	known.hear("he_stays", Facts.Part.WHAT, Facts.JULY)
 	t.check(Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known) and not Text.AFTER_GRANDFATHER in Aftermath.lines("dawn", d, known, true)

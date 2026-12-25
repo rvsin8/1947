@@ -22,6 +22,7 @@ var _box: PanelContainer
 var _label: Label
 var _punjabi: Label
 var _original := ""
+var _script := -1
 
 ## The line as it was given, without the breaks that the box needs.
 var text := ""
@@ -58,7 +59,7 @@ func _ready() -> void:
 func show_caption(new_text: String, new_alpha: float, original := "") -> void:
 	if _label == null:
 		return
-	if text != new_text or _original != original:
+	if text != new_text or _original != original or _script != Settings.punjabi:
 		_original = original
 		text = new_text
 		_place()
@@ -91,6 +92,7 @@ func _place() -> void:
 	var widest := minf(size.x * room, size.x - _pixels() - 6.0)
 	_label.text = broken_lines(text, _label.get_theme_font("font"), _pixels(), widest)
 	var which := Settings.punjabi
+	_script = which
 	_punjabi.visible = which < 3 and Punjabi.LINES.has(_original)
 	if _punjabi.visible:
 		var face: FontFile = Punjabi.FACES[which]

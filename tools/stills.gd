@@ -21,6 +21,12 @@ func _run() -> void:
 	game.cover._seconds = 3.0
 	await shot("cover")
 	game._close_cover()
+	Save.write({"beat":"train", "mornings":["alone","four"]})
+	game._show_cover()
+	game.cover._seconds = 3.0
+	await shot("resume")
+	game._close_cover()
+	Save.erase()
 	game.intro.start()
 	game.intro.set_process(false)
 	for t: float in [12, 23, 31, 38, 44, 49, 56, 69]:
@@ -28,6 +34,13 @@ func _run() -> void:
 		await shot("intro%d" % t)
 	game._play("radio")
 	game.frame_watch.set_process(false)
+	game.hud.lids.closure = 0.0
+	var sample := "Then I owe you a ride on my shoulders. All the way to the shop."
+	for script in 3:
+		Settings.punjabi = script
+		game.hud.say("Grandfather", sample, 8.0)
+		game.hud._spoken_left -= 1.0
+		await shot("tea%d" % script)
 	game.hud.visible = false
 	camera = Camera3D.new()
 	root.add_child(camera)

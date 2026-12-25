@@ -63,7 +63,11 @@ func first_of(things: Array[String]) -> String:
 
 
 func to_save() -> Dictionary:
-	return {"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin, "missed": missed}
+	return {
+		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
+		"coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"card": card.duplicate(true), "claimed": claimed,
+	}
 
 
 ## Reads it back and drops whatever makes no sense. A story kept by an older game has none of it.
@@ -107,3 +111,16 @@ func from_save(data: Variant) -> void:
 	var why: Variant = data.get("missed", "")
 	if why is String and MorningText.AUGUST.has(why):
 		missed = why
+	if data.get("answer") in ["noise", "people", "unknown"]:
+		answer = data.answer
+	held_hand = data.get("held_hand") is bool and data.held_hand
+	var written: Variant = data.get("card")
+	if written is Dictionary and written.get("what") is String and Text.AFTER_CARD.has(written.what):
+		var how: Variant = written.get("how")
+		var when: Variant = written.get("when")
+		if not how is String or not Text.CARD.how.has(how) or how not in ["seen", written.what] or written.what == "well":
+			how = ""
+		if not when is String or not Text.CARD.when.has(when):
+			when = ""
+		card = {"what": written.what, "how": how, "when": when}
+		claimed = how == "seen" and data.get("claimed") is bool and data.claimed

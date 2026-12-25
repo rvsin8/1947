@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const EndingPages := preload("res://scripts/ui/ending_pages.gd")
@@ -861,7 +862,7 @@ func _button_called(words: String) -> Button:
 ## has its place, and the pictures fill the window without being pulled out of shape.
 func shapes() -> void:
 	var usual := t.root.size
-	for shape: Array in [[Vector2i(1024, 768), 1.0], [Vector2i(1180, 820), 1.0], [Vector2i(844, 390), 1.33], [Vector2i(667, 375), 1.38], [Vector2i(1000, 400), 1.3], [Vector2i(1720, 720), 1.0]]:
+	for shape: Array in [[Vector2i(1024, 768), 1.0], [Vector2i(1180, 820), 1.0], [Vector2i(844, 390), 1.33], [Vector2i(750, 331), 1.45], [Vector2i(667, 375), 1.38], [Vector2i(1000, 400), 1.3], [Vector2i(1720, 720), 1.0]]:
 		t.root.size = shape[0]
 		await _one_shape("%d x %d" % [shape[0].x, shape[0].y], shape[1])
 	t.root.size = usual
@@ -908,6 +909,13 @@ func _one_shape(name: String, grow: float) -> void:
 	main.hud.prompt("Hold E: listen", 0.5)
 	await robot.step()
 	_all_inside("the story, " + name)
+	# A long line right after a short one gets its place at once.
+	var captions: CaptionDisplay = main.hud.captions
+	for line: String in ["( voices )", "Grandfather: “Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house.”", "Yes."]:
+		captions.show_caption(line, 1.0)
+		t.same(captions.text, line, "the caption")
+		t.check(captions._box.size.y < t.root.get_visible_rect().size.y * 0.4, "and its box of %s for “%s”, %s" % [captions._box.size, line.left(20), name])
+	_all_inside("a caption, " + name)
 	main._pause()
 	await robot.rest(0.2)
 	_all_inside("the pause, " + name)

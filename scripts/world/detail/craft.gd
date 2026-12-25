@@ -4,6 +4,7 @@ extends "res://scripts/core/mesh_kit.gd"
 ## costs no more draw calls than there are materials in it.
 
 const Looks := preload("res://scripts/world/detail/looks.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 
 ## Where the next pieces are put.
 var here := Transform3D.IDENTITY
@@ -46,6 +47,9 @@ func hang(parent: Node3D, title: String, far := 0.0, shadows := true) -> Node3D:
 		part.name = kind
 		part.mesh = made[kind]
 		part.material_override = Looks.of(kind)
+		# OpenGL is spared the shadows of small things by lamplight, as in gather.gd.
+		if Settings.on_opengl():
+			part.layers = Settings.TRIFLES
 		if far > 0.0:
 			part.visibility_range_end = far
 			part.visibility_range_end_margin = far * 0.1

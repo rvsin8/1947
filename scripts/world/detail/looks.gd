@@ -9,6 +9,7 @@ const TroddenShader: Shader = preload("res://shaders/trodden.gdshader")
 const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
 const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
+const TuftShader: Shader = preload("res://shaders/tuft.gdshader")
 const GlassShader: Shader = preload("res://shaders/thin_glass.gdshader")
 const MATERIALS := "res://assets/textures/materials/"
 const DETAIL := "res://assets/textures/detail/"
@@ -20,8 +21,9 @@ const SURFACES := {
 	"metal": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.35, "roughness": 0.42, "shine": 0.6, "metal": 0.7}],
 	"cloth": ["weave", Vector2(0.05, 0.05), Color(1.0, 0.98, 0.95), {"relief": 0.3}],
 	"yarn": ["wood", Vector2(0.4, 0.1), Color(1.55, 1.75, 1.95), {"relief": 1.4, "shine": 0.05}],
-	"cane": ["weave", Vector2(0.10, 0.10), Color(1.12, 0.92, 0.62), {"relief": 1.6}],
-	"reed": ["wood", Vector2(1.6, 0.8), Color(1.42, 1.36, 1.18), {"dust": 0.1}],
+	"cane": ["weave", Vector2(0.10, 0.10), Color(0.92, 0.80, 0.62), {"relief": 1.6, "dust": 0.12}],
+	"reed": ["wood", Vector2(1.6, 0.8), Color(1.22, 1.18, 1.06), {"dust": 0.15}],
+	"brassware": ["", Vector2.ONE, Color(0.60, 0.43, 0.22), {"grit": 0.35, "roughness": 0.34, "shine": 0.7, "metal": 0.55, "dust": 0.10}],
 	"heap": ["earth", Vector2(0.35, 0.35), Color(1.45, 1.75, 2.35), {"grit": 1.0}],
 	"dung": ["earth", Vector2(0.55, 0.55), Color(0.70, 0.66, 0.60), {"grit": 0.9, "relief": 1.5}],
 	"rust": ["clay", Vector2(0.7, 0.35), Color(0.55, 0.50, 0.48), {"roughness": 0.75, "shine": 0.25, "metal": 0.2}],
@@ -47,13 +49,20 @@ static func of(kind: String) -> Material:
 				m = _with(PaintedShader, {"wood_tex": MATERIALS + "wood.webp", "wood_normal": MATERIALS + "wood_normal.jpg"})
 			"lattice":
 				m = _with(LatticeShader, {"lattice_tex": DETAIL + "jali.webp"})
-			"awning", "line_cloth", "line_print":
+			"tufts":
+				m = _with(TuftShader, {"tufts_tex": DETAIL + "tufts.webp"})
+			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":
 				m = _with(ClothShader, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg", "prints_tex": DETAIL + "prints.webp"})
 				if kind == "awning":
 					m.set_shader_parameter("stripes", 0.30)
 				else:
 					m.set_shader_parameter("sway", 1.0)
-					m.set_shader_parameter("printed", 1.0 if kind == "line_print" else 0.0)
+					m.set_shader_parameter("printed", 1.0 if kind.begins_with("line_print") else 0.0)
+					if kind == "line_print_dark":
+						m.set_shader_parameter("second", Color(0.42, 0.16, 0.11))
+					elif kind == "line_stripes":
+						m.set_shader_parameter("stripes", 0.11)
+						m.set_shader_parameter("second", Color(0.66, 0.60, 0.46))
 			"glass":
 				m = ShaderMaterial.new()
 				(m as ShaderMaterial).shader = GlassShader

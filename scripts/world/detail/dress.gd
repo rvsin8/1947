@@ -4,6 +4,9 @@ extends Node3D
 ## Nothing here changes where anybody can walk, except for a few things that stand against walls.
 
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
+const Furnish := preload("res://scripts/world/detail/furnish.gd")
+const Growth := preload("res://scripts/world/detail/growth.gd")
+const Washing := preload("res://scripts/world/detail/washing.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 
 ## Where water is spilt in the courtyard: by the pots and round the pump. As in Ground.WET.
@@ -18,6 +21,9 @@ func dress(world: Node3D) -> void:
 	world.add_child(self)
 	_lay_ground()
 	Fronts.build(self, stage)
+	Furnish.furnish(self, stage)
+	Washing.hang_anew(stage)
+	Growth.grow(self, stage)
 
 
 ## The lanes get one ground instead of several sheets, and the floors a finer one.

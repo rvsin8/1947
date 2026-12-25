@@ -48,13 +48,17 @@ Screen" in the share menu gives the game the whole screen.
 
 ## Status
 All five phases are built: the intro, the world, the story with its three endings, listening and the
-handkerchief, and sound, saving, menus and tests.
+handkerchief, and sound, saving, menus and tests. A version for browsers and telephones is built from the
+same project.
 
 - **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
   presses the real keys, and the scenes looked at in pictures from a software renderer. The same robot
-  went through the whole story inside the exported builds for Linux, and for Windows under Wine.
-- **Not checked yet:** a real graphics card and its frame rate, Windows itself, macOS, a gamepad in the
-  hand (only its buttons were simulated), and any of the sound by ear (only its levels were measured).
+  went through the whole story inside the exported builds for Linux, and for Windows under Wine, and in
+  the lighter copy that browsers get. The browser version itself was played in parts, in Chromium, with
+  mouse and keys and with fingers on a screen of an iPhone's shape.
+- **Not checked yet:** a real graphics card and its frame rate, an iPhone, Safari or any other real
+  telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were simulated), and any of
+  the sound by ear (only its levels were measured).
 - **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
   sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
   and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.

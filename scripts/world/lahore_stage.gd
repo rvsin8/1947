@@ -10,6 +10,7 @@ const Settings := preload("res://scripts/core/settings.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
+const Dress := preload("res://scripts/world/detail/dress.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const DomeShader: Shader = preload("res://shaders/haze_dome.gdshader")
 
@@ -96,6 +97,7 @@ func build() -> void:
 	season = Season.new(sun, environment, _dome)
 	lane.glow(home_lamp_lit, 2.0, 7.5, -0.20).position.x = -0.22
 	light_home_lamp(false)
+	Dress.new().dress(self)
 	set_month(false)
 
 

@@ -37,6 +37,8 @@ var t: SceneTree  # run_tests.gd
 var main: Node
 var robot: Robot
 var plays: Plays
+## Nodes outside every scene before the game began.
+var _adrift := 0.0
 
 
 func _init(tests: SceneTree) -> void:
@@ -52,6 +54,7 @@ func start_game(kept := {}) -> void:
 	await end_game()
 	if not kept.is_empty():
 		SaveGame.write(kept)
+	_adrift = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	t.root.add_child(main)
 	robot = Robot.new(t, main)
@@ -71,6 +74,9 @@ func end_game() -> void:
 		main.queue_free()
 		await t.process_frame
 		await t.process_frame
+		var more := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - _adrift)
+		if more > 0:
+			t.check(false, "%d nodes were made and never freed" % more)
 	main = null
 	robot = null
 	plays = null

@@ -9,7 +9,7 @@ signal changed
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", MenuKit.panel(22).get_theme_stylebox("panel"))
+	add_theme_stylebox_override("panel", MenuKit.frame(22))
 	var list := MenuKit.column(5)
 	add_child(list)
 	list.add_child(MenuKit.title("Settings"))

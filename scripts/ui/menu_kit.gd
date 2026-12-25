@@ -71,14 +71,18 @@ static func plate_behind(b: Button) -> void:
 
 static func panel(padding := 18) -> PanelContainer:
 	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", frame(padding))
+	return p
+
+
+static func frame(padding: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.105, 0.085, 0.070, 0.90)
 	style.border_color = Color(Lettering.PLATE_EDGE, 0.7)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(padding)
-	p.add_theme_stylebox_override("panel", style)
-	return p
+	return style
 
 
 static func column(gap := 4) -> VBoxContainer:

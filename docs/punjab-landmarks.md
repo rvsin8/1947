@@ -111,7 +111,7 @@ Run `godot --headless --fixed-fps 60 --script tests/NAME.gd` with each name belo
 * `landmark_review` switches locations and walks with the child controller.
 * `landmark_encounters` checks early and late dialogue, movement, pause, reunion, one-time rest and persistence across visits.
 * `landmark_cover` enters from the cover, returns and checks Continue and the digest of a temporary save.
-* `landmark_touch` sends simulated taps at 750 × 331 and checks action availability, pause and menu bounds.
+* `landmark_touch` sends simulated taps at 750 × 331. Append `-- narrow` for 640 × 360. Both runs use enlarged touch lettering and check the first dialogue at each site against the top caption, screen limits and innermost action button. The test also checks pause, menu bounds and the journey controls. For rendered evidence run `godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 640x360 --script tests/landmark_touch.gd -- narrow capture` on Linux. The three PNGs go to /tmp. See [Dera Sahib](touch-review/visit-0.png), [Badshahi](touch-review/visit-1.png) and [Durgiana](touch-review/visit-2.png). These Godot 4.8 software renders show the revised contrast and lettering after the earlier browser review. Physical phone performance and daylight readability remain untested.
 
 Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity and production deployment remain unverified.
 

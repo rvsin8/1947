@@ -35,6 +35,31 @@ var player := child
 var sun := DirectionalLight3D.new()
 
 
+func _backing(label: Label) -> void:
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(Lettering.BOX, 0.86)
+	plate.set_corner_radius_all(6)
+	plate.content_margin_left = 16
+	plate.content_margin_right = 16
+	plate.content_margin_top = 7
+	plate.content_margin_bottom = 7
+	label.add_theme_stylebox_override("normal", plate)
+
+
+func _place_dialogue() -> void:
+	var room := get_viewport().get_visible_rect().size.x
+	var width := 660.0 * Lettering.grow
+	if Controls.touching() or Controls.hand_held():
+		# Keep both edges inside the innermost touch button (Low).
+		var low: Array = Touch.BUTTONS[1]
+		width = minf(width, room - 2 * (low[2] + low[4] + 12) * Lettering.grow)
+	subtitle.custom_minimum_size.x = width
+	subtitle.offset_left = -width / 2
+	subtitle.offset_right = width / 2
+	subtitle.offset_bottom = -32
+	subtitle.offset_top = -32
+
+
 func _ready() -> void:
 	Controls.register()
 	add_child(child)
@@ -42,7 +67,7 @@ func _ready() -> void:
 	child.can_look = true
 	get_viewport().disable_3d = false
 	Controls.hold_mouse(true)
-	Lettering.fit_to(get_window())
+	Lettering.fit_to(get_window(), Controls.touching())
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("f4d9b7")
@@ -55,20 +80,18 @@ func _ready() -> void:
 	sun.light_energy = 0.7
 	sun.shadow_enabled = true
 	add_child(sun)
-	caption = Menu.text("", 18)
+	caption = Menu.text("", 23)
 	caption.position = Vector2(18, 16)
-	caption.add_theme_constant_override("outline_size", 6)
+	_backing(caption)
 	add_child(caption)
-	subtitle = Menu.text("", 22, 560)
+	subtitle = Menu.text("", 25, 560)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_constant_override("outline_size", 7)
+	_backing(subtitle)
 	add_child(subtitle)
 	subtitle.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	subtitle.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	subtitle.offset_left = -subtitle.custom_minimum_size.x / 2
-	subtitle.offset_right = subtitle.custom_minimum_size.x / 2
-	subtitle.offset_bottom = -68
-	subtitle.offset_top = -68
+	get_viewport().size_changed.connect(_place_dialogue)
+	_place_dialogue()
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := Menu.panel(14)
@@ -184,7 +207,8 @@ func set_menu(open: bool) -> void:
 	site.process_mode = Node.PROCESS_MODE_DISABLED if open or journey else Node.PROCESS_MODE_INHERIT
 	if journey:
 		child.can_move = false
-	subtitle.visible = not open
+	caption.visible = not open
+	subtitle.visible = not open and subtitle.text != ""
 	Controls.hold_mouse(not open)
 	if open:
 		touch.let_go()
@@ -262,6 +286,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if journey:
 		_travel(delta)
+		subtitle.visible = true
 		return
 	if current != 2:
 		current = 0 if child.position.x > 62 and child.position.z > 195 else 1
@@ -325,5 +350,6 @@ func _physics_process(delta: float) -> void:
 			subtitle.text += "\nThe station road is to the left as you face the bridge."
 		elif _on_walk() and child.position.x < 42:
 			subtitle.text += "\nThe station cart waits south of the pavilion."
+	subtitle.visible = subtitle.text != ""
 	if child.position.y < -6:
 		child.place(starts[current], 0, 6)

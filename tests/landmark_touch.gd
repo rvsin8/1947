@@ -20,7 +20,7 @@ func tap(button: int) -> void:
 
 
 func run() -> void:
-	root.size = Vector2i(750, 331)
+	root.size = Vector2i(640, 360) if "narrow" in OS.get_cmdline_user_args() else Vector2i(750, 331)
 	Controls.pad = Controls.TOUCH
 	root.add_child(review)
 	for i in 3:
@@ -41,6 +41,20 @@ func run() -> void:
 			push_error("Touch failed to start dialogue")
 			quit(1)
 			return
+		var bounds := review.subtitle.get_global_rect()
+		var low := review.touch.middle_of(Touch.BUTTONS[1])
+		if (
+			not root.get_visible_rect().encloses(bounds)
+			or bounds.intersects(review.caption.get_global_rect())
+			or bounds.end.x >= low.x - Touch.BUTTONS[1][4] * review.Lettering.grow
+			or review.Lettering.grow < 1.4
+		):
+			push_error("Dialogue layout failed at %s with bounds %s" % [root.size, bounds])
+			quit(1)
+			return
+		if "capture" in OS.get_cmdline_user_args():
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("/tmp/visit-%d.png" % i)
 		await tap(3)
 		if not review.menu.visible or review.touch.shown():
 			push_error("Pause failed")
@@ -78,5 +92,5 @@ func run() -> void:
 		push_error("Skip did not disembark in Lahore")
 		quit(1)
 		return
-	print("Use, Pause, menu bounds and train controls passed at 750 x 331.")
+	print("Use, Pause, menu bounds and train controls passed at %s." % root.size)
 	quit()

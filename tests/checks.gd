@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -202,6 +202,45 @@ func _nearest_reach(q: Vector2, line: PackedVector2Array) -> float:
 	for i in range(1, line.size()):
 		distance = minf(distance,q.distance_to(Geometry2D.get_closest_point_to_segment(q,line[i-1],line[i])))
 	return distance
+
+
+## Fast movement and a focused listener should never build up a
+## backlog of footfalls or steal a bell or the two quiet knocks.
+func mixing() -> void:
+	var sounds := preload("res://scripts/audio/spot_sounds.gd").new()
+	t.root.add_child(sounds)
+	var count := 0
+	while not sounds.is_ready() and count < 5000:
+		await t.process_frame
+		count += 1
+	t.check(sounds.is_ready(),"the soundbank is ready")
+	for id in sounds.IDS:
+		if not t.check(sounds.streams.has(id),"the bank has "+id):
+			continue
+		var wave: AudioStreamWAV = sounds.streams[id]
+		var samples := wave.data
+		var peak := 0
+		for i in range(0,samples.size(),2):
+			peak = maxi(peak,absi(samples.decode_s16(i)))
+		t.check(peak>=24 and peak<32767 and wave.get_length()>.035, "a real nonclipping waveform for "+id)
+	if sounds.is_ready():
+		for key in ["handbell","knock_low","knock_low"]:
+			sounds.play(key,Vector3.ZERO)
+		for i in 22:
+			sounds.play("pencil")
+			sounds.play("chuff",Vector3.LEFT)
+			sounds.step(Vector3.RIGHT,true)
+			sounds.play("door",Vector3.ZERO)
+		t.same(sounds._live.signal.size(),3,"the bell and both halves of the knock")
+		for bus: String in sounds._live:
+			t.check(sounds._live[bus].size()<=sounds.VOICE_LIMIT[bus],"a bound on simultaneous "+bus+" sounds")
+			for node: Node in sounds._live[bus]:
+				t.check(not node.is_queued_for_deletion(),"no live cue has already been dropped")
+		await t.process_frame
+		await t.process_frame
+		t.check(sounds.get_child_count()<=30,"retired playbacks have been released")
+	sounds.queue_free()
+	await t.process_frame
 
 
 func words() -> void:

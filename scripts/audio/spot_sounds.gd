@@ -16,6 +16,11 @@ const VOICES := {
 	"woman": ["high", 0.94], "teaman": ["low", 1.14], "driver": ["low", 0.86], "porter": ["low", 1.02],
 }
 
+# Keep the short transients separate. The two parts of a knock, the
+# whistle and the last train wheel can all be sounding at the same time.
+const VOICE_LIMIT := {"step": 3, "train": 6, "signal": 5, "near": 8, "lane": 8}
+var _live := {}
+var _last_frame := 0
 var streams: Dictionary = {}
 ## For tests: what has been played, newest last.
 var played: Array[String] = []
@@ -28,6 +33,8 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	if not OS.has_feature("web") and not OS.has_feature("movie"):
+		get_tree().process_frame.connect(_before_frame)
 	_rng.seed = 1947
 	if ResourceLoader.exists(READY_MADE % "low"):
 		for id in IDS:
@@ -38,7 +45,20 @@ func _ready() -> void:
 	_maker.start(_make_all, Thread.PRIORITY_LOW)
 
 
+## The mixer works in wall time, even during accelerated runs. At
+## hundreds of frames a second, avoid advancing several rounds of
+## playback cleanup during a single in-flight mix. No work inside the lock.
+func _before_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if now - _last_frame < 4250:
+		AudioServer.lock()
+		AudioServer.unlock()
+	_last_frame = now
+
+
 func _exit_tree() -> void:
+	if get_tree().process_frame.is_connected(_before_frame):
+		get_tree().process_frame.disconnect(_before_frame)
 	if _maker != null:
 		_maker.wait_to_finish()
 		_maker = null
@@ -58,6 +78,35 @@ func is_ready() -> bool:
 	return not streams.is_empty()
 
 
+## Preserve the most recent gesture within each group, even if
+## wall-time playback falls far behind the action. In ordinary play
+## a short sound finishes and frees itself before this limit is reached.
+static func group_for(id: String, local: bool) -> String:
+	if id.begins_with("step_"):
+		return "step"
+	if id in ["chuff", "hiss"]:
+		return "train"
+	if id in ["whistle","handbell","knock","knock_low","stroke"]:
+		return "signal"
+	return "near" if local else "lane"
+
+
+func _admit(p: Node, id: String, local: bool) -> void:
+	var key := group_for(id, local)
+	var voices: Array = _live.get(key, [])
+	for n in range(voices.size()-1, -1, -1):
+		if not is_instance_valid(voices[n]) or (voices[n] as Node).is_queued_for_deletion():
+			voices.remove_at(n)
+	if voices.size() >= int(VOICE_LIMIT[key]):
+		var old: Node = voices.pop_front()
+		old.stop()
+		old.queue_free()
+	voices.append(p)
+	_live[key] = voices
+	p.finished.connect(p.queue_free)
+	add_child(p)
+
+
 ## Plays a sound at a place, or in the child's own hands if no place is given. `far` is how far off
 ## it can still be heard, in metres.
 func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
@@ -74,8 +123,7 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.max_distance = far
 		p.volume_db = louder
 		p.pitch_scale = pitch
-		p.finished.connect(p.queue_free)
-		add_child(p)
+		_admit(p,id,false)
 		p.global_position = at
 		p.play()
 	else:
@@ -83,8 +131,7 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.stream = streams[id]
 		p.volume_db = louder - 5.0
 		p.pitch_scale = pitch
-		p.finished.connect(p.queue_free)
-		add_child(p)
+		_admit(p,id,true)
 		p.play()
 
 

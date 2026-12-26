@@ -4,6 +4,7 @@ extends RefCounted
 ## the platform is on the side of -z. A stylised train, not one particular engine.
 
 const Craft := preload("res://scripts/world/detail/craft.gd")
+const Things := preload("res://scripts/world/detail/things.gd")
 const StationShapes := preload("res://scripts/world/rail/station_shapes.gd")
 
 const BLACK := Color(0.022, 0.022, 0.024)
@@ -248,3 +249,80 @@ static func _benches(kit: Craft, x: float, after: bool, before: bool) -> void:
 		for i in 4:
 			kit.box("painted", Vector3(x + side * (0.08 + i * 0.105), FLOOR + 0.44, 0.72), Vector3(0.090, 0.028, 1.34), WOOD * kit.rng.randf_range(0.9, 1.25), Vector3.ZERO, 0.004)
 		kit.box("painted", Vector3(x + side * 0.40, FLOOR + 0.21, 0.10), Vector3(0.05, 0.42, 0.05), WOOD * 0.8)
+
+## Handholds, the arched ribs of the roof, the two halves of each sash,
+## the column of brass screws on the back of a seat. Only the coach the
+## child can enter needs the detail seen at arm's length.
+static func inside(k: Craft) -> void:
+	var soot := Color(0.088,0.062,0.045)
+	var brass := Color(0.86,0.71,0.42)
+	var timber := Color(0.46,0.31,0.21)
+	var rack := FLOOR+1.998
+	var end := LONG/2-0.10
+	k.box("timber",Vector3(0,rack-0.024,0.865),Vector3(LONG-0.24,0.071,0.068),timber)
+	k.rod("brassware",Vector3(-end,rack+0.091,0.86),Vector3(end,rack+0.091,0.86),0.014,brass)
+	for i in 8:
+		var x := -6.46 + 1.84*i
+		var ribs: Array[Vector3] = []
+		for j in 17:
+			var offset := 1.0-j/8.0
+			ribs.append(Vector3(x,EAVES+0.326-0.42*offset*offset,HALF*offset*0.965))
+		k.wire("timber",ribs,0.044,timber)
+		k.rod("iron",Vector3(x,rack-0.041,0.825),Vector3(x,rack-0.041,1.41),0.027)
+		k.rod("iron",Vector3(x,rack-0.04,0.85),Vector3(x,rack+0.62,0.75),0.022)
+		k.rod("iron",Vector3(x,rack-0.02,0.86),Vector3(x,rack+0.1,0.86),0.022)
+	for s: float in [-1,1]:
+		var z := s*(HALF-0.079)
+		for w in WINDOWS:
+			for y: float in [FLOOR+SILL-0.044,FLOOR+SILL+WINDOW.y+0.04]:
+				k.box("timber",Vector3(w,y,z),Vector3(0.99,0.089,0.11),timber)
+			for m: float in [-1,1]:
+				var post := Vector3(w+0.441*m,FLOOR+SILL+0.38,z)
+				k.box("timber",post,Vector3(0.077,0.80,0.084),timber)
+				var lock := post+Vector3(0,-0.29,-0.049*s)
+				k.box("brassware",lock,Vector3(0.046,0.12,0.016),brass)
+				k.rod("brassware",lock,lock+Vector3(-m*0.011,-0.033,-s*0.061),0.012)
+		k.box("timber",Vector3(0,FLOOR+0.065,z),Vector3(LONG-0.21,0.124,0.05),soot)
+		for d in DOORS:
+			for h: float in [0.41,1.53]:
+				var hinge := Vector3(d+DOOR_HALF+0.032,FLOOR+h,z)
+				k.box("iron",hinge,Vector3(0.184,0.075,0.026),soot)
+				k.rod("brassware",hinge-Vector3.UP*0.055,hinge+Vector3.UP*0.055,0.023)
+		for i in 13:
+			var z0 := -1.288+i*0.209
+			k.box("matt",Vector3(end*s,FLOOR+1.134,z0),Vector3(0.008,2.2,0.007),soot)
+	for i in 11:
+		var z := -1.29+i*0.25
+		k.box("matt",Vector3(0,FLOOR+0.0008,z),Vector3(LONG-0.17,0.0015,0.008),soot,Vector3.ZERO,0)
+	for x in BENCHES:
+		k.box("timber",Vector3(x,FLOOR+1.129,0.72),Vector3(0.119,0.047,1.38),timber)
+		for z: float in [0.057,1.323]:
+			for y: float in [0.47,0.72,1.03]:
+				k.rod("brassware",Vector3(x-0.052,FLOOR+y,z),Vector3(x+0.052,FLOOR+y,z),0.013)
+		k.set_at(Craft.place(x+0.29,FLOOR,0.67,Vector3(0,x*9,0)),func() -> void: Things.shoes(k))
+	# Cloth, reed baskets and tin cases tied down with lengths of rope.
+	var natural := Color(0.73,0.61,0.43)
+	var madder := Color(0.28,0.034,0.017)
+	var blue := Color(0.038,0.121,0.165)
+	for x: float in [-5.42,-2.65,-1.81,2.54,4.93]:
+		k.set_at(Craft.place(x,rack,1.118,Vector3(0,x*1.05,0)),func() -> void:
+			Things.folded(k,[natural,madder,blue,natural,madder] if x<0 else [blue,soot,natural,blue],Vector2(0.65,0.43)))
+		for a: float in [-0.17,0.17]:
+			k.wire("cane",[Vector3(x+a,rack+0.118,1.376),Vector3(x+a,rack+0.27,1.334),Vector3(x+a,rack+0.27,0.889),Vector3(x+a,rack-0.016,0.875)],0.012,natural)
+	for x: float in [-3.86,1.44,5.91]:
+		var suitcase := Vector3(x,rack+0.14,1.12)
+		k.box("painted",suitcase,Vector3(0.733,0.28,0.412),_case_paint(x))
+		k.box("metal",suitcase+Vector3(0,0.045,0),Vector3(0.747,0.02,0.43),brass)
+		for s: float in [-1,1]:
+			k.box("brassware",suitcase+Vector3(s*0.25,0.022,-0.22),Vector3(0.062,0.084,0.024),brass)
+		k.wire("iron",[suitcase+Vector3(-0.094,0,-0.2),suitcase+Vector3(-0.094,-0.02,-0.26),suitcase+Vector3(0.094,-0.02,-0.26),suitcase+Vector3(0.094,0,-0.2)],0.013)
+	for x: float in [-4.77,-0.46,3.36]:
+		k.set_at(Craft.place(x,rack,1.104),func() -> void: Things.basket(k,0.239,0.227))
+	k.set_at(Craft.place(-3.54,FLOOR+1.13,0.39,Vector3(0,90,0)),func() -> void:
+		Things.on_peg(k,madder,0.62,0.57,"line_print"))
+	k.set_at(Craft.place(1.18,FLOOR+1.13,0.77,Vector3(0,-90,0)),func() -> void:
+		Things.on_peg(k,blue,0.66,0.44,"line_stripes"))
+
+
+static func _case_paint(x: float) -> Color:
+	return Color(0.049,0.155,0.151) if x>0 else Color(0.165,0.048,0.022)

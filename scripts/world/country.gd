@@ -5,6 +5,7 @@ const Fields := preload("res://scripts/world/detail/fields.gd")
 const Road := preload("res://scripts/story/passage_time.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
+const Majha := preload("res://scripts/world/detail/majha.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const Animals := preload("res://scripts/world/detail/animals.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
@@ -53,8 +54,18 @@ var _last_update := 0.0
 
 func prepare() -> void:
 	name = "BetweenCities"
-	for make: Callable in [func() -> void: Fields.ground(self),func() -> void: Fields.rails(self,140.0),_bridge,_halt,_orchard,_well,_moulds,func() -> void: Fields.groves(self),func() -> void: Fields.crops(self)]:
+	for i in Fields.STRIPS.size()-1:
+		Fields.field_strip(self,i)
+		await get_tree().process_frame
+	for make: Callable in [func() -> void: Fields.banks(self),func() -> void: Fields.rails(self,140.0),_bridge,_halt,_orchard,_well,_moulds,func() -> void: Fields.groves(self)]:
 		make.call()
+		await get_tree().process_frame
+	for i in Majha.HAMLETS.size():
+		Majha.village(self,i)
+		Majha.verges(self,36+i*58.3)
+		await get_tree().process_frame
+	for first in range(36,396,36):
+		Fields.crops(self,first,first+36)
 		await get_tree().process_frame
 	ready_to_travel = true
 
@@ -75,6 +86,9 @@ func construct(rail: bool, from_station: bool) -> void:
 	_orchard()
 	_well()
 	_moulds()
+	for i in Majha.HAMLETS.size():
+		Majha.village(self,i)
+		Majha.verges(self,36+i*58.3)
 	_caravan()
 	Fields.groves(self)
 	Fields.crops(self)
@@ -96,6 +110,7 @@ func _put(asset: String, pos: Vector3, angle: float, options := {}, parent: Node
 
 
 func _bridge() -> void:
+	Majha.waterside(self)
 	var k := Craft.new(7192)
 	for z: float in [39.5,54.5,60.2]:
 		var rail := z > 50
@@ -195,7 +210,7 @@ func _halt() -> void:
 		Solid.post(self,top-Vector3.UP*5.2,0.13,5.2)
 	k.hang(self,"Wayside",128)
 	_put("trunk",Vector3(192.23,0.392,51.3),16.0)
-	_put("tree",Vector3(178.62,0,47.98),37,{"seed":33,"tall":9.26})
+	_put("tree",Vector3(178.62,0,47.98),37,{"seed":33,"tall":9.26,"spread":4.0,"habit":"wide","clumps":24,"sprays":75,"spray_size":0.78,"hue":Color(0.49,0.90,1.2)})
 	Solid.post(self,Vector3(178.62,0,47.98),0.33,3)
 
 
@@ -205,7 +220,7 @@ func _orchard() -> void:
 	for i in 2:
 		for j in 5:
 			var at := Vector3(277.0+j*7.0,0,13.2+i*6.3)
-			_put("tree",at,j*30+i*76,{"seed":j*2+i+21,"tall":6.3,"spread":3.5})
+			_put("tree",at,j*30+i*76,{"seed":j*2+i+21,"tall":6.3,"spread":3.5,"habit":"wide","clumps":24,"sprays":56,"spray_size":0.87,"hue":Color(0.43,0.79,1.3)})
 			Solid.post(self,at,0.34,2.9)
 			for n in 6:
 				k.lump("matt",at+Vector3(k.rng.randf_range(-1.7,1.7),0.058,k.rng.randf_range(-1.7,1.7)),Vector3(0.096,0.077,0.082),LEAF.lerp(PEEL,k.rng.randf()),7,0.1)
@@ -294,24 +309,6 @@ func _moulds() -> void:
 		k.rod("matt",Vector3(357.0,0.021,39.54+i*0.34),Vector3(358.07,0.021,39.54+i*0.34),0.016,BONE)
 	k.set_at(Craft.place(357.17,0.021,40.07),func() -> void: Things.clay_bullock(k))
 	k.hang(self,"DryingBricks",110)
-	# Far villages and clumps of bamboo.
-	var distant := Craft.new(563)
-	for along: float in [70.0,145.0,216.0,265.0,312.0,362.0]:
-		var z := Fields.lane(along) - 43.0 - k.rng.randf_range(2,16)
-		if int(along)%3 == 0:
-			z = 82.0
-		for i in 12:
-			var x := along+k.rng.randf_range(-21,11)
-			var height := k.rng.randf_range(3.7,7.25)
-			var pos := Vector3(x,height*0.5-0.42,z+k.rng.randf_range(-5,5))
-			var w := k.rng.randf_range(5.1,8.4)
-			distant.box("wall",pos,Vector3(w,height,6.7),BONE*k.rng.randf_range(0.74,1.22))
-			distant.box("parapet",pos+Vector3.UP*height*0.5,Vector3(w+0.35,0.23,7.0))
-			for s: int in [-1,1]:
-				for m: int in [-1,1]:
-					distant.box("painted",pos+Vector3(m*w*0.29,0.26,s*3.352),Vector3(0.92,1.49,0.082),Fronts.BLUE)
-	distant.hang(self,"OverTheFields",168.0,false)
-
 
 func _caravan() -> void:
 	var k := Craft.new(1949)

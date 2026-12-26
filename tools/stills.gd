@@ -77,6 +77,8 @@ func view(id: String, at: Vector3, target: Vector3) -> void:
 	await shot(id)
 
 func shot(id: String) -> void:
+	if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args():
+		return
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	print(id, " draw calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " primitives ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

@@ -134,6 +134,7 @@ func play() -> void:
 		p.halt()
 	if train != null:
 		train.puffed.disconnect(_chuff)
+		train.bowls_touched.disconnect(_clink)
 		east.receive(train)
 		station.clear()
 		station = null
@@ -142,6 +143,7 @@ func play() -> void:
 
 func _ride() -> void:
 	train.puffed.connect(_chuff)
+	train.bowls_touched.connect(_clink)
 	var motion := road.locomotive()
 	train.travel(motion,Road.grade(motion.x))
 	var seat := Vector3(Train.door(Train.OURS,1).x,Shapes.FLOOR,-0.62)
@@ -212,6 +214,10 @@ func checkpoint() -> void:
 	_save = 0.0
 	_keep_position()
 	story._keep()
+
+
+func _clink(at: Vector3) -> void:
+	story.sounds.play("cup",at,-12.0,21.0)
 
 
 func _chuff(at: Vector3,_speed: float) -> void:
@@ -318,10 +324,7 @@ func _listen() -> void:
 			story.add_spot("down"+id,"step down in Amritsar",_seats[id],func() -> void:
 				_doing = id
 				_going_down = true).reaching(1.82).only(func() -> bool: return not _busy and road.time>=Road.END)
-		var basket := Node3D.new()
-		train.add_child(basket)
-		basket.position = Vector3(Train.middle(Train.OURS)+0.33,2.8,1.1)
-		_contour("seam","listen to the brass bowls",basket,Words.IN_CAR,2.62)
+		_contour("seam","listen to the brass bowls",train.basket,Words.IN_CAR,2.62)
 	else:
 		_contour("wheel","stand by the water wheel",Country.WELL+Vector3.UP*1.15,Words.WELL,3.69)
 		_contour("orchard","ask about the fruit",Country.ORCHARD+Vector3.UP*0.73,Words.MANGO,3.17)

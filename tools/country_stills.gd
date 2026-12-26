@@ -42,6 +42,7 @@ func _run() -> void:
 	train.travel(Vector2(Road.STOP,0),0)
 	land.woman.stand(Vector3(194.0,0.39,52.08),0)
 	await view("in_car",Vector3(186.5,2.4,53.9),Vector3(195.2,2.12,54.04))
+	await view("bowls",Vector3(188.1,2.24,53.7),Vector3(189.95,3.05,55.56))
 	await view("doorway",Vector3(194,2.4,53.65),Vector3(194,1.69,52.1))
 	await view("railroad",Vector3(226,4.21,34),Vector3(196,1.6,53))
 	game.queue_free()

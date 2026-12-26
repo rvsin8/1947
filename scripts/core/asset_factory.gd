@@ -734,12 +734,49 @@ static func _shape_draped_cloth(kit: MeshKit, p: Dictionary) -> void:
 static func _shape_tree_wood(kit: MeshKit, p: Dictionary) -> void:
 	var tall: float = p.get("tall", 7.0)
 	var bark := Color(0.62, 0.56, 0.52)
+	if p.has("habit"):
+		_field_tree(kit,p)
+		return
 	var fork := Vector3(0.15, tall * 0.42, -0.1)
 	kit.pole("beam", [Vector3(0, -0.2, 0), Vector3(-0.08, tall * 0.2, 0.05), fork], [0.30, 0.21, 0.17], 12, bark)
 	for clump: Array in _crown(p):
 		var tip: Vector3 = clump[0]
 		var bend := fork.lerp(tip, 0.55) + Vector3(0, -0.12 * tall * 0.2, 0)
 		kit.pole("beam", [fork, bend, tip], [0.11, 0.065, 0.02], 7, bark)
+
+
+## A small number of branching limbs carries several bunches of leaves.
+## Each cluster of four shares a shoulder, with a different rise and turn.
+static func _field_tree(kit: MeshKit, p: Dictionary) -> void:
+	var height: float = p["tall"]
+	var split := height * (0.23 if p.habit=="wide" else 0.32)
+	var oak := Color(0.53,0.56,0.56)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = p.seed+392
+	var base := Vector3(0,-0.22,0)
+	var middle := Vector3(0.18,split*0.6,0.05)
+	var fork := Vector3(-0.12,split,0.08)
+	var thickness := height*(0.046 if p.habit=="wide" else 0.032)
+	kit.pole("beam",[base,middle.lerp(base,0.70),middle,middle.lerp(fork,0.42)+Vector3.RIGHT*0.066,fork],[thickness*1.32,thickness,thickness*0.89,thickness*0.71,thickness*0.64],10,oak)
+	for n in 5:
+		var root := Vector3(cos(n*1.257),0,sin(n*1.257))*thickness
+		kit.pole("beam",[root*2.7-Vector3.UP*0.095,root*1.4+Vector3.UP*0.14,middle*0.34+root*0.64],[0.061,0.124,0.093],6,oak)
+	var canopy := _crown(p)
+	var limb := Vector3.ZERO
+	var origin := Vector3.ZERO
+	for i in canopy.size():
+		var goal: Vector3 = canopy[i][0]
+		if i%4==0:
+			var next := fork.lerp(goal,0.29)
+			origin = fork.lerp(middle,rng.randf_range(0,0.47))
+			next.y -= 0.17
+			limb = fork.lerp(goal,0.66)
+			limb.x += rng.randf_range(-0.33,0.31)
+			limb.y -= 0.18
+			kit.pole("beam",[origin,next,next.lerp(limb,0.5)+Vector3(0.071,0.13,-0.09),limb],[thickness*0.56,thickness*0.38,thickness*0.31,thickness*0.21],7,oak)
+		var branch := limb
+		var bend := branch.lerp(goal,0.63)+Vector3(rng.randf_range(-0.18,0.18),rng.randf_range(-0.35,0.1),0)
+		kit.pole("beam",[branch,bend,goal],[thickness*0.21,thickness*0.11,0.014],5,oak)
 
 
 ## Leafy masses that make up the crown: [centre, radius].
@@ -750,6 +787,21 @@ static func _crown(p: Dictionary) -> Array:
 	var spread: float = p.get("spread", 3.0)
 	var clumps := []
 	var count: int = p.get("clumps", 21)
+	if p.has("habit"):
+		var wide: bool = p.habit=="wide"
+		var high: bool = p.habit=="tall"
+		var centre := Vector3.ZERO
+		for i in count:
+			if i%4==0:
+				var a := i*0.6+rng.randf_range(-0.4,0.4)
+				var reach := sqrt((i+3.0)/count)
+				var level := lerpf(0.93,0.57 if not wide else 0.49,reach)
+				if high:
+					level = lerpf(0.96,0.41,reach)
+				centre = Vector3(cos(a)*spread*reach,tall*level+rng.randf_range(-0.5,0.64),sin(a)*spread*reach)
+			var branch := Vector3(rng.randfn(0,0.55),rng.randfn(0,0.42),rng.randfn(0,0.49)).limit_length(0.91)
+			clumps.append([centre+branch,rng.randf_range(0.78,1.23)*maxf(1,spread*0.32)])
+		return clumps
 	for i in count:
 		var turn := i * 2.399 + rng.randf() * 0.5
 		var out := sqrt((i + 0.5) / count)
@@ -786,7 +838,8 @@ static func _add_leaves(root: Node3D, p: Dictionary) -> void:
 		var radius: float = clump[1]
 		for i in per:
 			var way := Vector3(rng.randfn(), rng.randfn() * 0.75, rng.randfn()).normalized()
-			var at := centre + way * radius * rng.randf_range(0.35, 1.38) * Vector3(1.0, 0.55, 1.0)
+			var reach := rng.randf_range(0.37, 1.25 if p.has("habit") else 1.38)
+			var at := centre + way * radius * reach * Vector3(1.0, 0.55, 1.0)
 			var facing := (way + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.55).normalized()
 			var basis := Basis.looking_at(facing, Vector3(0.1, 1.0, 0.05).normalized()).rotated(facing, rng.randf() * TAU)
 			many.set_instance_transform(n, Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.7, 1.15)), at))
@@ -795,7 +848,8 @@ static func _add_leaves(root: Node3D, p: Dictionary) -> void:
 			# Leaves deep in the crown get less light.
 			var depth := clampf((at - core).length() / float(p.get("spread", 3.0)), 0.0, 1.0)
 			var light := lerpf(0.62, 1.05, depth) * rng.randf_range(0.88, 1.10)
-			many.set_instance_color(n, Color(light, light, light))
+			var hue: Color = p.get("hue",Color.WHITE)
+			many.set_instance_color(n, Color(light, light, light)*hue)
 			n += 1
 	leaves.multimesh = many
 	_shapes[key] = many
@@ -824,7 +878,7 @@ static func create_grove(params: Dictionary, spots: Array[Transform3D]) -> Node3
 					var n := k * one.instance_count + i
 					var way := (spots[k].basis * out) * 0.5 + Vector3.ONE * 0.5
 					many.set_instance_transform(n, spots[k] * at)
-					many.set_instance_color(n, shade)
+					many.set_instance_color(n, shade * (Color(0.96+0.11*sin(k*2.53),1.0,1.0+0.15*sin(k*1.57)) if params.has("habit") else Color.WHITE))
 					many.set_instance_custom_data(n, Color(way.x, way.y, way.z, custom.a))
 		else:
 			many.mesh = (part as MeshInstance3D).mesh

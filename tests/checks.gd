@@ -33,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["passage_clock","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2080,6 +2080,26 @@ func passage_clock() -> void:
 	t.check(other.overheard,"the name called on the road has travelled ahead")
 	other.from_save({"route":"door","road":{"time":-1,"offer":"other","where":[1421,19,14,32],"scrap":"given"}})
 	t.check(other.road.time==0 and other.road.offer=="" and other.road.scrap=="" and other.road.where.is_empty(),"a damaged road save cannot put the child outside the world")
+
+
+func country_bowls() -> void:
+	var data := arrival("alone")
+	data.beat = "passage"
+	data.journey.road = {"time":9.5,"where":[-17.245,-0.63,180,14],"seen":["start"]}
+	await _continue(data)
+	if not t.check(await plays.offer("seam"),"the moving coach offers the bowls"):
+		return
+	var train: Node3D = main.story.passage.train
+	var seam: RefCounted = main.story.spots.filter(func(s: RefCounted) -> bool: return s.id=="seam")[0]
+	t.check(seam.at==train.basket and train.basket.get_parent()==train and train._bowls.size()==2,"the interaction belongs to the physical basket")
+	var start: Vector3 = seam.place()
+	var touched := []
+	train.bowls_touched.connect(func(at: Vector3) -> void: touched.append(at))
+	t.check(await robot.use("seam"),"the child can look up to listen")
+	await robot.rest(7.0)
+	t.check(main.story.journey.road.seen.has("seam") and not seam.offered(),"the moment happens just once")
+	t.check(touched.size()>0 and seam.place().x>start.x+12.0,"the bowls travel with their coach and touch over the rail joints")
+	t.check("cup" in main.story.sounds.played,"the child hears the bowls above her")
 
 
 func country_walk() -> void:

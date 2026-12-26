@@ -34,11 +34,11 @@ static func path(x: float, side := 0.0) -> Vector3:
 
 
 static func bare(p: Vector2, from_road: float) -> bool:
-	return absf(from_road) <= 3.04 or (p.x < 38.0 and absf(from_road) < 6) or (p.x > 170 and p.x < 215 and from_road > -5.4 and from_road < 9.0) or (p.x > 110 and p.x < 136 and from_road < 0.0 and from_road > -15) or (p.x > 274 and p.x < 314 and from_road > -12 and from_road < 1.0) or (p.x > 353 and absf(from_road) < 6.4)
+	return (p.x>243 and p.x<252.3 and p.y>23.3 and p.y<30.7) or absf(from_road) <= 3.04 or (p.x < 38.0 and absf(from_road) < 6) or (p.x > 170 and p.x < 215 and from_road > -5.4 and from_road < 9.0) or (p.x > 110 and p.x < 136 and from_road < 0.0 and from_road > -15) or (p.x > 274 and p.x < 314 and from_road > -12 and from_road < 1.0) or (p.x > 353 and absf(from_road) < 6.4)
 
 
-static func soil(p: Vector2) -> Array:
-	var side := p.y - lane(p.x)
+static func soil(p: Vector2, centre := INF) -> Array:
+	var side := p.y - (lane(p.x) if centre==INF else centre)
 	var near := absf(side)
 	var wet := 0.09 + 0.08*sin(p.x*0.8+p.y*0.7)
 	var dry := smoothstep(0.88,3.18,near)
@@ -50,7 +50,8 @@ static func soil(p: Vector2) -> Array:
 		top -= 2.8*(1.0-smoothstep(4.68,7.25,absf(p.x-CANAL)))
 		wet += 0.35
 	var r := sin(p.x*0.49+p.y*0.38) * sin(p.x*0.26-p.y*0.29)
-	if p.y < 52 and not bare(p,side):
+	var field := not bare(p,side)
+	if p.y < 52 and field:
 		top += 0.046 + 0.04*r
 		wet += 0.16
 	elif near < 3.3:
@@ -59,20 +60,59 @@ static func soil(p: Vector2) -> Array:
 		wet += 0.15 * rut
 	elif p.y > 65.0:
 		top += 0.28*r
-	return [top+0.018*r,Color(wet,worn,0.44*dry,1)]
+	# A fourth channel reserves standing crops for the farm ground.
+	var cover := 1.0
+	if field and (p.y<51.0 or p.y>=63.0):
+		cover -= smoothstep(6.35,7.44,absf(p.x-CANAL)) * smoothstep(0.12,1.45,fposmod(p.y+60.0,18.0))
+	return [top+0.018*r,Color(wet,worn,0.44*dry,cover)]
+
+
+## All sections share a cross-section. Most points sit at the wheel
+## ruts, the verge and the railway cutting. Ground at the horizon needs
+## only a few. Neighbouring sections join vertex for vertex.
+const STRIPS := [25,45,65,85,105,125,145,165,185,205,229,238,247,267,287,307,327,347,367,382,396]
+const RUTS := [-10.0,-7.6,-6.3,-5.3,-4.4,-3.8,-3.2,-2.9,-2.4,-1.9,-1.46,-1.1,-0.94,-0.75,-0.59,-0.38,0.0,
+	0.38,0.59,0.75,0.94,1.1,1.46,1.9,2.4,2.9,3.2,3.8]
+
+static func field_strip(parent: Node3D, strip: int) -> void:
+	var west: float = STRIPS[strip]
+	var east: float = STRIPS[strip+1]
+	var step := 0.54 if west < 229 or west >= 247 else 0.25
+	var across := ceili((east-west)/step)
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	var faces := PackedInt32Array()
+	for i in across+1:
+		var x := lerpf(west,east,float(i)/across)
+		var centre := lane(x)
+		var rows := PackedFloat32Array()
+		for n in 13:
+			rows.append(lerpf(-132.0,centre-10.0,n/13.0))
+		for side: float in RUTS:
+			rows.append(centre+side)
+		for n in range(1,11):
+			rows.append(lerpf(centre+3.8,51.0,n/10.0))
+		rows.append_array([52,53,55,58,61,64,68,73,79,88,103,127,170])
+		for j in rows.size():
+			var z := rows[j]
+			var at := points.size()
+			var state := soil(Vector2(x,z),centre)
+			points.append(Vector3(x,state[0],z))
+			colors.append(state[1])
+			if i<across and j+1<rows.size():
+				var next := at+rows.size()
+				faces.append_array([at,next,next+1,at,next+1,at+1])
+	Ground._sheet(parent,"WheelTracks",points,colors,faces,"open_ground")
 
 
 static func ground(parent: Node3D) -> void:
-	# Enough mesh density for wheel ruts without making distant fields costly.
-	for pair: Array in [[25,105],[105,171],[171,229],[229,247],[247,322],[322,396]]:
-		var x: float = pair[0]
-		var size: float = pair[1]-x
-		var z := -47.0 if x < 150 else 3.0
-		var step := 0.53 if x < 229 or x >= 247 else 0.28
-		Ground.stretch(parent,"WheelTracks",Rect2(x,z,size,66-z),step,soil)
-		Ground.stretch(parent,"FarSoil",Rect2(x,-132.0,size,z+132),1.75,soil)
-		Ground.stretch(parent,"FarSoil",Rect2(x,66,size,105),1.6,soil)
-	var water := Ground.stretch(parent,"Canal",Rect2(CANAL-6.25,-130,12.5,300),0.65,func(_p: Vector2) -> Array: return [-0.96,Color.WHITE])
+	for i in STRIPS.size()-1:
+		field_strip(parent,i)
+	banks(parent)
+
+
+static func banks(parent: Node3D) -> void:
+	var water := Ground.stretch(parent,"Canal",Rect2(CANAL-6.25,-130,12.5,300),0.83,func(_p: Vector2) -> Array: return [-0.96,Color.WHITE])
 	var mat := ShaderMaterial.new()
 	mat.shader = Water
 	water.get_child(0).material_override = mat
@@ -122,73 +162,90 @@ static func rails(parent: Node3D, start: float, finish := 334) -> void:
 	k.hang(parent,"LineEast",126.0,false)
 
 
-## Narrow triangles in bunches, swept by a common wind. The blades get
-## shorter on the bund. The footpaths remain bare from ground to sky.
-static func crops(parent: Node3D) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 27857
+## A handful of bent blades. The clump shares an index buffer in each
+## field. The last section curls over, catching the light above the bund.
+static func _seedlings(rng: RandomNumberGenerator) -> ArrayMesh:
 	var grass := ArrayMesh.new()
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
 	var points := PackedVector3Array()
 	var ink := PackedColorArray()
 	var uv := PackedVector2Array()
-	for j in 10:
+	var faces := PackedInt32Array()
+	for j in 11:
 		var angle := j * 2.404
 		var lean := Vector3(cos(angle),0,sin(angle))
 		var across := Vector3(lean.z,0,-lean.x)
-		var tall := rng.randf_range(0.35,0.83)
-		var root := lean*rng.randf_range(0.0,0.26) - Vector3.UP*0.075
-		var tip := root+Vector3.UP*tall+lean*rng.randf_range(0.08,0.21)
-		var half := root.lerp(tip,0.55)+Vector3.UP*0.08
-		var hue := Color(rng.randf_range(0.76,1.08),rng.randf_range(0.91,1.12),0.78)
-		for p in [root-across*0.027,root+across*0.027,half+across*0.027,half+across*0.027,root-across*0.027,half-across*0.027,half-across*0.027,half+across*0.027,tip]:
-			points.append(p)
+		var tall := rng.randf_range(0.43,0.89)
+		var root := lean*rng.randf_range(0.0,0.22) - Vector3.UP*0.09
+		var tip := root+Vector3.UP*tall+lean*rng.randf_range(0.13,0.32)
+		var half := root.lerp(tip,0.36)+Vector3.UP*0.21
+		var end := root.lerp(tip,0.76)+Vector3.UP*0.147
+		var hue := Color(rng.randf_range(0.78,1.14),rng.randf_range(0.91,1.11),rng.randf_range(0.84,1.06))
+		var index := points.size()
+		var width := rng.randf_range(0.014,0.024)
+		points.append_array([root-across*width,root+across*width,half-across*width,half+across*width,end-across*width*0.57,end+across*width*0.57,tip])
+		for u: float in [0.0,0.0,0.48,0.48,0.82,0.82,1.0]:
 			ink.append(hue)
-			uv.append(Vector2(0.0,clampf(p.y/tall,0.0,1.0)))
-	a[Mesh.ARRAY_VERTEX] = points
-	a[Mesh.ARRAY_COLOR] = ink
-	a[Mesh.ARRAY_TEX_UV] = uv
-	grass.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+			uv.append(Vector2(float(uv.size()%2),u))
+		for n: int in [0,1,2,1,3,2,2,3,4,3,5,4,4,5,6]:
+			faces.append(n+index)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = ink
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = faces
+	grass.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = Paddy
 	grass.surface_set_material(0,mat)
-	for start in range(36,396,20):
-		var plants: Array[Transform3D] = []
-		var strip := rng.randf_range(0.56,1.1)
-		for i in 35:
-			var x := start+i * 0.571
+	return grass
+
+
+## Small spatial batches. Looking at a face from the road should not also
+## draw the field across the rails, or all the plants behind the camera.
+static func crops(parent: Node3D, first := 36, finish := 396) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 27857
+	var grass := _seedlings(rng)
+	for start in range(first,finish,12):
+		rng.seed = 27857 + start
+		var cells := {}
+		var strip := 0.87 + 0.16*sin(start*0.087)
+		for i in 24:
+			var x := start+i * 0.5
 			var z0 := lane(x)
 			if absf(x-CANAL) < 6.6:
 				continue
-			for j in 230:
-				var z := z0-29+j*0.657
-				if z > 88:
+			for j in 174:
+				var z := z0-22+j*0.522
+				if z > 78.5:
 					break
 				var from_road := z-z0
-				if bare(Vector2(x,z),from_road) or (z>=51 and z<63.0) or fmod(z+60,18)<0.5:
+				if bare(Vector2(x,z),from_road) or (z>=51 and z<63.0) or fposmod(z+60.0,18.0)<0.5:
 					continue
-				if (absf(from_road)>16.0 and absf(z-58)>14.0 and rng.randf() < 0.79) or rng.randf()<0.075:
+				if (absf(from_road)>13.0 and absf(z-58)>15.0) or rng.randf()<0.047:
 					continue
 				var scale_up := smoothstep(3,4.8,absf(from_road)) * strip
-				var tall := rng.randf_range(0.58,1.09) * (0.22 + scale_up)
-				var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(1.47,tall,1.42))
+				var tall := rng.randf_range(0.71,1.14) * (0.26 + scale_up)
+				var b := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(1.17,tall,1.14))
 				var y := 0.0 if z<49 else Road.grade(x)-0.12
-				plants.append(Transform3D(b,Vector3(x+rng.randf_range(-0.23,0.23),y,z+rng.randf_range(-0.19,0.19))))
-		if plants.is_empty():
-			continue
-		var patch := MultiMesh.new()
-		patch.transform_format = MultiMesh.TRANSFORM_3D
-		patch.mesh = grass
-		patch.instance_count = plants.size()
-		for i in plants.size():
-			patch.set_instance_transform(i,plants[i])
-		var part := MultiMeshInstance3D.new()
-		part.name = "StandingCrop"
-		part.multimesh = patch
-		part.visibility_range_end = 61.0
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(part)
+				var cell := floori(z/12)
+				if not cells.has(cell):
+					cells[cell] = []
+				cells[cell].append(Transform3D(b,Vector3(x+rng.randf_range(-0.135,0.135),y,z+rng.randf_range(-0.145,0.145))))
+		for plants: Array in cells.values():
+			var patch := MultiMesh.new()
+			patch.transform_format = MultiMesh.TRANSFORM_3D
+			patch.mesh = grass
+			patch.instance_count = plants.size()
+			for i in plants.size():
+				patch.set_instance_transform(i,plants[i])
+			var part := MultiMeshInstance3D.new()
+			part.name = "StandingCrop"
+			part.multimesh = patch
+			part.visibility_range_end = 35.0
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(part)
 
 
 static func groves(parent: Node3D) -> void:
@@ -214,9 +271,22 @@ static func groves(parent: Node3D) -> void:
 			var z := lane(x)-rng.randf_range(22.0,57.0) if j%2==0 else rng.randf_range(71.0,100.0)
 			far.append(Craft.place(x,-0.3+Road.grade(x)*float(z>54),z,Vector3(0,j*68,0),rng.randf_range(0.58,1.39)))
 		if not trees.is_empty():
-			var close := Factory.create_grove({"tall":9.2,"spread":4.35,"seed":128+i},trees)
-			parent.add_child(close)
-		var background := Factory.create_grove({"tall":11.6,"spread":5.1,"seed":372+i},far)
+			for m in 2:
+				var row: Array[Transform3D] = trees.slice(m,trees.size(),2)
+				if row.is_empty():
+					continue
+				var close := Factory.create_grove({
+					"habit":"wide" if m else "tall","tall":7.5 if m else 10.2,
+					"spread":4.1 if m else 2.74,"seed":128+i+m*11,
+					"clumps":24,"sprays":58 if m else 45,"spray_size":0.88,
+					"hue":Color(0.62,0.98,1.2) if m else Color(0.42,0.89,1.27)},row)
+				parent.add_child(close)
+				for piece: GeometryInstance3D in close.get_children():
+					piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					piece.visibility_range_end = 142
+		var background := Factory.create_grove({
+			"habit":"wide" if i%2 else "tall","tall":10.7,"spread":4.6,"seed":372+i,
+			"sprays":22,"spray_size":1.53,"clumps":16,"hue":Color(0.44,0.87,1.23)},far)
 		parent.add_child(background)
 		for piece: GeometryInstance3D in background.find_children("*","GeometryInstance3D",true,false):
 			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

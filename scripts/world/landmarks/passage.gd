@@ -12,6 +12,9 @@ const LAHORE := Vector3(-46, -3.74, 294.5)
 const AMRITSAR := Vector3(-24, 0, 108)
 const CITIES := ["Lahore", "Amritsar"]
 const DISTANCE := 240.0
+# Macfarquhar, Amritsar District, p. 175. Order is attested, distances compressed.
+const DISTRICT := ["Atari", "Gurusar Sutlani", "Khasa", "Chheharta"]
+const BOARDS := [-6.0, 25.0, 53.0, 82.0]
 var coach := Node3D.new()
 var elapsed := 0.0
 var eastbound: bool
@@ -44,6 +47,33 @@ func _init(to_amritsar: bool) -> void:
 	name = "RailPassage"
 
 
+func _district_line(land: Craft) -> void:
+	# Run the parallel track beyond the visible district to avoid a dead end.
+	for x in [-120, 0, 120]:
+		land.set_at(Craft.place(x, 0, 5.1), func(): Station.track(land, -60, 60))
+	for i in DISTRICT.size():
+		var x: float = BOARDS[i]
+		land.box("earth", Vector3(x, 0.1, -5.15), Vector3(16, 0.46, 6), Color("cdb290"))
+		land.box("matt", Vector3(x, 0.34, -2.34), Vector3(16, 0.06, 0.36), Color("eddab4"))
+		land.set_at(Craft.place(x, 0.33, -6.5), func(): Station.name_board(land, 5.6))
+		var sign := Station.letters(DISTRICT[i], 0.32, Color("30251a"))
+		sign.position = Vector3(x, 2.28, -6.39)
+		add_child(sign)
+		land.set_at(Craft.place(x - 5, 0.33, -5.4), func(): Station.bench(land, 2.2))
+		land.set_at(Craft.place(x + 4, 0.33, -5.9), func(): Things.basket(land, 0.35, 0.44))
+
+
+func passing() -> String:
+	# Change at the midpoint so a one-frame fields caption cannot flash between signs.
+	var x := coach.position.x
+	if x < BOARDS.front() - 14.0 or x > BOARDS.back() + 14.0:
+		return ""
+	for i in range(1, DISTRICT.size()):
+		if x < (BOARDS[i - 1] + BOARDS[i]) * 0.5:
+			return DISTRICT[i - 1]
+	return DISTRICT.back()
+
+
 func _ready() -> void:
 	var car := Craft.new(47)
 	car.steady = true
@@ -58,6 +88,7 @@ func _ready() -> void:
 	)
 	for offset in [-120, 0, 120]:
 		land.set_at(Craft.place(offset, 0, 0), func(): Station.track(land, -60, 60))
+	_district_line(land)
 	for end in [-1, 1]:
 		var x: float = end * DISTANCE / 2
 		land.box("matt", Vector3(x, 0.42, -6.1), Vector3(44, 1.00, 8), Color("b8a181"))
@@ -92,20 +123,20 @@ func _ready() -> void:
 			var length: float = plot[1]
 			land.box(
 				"ground",
-				Vector3(plot[0], -0.03, side * 38),
-				Vector3(length, 0.11, 64),
+				Vector3(plot[0], -0.03, side * 38 + (2 if side > 0 else 0)),
+				Vector3(length, 0.11, 60 if side > 0 else 64),
 				Color(plot[2]),
 				Vector3.ZERO,
 				0
 			)
 			land.box(
 				"earth",
-				Vector3(plot[0] + length / 2, 0, side * 38),
-				Vector3(1.1, 0.6, 64),
+				Vector3(plot[0] + length / 2, 0, side * 38 + (2 if side > 0 else 0)),
+				Vector3(1.1, 0.6, 60 if side > 0 else 64),
 				Color("b99168")
 			)
 		for i in 11:
-			var at := Vector3(i * 19 - 95, 0, side * 4)
+			var at := Vector3(i * 19 - 95, 0, 8.4 if side > 0 else -8.6)
 			land.rod("timber", at, at + Vector3.UP * 5.4, 0.09)
 			land.box("timber", at + Vector3.UP * 5, Vector3(0.12, 0.11, 1.2))
 			if i < 10:
@@ -153,6 +184,9 @@ func advance(delta: float) -> void:
 
 
 func description() -> String:
+	var station := passing()
+	if station != "":
+		return "Passing " + station
 	if elapsed < 5:
 		return "From the cart to a wooden carriage. We find a place by the window."
 	if elapsed < TIME - 5:

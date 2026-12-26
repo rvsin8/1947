@@ -810,13 +810,13 @@
     },
     {
       "id": "landmark_rail",
-      "claim": "The railway connected Lahore and Amritsar before Partition.",
+      "claim": "The Lahore line ran through Atari, Gurusar Sutlani, Khasa and Chheharta toward Amritsar. The Amritsar district section was double track.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/passage.gd"
       ],
       "to_check": "Verify summer service and travel conditions against a period timetable. The game duration and cart connections are fictional.",
-      "source": "Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
+      "source": "A. Macfarquhar, Amritsar District, section G, p. 175, paragraph 2. https://archive.org/details/dli.csl.2859/page/n185/mode/1up and Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
       "status": "UNVERIFIED",
       "needs_review": true
     }

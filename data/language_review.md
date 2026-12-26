@@ -7,6 +7,7 @@ The intro and Places of refuge use Latin lettering. Please check the place names
 |------|-----------|------------------|--------|
 | Gurdwara Dera Sahib | Places of refuge | Sikh place of worship in Lahore | UNVERIFIED |
 | Badshahi Mosque | Places of refuge | Mosque in Lahore | UNVERIFIED |
+| Atari, Gurusar Sutlani, Khasa, Chheharta | Places of refuge, railway | District gazetteer spellings. Check against contemporary railway usage and sign scripts. | UNVERIFIED |
 | Hazuri Bagh | Places of refuge | Garden between the fort and mosque | UNVERIFIED |
 | Shri Durgiana Mandir | Places of refuge | Hindu temple in Amritsar | UNVERIFIED |
 | tonga | station and passage assets | Two-wheeled horse carriage | UNVERIFIED |

@@ -43,6 +43,24 @@ func walk(x: float, z: float) -> void:
 
 
 func run() -> void:
+	for direction in [true, false]:
+		var trip := Passage.new(direction)
+		var seen := []
+		var gap := false
+		for tick in 241:
+			trip.advance(0.1)
+			var board := trip.passing()
+			if seen.size() in [1, 2, 3] and board == "":
+				gap = true
+			if board != "" and not seen.has(board):
+				seen.append(board)
+		var expected := ["Atari", "Gurusar Sutlani", "Khasa", "Chheharta"]
+		if not direction:
+			expected.reverse()
+		check(not gap, "Flicker between stations")
+		check(seen == expected, "District sequence %s" % [seen])
+		trip.coach.free()
+		trip.free()
 	root.add_child(game)
 	# Begin beside the pavilion, without clipping the raised platform.
 	game.child.place(Vector3(-12, -3.72, 294.5), 0)

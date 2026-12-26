@@ -159,6 +159,23 @@ From the mosque steps face the fort, walk to the white pavilion and turn right. 
 
 The [Amritsar District Gazetteer, chapter IV B, p. 123, Railways](https://archive.org/details/in.ernet.dli.2015.105589) describes the North-Western State Railway approaching Amritsar from Lahore. The [OCR transcription](https://archive.org/download/in.ernet.dli.2015.105589/2015.105589.Gazetteer-Of-The-Amritsar-District_djvu.txt) is particularly poor in this paragraph. It establishes a pre-Partition connection. No inference about the precise opening year or an August 1947 departure is made from this text.
 
+### District station sequence and maps
+
+Macfarquhar, [Amritsar District, section G, p. 175, paragraph 2](https://archive.org/details/dli.csl.2859/page/n185/mode/1up) ([scanned page](https://archive.org/download/dli.csl.2859/2859/page/n185.jpg)) places the North Western Railway’s western district entry near Atari. It describes 17 miles to Amritsar and a double line through the district. The game uses the gazetteer spellings in order eastbound and reverses the sequence westbound. Each name marks a passing location. The account establishes neither a stopping pattern nor the language and lettering of individual signs.
+
+| Eastbound order | Model coordinate along track, m |
+| --- | ---: |
+| Lahore | −120 |
+| Atari | −6 |
+| Gurusar Sutlani | 25 |
+| Khasa | 53 |
+| Chheharta | 82 |
+| Amritsar | 120 |
+
+These positions are for readability from the window. The [four window views](district-stations.jpg) and rail film show the physical boards without the live passing captions because the capture script suspends normal physics updates. During play the nearest station name appears in the lower caption between the first and last boards. The second track extends through the short scene to avoid an artificial dead end. The model uses the existing 1.676 m rail centre spacing within a track and an estimated 5.1 m between track axes. The platforms, signs, telegraph lines, benches and baskets are reconstruction choices.
+
+The University of Texas [Army Map Service NH 43-2, Lahore, recto](https://maps.lib.utexas.edu/maps/ams/india/nh-43-02a.jpg) shows paired cross-ticks on the Lahore approach, consistent with the multiple-track legend. The lower margin dates compilation to 1955 from Survey of India one-inch sheets of 1937–43 and half-inch sheets of 1921–43. The map also carries a 1956 notice. Use it only as a later comparison. The [verso, Amritsar and Vicinity, approximately 1:25,000](https://maps.lib.utexas.edu/maps/ams/india/nh-43-02b.jpg) shows the goods shed, Gobind Garh Fort, Hathi Gate and Lohgarh Gate but does not resolve the island crossing. The [1930 Mahan Kosh map](https://commons.wikimedia.org/wiki/File:Map_of_Amritsar_with_the_locations_of_Sikh_sites_labelled,_as_published_in_the_Mahan_Kosh_(1930).jpg) focuses on Sikh sites in the old city. Neither is a basis for asserting a surveyed bridge angle or placing a modern national boundary in the scene.
+
 ### Amritsar street lighting and the settlement record
 
 A. Macfarquhar, *Punjab District Gazetteers, Amritsar District*, [preface, July 1947](https://archive.org/details/dli.csl.2859/page/n1/mode/1up), explains that the manuscript retained conditions from the wartime settlement. This is a later printing of an earlier account. [Page 176](https://archive.org/details/dli.csl.2859/page/n186/mode/1up) describes the Lahore railway link. [Page 243, Electric lighting](https://archive.org/details/dli.csl.2859/page/n253/mode/1up) records more than 6,500 electric streetlights and service extending to the outer municipal area. The [scanned page](https://archive.org/download/dli.csl.2859/2859/page/n253.jpg) establishes the citywide technology. It cannot locate individual poles, establish uninterrupted service during Partition, or date lighting inside the temple precinct. I found no bridge bearing in this account.
@@ -169,9 +186,9 @@ Modern [Lahore Junction](https://en.wikipedia.org/wiki/Lahore_Junction_railway_s
 
 ### Reconstruction and testing
 
-Players see the cart stands and the view from a third-class carriage. The ride compresses the stations, fields and villages into 240 model metres. The carts’ journeys and boarding are elided. The city scene is hidden while the coach runs and replaced on arrival. This is a transition between local scenes, without an intercity loading screen. The 24-second ride advances 90 fictional minutes including transfers, even when skipped. No service number or historical timetable is implied. The two platform views are representative, with English labels for navigation. The route is separate from the family’s train and does not describe safe travel on any particular day during Partition.
+Players see the cart stands and the view from a third-class carriage. The ride compresses the stations, fields and villages into 240 model metres. The carts’ journeys and boarding are elided. The city scene is hidden while the coach runs and replaced on arrival. This is a transition between local scenes, without an intercity loading screen. The 24-second ride advances 90 fictional minutes including transfers, even when skipped. No service number or historical timetable is implied. The platforms are representative, with English labels for navigation. The route is separate from the family’s train and does not describe safe travel on any particular day during Partition.
 
-Run `godot --headless --fixed-fps 60 --script tests/landmark_rail.gd` to test walking to the stand, cancelling, travelling, pausing, disembarking, following the new street to the island and back, and skipping the return ride. The film samples the ride at six frames per story-sequence second and plays it back at twelve frames per second. It ends with an accelerated camera move down the approach. Run `godot --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 12 --script tests/rail_camera.gd -- /tmp/ride` to recreate the frames.
+Run `godot --headless --fixed-fps 60 --script tests/landmark_rail.gd` to test both station sequences, caption continuity, walking to the stand, cancelling, travelling, pausing, disembarking, following the new street to the island and back, and skipping the return ride. The film samples the ride at six frames per story-sequence second and plays it back at twelve frames per second. It ends with an accelerated camera move down the approach. Run `godot --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 12 --script tests/rail_camera.gd -- /tmp/ride` to recreate the frames.
 
 ## Published browser build
 

@@ -21,6 +21,7 @@ const FADE_OUT := 0.9
 
 ## Set before the cover is added: there is a story to go on with, and where it stands.
 var can_continue := false
+var unreadable := false
 var kept_words := ""
 var leaving := false
 
@@ -89,6 +90,8 @@ func _build_menu() -> void:
 			inset.add_theme_constant_override("margin_bottom", 6)
 			inset.add_child(where)
 			list.add_child(inset)
+	if unreadable:
+		list.add_child(MenuKit.text("Couldn’t read the saved story.", 16, 0.0, Color("7d3528")))
 	_begin = MenuKit.button("Begin", func() -> void: _on_begin(_begin, begun))
 	list.add_child(_begin)
 	if _first == null:
@@ -192,7 +195,7 @@ func _leave(way: Signal) -> void:
 ## A kept story is only written over when this is chosen twice.
 func _on_begin(line: Button, way: Signal) -> void:
 	const SURE := "Begin anew? The kept story goes."
-	if can_continue and line.text != SURE:
+	if (can_continue or unreadable) and line.text != SURE:
 		_begin.text = "Begin"
 		_morning.text = Text.PARTS["train"]
 		line.text = SURE

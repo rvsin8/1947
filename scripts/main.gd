@@ -96,10 +96,14 @@ func _show_cover() -> void:
 	add_child(_cover_layer)
 	cover = CoverScreen.new()
 	cover.name = "Cover"
-	var kept := SaveGame.read()
+	var kept := SaveGame.read(Story.playable)
 	cover.can_continue = Text.PARTS.has(kept.get("beat", ""))
 	if cover.can_continue:
 		cover.kept_words = _where(kept)
+		if SaveGame.recovered:
+			cover.kept_words = "Recovered  ·  " + cover.kept_words
+	else:
+		cover.unreadable = SaveGame.has_files()
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
 	cover.continued.connect(_go_on)
@@ -211,19 +215,21 @@ func _begin_morning() -> void:
 
 ## A new story, but the ways that it has already gone stay known.
 func _start_anew() -> void:
-	var before := SaveGame.read()
+	var before := SaveGame.read(Story.playable)
 	_close_cover()
 	story.recall_endings(before.get("seen", []))
 	story.recall_mornings(before.get("mornings", []))
 
 
 func _go_on() -> void:
-	var data := SaveGame.read()
+	var data := SaveGame.read(Story.playable)
 	_close_cover()
 	if story.restore(data):
 		_play(story.beat)
 	else:
-		_play("radio")
+		# The record may have changed while the menu was open. Do not
+		# overwrite it with the opening scene on a request to continue.
+		_show_cover()
 
 
 func _play(from: String) -> void:
@@ -294,6 +300,7 @@ func _pause() -> void:
 	Controls.hold_mouse(false)
 	hud.show_play(false)
 	pause = PauseMenu.new()
+	pause.save_ok = story.save_ok
 	pause.name = "Pause"
 	pause.resumed.connect(func() -> void:
 		_resume()

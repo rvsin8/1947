@@ -129,7 +129,7 @@ func play(kept: Dictionary) -> void:
 		await _wake()
 	_offer_everything()
 	_ready_to_save = true
-	if kept.get("departed") == true and clock.minute >= LEAVES:
+	if is_same(kept.get("departed"), true) and clock.minute >= LEAVES:
 		# The station clock has already struck. Never give a player another step
 		# between resuming and the family being counted.
 		story.hud.lids.closure = 0.0
@@ -1264,16 +1264,26 @@ func to_save() -> Dictionary:
 
 
 ## Goes on where the story was kept. False if it cannot be used: then the morning begins anew.
-func _take_up(kept: Dictionary) -> bool:
+static func valid_record(kept: Variant) -> bool:
+	if not kept is Dictionary:
+		return false
 	var minute: Variant = kept.get("minute")
 	var at: Variant = kept.get("child")
-	if not (minute is float or minute is int) or not is_finite(minute) or float(minute) < SEVEN or float(minute) > LEAVES or (float(minute) == LEAVES and kept.get("departed") != true) or not (at is Array) or at.size() != 5 \
+	if not (minute is float or minute is int) or not is_finite(minute) or float(minute) < SEVEN or float(minute) > LEAVES or (float(minute) == LEAVES and not is_same(kept.get("departed"), true)) or not (at is Array) or at.size() != 5 \
 			or not at.all(func(x: Variant) -> bool: return (x is float or x is int) and is_finite(x)):
 		return false
 	if not kept.get("from_mother", []) is Array or not kept.get("said_once", []) is Array:
 		return false
-	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4:
+	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4 or absf(at[3]) > 100000.0 or absf(at[4]) > 90.0:
 		return false
+	return Household.valid_record(kept.get("house"))
+
+
+func _take_up(kept: Dictionary) -> bool:
+	if not valid_record(kept):
+		return false
+	var minute: float = kept.minute
+	var at: Array = kept.child
 	clock.set_to(float(minute))
 	train.stand_at(clock.minute)
 	station.open_doorway(train.standing)
@@ -1292,16 +1302,17 @@ func _take_up(kept: Dictionary) -> bool:
 	for id: Variant in kept.get("said_once", []):
 		if id is String:
 			_said_once.append(id)
-	_asked_with = kept.get("asked_with") == true
-	_jumped = kept.get("jumped") == true
+	_asked_with = is_same(kept.get("asked_with"), true)
+	_jumped = is_same(kept.get("jumped"), true)
 	station.free_line(clock.minute >= 515)
-	from_keeper = kept.get("from_keeper") == true
-	told_half = kept.get("told_half") == true
-	has_shoes = kept.get("has_shoes") == true
-	bread = kept.get("bread") == true
-	lost = float(kept.get("lost", 0.0)) if kept.get("lost") is float or kept.get("lost") is int else 0.0
+	from_keeper = is_same(kept.get("from_keeper"), true)
+	told_half = is_same(kept.get("told_half"), true)
+	has_shoes = is_same(kept.get("has_shoes"), true)
+	bread = is_same(kept.get("bread"), true)
+	var away: Variant = kept.get("lost")
+	lost = clampf(away,0,LEAVES-SEVEN) if (away is float or away is int) and is_finite(away) else 0.0
 	story.stage.shoes.visible = not has_shoes
-	if kept.get("gate") == true:
+	if is_same(kept.get("gate"), true):
 		_open_dyers_gate()
 	station.move_people(clock.minute, func(_at: Vector3) -> bool: return false)
 	story.player.place(Vector3(at[0], at[1], at[2]), at[3], at[4])

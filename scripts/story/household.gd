@@ -617,21 +617,36 @@ func to_save() -> Dictionary:
 
 
 ## Reads it back. False if it cannot be used: then the morning begins again.
-func from_save(data: Variant) -> bool:
+static func valid_record(data: Variant) -> bool:
 	if not (data is Dictionary) or not (data.get("people") is Dictionary):
 		return false
+	var forms := {"father":["father"], "mother":["mother"], "sister":["girl","girl_up"],
+			"grandfather":["elder","elder_up"], "lampman":["lampman"]}
+	var walking := 0
 	for role in ROLES:
 		var one: Variant = data["people"].get(role)
-		if not (one is Dictionary) or not (one.get("doing") is String) or not _place(one.get("at")) is Vector3 or not str(one.get("figure", "")) in ["father", "mother", "girl", "girl_up", "elder", "elder_up", "lampman"]:
+		if not one is Dictionary or not one.get("doing") is String or not _place(one.get("at")) is Vector3:
 			return false
+		if one.get("figure") not in forms[role]:
+			return false
+		if one.has("walk"):
+			if not Walker.valid_walk(one.walk):
+				return false
+			walking += 1
+	return walking == 0 or walking == ROLES.size()
+
+
+func from_save(data: Variant) -> bool:
+	if not valid_record(data):
+		return false
 	_called = _number(data.get("called"), 0.0)
 	told_at = _number(data.get("told_at"), -1.0)
 	seen_at_train = _number(data.get("seen_at_train"), -1.0)
-	mother_knows = data.get("mother_knows") == true
+	mother_knows = is_same(data.get("mother_knows"), true)
 	said_with = str(data.get("said_with", "")) if str(data.get("said_with", "")) in ["father", "mother"] else ""
-	apart = data.get("apart") == true
-	called_on_her = data.get("called_on_her") == true
-	looked_out = data.get("looked_out") == true
+	apart = is_same(data.get("apart"), true)
+	called_on_her = is_same(data.get("called_on_her"), true)
+	looked_out = is_same(data.get("looked_out"), true)
 	var seen: Variant = _place(data.get("last_seen"))
 	if seen is Vector3:
 		last_seen = seen
@@ -663,10 +678,10 @@ func from_save(data: Variant) -> bool:
 
 
 static func _place(v: Variant) -> Variant:
-	if v is Array and v.size() == 3 and v.all(func(x: Variant) -> bool: return x is float or x is int):
+	if v is Array and v.size() == 3 and v.all(func(x: Variant) -> bool: return (x is float or x is int) and is_finite(x) and absf(x)<200.0):
 		return Vector3(v[0], v[1], v[2])
 	return null
 
 
 static func _number(v: Variant, otherwise: float) -> float:
-	return float(v) if v is float or v is int else otherwise
+	return float(v) if (v is float or v is int) and is_finite(v) and absf(v)<100000.0 else otherwise

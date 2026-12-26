@@ -458,6 +458,27 @@ func keeping() -> void:
 	var k := Handkerchief.new()
 	t.check(k.from_save(SaveGame.read()["knots"]) and k.is_tied("quiet_door") and k.parts("lamp_man") == Facts.ALL, "with its knots")
 	t.check(SaveGame.write(night_with([])) and SaveGame.read()["knots"]["heard"].is_empty(), "a later story replaces it")
+	# A staged save is never a playable choice. A completed .new is the
+	# most recent copy, even between the two renames of an exchange.
+	var discard := FileAccess.open(SaveGame.path+".writing",FileAccess.WRITE)
+	discard.store_string(JSON.stringify({"beat":"radio","version":1}))
+	discard.close()
+	t.same(SaveGame.read().beat,"august","an unfinished write cannot replace the story")
+	t.check(not SaveGame.write({"beat":"line","oversized":"a".repeat(SaveGame.LIMIT)}) and SaveGame.read().beat=="august","an overlong write leaves the original untouched")
+	var stage := FileAccess.open(SaveGame.path+".new",FileAccess.WRITE)
+	stage.store_string(JSON.stringify({"beat":"line","version":1}))
+	stage.close()
+	t.check(SaveGame.read().beat=="line" and SaveGame.recovered,"the exchange has a verifiable later record")
+	t.check(SaveGame.write({"beat":"train"}) and not SaveGame.recovered,"the exchange can be finished")
+	var interrupted := FileAccess.open(SaveGame.path,FileAccess.WRITE)
+	interrupted.store_string("{")
+	interrupted.close()
+	t.check(SaveGame.read().beat=="august" and SaveGame.recovered,"a truncated record has a safety copy")
+	t.check(SaveGame.write({"beat":"bundle"}) and SaveGame.read().beat=="bundle","a rescued game can be saved")
+	t.same(SaveGame._read(SaveGame.path+".previous").beat,"august","do not rotate a truncated record over its safety copy")
+	SaveGame.erase()
+	t.check(not SaveGame.has_files() and not FileAccess.file_exists(SaveGame.path+".writing"),"erasure includes working and rescue copies")
+	t.check(not SaveGame.write({"beat":7}),"an invalid checkpoint cannot replace a good one")
 	# Broken files are no stories, and no trouble.
 	var broken := {
 		"empty": "", "half": "{\"version\": 1, \"beat\": \"aug", "a list": "[1, 2]", "a word": "\"august\"", "another version": "{\"version\": 99, \"beat\": \"august\"}",
@@ -478,9 +499,27 @@ func keeping() -> void:
 	k.from_save({"corners": ["coins", "coins", "quiet_door", "ghost", "lamp_man"], "heard": {"quiet_door": {"parts": 255, "month": "never"}, "ghost": {"parts": 7}, "lamp_man": "?"}, "ever": {"quiet_door": "x", "ghost": 7}})
 	t.same(k.corners, ["coins", "", "quiet_door", ""] as Array[String], "corners after reading a half-broken file")
 	t.check(k.parts("quiet_door") == Facts.ALL and k.heard.size() == 1 and k.ever.size() == 1, "and only what makes sense is kept")
+	# A complete-looking file can still have a broken chapter.
+	await start_game(night_with(["quiet_door"]))
+	SaveGame.write({"beat":"crossing","journey":{"route":42}})
+	main._close_cover()
+	main._show_cover()
+	t.check(main.cover.can_continue and main.cover.kept_words.begins_with("Recovered"),"label a rescued story on the cover")
+	main._go_on()
+	await robot.rest(.4)
+	t.check(main.story.beat=="august" and main.story.knots.is_tied("quiet_door"),"recovery uses the last playable story")
+	t.same(SaveGame._read(SaveGame.path+".previous").beat,"august","a broken route has not replaced the good copy")
+	await start_game({"beat":"line","way":"door"})
+	t.check(main.cover.can_continue,"the story is there when the cover opens")
+	SaveGame.erase()
+	main._go_on()
+	await robot.rest(.3)
+	t.check(main.at==COVER and not main.cover.can_continue and not SaveGame.has_files(),"continue never starts a new game on a vanished record")
 	# The game itself takes a strange file for no story, too.
 	await start_game({"beat": "nowhere"})
-	t.check(not main.cover.can_continue, "an unknown part is not offered on the cover")
+	t.check(not main.cover.can_continue and main.cover.unreadable, "an unknown part is not offered on the cover")
+	main.cover._begin.pressed.emit()
+	t.check(not main.cover.leaving and SaveGame.read().beat=="nowhere","a damaged slot also needs a deliberate second choice before starting over")
 	t.check(not main.story.restore({"beat": "nowhere"}) and not main.story.restore({}), "and cannot be restored")
 	# 17 August is kept with the night before it, and nonsense in it does no harm.
 	var line := {"beat": "line", "way": "gate", "answered": ["he_stays", "ghost", 4], "night": night_with(["quiet_door"])}
@@ -1988,6 +2027,24 @@ func train_resume() -> void:
 	var kept := SaveGame.read()
 	var minute: float = m.clock.minute
 	t.near(kept.hour.minute, minute, 0.01, "a pause keeps the present minute")
+	t.check(Story.playable(kept),"the complete morning is playable")
+	var broken: Dictionary = kept.duplicate(true)
+	broken.hour.house.people.father.at[1] = INF
+	t.check(not Story.playable(broken),"the ground must be finite")
+	broken = kept.duplicate(true)
+	broken.hour.house.people.mother.walk.points = [[0,0,"bad"]]
+	t.check(not Story.playable(broken),"part of a path cannot put the family back at seven")
+	broken = kept.duplicate(true)
+	broken.hour.child[4] = 1e100
+	t.check(not Story.playable(broken),"an impossible saved camera is caught on the cover")
+	broken = kept.duplicate(true)
+	for key: String in ["asked_with","has_shoes","told_half","bread","from_keeper","gate","departed"]:
+		broken.hour[key] = "yes"
+	for key: String in ["mother_knows","apart","called_on_her","looked_out"]:
+		broken.hour.house[key] = "no"
+	broken.hour.house.people.sister.walk.waits = []
+	var preview_walk := Story.Morning.Household.Walker.new(null, null)
+	t.check(preview_walk.resume_walk(broken.hour.house.people.sister.walk) and not preview_walk.waits,"the walker ignores an invalid flag")
 	await robot.rest(3.0)
 	t.near(m.clock.minute, minute, 0.0001, "the clock respects a pause")
 	m = await _train_start(kept)

@@ -71,6 +71,7 @@ var seen: Array[String] = []
 var mornings: Array[String] = []
 ## The way that the family has taken through the night: "door", "gate" or "dawn".
 var way := ""
+var save_ok := true
 var speaking := false
 var kerchief: HandkerchiefView
 ## Somebody waits for the child's answer.
@@ -151,7 +152,9 @@ func _keep() -> void:
 					"post": _sunday.record() if is_instance_valid(_sunday) else _post})
 		"passage", "crossing", "after":
 			data.merge({"way":way,"answered":_answered.duplicate(),"journey":journey.to_save()})
-	SaveGame.write(data)
+	save_ok = SaveGame.write(data)
+	if not save_ok:
+		hud.hint("Couldn’t save. Check free space and write access.", 12.0)
 
 
 func checkpoint() -> void:
@@ -163,6 +166,20 @@ func checkpoint() -> void:
 		passage.checkpoint()
 	if beat == "crossing" and crossing != null:
 		crossing.checkpoint()
+
+
+## Inspect an entry on the cover without changing any live people.
+static func playable(data: Dictionary) -> bool:
+	var chapter: Variant = data.get("beat")
+	if chapter not in BEATS:
+		return false
+	if chapter in ["passage","crossing","after"]:
+		return Journey.new().from_save(data.get("journey"))
+	if chapter == "train" and data.has("hour"):
+		if not data.hour is Dictionary:
+			return false
+		return data.hour.is_empty() or Morning.valid_record(data.hour)
+	return true
 
 
 ## Takes up a saved story. False if it cannot be used.

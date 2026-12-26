@@ -38,12 +38,18 @@ const NAMES := {
 const PLATES := {
 	"july": "LAHORE   ·   25 JULY 1947, 5:45 PM",
 	"bundle": "SUNDAY, 10 AUGUST 1947",
-	"train": "WEDNESDAY, 13 AUGUST 1947, 7:00 AM",
+	"train": "WEDNESDAY, 13 AUGUST 1947",
 	"august": "14 AUGUST 1947 — LAHORE",
 	"line": "SUNDAY, 17 AUGUST 1947",
 	"preview_july": "PREVIEW: JULY 1947 (F9: back)",
 	"preview_august": "PREVIEW: 14 AUGUST 1947 (F9: back)",
 }
+
+## Use the same whole minute as the three clocks at the station.
+static func morning_time(minute: float) -> String:
+	var elapsed := clampi(floori(minute), 420, 520)
+	return "%d:%02d AM" % [elapsed / 60, elapsed % 60]
+
 
 ## The parts of the story, as the cover names the one that is kept.
 const PARTS := {

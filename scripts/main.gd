@@ -118,6 +118,10 @@ func _where(kept: Dictionary) -> String:
 	if kept["beat"] in ["passage","crossing","after"]:
 		return Text.PARTS[kept.beat]
 	var morning: bool = kept["beat"] == "train"
+	if morning and kept.get("hour") is Dictionary:
+		var minute: Variant = kept.hour.get("minute")
+		if (minute is float or minute is int) and is_finite(minute) and minute >= 420 and minute <= 520:
+			return Text.PARTS.train + "   ·   " + Text.morning_time(minute)
 	var seen: Variant = kept.get("mornings" if morning else "seen", [])
 	var all: Array = MorningText.ALL_ENDS if morning else Text.ENDINGS.keys()
 	var ways := 0

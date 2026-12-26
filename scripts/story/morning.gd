@@ -100,8 +100,8 @@ func _init(teller: Node) -> void:
 func play(kept: Dictionary) -> void:
 	var hud: Node = story.hud
 	hud.lids.closure = 1.0
-	hud.plate(Text.PLATES["train"])
 	if kept.is_empty():
+		hud.plate(Text.PLATES.train + ", " + Text.morning_time(SEVEN))
 		story.say(Words.SCENES["night_before"])
 	station = Station.new()
 	await station.build(story.stage)
@@ -119,10 +119,14 @@ func play(kept: Dictionary) -> void:
 	story.voices = _marks
 	_open_the_ways()
 	story.ticked.connect(_tick)
-	if kept.is_empty() or not _take_up(kept):
-		await _wake()
-	else:
+	var restored := not kept.is_empty() and _take_up(kept)
+	if not kept.is_empty():
+		hud.plate(Text.PLATES.train + ", " + Text.morning_time(clock.minute if restored else SEVEN))
+	if restored:
+		_show_hour()
 		hud.lids.move_to(0.0, 2.0)
+	else:
+		await _wake()
 	_offer_everything()
 	_ready_to_save = true
 	if kept.get("departed") == true and clock.minute >= LEAVES:
@@ -1263,8 +1267,8 @@ func to_save() -> Dictionary:
 func _take_up(kept: Dictionary) -> bool:
 	var minute: Variant = kept.get("minute")
 	var at: Variant = kept.get("child")
-	if not (minute is float or minute is int) or float(minute) < SEVEN or float(minute) > LEAVES or (float(minute) == LEAVES and kept.get("departed") != true) or not (at is Array) or at.size() != 5 \
-			or not at.all(func(x: Variant) -> bool: return x is float or x is int):
+	if not (minute is float or minute is int) or not is_finite(minute) or float(minute) < SEVEN or float(minute) > LEAVES or (float(minute) == LEAVES and kept.get("departed") != true) or not (at is Array) or at.size() != 5 \
+			or not at.all(func(x: Variant) -> bool: return (x is float or x is int) and is_finite(x)):
 		return false
 	if not kept.get("from_mother", []) is Array or not kept.get("said_once", []) is Array:
 		return false

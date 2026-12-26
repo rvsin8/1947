@@ -316,13 +316,13 @@ func _build_courtyard() -> void:
 ## What the child cannot walk through in and around the courtyard.
 func _build_solids() -> void:
 	Solid.box(self, Vector3(0, -0.25, 0), Vector3(9.3, 0.5, 9.3))
-	Solid.box(self, Vector3(0, 1.67, -COURT_HALF - 2.8), Vector3(10.4, 3.35, 5.6))
-	Solid.box(self, Vector3(0, 1.52, COURT_HALF + 2.6), Vector3(10.4, 3.05, 5.2))
-	Solid.box(self, Vector3(COURT_HALF + 0.25, 1.8, 0), Vector3(0.5, 3.6, 9.5))
+	Solid.masonry(self, Vector3(0, 1.67, -COURT_HALF - 2.8), Vector3(10.4, 3.35, 5.6))
+	Solid.masonry(self, Vector3(0, 1.52, COURT_HALF + 2.6), Vector3(10.4, 3.05, 5.2))
+	Solid.masonry(self, Vector3(COURT_HALF + 0.25, 1.8, 0), Vector3(0.5, 3.6, 9.5))
 	# The west wall, either side of the lane door and over it.
-	Solid.box(self, Vector3(-4.72, 1.35, -1.15), Vector3(0.44, 2.7, 7.2))
-	Solid.box(self, Vector3(-4.72, 1.35, 4.15), Vector3(0.44, 2.7, 1.2))
-	Solid.box(self, Vector3(-4.72, 2.35, 3.0), Vector3(0.44, 0.7, 1.2))
+	Solid.masonry(self, Vector3(-4.72, 1.35, -1.15), Vector3(0.44, 2.7, 7.2))
+	Solid.masonry(self, Vector3(-4.72, 1.35, 4.15), Vector3(0.44, 2.7, 1.2))
+	Solid.masonry(self, Vector3(-4.72, 2.35, 3.0), Vector3(0.44, 0.7, 1.2))
 	for bed: Array in [[Vector3(-2.3, 0, -1.6), 2.0], [Vector3(-2.4, 0, 0.75), 6.0], [GRANDFATHERS_BED, GRANDFATHERS_TURN]]:
 		Solid.box(self, bed[0] + Vector3(0, 0.23, 0), Vector3(2.0, 0.46, 1.1), deg_to_rad(bed[1]))
 	for jar: Array in [[0.62, -4.12, 0.19, 0.36], [3.85, 3.75, 0.30, 0.73], [3.25, 3.95, 0.24, 0.45], [3.95, 3.15, 0.19, 0.27], [3.86, -3.82, 0.33, 0.82], [3.30, -4.08, 0.23, 0.43], [4.10, -3.15, 0.17, 0.24]]:

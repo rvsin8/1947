@@ -129,14 +129,14 @@ func _block(here: Transform3D, from: float, to: float, low: float, high: float, 
 	if to - from < 0.02:
 		return
 	var foot := low - (0.4 if low == 0.0 else 0.0)
-	Solid.box(self, here * Vector3((from + to) * 0.5, (foot + high) * 0.5, 0), Vector3(to - from, high - foot, WALL), here.basis.get_euler().y, layer)
+	Solid.masonry(self, here * Vector3((from + to) * 0.5, (foot + high) * 0.5, 0), Vector3(to - from, high - foot, WALL), here.basis.get_euler().y, layer)
 
 
 ## A flat-roofed house whose body stops the child.
 func house(at: Vector2, turn_deg: float, params: Dictionary) -> void:
 	var size: Vector3 = params["size"]
 	put("house", Vector3(at.x, GROUND - 0.02, at.y), turn_deg, params)
-	Solid.box(self, Vector3(at.x, size.y * 0.5, at.y), size, deg_to_rad(turn_deg))
+	Solid.masonry(self, Vector3(at.x, size.y * 0.5, at.y), size, deg_to_rad(turn_deg))
 
 
 ## Something solid to stand in the way: its look, and a box as big as `size`.

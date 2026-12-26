@@ -750,8 +750,8 @@
     },
     {
       "id": "landmark_dera_materials",
-      "claim": "Latif described silk, marble railings and mirror-inlaid stucco at Guru Arjan’s shrine in Lahore.",
-      "date": "1892",
+      "claim": "The 1947 Dera Sahib study provisionally retains silk, marble railings and mirror-inlaid stucco described by Latif in 1892.",
+      "date": "1947",
       "used_in": [
         "scripts/world/landmarks/dera_sahib.gd"
       ],
@@ -762,8 +762,8 @@
     },
     {
       "id": "landmark_badshahi_reservoir",
-      "claim": "Latif described a central reservoir for ablutions in the Badshahi Mosque courtyard.",
-      "date": "1892",
+      "claim": "The 1947 Badshahi Mosque study provisionally retains the central ablution reservoir described by Latif in 1892.",
+      "date": "1947",
       "used_in": [
         "scripts/world/landmarks/badshahi.gd"
       ],

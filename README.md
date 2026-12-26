@@ -98,6 +98,10 @@ About two minutes. Add `-- july` or other group names to run only a part; the na
 `--rendering-method gl_compatibility` as well, they run in the world as a browser gets it, with its
 scenery joined into large pieces.
 
+Run `python3 tools/check_landmarks.py` after import for the thirteen separate landmark checks.
+Use `--godot /path/to/godot` to select the editor and `--project build/web_copy` to check the
+imported browser assets. Rendering checks need a display and are documented in the dossier.
+
 ## Export
 Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use
 Project, "Export", or:

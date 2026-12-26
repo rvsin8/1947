@@ -1,7 +1,19 @@
 # Three places of worship in August 1947
 Research register • preliminary • baseline d48d1bd
 
-## What the player can reach
+## Review scope
+
+The optional **Places of refuge** chapter shares a clock across three visits. The existing family route and its timed train remain separate. These are playable architectural studies. The primary sources cited below establish individual features at particular dates. They do not certify every detail for August 1947.
+
+| Landmark | Walkable in this build | Evidence still needed |
+| --- | --- | --- |
+| [Dera Sahib](dera-study.mp4) | Ground hall and passage around the railed platform | A dated plan locating the platform, chambers, staircase and well, plus records of the 1947 fittings and access |
+| [Badshahi Mosque](badshahi-court.mp4) | East steps, gate, court, both sides of the reservoir and [prayer hall](badshahi-study.mp4) | Restoration drawings or site records for 1939–60, including paving levels, side rooms, towers and access restrictions |
+| [Durgiana Mandir](durgiana-study.mp4) | Bank, crossing and lower circuit around the screened centre | A dated bridge survey and construction sequence, including upper-floor access and sanctum boundaries |
+
+The [Lahore walk](lahore-walk.mp4) stays in one scene. The [rail journey](rail-passage.mp4) swaps cities while the child travels. Historical review of the reconstructed spaces, practices and language remains outstanding. See the [claim register](../data/historical_claims.json) and [language review](../data/language_review.md).
+
+## Baseline map audit
 
 The two cities in [the painted intro](../scripts/intro/map_painting.gd) are longitude/latitude labels. The map's screen transform depends on zoom. [LahoreStage](../scripts/world/lahore_stage.gd) instead puts a fictional courtyard near the origin with north along −Z. [Ways](../scripts/world/ways.gd) connects the family door through the square or the dyers' lane to the station, ending at the train. There is no surveyed tie between the door and either city label. No route in this graph reaches Amritsar.
 
@@ -192,11 +204,13 @@ Run `godot --headless --fixed-fps 60 --script tests/landmark_rail.gd` to test bo
 
 ## Published browser build
 
-Netlify deployment `6b2f3bd5ab6ca045c07b5828` serves the [game](https://rvsin8-punjab-1947.netlify.app/). Release branch commit `5589c6b` documents the export. The production page returned HTTP 200 with `X-Robots-Tag: noindex` and `X-Content-Type-Options: nosniff`. Byte comparisons against the local export passed for `index.js`, `index.wasm.gz` and `index.pck.gz`.
+The first browser review below covers Netlify deployment `6b2f3bd5ab6ca045c07b5828` of the [game](https://rvsin8-punjab-1947.netlify.app/). Release branch commit `5589c6b` documents the export. The production page returned HTTP 200 with `X-Robots-Tag: noindex` and `X-Content-Type-Options: nosniff`. Byte comparisons against the local export passed for `index.js`, `index.wasm.gz` and `index.pck.gz`.
 
 Godot 4.8 stable, Compatibility renderer, reduced web assets. Geography, landmark review, touch, encounters, rail, Lahore walk and cover tests passed headlessly. Chromium ran the exported WebGL build locally at 844 × 390 with software rendering. From the cover, keyboard navigation opened [Dera Sahib](browser-review/qa47-dera.png), then the visit shortcuts opened [Badshahi Mosque](browser-review/qa47-mosque.png) and [Durgiana Mandir](browser-review/qa47-mandir.png). Escape opened the [visit menu](browser-review/qa47-menu.png).
 
 These captures establish browser rendering and navigation. The small text and bright paving warrant on-device review. Software rendering and synthetic touch input cannot establish sustained phone frame rates, thermal behaviour or legibility in daylight. Architectural evidence limits remain as described above.
+
+The last confirmed public build at this review was `74e8602`, Netlify deployment `6b2f4369b288e44aafad9e84`. The later rendering changes in `fe048c7` passed local checks. The hosting account reached its credit limit and Netlify skipped that deployment. Treat the submission counts below as local measurements.
 
 ## Repeatable frame test
 
@@ -226,3 +240,9 @@ For a physical device comparison record the model, OS, browser, power mode and d
 The earlier mosque was one mesh spanning the hall, court and gateway. Smaller bounds now let the renderer omit individual sections outside a camera or shadow frustum. The island crossing, railings and shrine have separate bounds. In Lahore the garden, fort edge and pavilion are separate, with groups of nearby trees sharing instances. OpenGL and mobile use two shadow cascades over 44 m. This trades distant shadow coverage and some extra visible draw calls for fewer shadow submissions. Geometry counts cannot predict frame time by themselves.
 
 [Repeat browser run after splitting the meshes](browser-review/frame-after.png). Chromium with SwiftShader at 640 × 360 and 100% 3D scale returned 0.4–2.6 fps. The six passes had 1, 2, 9, 10, 16 and 8 measured intervals. All remain below the reporting threshold for a percentile. Neither run supports a reliable speed comparison or a claim of playable performance on phones.
+
+## Clean regression run
+
+Godot 4.8 stable, official revision 6b1d9928d, Linux. A clean import of the full project skipped the research folder. The initial campaign run caught two entries using Latif’s publication year in the game-year field. The corrected entries retain 1892 in the evidence text and describe the 1947 depiction as provisional. With the original validation rules unchanged, the full campaign rerun passed 3,606 checks with zero failures.
+
+After a separate web export, `python3 tools/check_landmarks.py --project build/web_copy` passed all 13 checks using the Compatibility renderer headlessly, including both touch layouts. The [runner](../tools/check_landmarks.py) starts each test in its own process and treats engine errors as failures even if Godot exits normally. Accelerated runs emitted a Jolt job-pool warning. These checks do not establish the frame rate on a physical device.

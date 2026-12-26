@@ -10,6 +10,7 @@ const LaneShapes := preload("res://scripts/core/lane_shapes.gd")
 const WallShader: Shader = preload("res://shaders/earth_wall.gdshader")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const LeavesShader: Shader = preload("res://shaders/leaves.gdshader")
+const Stride := preload("res://scripts/world/stride.gd")
 const Face := preload("res://scripts/core/face.gd")
 const FolkShader: Shader = preload("res://shaders/folk.gdshader")
 const MESH_DIR := "res://assets/meshes/"
@@ -196,7 +197,7 @@ static func _dress(holder: Node3D, asset_name: String) -> void:
 			var plain := part.mesh.surface_get_material(i) as BaseMaterial3D
 			if plain == null:
 				continue
-			if FOLK.has(plain.resource_name):
+			if FOLK.has(plain.resource_name) or (asset_name=="elder_up" and plain.resource_name=="timber"):
 				part.set_surface_override_material(i, _folk_material(plain, who, asset_name, neck.position if neck != null else Vector3(0, 1.4, 0)))
 			elif SURFACES.has(plain.resource_name):
 				part.set_surface_override_material(i, material(plain.resource_name + "!"))
@@ -206,7 +207,7 @@ static func _folk_material(plain: BaseMaterial3D, who: String, asset: String, ne
 	var key := asset + plain.resource_name + str(plain.albedo_color) + str(neck)
 	if _materials.has(key):
 		return _materials[key]
-	var spec: Array = FOLK[plain.resource_name]
+	var spec: Array = FOLK.get(plain.resource_name,["","",1.0,{"roughness":0.76,"shine":0.19}])
 	var m := ShaderMaterial.new()
 	m.shader = FolkShader
 	if spec[0] != "":
@@ -216,6 +217,17 @@ static func _folk_material(plain: BaseMaterial3D, who: String, asset: String, ne
 	m.set_shader_parameter("tile", Vector2.ONE * float(spec[2]))
 	m.set_shader_parameter("tint", plain.albedo_color)
 	m.set_shader_parameter("neck", neck)
+	m.set_shader_parameter("ankles",Stride.ANKLES.get(asset,Vector2.ZERO))
+	var kind := plain.resource_name
+	if kind=="timber":
+		m.set_shader_parameter("drape",3)
+		m.set_shader_parameter("tint",Color("845135"))
+	elif kind=="muslin":
+		m.set_shader_parameter("drape",2)
+	elif kind=="check" or (asset in ["keeper","father","elder_up"] and kind=="cotton"):
+		m.set_shader_parameter("drape",1)
+	elif kind in ["sprig","dots"]:
+		m.set_shader_parameter("drape",4)
 	m.set_shader_parameter("pace", 0.85 + 0.3 * absf(sin(hash(who) * 0.001)))
 	Face.fit(m, asset, plain.resource_name, plain.albedo_color)
 	for setting: String in spec[3]:

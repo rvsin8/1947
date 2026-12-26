@@ -4,6 +4,7 @@ extends Node3D
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Face := preload("res://scripts/core/face.gd")
+const Stride := preload("res://scripts/world/stride.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 signal arrived
@@ -37,6 +38,7 @@ var _look := Vector2.ZERO
 var _path: Array[Vector3] = []
 var _speed := 1.1
 var _stride := 0.0
+var _steps := Stride.new()
 var _gait := 0.0
 var _turn_to: Variant = null
 var _goal: Variant = null
@@ -76,7 +78,9 @@ func wear(asset: String) -> void:
 		_parts.append(part)
 		_face.dress(part, role)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
-	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
+	var height := neck.position.y if neck != null else 1.4
+	_steps.fit(asset,height)
+	eye = (height + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
 	_look = Vector2.ZERO
 	_show_pose()
@@ -95,6 +99,7 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 		var mark := _holder.find_child(str(spot), true, false) as Node3D
 		at = mark.position * _size if mark != null else Vector3(0, 1.0, 0.3)
 	thing.position = at
+	thing.set_meta("grip",at)
 	thing.rotation_degrees = turn
 	add_child(thing)
 	_carried[what] = thing
@@ -174,7 +179,7 @@ func go_along(way: Array[Vector3], metres: float, seconds: float) -> void:
 	if went > 0.0001 and Vector2(ahead.x, ahead.z).length() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-seconds * 6.0))
 	_pace = went / maxf(seconds, 0.001)
-	_stride += went * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += went * PI / (_size*_steps.span)
 
 
 ## Has arrived, or stops for a moment.
@@ -238,6 +243,9 @@ func fall_quiet() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _led and absf(_aside)>0.002 and _holder!=null:
+		_aside = lerpf(_aside,0.0,1.0-exp(-delta*5.0))
+		_holder.position.x = _aside
 	if walking:
 		_walk_on(delta)
 	elif _goal != null:
@@ -247,7 +255,7 @@ func _process(delta: float) -> void:
 		rotation.y += clampf(left, -delta * 2.4, delta * 2.4)
 		if absf(left) < 0.02:
 			_turn_to = null
-	_gait = move_toward(_gait, 1.0 if walking else clampf(_pace / 1.1, 0.0, 1.0), delta * 3.5)
+	_gait = move_toward(_gait, 1.0 if walking else smoothstep(0.0,0.45,_pace), delta * 4.75)
 	var want := Vector2.ZERO
 	var following := 0.0
 	var at: Variant = gaze
@@ -273,6 +281,7 @@ func _walk_on(delta: float) -> void:
 	var left := to.length()
 	var step := _speed * delta
 	if left <= step + 0.02:
+		_stride += left * PI / (_size*_steps.span)
 		position = _path.pop_front()
 		if _path.is_empty():
 			walking = false
@@ -285,7 +294,7 @@ func _walk_on(delta: float) -> void:
 	step *= clampf(1.15 - absf(turn) * 0.6, 0.25, 1.0)
 	var on := to / left * step
 	position += Vector3(on.x, (_path[0].y - position.y) * step / left, on.z)
-	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += step * PI / (_size*_steps.span)
 
 
 func _keep_up(delta: float) -> void:
@@ -302,19 +311,35 @@ func _keep_up(delta: float) -> void:
 	position += Vector3(to.x, 0, to.z) / left * step + Vector3(0, to.y * minf(step / left, 1.0), 0)
 	var turn := wrapf(atan2(to.x, to.z) - rotation.y, -PI, PI)
 	rotation.y += clampf(turn, -delta * 4.0, delta * 4.0)
-	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += step * PI / (_size*_steps.span)
 
 
 func _show_pose() -> void:
 	# A sight test still uses the unmodified head turn in facing().
 	var turn := _look - _rest * _following
 	turn.y = clampf(turn.y, -0.63, 0.52)
+	if _gait > 0.001:
+		_steps.pose(_stride)
 	for part in _parts:
+		if _gait > 0.001:
+			part.set_instance_shader_parameter(&"plant_l",_steps.left)
+			part.set_instance_shader_parameter(&"plant_r",_steps.right)
+			part.set_instance_shader_parameter(&"pelvis",_steps.body)
+			if figure=="elder_up":
+				part.set_instance_shader_parameter(&"staff",_steps.staff)
 		part.set_instance_shader_parameter(&"look", turn)
 		part.set_instance_shader_parameter(&"expression", _face.expression)
 		part.set_instance_shader_parameter(&"gesture", _face.gesture)
 		part.set_instance_shader_parameter(&"gait", Vector2(_gait, _stride))
 	for thing: Node3D in _carried.values():
+		# The shader moves their shoulders and the mesh gives the child
+		# room. A burden goes with the hands through both movements.
+		var grip: Vector3 = thing.get_meta("grip")
+		var h := grip.y/maxf(eye-0.12*_size,0.1)
+		var up := smoothstep(0.34,1.02,h)
+		var yaw := -0.064*cos(_stride-0.31)*up
+		var along := Vector3(_steps.body.y*_size-grip.z*yaw,_steps.body.x*_size,0.033*up*_size+grip.x*yaw)
+		thing.position = grip+along*_gait+Vector3.RIGHT*_aside
 		if thing.name == "lantern":
 			thing.rotation.x = 0.10 * _gait * sin(_stride)
 			thing.rotation.z = 0.05 * _gait * cos(_stride)

@@ -95,31 +95,92 @@ vec3 head(vec3 p, vec2 by, float angle) {
 }
 
 
-// Legs swing from the hip and bend at the knee; whatever hangs over them goes along.
+// Packed per figure by Stride. Each leg holds displacements of
+// ankle and knee in (forward, up). Cloth shares the body motion.
+uniform vec2 ankles;
+uniform int drape = 0; // 1 wrap, 2 shawl, 3 cane, 4 loose tunic
+instance uniform vec4 plant_l = vec4(0.);
+instance uniform vec4 plant_r = vec4(0.);
+instance uniform vec4 pelvis = vec4(0.); // Up, lateral, two ankle angles
+instance uniform vec2 staff = vec2(0.);
+
+vec2 shin(vec4 joints, float lower, float upper) {
+	vec2 d = mix(joints.xy, joints.zw, lower);
+	return mix(d, vec2(0.0, pelvis.x), upper);
+}
+
 void walk(inout vec3 p, inout vec3 n) {
-	float hip = neck.y * 0.62;
-	float side = smoothstep(-0.07, 0.07, p.x) * 2.0 - 1.0;
-	float below = max(hip - p.y, 0.0);
-	float held = smoothstep(0.0, 0.18, below);
-	float swing = 0.40 * gait.x * sin(gait.y) * side * held;
-	float knee = max(hip * 0.50 - p.y, 0.0);
-	float bend = 0.85 * gait.x * max(cos(gait.y) * side, 0.0) * smoothstep(0.0, 0.12, knee);
-	// The lower leg first, about the knee, then the whole leg about the hip.
-	p.z -= sin(bend) * knee;
-	p.y += (1.0 - cos(bend)) * knee;
-	below = max(hip - p.y, 0.0);
-	p.z += sin(swing) * below;
-	p.y += (1.0 - cos(swing)) * below;
-	n = normalize(vec3(n.x, n.y * cos(swing) - n.z * sin(swing), n.y * sin(swing) + n.z * cos(swing)));
-	// The body leans into the step, and shoulders turn against the hips.
-	float over = smoothstep(hip * 0.9, neck.y, p.y);
-	float sway = 0.07 * gait.x * sin(gait.y) * over;
-	p.xz += vec2(-p.z, p.x) * sway * vec2(-1.0, -1.0);
-	p.z += 0.045 * gait.x * over;
-	p.y += 0.016 * gait.x * cos(2.0 * gait.y) - 0.012 * gait.x;
+	float h = p.y / neck.y;
+	float hip = 0.620;
+	float calf = clamp((h-0.067)/0.2765, 0.0, 1.0);
+	float thigh = clamp((h-0.3435)/0.2765, 0.0, 1.0);
+	float s = smoothstep(-0.042,0.042,p.x);
+	float f = mix(ankles.x,ankles.y,s);
+	float rotate = mix(pelvis.z,pelvis.w,s);
+	float up = smoothstep(hip-0.28,1.02,h);
+	vec2 l = shin(plant_l,calf,thigh);
+	vec2 r = shin(plant_r,calf,thigh);
+	vec2 d = mix(l,r,s);
+	// Contact through the whole sole during support. Articulate the
+	// foot about the ankle when the heel rises and when the toes pass.
+	float sole = 1.0-smoothstep(0.060,0.115,h);
+	float a = rotate*sole;
+	vec2 axis = vec2(f,0.067*neck.y);
+	vec2 v = p.zy-axis;
+	vec2 toe = mat2(vec2(cos(a),-sin(a)),vec2(sin(a),cos(a)))*v-v;
+	d += toe;
+	if (anatomy==1 && h>0.231) {
+		// On the clothed figures the exposed skin here is the hands.
+		d = vec2(0.0,pelvis.x);
+	}
+	// A shawl falls from the shoulders. The front skims the nearer
+	// knee and the back follows a moment later. Neither tail is
+	// fastened to an ankle. Keep the loose corners clear of the floor.
+	float hem = 1.0-smoothstep(0.12,0.42,h);
+	float wind = sin(gait.y-0.8+4.0*h);
+	if (drape==2 || drape==1 || drape==4) {
+		float zone = smoothstep(-0.115,0.116,p.z-0.033);
+		float ahead = max(l.x,r.x);
+		float behind = min(l.x,r.x);
+		float front = mix(behind,ahead,zone);
+		float travel = mix(l.x,r.x,smoothstep(-0.21,0.21,p.x));
+		float loose = drape==2 ? 0.73 : 0.4;
+		d.x = mix(travel,front,loose);
+		d.y = mix(pelvis.x,0.0,1.0-smoothstep(0.02,hip,h));
+		d.y += (0.006+0.09*abs(plant_r.x-plant_l.x))*hem;
+		if (drape==2) {
+			float away = 1.0-smoothstep(0.22,0.68,h);
+			float edge = smoothstep(-0.12,0.11,p.z);
+			float float_at_front = max(0.0,ahead);
+			float lift = 1.0-smoothstep(0.372,0.645,h);
+			float back = (0.036*wind-0.061)*away + d.x*0.51;
+			d.x = mix(back, float_at_front+(0.044+0.017*wind)*lift, edge);
+			d.y += (0.038+0.012*wind)*away;
+		} else if (drape==4) {
+			d.x *= 0.68;
+		}
+	} else if (drape==3) {
+		float hand = clamp(p.y/0.94,0.0,1.0);
+		d = mix(staff,vec2(0.0,pelvis.x),hand);
+		p.x -= (1.0-hand)*0.173*gait.x;
+	}
+	// Upper body counter-rotates, weight passes over the supporting foot.
+	float yaw = -0.064*cos(gait.y-0.31)*up;
+	vec3 shift = vec3(pelvis.y*smoothstep(0.075,hip,h)-p.z*yaw, d.y, d.x+0.033*up+p.x*yaw);
+	p += shift*gait.x;
+	vec4 limb = mix(plant_l,plant_r,s);
+	float tilt = mix(limb.z-limb.x,-limb.z,smoothstep(0.301,0.394,h));
+	tilt *= 3.0/neck.y*(1.0-smoothstep(0.55,hip,h))*(1.0-sole);
+	if (drape!=0) { tilt *= 0.33; }
+	tilt = (tilt-a)*gait.x;
+	n = normalize(vec3(n.x,n.y+n.z*tilt,n.z-n.y*tilt));
 }
 
 void vertex() {
+	if (drape==2) {
+		// These models were dressed at rest, with a corner on the ground.
+		VERTEX.y += 0.086*(1.0-smoothstep(-0.048,0.343,VERTEX.y));
+	}
 	low = VERTEX.y;
 	dye = vec3(1.0) + INSTANCE_CUSTOM.rgb * dyed;
 	if (weave == 1) {

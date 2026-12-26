@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2857,3 +2857,52 @@ func late_father() -> void:
 	t.check("I went back to the pump." in "\n".join(robot.heard) and main.story.journey.watch.first=="father","the only person still outside was Father")
 	t.check(main.story.person("grandfather").visible and main.story.person("sister").visible,"all five in the yard")
 	t.check("scrap" not in main.story.journey.watch.remember(3,true,false),"a blank line never becomes a scrap in the book")
+
+## A stance interval has a fixed point in the world. Once both ends of
+## the chain are known the hip, knee and ankle retain their distances.
+func footing() -> void:
+	for id: String in Person.Stride.ANKLES:
+		var person := Person.new(id,id)
+		t.root.add_child(person)
+		person.stand(Vector3.ZERO,0)
+		var stride: RefCounted = person._steps
+		var support := true
+		var error := 0.0
+		var shift := 0.0
+		var jump := 0.0
+		var l := Vector4.ZERO
+		var r := Vector4.ZERO
+		for i in 501:
+			var u := i*0.002
+			stride.pose(u*TAU)
+			support = support and (stride.left.y<0.0001 or stride.right.y<0.0001)
+			var half: float = stride.length*0.5
+			for foot: Vector4 in [stride.left,stride.right]:
+				var upper := Vector2(foot.z,half+stride.body.x-foot.w)
+				var calf := Vector2(foot.z-foot.x,half+foot.w-foot.y)
+				error = maxf(error,maxf(absf(upper.length()-half),absf(calf.length()-half)))
+			if i>0:
+				jump = maxf(jump,maxf(l.distance_to(stride.left),r.distance_to(stride.right)))
+				if u<0.50:
+					var step: float = 0.004*stride.span
+					shift = maxf(shift,absf((stride.left.x-l.x)+step))
+			l = stride.left
+			r = stride.right
+		t.check(support,id+" always has a foot on the ground")
+		t.check(error<0.0001 and shift<0.0001,"both links stay the same length and the supporting foot stays put for "+id)
+		t.check(jump<0.025,"no pop as the feet exchange weight for "+id)
+		person.free()
+	var father := Person.new("Father","father")
+	t.root.add_child(father)
+	father.stand(Vector3.ZERO,0)
+	var grip := Vector3(0.064,1.09,0.248)
+	var bag := father.carry("bundle",grip,{"size":0.17})
+	father.go_along([Vector3(0,0,2)],0.32,0.23)
+	father.give_way(Vector3(0.4,0,0.51),0.63)
+	father._process(0.23)
+	t.check(father._aside < -0.54 and absf(bag.position.x-grip.x-father._aside)<0.076,"Father steps round me, burden and all")
+	father.halt()
+	for i in 130:
+		father._process(1.0/60.0)
+	t.check(father._holder.position.length()<0.003 and bag.position.distance_to(grip)<0.004,"both return to rest together")
+	father.free()

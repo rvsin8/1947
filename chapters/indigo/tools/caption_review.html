@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Crossing · Punjabi review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;background:#f6f0e3;color:#292824;font:17px/1.5 system-ui;padding:24px}
+header{border-top:5px solid #ab4938}h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.2;margin:12px 0}h1{font-size:36px}h2{font-size:26px}
+small,summary{color:#65503b}nav,footer,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.file,select,input,textarea{font:inherit;padding:9px;border:1px solid #b2a793;border-radius:5px;background:#fffdf8;color:#192e49;max-width:100%}
+button,.file,select{cursor:pointer}button:hover,.file:hover{background:#ede4d4}button:disabled{opacity:.45}button.primary{background:#253e5d;color:white}
+input[type=search]{flex:1;min-width:190px}article{margin:20px 0;padding:22px;border:1px solid #d1c5ae;background:#fffdf7;box-shadow:0 3px 8px #4930160a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}section{border-top:1px solid #d6cbb4;padding-top:8px}section p{font-size:23px;margin:6px 0}section[lang=pa-Arab] p{font-size:29px;line-height:1.9}
+textarea{width:100%;display:block;margin:8px 0}footer{justify-content:space-between}#message{color:#903628}summary{cursor:pointer}label{display:block}
+@media(max-width:700px){body{padding:12px}.grid{grid-template-columns:1fr}article{padding:14px}h1{font-size:29px}}
+</style>
+<header><p><small>PUNJAB, 1947 &nbsp; / &nbsp; THE CROSSING &nbsp; / &nbsp; PRIVATE DRAFT</small></p>
+<h1>Punjabi caption review</h1>
+<details open><summary>Notes for readers</summary>
+<p>The narrator remembers being eleven in Lahore in 1947. Check what a child would call each relative, how adults speak to children, and whether the words fit the period. Flag anything that assigns the family a religion or gives the child a gender. The radio entries are the family’s conversation.</p>
+<p>Compare the meaning across both scripts and the Roman reading. In station lines, %s stands for a time. Try searching for “stitches” or “parcel memory” to follow the repaired cloth.</p>
+<p>Use Save notes before closing. Open notes restores a saved review of this edition. Work stays on this device. No changes go into the game automatically.</p></details></header>
+<nav aria-label="Filter captions"><input id="query" type="search" aria-label="Search captions or scenes" placeholder="Search words or scenes">
+<select id="group" aria-label="Category"><option value="">All categories</option></select>
+<select id="who" aria-label="Speaker"><option value="">All speakers</option></select>
+<select id="status" aria-label="Review status"><option value="">All statuses</option></select></nav>
+<p id="summary" role="status"></p>
+<footer><button id="prev">← Previous</button><span id="position"></span><button id="next">Next →</button></footer>
+<article id="card">
+<small id="meta"></small><h2 id="english"></h2><p id="context"></p>
+<div class="grid"><section lang="pa-Guru"><small lang="en">Gurmukhi</small><p id="guru"></p></section>
+<section lang="pa-Arab"><small lang="en">Shahmukhi</small><p id="shah" dir="rtl"></p></section></div>
+<section><small>Roman Punjabi</small><p id="roman" lang="pa-Latn"></p></section>
+<label>Reviewer’s note<textarea id="note" rows="3" dir="auto" placeholder="Suggested wording, script and reason"></textarea></label>
+<div class="actions"><label>Assessment <select id="assessment"></select></label><button id="apply">Keep and continue</button></div>
+</article>
+<div class="actions"><button class="primary" id="save">Save notes</button><button id="open">Open notes</button><input hidden type="file" accept=".json" id="file"><span id="message" role="status"></span></div>
+<script>
+'use strict';
+const rows=[]/*DATA*/;
+const el=id=>document.getElementById(id);
+const states=['Unchecked','Needs revision','Question','Reads naturally'];
+const options=(id,values)=>values.forEach(v=>el(id).add(new Option(v,v)));
+for(const [id,col] of [['group',0],['who',1]]) options(id,[...new Set(rows.map(r=>r[col]))].sort());
+for(const id of ['status','assessment']) options(id,states);
+let notes={}, matches=[], cursor=0, dirty=false;
+const record=i=>notes[i]||{status:states[0],note:''};
+const normalize=s=>s.normalize('NFC').toLowerCase().replaceAll('_',' ');
+function filter(){
+ const q=normalize(el('query').value.trim());
+ matches=rows.map((_,i)=>i).filter(i=>{
+  const r=rows[i], n=record(i);
+  return (!el('group').value||r[0]===el('group').value)&&(!el('who').value||r[1]===el('who').value)
+   &&(!el('status').value||n.status===el('status').value)&&normalize([...r.flat(),n.note].join(' ')).includes(q);
+ });
+ cursor=0;show();
+}
+function summary(){
+ const done=Object.values(notes).filter(n=>n.status!==states[0]).length;
+ el('summary').textContent=done+' of '+rows.length+' assessed · '+matches.length+' in this selection';
+}
+function show(){
+ summary(); const i=matches[cursor];
+ el('prev').disabled=cursor===0;el('next').disabled=cursor>=matches.length-1;
+ el('position').textContent=i===undefined?'No matches':(cursor+1)+' / '+matches.length;
+ el('card').hidden=i===undefined;if(i===undefined)return;
+ const [section,who,words,[guru,shah,roman],contexts]=rows[i];
+ const fields={meta:'#'+(i+1)+' · '+section+' · '+who,english:words,guru,shah,roman,context:contexts.map(normalize).join('  ·  ')};
+ for(const [key,value] of Object.entries(fields))el(key).textContent=value;
+ el('note').value=record(i).note;el('assessment').value=record(i).status;
+}
+function edit(){
+ const i=matches[cursor];notes[i]={status:el('assessment').value,note:el('note').value};
+ dirty=true;el('message').textContent='Changes in this tab. Save notes to keep them.';summary();
+}
+for(const id of ['group','who','status','query'])el(id).oninput=filter;
+el('prev').onclick=()=>{cursor--;show()};
+el('next').onclick=()=>{cursor++;show()};
+el('note').oninput=edit;el('assessment').onchange=edit;
+el('apply').onclick=()=>{
+ const current=matches[cursor];filter();
+ const next=matches.findIndex(i=>i>current);
+ cursor=next<0?0:next;show();
+};
+el('save').onclick=()=>{
+ const data=Object.entries(notes).map(([i,n])=>({id:Number(i)+1,source:rows[i],...n}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='crossing-punjabi-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ dirty=false;el('message').textContent='Download requested. Check your saved file before closing.';
+};
+function parseNotes(input){
+ const items=JSON.parse(input), result={};
+ if(!Array.isArray(items))throw Error();
+ for(const item of items){
+  const i=item.id-1;
+  if(!Number.isInteger(item.id)||!rows[i]||result[i]||JSON.stringify(item.source)!==JSON.stringify(rows[i])
+    ||!states.includes(item.status)||typeof item.note!=='string')throw Error();
+  result[i]={status:item.status,note:item.note};
+ }
+ return result;
+}
+el('open').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ try{
+  const loaded=parseNotes(await f.text());
+  if(Object.keys(notes).length&&!confirm('Replace the notes currently in this tab?'))return;
+  notes=loaded;dirty=false;filter();el('message').textContent='Opened '+Object.keys(notes).length+' notes.';
+ }catch{el('message').textContent='Could not open notes. Check the file and edition.'}
+};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+filter();
+</script></html>

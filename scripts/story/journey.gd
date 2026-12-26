@@ -8,6 +8,7 @@ const PassageTime := preload("res://scripts/story/passage_time.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 
 const COPY_AT := 120.0
+const COPY_AT_LANE := COPY_AT + 16.0
 const TRAIN_MOVES := 58.0
 const MAX_TIME := 720.0
 const BOARD := ["full", "first", "pet", "blank"]
@@ -101,6 +102,13 @@ func advance(seconds: float) -> bool:
 ## the name. None of these statements changes the child's family or faith.
 func name_known() -> bool:
 	return copied == "full" or board == "full" or (by_rail() and road.offer == "known")
+
+
+func aunt_heard() -> bool:
+	if elapsed<COPY_AT_LANE:
+		return false
+	# Her younger sister is already there to recognise the pet name.
+	return copied=="full" or (copied=="pet" and route in ["two","found"])
 
 
 func record_claim(what: String) -> void:

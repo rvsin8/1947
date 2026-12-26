@@ -67,14 +67,25 @@ const LATE := [
 	["sakina","No. My name goes far enough as it is."],
 	["leela","Then I'll go to your uncle myself."],
 ]
+const INTRODUCE := {
+	"full":"It's Kiran. She's looking for her aunt.",
+	"first":"It's Kiran. She's looking for her aunt.",
+	"pet":"Billo. She's looking for her aunt.",
+	"blank":"She's looking for her aunt. Move your elbow.",
+}
 const ARGUMENT := [
 	["baldev","Who's this? Which community?"],
-	["leela","It's Kiran. She's looking for her aunt."],
 	["baldev","This morning a man stood here and named houses. Her aunt may have him at the door already."],
 	["leela","So you're asking the same questions he did?"],
 	["baldev","My brother didn't come back. I've got his children inside."],
 	["narrator","He was a Sikh, like us. He was looking over my shoulder."],
 ]
+## Leela respects the chalk that remains. Someone else may still read
+## a name taken earlier, or call out from the arriving train.
+static func at_arch(line: String) -> Array:
+	return [ARGUMENT.front(),["leela",INTRODUCE.get(line,INTRODUCE.blank)]]+ARGUMENT.slice(1)
+
+
 const IDENTITY := [
 	["sikh","I'm Sikh. My name is Kiran Kaur."],
 	["hindu","Hindu. I'm going to my aunt's."],

@@ -2068,6 +2068,17 @@ func book() -> void:
 		for claim: String in Journey.ARCH:
 			page.record_claim(claim)
 			t.check(page.route == "alone" and page.claim == claim and page.public_question==(claim!="back") and page.overheard == (line=="full" and claim in ["muslim","hindu"]),"a question only draws attention when a name is already known")
+		for new_line: String in Journey.BOARD:
+			var said: String = Story.Crossing.Words.at_arch(new_line)[1][1]
+			var shown: String = Story.Crossing.East.ON_BOARD[new_line]
+			t.check(said.contains("Kiran")== (new_line in ["full","first"]) and said.contains("Billo")==(new_line=="pet") and not said.contains("Kaur"), "Leela honours the current line even after a copy")
+			t.check(shown=={"full":"Kiran Kaur • Lahore","first":"Kiran","pet":"Billo","blank":""}[new_line],"the slate adds no place to a short name")
+		for route: String in ["alone","two","found","five","gate"]:
+			saved.route = route
+			saved.elapsed = Journey.COPY_AT_LANE-0.01
+			t.check(not saved.aunt_heard(),"the paper has to reach the lane")
+			saved.advance(0.02)
+			t.check(saved.aunt_heard()==(line=="full" or (line=="pet" and route in ["two","found"])),"only her sister can read the pet name on the first sheet")
 	var broken := Journey.new()
 	t.check(not broken.from_save([]) and not broken.from_save({"route":"ghost"}),"refuse a missing journey")
 	t.check(broken.from_save({"route":"five","step":12,"position":[true,1,32,89],"board":5,"elapsed":"many","claim":"other","train_notes":["junk",4],"doors":[9]})
@@ -2309,6 +2320,7 @@ func east_late() -> void:
 	if not await plays.pass_arch("hindu"):
 		return
 	t.check(main.story.journey.overheard and not main.story.journey.address,"the paper drew attention even after the board was rubbed out")
+	t.check(Story.Crossing.Words.INTRODUCE.pet in "\n".join(robot.heard) and not Story.Crossing.Words.INTRODUCE.full in "\n".join(robot.heard),"only the forgotten paper could give the name away")
 	if not await plays.find_home(true) or not await plays.tea_again("sikh","three"):
 		return
 	t.same(main.story.journey.doors,["first","second","third"] as Array[String],"all three doors answer")
@@ -2342,6 +2354,7 @@ func east_reload() -> void:
 	t.check(hand.global_position.distance_to(main.player.camera.global_position) < 0.61, "the cup follows the player")
 	if not await plays.drink("private") or not await plays.pass_arch("muslim"):
 		return
+	t.check(Story.Crossing.Words.INTRODUCE.blank in "\n".join(robot.heard) and not robot.heard.any(func(words: String) -> bool: return "Kiran" in words.trim_prefix("Kiran: ") or "Billo" in words),"no one calls a hidden name even at the arch")
 	t.check(main.story.crossing._held == null and not is_instance_valid(hand),"the hand and cup are put away once Sakina has them")
 	await robot.rest(123)
 	main._pause()

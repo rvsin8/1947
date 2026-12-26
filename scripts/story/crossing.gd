@@ -515,7 +515,7 @@ func _pass() -> void:
 			_next("door")
 			await story.say(Words.SHORTCUT,true)
 		"arch":
-			await story.say(Words.ARGUMENT,true)
+			await story.say(Words.at_arch(j.board),true)
 			j.record_claim(await story.ask(Words.IDENTITY))
 			_next("door")
 			await story.say(Words.AT_GATE[j.claim],true)
@@ -553,13 +553,12 @@ func _choose_door() -> void:
 
 
 func _threshold() -> void:
-	if "separated" in j.talked:
-		await story.say(Words.LEFT_WORD if j.board!="blank" or j.copied not in ["","blank"] else Words.LEFT_NO_WORD,true)
-	var ready := (j.copied == "full" and j.elapsed > Journey.COPY_AT+16) or (j.copied=="pet" and j.route in ["two","found"])
-	if ready:
+	if j.aunt_heard():
 		await story.say([["aunty","Billo?" if j.copied=="pet" else "Kiran Kaur?"],["child","You knew?"],["aunty","A boy read me your name. I've been telling the kettle to wait."]],true)
 	else:
 		await story.say([["aunty","Who's asking?"],["child","My mother says you never finish sewing the border."],["aunty","My sister says that? Come here, let me see you."]],true)
+	if "separated" in j.talked:
+		await story.say(Words.LEFT_WORD if j.board!="blank" or j.copied not in ["","blank"] else Words.LEFT_NO_WORD,true)
 	if j.route in ["alone","with_him"]:
 		await story.say([["aunty","And where's the little one?"],["child","I don't know."],["aunty","Stay here. I'll be the one who goes to ask."]],true)
 	elif j.route in ["two","found"]:

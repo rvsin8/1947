@@ -31,7 +31,7 @@ const HONEY := Color(0.68, 0.31, 0.066)
 const MILK := Color(0.84, 0.73, 0.50)
 const MOSS := Color(0.15, 0.23, 0.14)
 const CHALK := Color("f6e6ba")
-const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran • Lahore", "pet":"Billo • Lahore", "blank":"", "":""}
+const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran", "pet":"Billo", "blank":"", "":""}
 
 var train: Train
 var street_edge: StaticBody3D

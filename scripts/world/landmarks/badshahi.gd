@@ -1,0 +1,303 @@
+extends Node3D
+## Local +Z faces east and +X north after a +90 degree Y rotation. Origin at the hall facade.
+const Kit := preload("res://scripts/core/mesh_kit.gd")
+const Solid := preload("res://scripts/world/solid.gd")
+const STONE := Color("b96047")
+const DARK := Color("783e39")
+const WHITE := Color("f5dfba")
+const PEACH := Color("d58b69")
+const JADE := Color("426362")
+var kit := Kit.new(1673)
+
+
+func box(
+	x: float, y: float, z: float, w: float, h: float, d: float, c: Color, wall := false
+) -> void:
+	var p := Vector3(x, y, z)
+	var size := Vector3(w, h, d)
+	kit.soft_box("stone", Transform3D(Basis.IDENTITY, p), size, {"edge": 0, "color": c})
+	if wall:
+		Solid.box(self, p, size)
+
+
+func lathe(p: Vector3, profile: Array, c: Color, n := 16) -> void:
+	kit.turned("stone", Transform3D(Basis.IDENTITY, p), profile, n, c)
+
+
+# Two skins and a continuous intrados, with raised bands following the cusps.
+func arch(x: float, z: float, r: float, peak: float, top: float, depth: float, rot := 0.0) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, rot), Vector3(x, 0, z))
+	var prev := Vector3.ZERO
+	for j in 37:
+		var t := (j - 18) / 18.0
+		var point := Vector3(
+			t * r,
+			peak - r * (1.02 - sqrt(1 - absf(t))) - 0.055 * r * absf(sin(PI * 4.5 * (t + 1))),
+			0
+		)
+		if j:
+			var dz := Vector3.BACK * depth * 0.5
+			kit.quad("stone", frame, [prev - dz, point - dz, point + dz, prev + dz], DARK)
+			for side in [-1, 1]:
+				var face := frame.translated_local(side * dz)
+				kit.quad(
+					"stone",
+					face,
+					[prev, point, Vector3(point.x, top, 0), Vector3(prev.x, top, 0)],
+					STONE
+				)
+				var rise := Vector3.UP * r * 0.08
+				kit.quad(
+					"stone",
+					face.translated_local(Vector3(0, 0, side * 0.015)),
+					[prev, point, point + rise, prev + rise],
+					WHITE
+				)
+		prev = point
+
+
+func dome(x: float, r: float, neck: float, h: float, pin: float) -> void:
+	var base := Vector3(x, 15.4, -14)
+	lathe(base, [[r, 0], [r, neck - 0.28], [r + 0.24, neck - 0.18], [r + 0.24, neck]], STONE, 48)
+	base.y += neck
+	lathe(
+		base,
+		[
+			[r, 0],
+			[r * 1.05, h * 0.13],
+			[r * 1.08, h * 0.28],
+			[r * 1.05, h * 0.44],
+			[r * 0.95, h * 0.61],
+			[r * 0.77, h * 0.75],
+			[r * 0.52, h * 0.86],
+			[r * 0.23, h * 0.94],
+			[0, h]
+		],
+		WHITE,
+		48
+	)
+	lathe(
+		base + Vector3.UP * h,
+		[
+			[r * 0.24, -0.07 * h],
+			[0.6, 0],
+			[0.22, 0.17 * pin],
+			[0.52, 0.24 * pin],
+			[0.2, 0.34 * pin],
+			[0.34, 0.45 * pin],
+			[0.12, 0.53 * pin],
+			[0, pin]
+		],
+		DARK
+	)
+
+
+func minar(x: float, z: float) -> void:
+	var p := Vector3(x, 0, z)
+	lathe(
+		p,
+		[[3.25, 0], [3.25, 2], [2.85, 2.2], [2.05, 45], [2.9, 46], [2.9, 46.6], [0, 46.6]],
+		STONE,
+		8
+	)
+	Solid.post(self, p, 3.2, 46)
+	for level in [13, 26, 39, 46]:
+		var width: float = 3.8 - level * 0.016
+		lathe(
+			p + Vector3.UP * level,
+			[[width - 0.9, -1], [width, -0.15], [width, 0], [width - 0.65, 0.1]],
+			WHITE,
+			8
+		)
+	for i in 8:
+		var a := i * TAU / 8
+		lathe(
+			p + Vector3(2 * cos(a), 46.6, 2 * sin(a)),
+			[[0.25, 0], [0.18, 3.3], [0.4, 3.6]],
+			WHITE,
+			8
+		)
+	lathe(
+		p,
+		[
+			[0, 50],
+			[2.8, 50],
+			[2.8, 50.4],
+			[2.1, 50.5],
+			[2, 51.6],
+			[1.3, 52.5],
+			[0.3, 53.1],
+			[0, 53.75]
+		],
+		WHITE
+	)
+
+
+func vine(x: float, z: float) -> void:
+	box(x, 4.8, z, 0.49, 9.6, 0.06, DARK)
+	for j in 12:
+		var y := 0.4 + j * 0.76
+		var p := Vector3(x, y, z + 0.06)
+		for petal in 6:
+			var a := petal * TAU / 6
+			var v := Vector3(cos(a), sin(a), 0)
+			var r := Vector3(-v.y, v.x, 0)
+			kit.quad(
+				"stone",
+				Transform3D.IDENTITY,
+				[p, p + v * 0.11 - r * 0.05, p + v * 0.22, p + v * 0.11 + r * 0.05],
+				WHITE
+			)
+		box(x, y + 0.38, z + 0.05, 0.028, 0.32, 0.03, WHITE)
+
+
+func niche() -> void:
+	# Recess with faceted plaster lining. Decorative geometry is conjectural.
+	box(0, -0.2, -26, 6, 0.4, 3, PEACH, true)
+	box(0, 10, -25.9, 6, 0.5, 3, STONE)
+	for j in 12:
+		var a := (j + 0.5) * PI / 12
+		var frame := Transform3D(
+			Basis(Vector3.UP, PI / 2 - a), Vector3(-2.98 * cos(a), 4.9, -24.45 - 2.98 * sin(a))
+		)
+		kit.soft_box("stone", frame, Vector3(0.8, 9.8, 0.14), {"color": WHITE if j % 2 else PEACH})
+		Solid.box(self, frame.origin, Vector3(0.8, 9.8, 0.14), PI / 2 - a)
+		for y in [-4.5, -2.5, 1.2, 1.5]:
+			kit.soft_box(
+				"stone",
+				frame.translated_local(Vector3(0, y, 0.1)),
+				Vector3(0.78, 0.1, 0.1),
+				{"color": DARK}
+			)
+	for i in 3:
+		var p := Vector3(0, 0, -14)
+		var r := 3.4 - i * 0.45
+		lathe(p, [[r, 14.59], [r - 0.13, 14.36], [r - 0.26, 14.59]], WHITE, 48)
+
+
+func hall() -> void:
+	box(0, -0.2, -12.75, 84, 0.4, 25.5, PEACH, true)
+	for side in [-1, 1]:
+		box(side * 22.5, 7.7, -25, 39, 15.4, 1, STONE, true)
+	box(0, 12.6, -25, 6, 5.6, 1, STONE, true)
+	niche()
+	box(0, 15, -12.75, 84, 0.8, 25.5, DARK)
+	for side in [-1, 1]:
+		box(side * 41.5, 7.7, -12.75, 1, 15.4, 25.5, STONE, true)
+		for z in [-24.5, -0.75]:
+			var p := Vector3(41 * side, 0, z)
+			lathe(
+				p,
+				[
+					[1.85, 0],
+					[1.85, 1],
+					[1.57, 1.3],
+					[1.42, 18.4],
+					[2.04, 19.3],
+					[2.04, 19.8],
+					[0, 19.8]
+				],
+				STONE,
+				8
+			)
+			Solid.post(self, p, 1.8, 19)
+			for y in [2, 14, 18]:
+				lathe(p + Vector3.UP * y, [[1.66, 0], [1.66, 0.22]], WHITE, 8)
+		dome(side * 24, 7.85, 2.9, 9.75, 5.79)
+		for j in 5:
+			var x: float = side * (12.2 + 6.4 * j)
+			arch(x, -0.75, 2.32, 7.1, 14.6, 1.5)
+			for edge in [-1, 1]:
+				box(x + edge * 2.76, 7.3, -0.75, 0.88, 14.6, 1.5, STONE, true)
+				box(x + edge * 2.5, 4.1, 0.05, 0.11, 8.2, 0.13, WHITE)
+			for y in [8.2, 9.2, 12.9, 14.35]:
+				box(x, y, 0.04, 5.92, 0.13, 0.12, WHITE)
+			box(x, 11, 0.02, 5.2, 2.84, 0.12, DARK)
+			box(x, 11, 0.1, 4.88, 2.48, 0.08, PEACH)
+			for k in range(-2, 3):
+				kit.soft_box(
+					"stone",
+					Transform3D(Basis(Vector3.BACK, PI / 4), Vector3(x + k * 0.83, 11, 0.18)),
+					Vector3(0.46, 0.46, 0.1),
+					WHITE_OPTIONS
+				)
+		for j in 19:
+			var x: float = side * (9.65 + 1.66 * j)
+			lathe(
+				Vector3(x, 15.4, -0.6), [[0.79, 0], [0.79, 0.85], [0.55, 1.33], [0, 1.85]], STONE, 8
+			)
+		# Seven connected transverse compartments behind the front aisle.
+		for x in [10, 16, 32]:
+			for z in [-6, -15, -24]:
+				box(side * x, 7.3, z, 1.6, 14.6, 2.4, PEACH, true)
+				for y in [0.4, 8.1, 9.0]:
+					box(side * x, y, z, 1.8, 0.24, 2.58, WHITE)
+			for z in [-10.5, -19.5]:
+				arch(side * x, z, 3.3, 11.8, 14.6, 1.6, PI / 2)
+		box(side * 7.34, 11.35, -0.5, 3.32, 22.7, 4, STONE, true)
+		box(side * 6.05, 9.75, 1.54, 0.25, 19.5, 0.16, WHITE)
+		lathe(
+			Vector3(side * 8.84, 0, 1.42),
+			[[0.65, 0], [0.54, 22.7], [0.95, 23.8], [0, 23.8]],
+			DARK,
+			8
+		)
+	arch(0, -0.5, 5.68, 18.1, 22.7, 4)
+	for y in [19.5, 21.7]:
+		box(0, y, 1.54, 17.2, 0.22, 0.15, WHITE)
+	dome(0, 9.91, 4.57, 14.94, 7.32)
+	for j in range(-5, 6):
+		var x := j * 7.25
+		arch(x, -24.26, 3.0, 9.7, 14.6, 0.44)
+		if j != 0:
+			box(x, 4.9, -24.47, 6, 9.8, 0.08, PEACH)
+		for side in [-1, 1]:
+			vine(x + side * 3.31, -23.98)
+		for edge in [-1, 1]:
+			box(x + edge * 3.31, 7.3, -24.26, 0.63, 14.6, 0.44, STONE)
+	for j in range(-16, 17):
+		box(0, 0.004, -12.5 + j * 0.73, 82, 0.008, 0.037, WHITE)
+
+
+const WHITE_OPTIONS := {"edge": 0, "color": WHITE}
+
+
+func court() -> void:
+	box(0, -0.25, 80.5, 161, 0.5, 161, STONE, true)
+	for i in 81:
+		box(0, 0.003, i * 2, 161, 0.006, 0.036, DARK)
+		box(i * 2 - 80, 0.004, 80.5, 0.04, 0.008, 161, DARK)
+	for side in [-1, 1]:
+		minar(side * 80, 0)
+		minar(side * 80, 161)
+		box(side * 80, 4, 80.5, 1, 8, 161, STONE, true)
+		box(side * 61, 4, -0.5, 38, 8, 1, STONE, true)
+		box(side * 45, 4, 161, 70, 8, 1, STONE, true)
+		box(side * 77, 7.8, 80.5, 6, 0.4, 161, DARK)
+		for j in 23:
+			box(side * 74.5, 3.8, 3.5 + j * 7, 1, 7.6, 1, PEACH, true)
+			box(side * 74.5, 6.5, 3.5 + j * 7, 1.55, 0.4, 1.55, WHITE)
+		box(side * 6.72, 9.9, 161, 6.88, 19.8, 19.15, STONE, true)
+		for z in [151.4, 170.6]:
+			box(side * 3.58, 5.8, z, 0.22, 11.6, 0.2, WHITE)
+	arch(0, 161, 3.28, 9.91, 19.8, 19.15)
+	box(0, -0.2, 165.8, 20.3, 0.4, 9.6, STONE, true)
+	for i in 22:
+		box(0, -0.17 * i - 0.26, 170.8 + 0.4 * i, 20.3, 0.18, 0.4, PEACH)
+	# Continuous inclined collision under the visible stair treads.
+	var ramp := Solid.box(self, Vector3(0, -1.99, 175), Vector3(20.3, 0.26, 10.2))
+	ramp.rotation.x = atan(0.17 / 0.4)
+	box(0, -3.94, 187, 40, 0.4, 16.4, PEACH, true)
+
+
+func _ready() -> void:
+	hall()
+	court()
+	var model := MeshInstance3D.new()
+	model.mesh = kit.meshes()["stone"]
+	var finish := StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo = true
+	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	model.material_override = finish
+	add_child(model)
+	kit = null

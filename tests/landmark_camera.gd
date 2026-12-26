@@ -7,7 +7,12 @@ func _initialize() -> void:
 
 
 func capture() -> void:
-	var study := preload("res://scripts/world/landmarks/dera_sahib.gd").new()
+	var mosque := "badshahi" in OS.get_cmdline_user_args()
+	var study: Node3D = (
+		preload("res://scripts/world/landmarks/badshahi.gd").new()
+		if mosque
+		else preload("res://scripts/world/landmarks/dera_sahib.gd").new()
+	)
 	root.add_child(study)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -34,6 +39,18 @@ func capture() -> void:
 		var t := float(i) / (frames - 1)
 		camera.position = Vector3(9 * pow(maxf(0, 1 - 1.6 * t), 2), 1.4, 18 - 17 * t)
 		camera.look_at(Vector3(0, lerpf(7, 2, t), -5.5))
+		if mosque:
+			var approach := maxf(0, 1 - t / 0.62)
+			camera.position = Vector3(
+				14 * approach * approach, 1.4, 61 * approach * approach + 13 - 30 * t
+			)
+			camera.look_at(
+				Vector3(
+					18 * smoothstep(0.74, 1, t),
+					4 + 18 * approach,
+					-24 + 10 * smoothstep(0.74, 1, t)
+				)
+			)
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("%s%03d.png" % [args[0], i]) != OK:
 			quit(1)

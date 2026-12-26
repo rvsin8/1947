@@ -46,3 +46,23 @@ The following Commons reproductions were inspected directly. Dates and attributi
 The model tests those two photographic silhouettes at child height. The square plan, four identical fronts, 13 m base, seven cusps, palette, upper chamber and clear interior floor are working hypotheses. The roof is closed. The surrounding precinct, interior fittings, murals and sacred objects are outstanding. This isolated scene stays outside the story until access and location are established. The clip uses an automated camera with a neutral background. It does not test player movement.
 
 Run `godot --headless --script tests/dera_study.gd` to probe the three openings and two wall panels on each face at 1.4 m. Run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/dera 96` for a PNG sequence at 12 frames per second playback.
+
+## Badshahi scale study
+
+[New World Encyclopedia, Badshahi Mosque, architecture and measurements](https://www.newworldencyclopedia.org/entry/Badshahi_Mosque) supplies the following secondary dimensions. The listed court area does not exactly match the product of the listed sides. The model follows the linear dimensions rounded to a metre for the court. The source's four-stage tower height differs from the 60 m modern summary. Use the former provisionally. A measured historical plan is still needed.
+
+| Element | Published length | Model in metres |
+| --- | --- | --- |
+| Prayer chamber | 275′8″ × 83′7″ × 50′6″ | 84 × 25.5 × 15.4 |
+| Principal opening | 37′3″ × 59′4″ | 11.36 × approximately 18 |
+| Central dome base, neck, dome height | 65′, 15′, 49′ | 19.82, 4.57, 14.94 |
+| Flanking dome base, neck, dome height | 51′6″, 9′6″, 32′ | 15.7, 2.9, 9.75 |
+| Court | 528′8″ × 528′4″ | 161 × 161 |
+| Corner minarets | 176′4″ | 53.75 |
+| Gate footprint | 66′7″ × 62′10″ | 20.32 × 19.15 |
+
+The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). Rotate +90° about Y for the game world. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, interior vaults, gate turrets, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+
+[Camera pass](badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
+
+Run `godot --headless --fixed-fps 60 --script tests/badshahi_study.gd`. A 0.23 m radius capsule walks from the east apron over a continuous inclined collider beneath 22 treads, through the gate and across the court to 21 m inside the hall. Ten lateral openings receive eye-level ray checks only. Godot 4.7.2 reported a Jolt job pool warning during the accelerated run. No mobile timing is inferred.

@@ -16,6 +16,11 @@ uniform vec3 neck = vec3(0.0, 1.4, 0.0);  // The point the head turns about.
 uniform float pace = 1.0;  // Everyone breathes and shifts in their own time.
 uniform float dyed = 0.0;  // 1 for the clothes of a crowd: INSTANCE_CUSTOM.rgb is what each one's dye adds, .a their time.
 
+uniform vec3 brow_a = vec3(0.0);
+uniform vec3 brow_b = vec3(0.0);
+uniform float face = 0.0;
+// Smile, inner brow lift, and brow contraction. Neutral on distant figures.
+instance uniform vec3 expression = vec3(0.0);
 instance uniform vec2 look = vec2(0.0);  // Where the head is turned: sideways and down, in radians.
 instance uniform vec2 gait = vec2(0.0);  // Walking: how much, and where in the stride.
 // Shoulder turn, lean, side shift, stance (0 normal, 1 walking, -1/2 seated/walking with cane).
@@ -70,6 +75,36 @@ void vertex() {
 	// Small slow turns of a listening head, never the same twice.
 	vec2 by = vec2(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.3), 0.7 * sin(t * 0.47 + 0.6) + 0.35 * sin(t * 1.7)) * vec2(0.030, 0.016) * UV2.x;
 	by += look * UV2.x;
+	// A suppressed laugh lifts the shoulders and tucks the chin.
+	if (expression.x > 0.75) {
+		float laugh = smoothstep(0.75, 0.93, expression.x);
+		float upper = smoothstep(neck.y * 0.58, neck.y, VERTEX.y);
+		by.y += 0.115 * laugh * UV2.x;
+		VERTEX.z += 0.033 * laugh * upper;
+		VERTEX.y += 0.018 * laugh * upper * (1.0 - UV2.x);
+	}
+	if (face > 0.0 && dot(expression, expression) > 0.0) {
+		float side = UV.y - 0.5259;
+		float across = abs(side);
+		float smile = expression.x * face;
+		float lip = 1.0 - smoothstep(0.005,0.043,abs(UV.x - 0.382));
+		float corner = lip * smoothstep(0.006,0.034,across) * (1.0 - smoothstep(0.038,0.085,across));
+		float cheek = (1.0 - smoothstep(0.005,0.040,abs(UV.x - 0.339))) * (1.0 - smoothstep(0.012,0.062,abs(across - 0.064)));
+		VERTEX.y += smile * (0.0075 * corner + 0.003 * cheek);
+		VERTEX.z += smile * (0.002 * cheek - 0.002 * corner);
+		VERTEX.x -= sign(side) * smile * 0.003 * corner;
+	}
+	if (brow_a.x > brow_b.x && (expression.y != 0.0 || expression.z != 0.0)) {
+		vec3 axis = brow_a - brow_b;
+		vec3 delta = VERTEX - (brow_a + brow_b) * 0.5;
+		float along = dot(delta,axis) / dot(axis,axis);
+		vec3 off = delta - along * axis;
+		float weight = (1.0 - smoothstep(0.006,0.024,abs(off.y))) * (1.0 - smoothstep(0.009,0.029,abs(off.z)));
+		weight *= 1.0 - smoothstep(0.78,1.07,abs(along));
+		float inner = 1.0 - smoothstep(0.09,0.79,abs(along));
+		VERTEX.y += weight * (0.006 * expression.y * inner - 0.003 * expression.z * (1.0 - inner));
+		VERTEX.x -= weight * along * 0.0035 * expression.z;
+	}
 	VERTEX = neck + turned(VERTEX - neck, by);
 	NORMAL = turned(NORMAL, by);
 	TANGENT = turned(TANGENT, by);

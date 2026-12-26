@@ -55,7 +55,9 @@ func _initialize() -> void:
 func _watch() -> void:
 	_steps += 1
 	_steps_since_error = _steps_since_error + 1 if complaints.broken else 0
-	if _steps < TOO_LONG and _steps_since_error < AFTER_ERROR:
+	# The unskipped July replay now includes two extra lines while hiding.
+	var limit := TOO_LONG + (10 * 60 if _group == "july" else 0)
+	if _steps < limit and _steps_since_error < AFTER_ERROR:
 		return
 	for words in complaints.take():
 		check(false, "the engine reported: " + words)

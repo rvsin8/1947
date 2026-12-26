@@ -29,6 +29,31 @@ var performance := FamilyPerformance.new()
 
 var _holder: Node3D
 var _size := 1.0
+# Mouth corners, inner brow lift and brow tension, keyed before translation.
+const EXPRESSIONS := {
+	"They have named the day. They have not named the line.": Vector3(-0.2, 0.28, 0.6),
+	"Nobody will have to move.": Vector3(0.16, -0.12, 0.22),
+	"How can you know that?": Vector3(-0.28, 0.76, 0.5),
+	"When I was young.": Vector3(0.38, 0.19, 0),
+	"You are not young now.": Vector3(-0.1, -0.25, 0.54),
+	"Not now. I want to hear this.": Vector3(-0.1, -0.36, 0.72),
+	"Is there a man in the radio?": Vector3(0.27, 0.55, 0),
+	"When I go down low, nobody sees me. Try it.": Vector3(0.65, 0.15, 0),
+	"Look. When I go down low, nobody sees me.": Vector3(0.74, 0.18, 0),
+	"Grandfather, where have we gone?": Vector3(0.48, 0.32, 0),
+	"I’ve no idea. Somebody’s left two pairs of feet here.": Vector3(0.58, 0.14, 0),
+	"Salt. Matches. Good.": Vector3(0.32, 0, 0),
+	"You were gone a long time. What does the lane say?": Vector3(-0.2, 0.52, 0.48),
+	"Not now, Father. Come.": Vector3(-0.2, -0.2, 0.66),
+	"Then I will tell her that we are coming back.": Vector3(0.17, 0.43, 0),
+	"Is it a noise, or is it people?": Vector3(-0.34, 0.88, 0.58),
+	"Your hand is cold.": Vector3(-0.2, 0.68, 0.26),
+}
+var _expression := Vector3.ZERO
+var _pose := Vector3.ZERO
+var _pose_time := 0.0
+var _pose_end := 0.0
+
 var _parts: Array[MeshInstance3D] = []
 var _collider: StaticBody3D
 var _look := Vector2.ZERO
@@ -71,6 +96,7 @@ func wear(asset: String) -> void:
 	_parts.clear()
 	for part: MeshInstance3D in _holder.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(part)
+		part.set_instance_shader_parameter(&"expression", _expression)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
 	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
@@ -234,7 +260,28 @@ func can_see(point: Vector3, low: bool) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+func phrase(words: String, seconds: float) -> void:
+	react(EXPRESSIONS.get(words, Vector3.ZERO), seconds)
+
+
+func react(pose: Vector3, seconds: float, delay := 0.0) -> void:
+	_pose = pose
+	_pose_time = -delay
+	_pose_end = seconds - delay
+
+
 func _process(delta: float) -> void:
+	if _pose != Vector3.ZERO or _expression != Vector3.ZERO:
+		_pose_time += delta
+		if _pose_time >= _pose_end:
+			_pose = Vector3.ZERO
+		var target := _pose if _pose_time > 0.0 else Vector3.ZERO
+		var next := _expression.move_toward(target, delta * 2.45)
+		if next != _expression:
+			_expression = next
+			for part in _parts:
+				part.set_instance_shader_parameter(&"expression", _expression)
+
 	if walking:
 		_walk_on(delta)
 	elif _goal != null:

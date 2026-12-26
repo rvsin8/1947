@@ -723,6 +723,102 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "landmark_amritsar_streetlights",
+      "claim": "Macfarquhar reported more than 6,500 electric streetlights in Amritsar.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/amritsar.gd"
+      ],
+      "to_check": "The July 1947 preface dates the account to wartime settlement conditions. Pole locations, fixture design and service in August remain unverified.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, p. 243. https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_dera",
+      "claim": "Gurdwara Dera Sahib stood near the fort in Lahore before Partition.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/dera_sahib.gd"
+      ],
+      "to_check": "Confirm the depicted building against a dated plan and distinguish it from the adjacent samadhi.",
+      "source": "T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_dera_materials",
+      "claim": "The 1947 Dera Sahib study provisionally retains silk, marble railings and mirror-inlaid stucco described by Latif in 1892.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/dera_sahib.gd"
+      ],
+      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout and ornament are reconstruction choices.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10 and plate of Guru Arjan’s shrine. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_badshahi_reservoir",
+      "claim": "The 1947 Badshahi Mosque study provisionally retains the central ablution reservoir described by Latif in 1892.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/badshahi.gd"
+      ],
+      "to_check": "Check the 1947 water level, coping and restoration condition. The 50 ft square and 3 ft depth come from the secondary measurement table.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_badshahi",
+      "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/badshahi.gd"
+      ],
+      "to_check": "Check the restoration stage in summer 1947, particularly the paving and finishes.",
+      "source": "Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_durgiana",
+      "claim": "Hindu pilgrims visited the Durgiana tank near Fort Gobindgarh in Amritsar before Partition.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/durgiana.gd"
+      ],
+      "to_check": "Confirm the post-rebuild island, bridge and peripheral shrines with dated photographs.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, chapter VI, p. 162. https://archive.org/details/in.ernet.dli.2015.105589",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_garden",
+      "claim": "Hazuri Bagh stood between Badshahi Mosque and Lahore Fort.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/lahore.gd"
+      ],
+      "to_check": "Verify the open pathways, the condition of the pavilion after 1932 and the lane to Dera Sahib.",
+      "source": "Pakistan, UNESCO tentative list entry 1277 and the photograph catalogued as The Hazuri Bagh Pavilion (1870). https://commons.wikimedia.org/wiki/File:The_Hazuri_Bagh_Pavilion_(1870).jpg",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_rail",
+      "claim": "The Lahore line ran through Atari, Gurusar Sutlani, Khasa and Chheharta toward Amritsar. The Amritsar district section was double track.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/passage.gd"
+      ],
+      "to_check": "Verify summer service and travel conditions against a period timetable. The game duration and cart connections are fictional.",
+      "source": "A. Macfarquhar, Amritsar District, section G, p. 175, paragraph 2. https://archive.org/details/dli.csl.2859/page/n185/mode/1up and Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

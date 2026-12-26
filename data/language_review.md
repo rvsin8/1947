@@ -1,11 +1,16 @@
 # Punjabi / Urdu terms needing native-speaker review
 
 All terms below are UNVERIFIED until a native speaker confirms spelling, usage and period fit.
-One of them, *kafila*, is shown on screen, in Latin letters; the others are names used for assets and
-in code. The story itself is written in plain English and uses none of them.
+The intro and Places of refuge use Latin lettering. Please check the place names, spelling and forms of address against period usage in each city.
 
 | Term | Where used | Meaning intended | Status |
 |------|-----------|------------------|--------|
+| Gurdwara Dera Sahib | Places of refuge | Sikh place of worship in Lahore | UNVERIFIED |
+| Badshahi Mosque | Places of refuge | Mosque in Lahore | UNVERIFIED |
+| Atari, Gurusar Sutlani, Khasa, Chheharta | Places of refuge, railway | District gazetteer spellings. Check against contemporary railway usage and sign scripts. | UNVERIFIED |
+| Hazuri Bagh | Places of refuge | Garden between the fort and mosque | UNVERIFIED |
+| Shri Durgiana Mandir | Places of refuge | Hindu temple in Amritsar | UNVERIFIED |
+| tonga | station and passage assets | Two-wheeled horse carriage | UNVERIFIED |
 | kafila | on screen: plate "THE KAFILA CONVOYS" in the intro's split screen | large column of refugees travelling together on foot and by cart | UNVERIFIED |
 | manji | `AssetFactory` "manji" (rope-strung cot) | woven rope bed | UNVERIFIED |
 | ghara | `AssetFactory` "ghara" | clay water pot | UNVERIFIED |

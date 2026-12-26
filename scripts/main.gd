@@ -57,6 +57,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		Lettering.fit_to(get_window())
 		_watch_corner())
+	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/world/landmarks/benchmark.gd").new())
+		return
 	_show_cover()
 	# Built now, while the cover is still black, so that the intro starts without a pause.
 	_build_world()
@@ -85,6 +88,8 @@ func _show_cover() -> void:
 		cover.kept_words = _where(kept)
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
+	cover.places.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/landmark_review.tscn"))
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(func() -> void: get_tree().quit())
 	_cover_layer.add_child(cover)
@@ -343,3 +348,15 @@ func jump_to(beat: String) -> void:
 	story.recall_endings(seen)
 	story.recall_mornings(mornings)
 	_play(beat)
+
+
+func touch_active() -> bool:
+	return _wants_mouse()
+
+
+func touch_cloth() -> bool:
+	return story != null and story.knots_given()
+
+
+func touch_prompt() -> bool:
+	return hud != null and hud.prompt_text != "" and player.can_look

@@ -11,7 +11,17 @@ into the corners of your mother's handkerchief is all that your family has to go
 
 ## Play
 **In a browser:** https://rvsin8-punjab-1947.netlify.app, on a computer or on a telephone held sideways.
-About 43 MB are loaded the first time.
+About 44 MB are loaded the first time.
+
+Choose **Places of refuge** on the cover to explore Gurdwara Dera Sahib, Badshahi Mosque
+and Shri Durgiana Mandir. Walk between the Lahore sites or take the cart and train to
+Amritsar. The visit has its own clock and leaves the family story save untouched.
+To check rendering speed, open the [landmark frame test](https://rvsin8-punjab-1947.netlify.app/#landmark-test)
+in a fresh landscape tab. Keep the tab visible through six short camera passes.
+The results stay on the device.
+
+The [research dossier and walkthroughs](docs/punjab-landmarks.md) identify which parts
+of the buildings, streets and journey are conjectural.
 
 **From this project:** open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
 pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
@@ -87,6 +97,10 @@ About two minutes. Add `-- july` or other group names to run only a part; the na
 `tests/checks.gd`. The tests keep their own files and leave your story and settings alone. With
 `--rendering-method gl_compatibility` as well, they run in the world as a browser gets it, with its
 scenery joined into large pieces.
+
+Run `python3 tools/check_landmarks.py` after import for the thirteen separate landmark checks.
+Use `--godot /path/to/godot` to select the editor and `--project build/web_copy` to check the
+imported browser assets. Rendering checks need a display and are documented in the dossier.
 
 ## Export
 Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use

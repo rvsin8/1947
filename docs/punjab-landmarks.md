@@ -209,3 +209,20 @@ Each row shows total frames divided by their total elapsed time, the nearest-ran
 For a physical device comparison record the model, OS, browser, power mode and displayed resolution and scale. Save a screenshot of all six rows. Repeat after ten minutes of active play, keeping settings and orientation fixed. Check touch responsiveness separately during a full visit and train journey. Desktop software rendering and browser emulation cannot establish sustained handset frame rates, heat or battery use.
 
 [Chromium software-renderer check](browser-review/frame-test.png). At 640 × 360, 100% 3D scale and touch enabled, SwiftShader produced only 1–10 measured intervals per view, with reported rates of 0.2–1.7 fps. All six views reached the report without browser errors. This is a functional check of the test and a poor result for this renderer. It is insufficient for a mobile performance verdict.
+
+### Submission counts at the camera midpoints
+
+[Six paired views](landmark-culling.jpg), baseline on the left and revised on the right. Reproduce with Godot 4.8, Compatibility, Mesa llvmpipe, the reduced web assets and a 640 × 360 window using `godot --rendering-method gl_compatibility --resolution 640x360 --script tests/landmark_render.gd -- /tmp/view`. This diagnostic starts the review scene directly and skips the cover settings. Read the viewport counters after four frames per view. The columns below show before → after. The Compatibility driver reported zero shadow draw calls throughout, so only visible draw calls are tabulated.
+
+| View | Visible primitives | Shadow primitives | Visible draw calls |
+| --- | ---: | ---: | ---: |
+| Dera Sahib · approach | 300,535 → 159,737 | 330,029 → 149,369 | 78 → 71 |
+| Dera Sahib · hall | 316,126 → 300,358 | 252,514 → 136,156 | 73 → 71 |
+| Badshahi · court | 62,238 → 48,454 | 248,944 → 14,640 | 6 → 11 |
+| Badshahi · hall | 62,236 → 41,132 | 248,944 → 90,808 | 5 → 7 |
+| Durgiana · bridge | 26,950 → 26,950 | 107,792 → 30,772 | 6 → 8 |
+| Durgiana · circuit | 26,950 → 26,950 | 115,224 → 61,328 | 9 → 13 |
+
+The earlier mosque was one mesh spanning the hall, court and gateway. Smaller bounds now let the renderer omit individual sections outside a camera or shadow frustum. The island crossing, railings and shrine have separate bounds. In Lahore the garden, fort edge and pavilion are separate, with groups of nearby trees sharing instances. OpenGL and mobile use two shadow cascades over 44 m. This trades distant shadow coverage and some extra visible draw calls for fewer shadow submissions. Geometry counts cannot predict frame time by themselves.
+
+[Repeat browser run after splitting the meshes](browser-review/frame-after.png). Chromium with SwiftShader at 640 × 360 and 100% 3D scale returned 0.4–2.6 fps. The six passes had 1, 2, 9, 10, 16 and 8 measured intervals. All remain below the reporting threshold for a percentile. Neither run supports a reliable speed comparison or a claim of playable performance on phones.

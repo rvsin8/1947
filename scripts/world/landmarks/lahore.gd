@@ -42,8 +42,14 @@ func _ready() -> void:
 	)
 	Solid.box(garden, Vector3(60, -0.25, 265), Vector3(260, 0.5, 178))
 	var z := locate(PAVILION).z
+	kit.hang(garden, "Ground", 0, false)
+	kit = Craft.new(1818)
 	pavilion(z)
+	kit.hang(garden, "Pavilion")
+	kit = Craft.new(1818)
 	beds(z)
+	kit.hang(garden, "Beds")
+	kit = Craft.new(1818)
 	enclose()
 	kit.hang(garden, "HazuriBagh")
 	kit = null
@@ -92,6 +98,8 @@ func enclose() -> void:
 	for x in [-4, 4]:
 		kit.box("matt", Vector3(x, 6, 347.4), Vector3(0.24, 12, 0.3), LIME)
 	kit.box("matt", Vector3(0, 12, 347.4), Vector3(8.2, 0.24, 0.3), LIME)
+	kit.hang(garden, "FortEdge")
+	kit = Craft.new(1818)
 	# Enclose the study area. Leave the gate approach open.
 	for x in [-69, 189]:
 		wall(Vector3(x, 2.4, 265), Vector3(1, 4.8, 178), SHADE)
@@ -145,7 +153,16 @@ func beds(z: float) -> void:
 		spots.append(Transform3D(Basis(Vector3.UP, foot.x), foot))
 	for at in spots:
 		Solid.post(garden, at.origin, 0.32, 4)
-	garden.add_child(Factory.create_grove({"tall": 10.5, "spread": 4.4, "seed": 23}, spots))
+	# Keep instancing local so a single visible tree does not draw the whole precinct.
+	var groves := {}
+	for at in spots:
+		var cell := Vector2i(floori((at.origin.x + 46) / 84), floori((at.origin.z - 190) / 70))
+		if not groves.has(cell):
+			var group: Array[Transform3D] = []
+			groves[cell] = group
+		groves[cell].append(at)
+	for group in groves.values():
+		garden.add_child(Factory.create_grove({"tall": 10.5, "spread": 4.4, "seed": 23}, group))
 	for s in [-1, 1]:
 		kit.box("matt", Vector3(98, 0, 311 + s * 3), Vector3(188, 0.035, 0.24), RED)
 		kit.box("matt", Vector3(s * 3, 0, 233), Vector3(0.24, 0.035, 100), RED)

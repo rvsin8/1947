@@ -81,6 +81,13 @@ func _ready() -> void:
 	sun.light_color = Color("ffe2ba")
 	sun.light_energy = 0.7
 	sun.shadow_enabled = true
+	if (
+		OS.has_feature("mobile")
+		or RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	):
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_max_distance = 44.0
+		sun.directional_shadow_split_1 = 0.30
 	add_child(sun)
 	caption = Menu.text("", 23)
 	caption.position = Vector2(18, 16)

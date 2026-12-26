@@ -459,6 +459,7 @@ func reservoir() -> void:
 
 func court() -> void:
 	east_gate()
+	_finish_part("Gate")
 	reservoir()
 	var span := CENTRE - HALF_TANK
 	for i in 81:
@@ -474,6 +475,7 @@ func court() -> void:
 		else:
 			for side in [-1, 1]:
 				box(x, 0.004, CENTRE + side * (HALF_TANK + span / 2), 0.04, 0.008, span, DARK)
+	_finish_part("Court")
 	for side in [-1, 1]:
 		minar(side * 80, 0)
 		minar(side * 80, 161)
@@ -484,6 +486,8 @@ func court() -> void:
 		for j in 23:
 			box(side * 74.5, 3.8, 3.5 + j * 7, 1, 7.6, 1, PEACH, true)
 			box(side * 74.5, 6.5, 3.5 + j * 7, 1.55, 0.4, 1.55, WHITE)
+		_finish_part("NorthArcade" if side > 0 else "SouthArcade")
+	for side in [-1, 1]:
 		box(side * 4.06, 9, 161, 1.56, 18, 19.15, STONE, true)
 		box(side * 7.5, 7.8, 161, 5.32, 15.6, 19.15, STONE, true)
 		for z in [151.4, 170.6]:
@@ -500,12 +504,19 @@ func court() -> void:
 
 func _ready() -> void:
 	hall()
+	_finish_part("PrayerHall")
 	court()
+	_finish_part("EastApproach")
+	kit = null
+
+
+func _finish_part(title: String) -> void:
 	var model := MeshInstance3D.new()
+	model.name = title
 	model.mesh = kit.meshes()["stone"]
 	var finish := StandardMaterial3D.new()
 	finish.vertex_color_use_as_albedo = true
 	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
 	model.material_override = finish
 	add_child(model)
-	kit = null
+	kit = Kit.new(1673)

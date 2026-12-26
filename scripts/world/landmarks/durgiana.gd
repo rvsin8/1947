@@ -66,6 +66,8 @@ func tank() -> void:
 	for s in [-1, 1]:
 		block(Vector3(s * 1.25, 0.006, 15 + span / 2), Vector3(0.1, 0.012, span), UMBER)
 		rail(Transform3D(Basis.IDENTITY, Vector3(s * 2.88, 0, 15)), span)
+	_finish_part("Crossing")
+	for s in [-1, 1]:
 		rail(Transform3D(Basis.IDENTITY, Vector3(s * 14.88, 0, -15)), 30)
 		rail(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(9 * s - 6, 0, 14.88)), 12)
 	rail(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-15, 0, -14.88)), 30)
@@ -221,15 +223,22 @@ func shrine() -> void:
 
 func _ready() -> void:
 	tank()
+	_finish_part("IslandRails")
 	shrine()
+	_finish_part("Shrine")
+	kit = null
+
+
+func _finish_part(title: String) -> void:
 	var model := MeshInstance3D.new()
+	model.name = title
 	model.mesh = kit.meshes()["fabric"]
 	var finish := StandardMaterial3D.new()
 	finish.vertex_color_use_as_albedo = true
 	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
 	model.material_override = finish
 	add_child(model)
-	kit = null
+	kit = Kit.new(1924)
 
 
 func bank_edge(side: int) -> void:

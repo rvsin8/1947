@@ -118,7 +118,7 @@ func _draw() -> void:
 	var nib := Lettering.serif(540,0)
 	var slant := FontVariation.new()
 	slant.base_font = Italic
-	slant.variation_opentype = {"wght":525}
+	slant.variation_opentype = {"weight":525}
 	var small := Lettering.sans(560)
 	for i in 12:
 		var y := 99+i*36

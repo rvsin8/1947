@@ -44,7 +44,7 @@ var _pencil_face := FontVariation.new()
 func _ready() -> void:
 	name = "ShopBook"
 	_pencil_face.base_font = Slant
-	_pencil_face.variation_opentype = {"wght": 490}
+	_pencil_face.variation_opentype = {"weight": 490}
 	add_to_group(Lettering.IN_CORNER)
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

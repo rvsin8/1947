@@ -23,8 +23,10 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 		out.append(MorningText.AFTER_MISSED[doings.missed])
 	if not doings.card.is_empty():
 		out.append(Text.AFTER_CARD[doings.card["what"]][doings.card_worth()])
-		if doings.claimed:
+		if doings.claimed and doings.pencil!="heard":
 			out.append(Text.AFTER_CLAIM)
+		if Doings.Reverse.REMEMBER.has(doings.pencil):
+			out.append(Doings.Reverse.REMEMBER[doings.pencil])
 	return out
 
 

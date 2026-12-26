@@ -2,6 +2,7 @@ extends RefCounted
 ## What the child has done besides listening: what it chose to carry, whom it told what, and the small
 ## answers that somebody remembers later. The endings and the last pages are told from this.
 
+const Reverse := preload("res://scripts/story/card_back.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Text := preload("res://scripts/story/script_text.gd")
@@ -27,6 +28,9 @@ var held_hand := false
 ## Text.CARD, "" for a line left empty. `claimed` if it says "I have seen it" about something only heard.
 var card := {}
 var claimed := false
+## October. A later line never alters the three lines that travelled.
+var pencil := ""
+var reading := ""
 
 
 func tell(person: String, fact: String, whole: bool) -> void:
@@ -66,7 +70,7 @@ func to_save() -> Dictionary:
 	return {
 		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
 		"coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
-		"card": card.duplicate(true), "claimed": claimed,
+		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
 
 
@@ -82,6 +86,8 @@ func from_save(data: Variant) -> void:
 	held_hand = false
 	card = {}
 	claimed = false
+	reading = ""
+	pencil = ""
 	if not (data is Dictionary):
 		return
 	if data.get("tea") is Array:
@@ -124,3 +130,9 @@ func from_save(data: Variant) -> void:
 			when = ""
 		card = {"what": written.what, "how": how, "when": when}
 		claimed = how == "seen" and data.get("claimed") is bool and data.claimed
+		if data.get("pencil") is String and Reverse.ADDED.has(data.pencil) and (data.pencil!="heard" or claimed):
+			pencil = data.pencil
+		if data.get("reading") in ["front","back","pencil","show","speak"]:
+			reading = data.reading
+			if (pencil.is_empty() and reading in ["show","speak"]) or (not pencil.is_empty() and reading=="pencil"):
+				reading = "back"

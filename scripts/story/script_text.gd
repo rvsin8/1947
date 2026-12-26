@@ -544,19 +544,19 @@ const SCENES := {
 		["father", "On this one."],
 		["mother", "My sister is on the other. She is one train away."],
 		["grandfather", "She was one train away last week, too."],
-		["mother", "She will want to come to us. I have one card, and it has room for three lines."],
+		["mother", "She'll be asking about us at the station. I have one card. Three lines."],
 	],
 	"line_carts": [
 		["narrator", "There was no radio by the carts. The names came from mouth to mouth, and some of them were lost on the way."],
 		["father", "Now it is public. Lahore in Pakistan. Amritsar in India."],
 		["sister", "On which side of it are we?"],
 		["father", "That depends on where this cart stops."],
-		["mother", "My sister does not know that we have left. She will come and look for us in our lane."],
+		["mother", "My sister will be asking for us by the name of our lane. How will anybody find us here?"],
 		["mother", "I have one card, and it has room for three lines."],
 	],
 	"line_card": [
 		["mother", "You write it, child. Nobody has listened to this lane as you have."],
-		["mother", "But look round first. Write only what she can walk on."],
+		["mother", "Look round first. Somebody might act on what you write."],
 	],
 	"card_what": [
 		["mother", "What does she have to know first?"],
@@ -621,7 +621,7 @@ const CARD := {
 		"shut": "The dyers' gate is nailed shut. Do not count on it.",
 		"door": "The door across from ours makes no sound. Knock low, twice.",
 		"road": "The station road is open by day. When it gets dark, they shut it.",
-		"still": "If the noise comes: lamp out, door barred, sit still.",
+		"still": "If the noise comes, put out the lamp and bar the door. Sit still.",
 		"well": "We are well. All five of us.",
 	},
 	"how": {
@@ -643,35 +643,36 @@ const LEAVE_OUT := "(Leave this line empty.)"
 ## a word about how the child knew ("bare").
 const AFTER_CARD := {
 	"gate": {
-		"whole": "Our card went by hand. The day on it made my aunt ask again about the gate. By then it was nailed shut.",
-		"undated": "My aunt came to the dyers' gate with two children and a bundle. On the card, the bar still lifted.",
+		"whole": "Masi read the date and asked a man who'd left after us. He drew the gate for her on a flour sack and put in all three nails.",
+		"undated": "Masi showed a carter the line about the bar. He'd been there on Sunday. For a long time neither of them could make out which news was the older.",
 	},
 	"shut": {
-		"whole": "My aunt wrote back that it was the first card that summer to say what was not possible. She did not even try the gate.",
-		"undated": "My aunt read that the gate was shut, and wondered since when. She went and looked. It cost her a day.",
-		"bare": "My aunt read that the gate was shut, and not who said so. She went and looked. It cost her a day.",
+		"whole": "Masi crossed the dyers' gate off her list. She had made a list of all the places where somebody might have seen us.",
+		"undated": "Masi knew the gate was nailed shut. She went on asking which side of it we had been on.",
+		"bare": "Masi had written a question in the margin. Who saw the nails?",
 	},
 	"door": {
-		"whole": "In September my aunt knocked across from our door, low, and twice. It made no sound.",
-		"undated": "There was no day on the card. My aunt did not know whether the door was still so quiet. She knocked all the same, low, and twice.",
-		"bare": "My aunt knew of a door, but not how we knew of it. She stood before it for a long time. Then she knocked, low, and twice.",
+		"whole": "When Masi found someone who knew our lane, she asked about the woman across from us. He knew the door by its colour.",
+		"undated": "Masi tried two low knocks on her own door, to find out if you could hear them from the back room.",
+		"bare": "Masi remembered the neighbour as a girl who used to come for buttermilk. She asked me whether it was the same girl.",
 	},
 	"road": {
-		"whole": "My aunt saw the day on the card, counted, and asked again at the station. The road was shut that week. She came in the next.",
-		"undated": "The card said that the road was open. My aunt set out on the day it came. They turned her back, and she had to begin again.",
-		"bare": "The card did not say who had walked that road. My aunt went on asking until she found somebody who had.",
+		"whole": "Masi counted the days since the lampman had walked to the station. Every time she met a train she had to add another day.",
+		"undated": "The card said the road was open. Masi was at the station before the first train. She came home with the same two tiffins she'd taken.",
+		"bare": "The card didn't say who had walked that road. Masi went on asking until she found somebody who had.",
 	},
 	"still": {
-		"whole": "My aunt put out her lamp and barred her door, twice that autumn. She wrote to us each time it was over.",
-		"undated": "My aunt put out her lamp and barred her door. She did not know how long ago that had last helped anybody.",
-		"bare": "My aunt put out her lamp and barred her door. She did not know whether that had ever helped anybody.",
+		"whole": "Masi told me she'd done the same in Amritsar. We compared the little noises you could hear in a house once the lamp went out.",
+		"undated": "Masi counted back to the last night she'd sat with her lamp out. She wondered if we had all been awake together.",
+		"bare": "There was no name beside the advice about the lamp. Masi knew her sister.",
 	},
 	"well": {
-		"whole": "My aunt wrote back that she had read one word of the card every evening. The word was “five”.",
-		"undated": "My aunt read that we were well, and did not know when that had been. She wrote back the same day and asked.",
+		"whole": "There was a soft place in the card where my aunt had run a finger over the word “five”.",
+		"undated": "Masi knew that we were well. She didn't know when that had been. She kept the card with that day's paper.",
 	},
 }
-const AFTER_CLAIM := "I had written that I had seen it myself. My aunt trusted that line more than the other two. I never told her."
+const AFTER_CLAIM := "I had written that I had seen it myself. That was the line Masi trusted. I let her go on trusting it."
+
 
 ## Three of these fit into the cloth: what each is called, and what is said when the child picks it up.
 const THINGS := {

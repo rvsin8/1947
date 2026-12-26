@@ -25,6 +25,7 @@ const Player := preload("res://scripts/world/player.gd")
 const Plays := preload("res://tests/plays.gd")
 const Sewing := preload("res://scripts/ui/sewing.gd")
 const ShopBook := preload("res://scripts/ui/shop_book.gd")
+const Returned := preload("res://scripts/ui/returned_card.gd")
 const ReplyView := preload("res://scripts/ui/reply_view.gd")
 const Robot := preload("res://tests/robot.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
@@ -38,7 +39,7 @@ const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "wild_july", "wild_sunday", "wild_line", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -193,6 +194,13 @@ func words() -> void:
 ## Every letter and sign that the game writes must be in its own fonts: a browser has no others, and
 ## shows a box instead.
 func _letters() -> void:
+	# A string axis which Godot doesn't recognise silently yields the
+	# default font. Check the actual widths in the loaded fonts.
+	var phrase := "The way from Amritsar to our house in Lahore"
+	for faces: Array in [[Lettering.serif(400,0),Lettering.serif(700,0)],[Lettering.sans(400),Lettering.sans(700)]]:
+		var light: Font = faces[0]
+		var heavy: Font = faces[1]
+		t.check(heavy.get_string_size(phrase,HORIZONTAL_ALIGNMENT_LEFT,-1,41).x>light.get_string_size(phrase,HORIZONTAL_ALIGNMENT_LEFT,-1,41).x+10.0,"weight changes the lettering")
 	var used := {}
 	for folder: String in ["res://scripts", "res://scripts/story", "res://scripts/ui", "res://scripts/core", "res://scripts/intro", "res://scripts/world"]:
 		for file in DirAccess.get_files_at(folder):
@@ -1226,6 +1234,15 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	t.check(card._card.get_global_rect().end.y <= reply._box.get_global_rect().position.y, "the card %s lies above the answers %s, %s" % [card._card.get_global_rect(), reply._box.get_global_rect(), name])
 	reply.free()
 	card.free()
+	var returned := Returned.new()
+	returned.d = Doings.new()
+	returned.d.from_save({"card":{"what":"gate","how":"seen","when":"before"},"claimed":true,"reading":"pencil"})
+	main.add_child(returned)
+	await robot.rest(0.49)
+	_all_inside("under the tea tin, "+name)
+	for b: Button in returned._buttons:
+		t.check(b.get_minimum_size().x<=b.size.x and b.size.y>=48,"enough room for a new line, "+name)
+	returned.free()
 	var ledger_view := ShopBook.new()
 	ledger_view.lines = preload("res://scripts/story/crossing_text.gd").LAST
 	ledger_view.customer = "mother"
@@ -3011,3 +3028,89 @@ func card_dry() -> void:
 	await _continue(save)
 	if await _hears("For the other side?",15):
 		t.check(main.story.reply==null and not main.story.hud.aim_text.contains("to the lampman"),"no second delivery")
+
+func _tin_story(what: String,how: String,day: String,claimed: bool) -> Dictionary:
+	var save := arrival("door")
+	save.doings.card = {"what":what,"how":how,"when":day}
+	save.doings.claimed = claimed
+	save.journey.merge({"step":"book","board":"blank","copied":"blank","claim":"aunt","answer":"two"},true)
+	return save
+
+
+func under_the_tin() -> void:
+	for subject: String in Text.AFTER_CARD:
+		for worth: String in Text.AFTER_CARD[subject]:
+			t.check(not Doings.Reverse.MARKS.get(subject,{}).get(worth,"").is_empty(),"a pencil note for "+subject+" "+worth)
+	var d := Doings.new()
+	for bad: Variant in [true,1,{},["here"],"heard","never"]:
+		d.from_save({"card":{"what":"well","when":"today"},"pencil":bad,"reading":"speak"})
+		t.check(d.pencil=="" and d.reading=="back","nothing was invented on the reverse")
+	d.from_save({"card":{"what":"bad"},"reading":"front","pencil":"there"})
+	t.check(d.reading=="" and d.pencil=="","no note without a card")
+	var data := _tin_story("road","seen","",true)
+	await _continue(data)
+	if not await plays.offer("tin") or not await plays.east_walk([Vector2(6.84,-26.107),Vector2(6.79,-27.41)]):
+		return
+	if not await robot.use("tin") or not await robot.until(func()->bool:return main.story.reply is Returned,4,"Masi's card"):
+		return
+	await robot.rest(0.65)
+	t.same(_marked(),"Say_turn","first turn the card over")
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.71)
+	var card_ui := main.story.reply as Returned
+	if not t.check(card_ui!=null and card_ui.back and card_ui.d.reading=="back","the pad turns the card"):
+		return
+	await robot.button(JOY_BUTTON_DPAD_RIGHT)
+	t.same(_marked(),"Say_write","move to the pencil")
+	await robot.button(JOY_BUTTON_A)
+	await robot.rest(0.54)
+	var saved := SaveGame.read()
+	if not t.check(saved.doings.claimed and saved.doings.reading=="pencil" and saved.doings.pencil=="","the unmade choice"):
+		return
+	await _continue(saved)
+	if not await robot.until(func()->bool:return main.story.reply is Returned,12,"pencil ready again"):
+		return
+	await robot.rest(0.65)
+	t.same(_marked(),"Say_heard","I can tell her now")
+	await robot.tap(KEY_E)
+	saved = SaveGame.read()
+	t.check(saved.doings.reading=="show" and saved.doings.pencil=="heard" and saved.doings.card==data.doings.card,"the new pencil line changes no earlier line")
+	await _continue(saved)
+	if not await robot.until(func()->bool:return main.story.reply is Returned,12,"show Masi"):
+		return
+	await robot.rest(0.55)
+	card_ui = main.story.reply as Returned
+	t.check(_marked()=="Say_speak" and card_ui.back,"opened on my own addition")
+	await robot.tap(KEY_E)
+	if not await plays.offer("tin",42):
+		return
+	d = main.story.doings
+	t.check("rub the other one out" in "\n".join(robot.heard),"Masi heard what I had to say")
+	var lines := Aftermath.lines("door",d,Handkerchief.new())
+	t.check(Doings.Reverse.REMEMBER.heard in lines and Text.AFTER_CLAIM not in lines and Text.AFTER_CARD.road.undated in lines,"both dates survive, and the account is truthful")
+	if not await robot.use("tin"):
+		return
+	await robot.rest(0.55)
+	card_ui = main.story.reply as Returned
+	if not t.check(card_ui!=null and not card_ui.back,"read it again"):
+		return
+	await robot.tap(KEY_E)
+	await robot.rest(0.84)
+	t.check(card_ui.back and not card_ui._buttons.any(func(b:Button) ->bool: return b.name=="Say_write"),"one pencil line, never two")
+	await robot.tap(KEY_RIGHT)
+	await robot.tap(KEY_E)
+	t.check(main.story.reply==null and d.reading=="","the card goes back")
+	var fresh := _tin_story("well","","today",false)
+	fresh.doings.reading="back"
+	await _continue(fresh)
+	if not await robot.until(func()->bool:return main.story.reply is Returned,12,"the other card"):
+		return
+	await robot.rest(0.61)
+	card_ui = main.story.reply as Returned
+	await robot.tap(KEY_RIGHT)
+	await robot.tap(KEY_E)
+	await robot.rest(0.50)
+	t.check(card_ui.lines.size()==3 and _marked()=="Say_here","an honest card has no confession")
+	await robot.tap(KEY_RIGHT)
+	await robot.tap(KEY_E)
+	t.check(main.story.doings.pencil=="there" and SaveGame.read().doings.pencil=="there","I put our old house in the margin")

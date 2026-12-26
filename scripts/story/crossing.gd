@@ -1,6 +1,9 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Returned := preload("res://scripts/ui/returned_card.gd")
+const Tin := preload("res://scripts/world/detail/tea_tin.gd")
+const Reverse := preload("res://scripts/story/card_back.gd")
 const September := preload("res://scripts/story/september.gd")
 const Dyer := preload("res://scripts/story/dyer.gd")
 const Hank := preload("res://scripts/world/detail/hank.gd")
@@ -61,6 +64,7 @@ var _left_stall := false
 var _time_cue := ""
 var _keeper: Shopkeeper
 var _night: September
+var _tin: Node3D
 
 
 func _init(teller: Node) -> void:
@@ -897,6 +901,8 @@ func _at_home(later: bool) -> void:
 	story.person("mother").gaze = p
 	story.person("father").gaze = East.ORIGIN+Vector3(2.53,0.91,-25.66)
 	story.person("sister").gaze = story.player
+	if not story.doings.card.is_empty() and _tin==null:
+		_tin = Tin.on_table(east,East.COUNTER+Vector3(0.812,0.72,0.194))
 	_keeper = Shopkeeper.new()
 	if not _keeper.fit(story.person("sister")._holder):
 		_keeper.free()
@@ -974,6 +980,54 @@ func _offer_cloth() -> void:
 	var prompt := "sew with Masi" if j.hem.is_empty() else ("look at my stitches" if j.hem.length()==4 else "pick up the needle")
 	_spot("needle",prompt,story.voices.aunty,1.96)
 	_spot("hem",prompt,east.sampler,1.82)
+	if _tin!=null:
+		_spot("tin","read the card under the tea tin",_tin,1.94)
+
+
+func _mark(sound: String) -> void:
+	story.sounds.play(sound)
+	checkpoint()
+
+
+func _read_card() -> void:
+	var d: RefCounted = story.doings
+	story.hud.aim("")
+	story.hud.drop_hint()
+	if d.reading=="":
+		d.reading = "front"
+		_mark("paper")
+	var aunt: Person = story.voices.aunty
+	aunt.turn_to(story.player.global_position)
+	aunt.gaze = story.player
+	if d.reading!="speak":
+		var reply := Returned.new()
+		reply.d = d
+		reply.changed.connect(_mark)
+		await story.ask(Reverse.CHOICES.read,reply)
+	if d.reading=="speak" and Reverse.WORDS.has(d.pencil):
+		await story.say(Reverse.WORDS[d.pencil],true)
+		d.reading = ""
+		checkpoint()
+	aunt.turn_to(story.person("mother").global_position)
+	aunt.gaze = story.person("mother")
+	story.look_ahead()
+
+
+## A saved line is already on the card even if we closed the game
+## before the pencil lifted. Stay with that moment on resuming.
+func _at_table() -> bool:
+	if _tin!=null and story.doings.reading!="":
+		await _read_card()
+		return true
+	_offer_cloth()
+	match await _act():
+		"needle","hem":
+			await _sew()
+			return true
+		"tin":
+			await _read_card()
+			return true
+	return false
 
 
 func _sew() -> void:
@@ -1025,9 +1079,7 @@ func _sisters() -> void:
 		story.hud.aim("My sister has opened our shop again. Answer her cup with mine.")
 		_spot("secret","answer my sister",story.person("sister"),3.26)
 		_spot("spoon","tap my cup",East.COUNTER+Vector3(-0.49,0.87,0),2.14)
-		_offer_cloth()
-		if await _act() in ["needle","hem"]:
-			await _sew()
+		if await _at_table():
 			return
 		if old == "":
 			await story.say([["sister","You tap the cup and I'll answer. Then I'll always know it's you."]])
@@ -1068,11 +1120,11 @@ func _sisters() -> void:
 func _write() -> void:
 	story.hud.aim("Write in our shop book. My sister is keeping accounts.")
 	_spot("book","open the red book",east.ledger,2.36,0.52)
-	if "sewing" not in j.talked:
+	if _tin!=null and story.doings.pencil.is_empty():
+		story.hud.hint("A corner of my card sticks out from under Masi's green tea tin.",8.0)
+	elif "sewing" not in j.talked:
 		story.hud.hint("Before I write, I can sew with Masi by the red shawl.",8.0)
-	_offer_cloth()
-	if await _act() in ["needle","hem"]:
-		await _sew()
+	if await _at_table():
 		return
 	story.hud.drop_hint()
 	await story.say(Words.BOOK if j.public_question else Words.BOOK.slice(0,3)+Words.BOOK_QUIET,true)

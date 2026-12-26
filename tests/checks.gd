@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -987,7 +987,7 @@ func menus() -> void:
 	await robot.tap(KEY_ENTER)
 	await robot.rest(2.6)
 	t.check(main.at == COVER and not t.paused and main.cover.can_continue, "leaving leads to the cover")
-	t.same(main.cover.kept_words, Text.PARTS["errand_out"], "the cover names the part that is kept")
+	t.same(main.cover.kept_words, Text.PARTS["errand_out"]+"   ·   6:00 PM", "the cover gives both the errand and the minute kept")
 	t.same(_marked(), "Continue", "“Continue” comes first")
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_ENTER)
@@ -3243,3 +3243,116 @@ func under_the_tin() -> void:
 	await robot.tap(KEY_RIGHT)
 	await robot.tap(KEY_E)
 	t.check(main.story.doings.pencil=="there" and SaveGame.read().doings.pencil=="there","I put our old house in the margin")
+
+
+## Same afternoon either side of half past. All the approach, purchase
+## and knocking use normal inputs. Only the starting minute is supplied.
+func _at_six(ago: float, at: Vector3, low := false) -> Dictionary:
+	var d := night_with(["quiet_door"])
+	d.beat = "errand_out"
+	d.knots.corners[1] = "coins"
+	d.shops = {"elapsed":ago,"child":[at.x,at.y,at.z,0.0,0.0,low]}
+	return d
+
+
+func shutter() -> void:
+	var kept := _at_six(158,Vector3(-7.5,-.1,1.5),true)
+	await _continue(kept)
+	var q: Story.ShopHour = main.story.shops
+	await robot.rest(.4)
+	t.check(main.player.crouching,"a hiding place is still a hiding place")
+	t.check(q.paper_is_out() and main.story.talks.size()==2,"two conversations at nineteen past")
+	main._pause()
+	var start := q.elapsed
+	var frozen := SaveGame.read()
+	await robot.rest(2.1)
+	t.near(q.elapsed,start,.0001,"only a pause stops the half hour")
+	main._resume()
+	await robot.rest(3.4)
+	var p: Person = main.story.person("reader")
+	t.check(not q.paper_is_out() and main.story.talks.size()==1 and p._led,"the reader goes to the fifth house")
+	var spot := p.position
+	main.story.checkpoint()
+	kept = SaveGame.read()
+	t.check(kept.shops.talks.size()==1 and not kept.shops.talks.has("shelter"),"no words after he took the paper")
+	await _continue(kept)
+	q = main.story.shops
+	p = main.story.person("reader")
+	t.check(p.position.distance_to(spot)<.11,"the folded paper travels from the right place")
+	t.check(q.elapsed>=kept.shops.elapsed and main.story.talks.size()==1,"the shelter never restarts")
+	await robot.rest(6.6)
+	t.check(p.position.distance_to(Lane.NEIGHBOUR_DOOR)<1.25 and p.held("newspaper")==null,"a fifth reader gets the paper")
+	t.check(main.stage.lane.folded_paper.visible and absf(p.position.y-Lane.ROOM_FLOOR)<.005,"a loose rail and a raised doorstep")
+	await robot.rest(39.0)
+	t.check(not q.lamp_at_counter() and main.story.talks.is_empty(),"at twenty five past, the lampman is on his way")
+	t.check(main.story.person("lampman").position.x<4.8,"the lamp is moving")
+	await robot.tap(KEY_TAB)
+	await robot.rest(37.0)
+	t.check(q.closed() and main.story.kerchief!=null and main.stage.lane.shutter.visible,"the shutter comes down while a corner is untied")
+	t.check(not main.story.person("keeper").visible,"the counter is empty")
+	await robot.tap(KEY_TAB)
+	await plays.beat("errand_back",8.0)
+	await robot.until(func() -> bool: return main.story.shops.live,10.0,"people at home")
+	t.check(main.story.doings.errand=="shut" and main.story.knots.is_tied("coins"),"no purchases without the child")
+	await robot.go([Vector2(-6.4,1.5),Vector2(-5.7,3.05),Vector2(-3.9,3.0),Vector2(-2.2,2.75)])
+	await plays.deliver()
+	t.check(main.story.doings.errand=="empty" and not main.story.knots.is_tied("coins"),"Mother gets the coins back")
+	t.check("pickle jar" in "\n".join(robot.heard),"the little sister tastes the brine")
+	await _continue(frozen)
+	t.check(main.story.talks[0].at_line==int(frozen.shops.talks.shelter.line) and main.story.shops.minute()==18*60+19,"a suspended sentence at the exact minute")
+
+
+func borrow() -> void:
+	# Customer through before the bell. Mid-conversation Continue cannot charge her twice.
+	await _continue(_at_six(238.0, Vector3(6.9,-.1,-12.2)))
+	await robot.use("buy")
+	await robot.until(func() -> bool: return main.story.reply!=null,30.0,"change, even though it has now struck")
+	t.check(main.story.shops.elapsed>=240.0 and main.story.shops.sale=="change" and not main.stage.lane.shutter.visible,"a customer who came before the bell")
+	var kept := SaveGame.read()
+	t.check(kept.shops.sale=="change" and not "coins" in kept.knots.corners,"paid once")
+	await _continue(kept)
+	await plays.answer("coin")
+	await plays.beat("errand_back",45.0)
+	t.check(main.story.doings.coin=="coin" and main.story.doings.errand=="bought" and not "coins" in main.sounds.played,"the small coin came back")
+	# Missed it, with the quiet knock in a corner.
+	await _continue(_at_six(239.3, Vector3(-6.85,-.1,4.32)))
+	await plays.beat("errand_back",8)
+	await robot.until(func() -> bool: return main.story.shops.live,9,"back in the lane")
+	t.check(main.story.spots.any(func(s) -> bool: return s.id=="borrow"),"another way to carry something home")
+	await robot.use("borrow")
+	await robot.until(func() -> bool: return main.story.doings.errand=="borrowed" and not main.story.speaking,60,"to owe an onion")
+	t.check(main.sounds.played.count("knock_low")==2 and not main.stage.lane.neighbour_door.is_open,"she knew who it was by the knock")
+	kept = SaveGame.read()
+	await _continue(kept)
+	t.check(main.story.doings.errand=="borrowed" and not main.story.spots.any(func(s) -> bool: return s.id=="borrow"),"one twist of paper, once")
+	t.check(robot.at().distance_to(Vector3(-6.85,-.1,4.32))<.22,"the player keeps her place")
+	await robot.go([Vector2(-6.4,3.1),Vector2(-5.7,3.05),Vector2(-3.9,3.0),Vector2(-2.2,2.75)])
+	await plays.deliver()
+	t.check("A purple onion." in "\n".join(robot.heard) and not main.story.knots.is_tied("coins"),"Mother learns what they owe")
+	t.check("purple onion" in "\n".join(Aftermath.lines("door",main.story.doings,main.story.knots)),"the last pages remember a neighbour's kindness")
+
+
+func return_lane() -> void:
+	await _continue(_at_six(12.0,Vector3(6.90,-.10,-12.2)))
+	await plays.buy()
+	var s: Story = main.story
+	t.check(s.shops.elapsed<100 and s.person("keeper").visible and not main.stage.lane.shutter.visible,"the shop keeps its own hours")
+	t.check(s.person("reader").held("newspaper")!=null and s.talks.size()==2,"father's whispers and an argument carry on")
+	var saved := SaveGame.read()
+	await _continue(saved)
+	s = main.story
+	t.check(s.doings.coin=="chickpeas" and s.shops.elapsed>=saved.shops.elapsed,"the clock goes on from the sale")
+	t.check(s.shops.elapsed<100 and s.person("keeper").visible and not main.stage.lane.shutter.visible,"still open on Continue")
+	await plays.way_home(false)
+	await robot.until(func() -> bool: return s.shops.elapsed>166.7,168,"the fifth house on the way back")
+	t.check(s.talks.size()==1 and s.person("reader").held("newspaper").scale.x<.55,"the argument stops before the paper leaves his hand")
+	s.checkpoint()
+	await _continue(SaveGame.read())
+	s = main.story
+	await robot.rest(.58)
+	t.check(s.person("reader").held("newspaper")==null and main.stage.lane.folded_paper.visible,"a single paper survives a mid-fold interruption")
+	await robot.rest(74)
+	t.check(s.shops.closed() and main.stage.lane.shutter.visible and not s.person("keeper").visible,"a shutter falls behind her")
+	t.check(s.doings.coin=="chickpeas" and s.doings.errand=="bought","no second errand")
+	await plays.deliver()
+	t.check("I will eat half" in "\n".join(robot.heard),"the chickpeas reached home")

@@ -26,6 +26,7 @@ const SHELTER := Vector3(-9.55, GROUND, -1.5)
 
 var home_door: Door
 var neighbour_door: Door
+var folded_paper: Node3D
 var dyers_gate: Door
 var gate_bar: Node3D
 ## The gate at the station end, and the bar across it.
@@ -73,6 +74,7 @@ func set_month(is_august: bool, solid := true) -> void:
 	if solid:
 		harden([july, august])
 	shutter.visible = is_august
+	folded_paper.visible = false
 
 
 ## Only what can be seen can be bumped into.
@@ -230,6 +232,11 @@ func _build_neighbour() -> void:
 	Solid.box(self, Vector3(-10.35, ROOM_FLOOR - 0.25, 4.6), Vector3(4.6, 0.5, 4.5))
 	_step(Vector3(-7.72, GROUND, 4.4), 90.0)
 	neighbour_door = _door(NEIGHBOUR_DOOR, -90.0)
+	# The loose rail on the outside of the right leaf holds the papers.
+	folded_paper = AssetFactory.create("newspaper",{"wide":.46,"tall":.33,"held":true})
+	neighbour_door.hang(folded_paper,1,Vector3(.328,1.02,.024))
+	folded_paper.scale = Vector3(.5,.82,.13)
+	folded_paper.rotation_degrees.z = -4.5
 	thing("manji", Vector3(-11.35, ROOM_FLOOR, 5.98), 0.0, Vector3(1.95, 0.45, 1.05), {"high": 0.40, "spread": true})
 	thing("manji", Vector3(-11.85, ROOM_FLOOR, 3.75), 90.0, Vector3(1.95, 0.45, 1.05), {"high": 0.40})
 	_jar(Vector3(-8.85, ROOM_FLOOR, 6.35), "jar", 1.0)

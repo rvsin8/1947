@@ -75,7 +75,8 @@ const AIMS := {
 	"whisper": "Someone is whispering at the lane door. Get close without being seen.",
 	"handkerchief": "Go to Mother.",
 	"knot": "Tie what you heard into the handkerchief.",
-	"errand_out": "Buy salt and matches at the corner shop.",
+	"errand_out": "Buy salt and matches before the shop shuts at half past six.",
+	"borrow": "Ask at the door opposite ours, or take the coins home to Mother.",
 	"errand_back": "Take the salt and the matches home to Mother.",
 	"tell": "Tell Father one thing you heard, or nothing.",
 	"pack": "Choose three things and lay them in the cloth. (%d of 3)",
@@ -342,7 +343,7 @@ const SCENES := {
 		["mother", "Four corners. My mother tied what she must not forget into them. So do I."],
 	],
 	"give_after": [
-		["mother", "The door is open. Go on."],
+		["mother", "He shuts at half past six. Go on."],
 	],
 	"buy": [
 		["keeper", "Salt. And matches."],
@@ -356,13 +357,37 @@ const SCENES := {
 	"buy_coin": [
 		["keeper", "As you like. She will be surprised."],
 	],
+	"buy_early": [
+		["keeper", "Keep the matches out of the salt. Last time your mother sent them back."],
+	],
 	"buy_after": [
-		["lampman", "It is getting late. I am going."],
 		["keeper", "I am closing too. Go home, child, and do not stop."],
 	],
 	"deliver": [
 		["mother", "Salt. Matches. Good."],
 		["father", "You were gone a long time. What does the lane say?"],
+	],
+	"neighbour_salt": [
+		["neighbour", "Low and twice. Your mother showed you."],
+		["child", "Have you any salt to spare? And a match?"],
+		["neighbour", "Open your palm. Wait. You'll lose it all."],
+		["neighbour", "Here. A twist of paper, two matches."],
+		["child", "Mother gave me money."],
+		["neighbour", "Then you can pay me."],
+		["neighbour", "One onion, when you have one. The little purple kind."],
+	],
+	"deliver_borrowed": [
+		["child", "I brought the money back. The salt's from next door."],
+		["mother", "What do we owe her?"],
+		["child", "A purple onion."],
+		["mother", "That's lucky. She's still got my knife."],
+	],
+	"deliver_empty": [
+		["child", "He'd put up the shutter. Here are your coins."],
+		["mother", "We'll light the stove from next door. Bring me the pickle jar."],
+		["sister", "There's only the water left."],
+		["mother", "Taste a drop."],
+		["sister", "Salt!"],
 	],
 	"deliver_chickpeas": [
 		["sister", "Are those for me? I will eat half of them. The other half is for when it is needed."],

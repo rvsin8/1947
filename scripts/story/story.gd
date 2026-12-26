@@ -18,6 +18,7 @@ const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const ShopHour := preload("res://scripts/story/shop_hour.gd")
 const Morning := preload("res://scripts/story/morning.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Packing := preload("res://scripts/story/packing.gd")
@@ -62,6 +63,8 @@ var _by_day := true
 var told := ""
 ## What the child has carried, passed on and answered.
 var doings := Doings.new()
+var shops := ShopHour.new()
+var _borrowing := false
 var _post := {}
 var _sunday: Seventeenth
 ## The ways through the night that the family has agreed to.
@@ -140,6 +143,8 @@ func person(role: String) -> Person:
 func _keep() -> void:
 	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate(), "mornings": mornings.duplicate()}
 	match beat:
+		"errand_out","errand_back":
+			data["shops"] = shops.record(self)
 		"train":
 			if _dawn.is_empty():
 				_dawn = data.duplicate(true)
@@ -158,6 +163,8 @@ func _keep() -> void:
 
 
 func checkpoint() -> void:
+	if beat in ["errand_out","errand_back"] and shops.live:
+		_keep()
 	if beat == "line" and is_instance_valid(_sunday):
 		_keep()
 	if beat == "train" and morning != null:
@@ -194,6 +201,8 @@ func restore(data: Dictionary) -> bool:
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))
 	beat = at
+	if beat in ["errand_out","errand_back"]:
+		shops.read(data.get("shops"))
 	_post = data.post.duplicate(true) if beat=="line" and data.get("post") is Dictionary else {}
 	if beat == "train":
 		var first: Variant = data.get("dawn", {})
@@ -446,6 +455,8 @@ func _physics_process(delta: float) -> void:
 	_use_now = _use_fresh
 	_use_fresh = false
 	stage.season.advance(delta)
+	if shops.live:
+		shops.advance(self,delta)
 	_since_knock += delta
 	var listens := _use_down and not speaking and kerchief == null and _held_on == null
 	var closest := 1.0 if absorbed else 0.0
@@ -946,84 +957,157 @@ func _let_neighbour_in() -> void:
 	await until(func() -> bool: return not neighbour.walking, 12.0)
 	door.swing(false, 1.4)
 	await wait(1.6)
-	if beat != "august":
+	if beat != "august" and not _borrowing:
 		neighbour.be(false)
 
 
 func _errand_out() -> String:
 	_free()
 	_bring(Places.LANE_IN_JULY)
-	stage.season.change("july_lane", 12.0)
 	hud.aim(Text.AIMS["errand_out"])
 	_offer_chats("errand_out")
 	start_talk("shelter")
 	var shop := start_talk("shop")
-	var bought := [false]
-	add_spot("buy", "buy salt and matches", person("keeper"), func() -> void: bought[0] = true).reaching(2.6).only(
-			func() -> bool: return not player.crouching)
-	while not bought[0]:
+	shops.begin(self)
+	add_spot("buy", "buy salt and matches", person("keeper"), _buy_in_time).reaching(2.6).only(
+			func() -> bool: return not player.crouching and not shops.closed() and shops.sale=="")
+	while shops.sale=="" and not shops.closed():
 		var near := player.global_position.distance_to(Vector3(7.3, player.global_position.y, -12.2))
-		if near < 2.4 and not player.crouching and shop.state == Conversation.TALKING:
-			# Nobody can stand at the counter unseen.
+		if near < 2.4 and not player.crouching and is_instance_valid(shop) and shop.state == Conversation.TALKING:
 			shop.alarm = 1.0
-		if near < 6.0:
+		if near < 6.0 and shops.lamp_at_counter():
 			hint_once("counter")
 		await ticked
-	stop_talk("shop")
-	await say(Text.SCENES["buy"].slice(0, 2), true)
-	sounds.play("coins")
-	knots.spend_coins()
-	await say(Text.SCENES["buy"].slice(2), true)
-	doings.coin = await ask(Text.REPLIES["coin"])
-	await say(_answered_with("coin", doings.coin) + (Text.SCENES["buy_chickpeas"] if doings.coin == "chickpeas" else Text.SCENES["buy_coin"]), true)
-	await say(Text.SCENES["buy_after"])
-	look_ahead()
+	spots.clear()
+	# He will serve the last customer to reach him before the shutter falls.
+	# A visit to the handkerchief does not stop the clock.
+	await until(func() -> bool: return not speaking and not choosing())
+	if shops.closed():
+		doings.errand = "shut"
+		doings.coin = ""
+		think("I could hear him counting the coins behind the shutter." if player.position.distance_to(Lane.COUNTER)<4.0 else "Half past. I still had Mother's coins.")
+	else:
+		await _last_customer()
+	shops.finish(self)
 	return "errand_back"
+
+
+func _buy_in_time() -> void:
+	shops.sale = "serve"
+	doings.errand = "bought"
+	stop_talk("shop")
+	_keep()
+
+
+func _last_customer() -> void:
+	if shops.sale=="serve":
+		await say(Text.SCENES["buy"].slice(0, 2), true)
+		sounds.play("coins")
+		knots.spend_coins()
+		shops.sale = "change"
+		_keep()
+	if shops.sale=="change":
+		await say(Text.SCENES["buy"].slice(2), true)
+		doings.coin = await ask(Text.REPLIES["coin"])
+		shops.sale = "leave"
+		_keep()
+	await say(_answered_with("coin", doings.coin) + (Text.SCENES["buy_chickpeas"] if doings.coin == "chickpeas" else Text.SCENES["buy_coin"]), true)
+	if shops.elapsed >= ShopHour.SHUT:
+		await say(Text.SCENES["buy_after"])
+	else:
+		await say(Text.SCENES["buy_early"])
+	look_ahead()
 
 
 func _errand_back() -> String:
 	_free()
-	hud.aim(Text.AIMS["errand_back"])
-	stage.season.change("july_late", 50.0)
-	if ambience != null:
-		ambience.radio = 0.0
-		ambience.crickets = 0.25
-	var lampman := person("lampman")
-	if lampman.visible:
-		lampman.walk(Places.LAMPMAN_LEAVES, 1.5)
-	person("keeper").be(false)
-	if not stage.lane.shutter.visible:
+	var short := doings.errand=="shut"
+	var empty := doings.errand=="empty"
+	hud.aim("Return the coins to Mother." if empty else Text.AIMS["borrow" if short else "errand_back"])
+	# The lane keeps its appointments, even for an early sale.
+	if shops.elapsed>=ShopHour.SHUT and shops.sale!="":
 		sounds.play("shutter", Lane.COUNTER)
-		stage.lane.shutter.visible = true
-	# At home, out of sight from here, Mother and Father have found a corner to talk in.
-	var home: Dictionary = Places.CAST["errand_back"][1]
-	_bring(home)
+	var home: Dictionary = Places.CAST["errand_back"][-1]
+	if not short:
+		_bring(home)
+	else:
+		# Someone who was still in the courtyard at half past should see
+		# her parents cross it, never see them change places in an instant.
+		for who: String in ["mother","father"]:
+			var p := person(who)
+			if p.position.distance_to(home[who][1])>.15:
+				if who=="mother":
+					p.walk([Vector3(-.85,0,2.99),home[who][1]],1.08)
+				else:
+					p.walk([Vector3(2.1,0,1.44),home[who][1]],1.03)
+		await until(func() -> bool: return not person("mother").walking and not person("father").walking, 7.0)
+		person("mother").turn_to(person("father").position)
+		person("father").turn_to(person("mother").position)
 	_offer_chats("errand_back")
-	var talk := start_talk("evening")
+	start_talk("evening")
+	if shops.paper_is_out() and doings.errand=="bought":
+		start_talk("shelter")
+	shops.begin(self)
 	var given := [false]
-	add_spot("deliver", "give Mother the salt and the matches", person("mother"), func() -> void: given[0] = true).reaching(2.3)
+	var deliver := add_spot("deliver", "return the coins" if short or empty else "give Mother the salt and the matches", person("mother"), func() -> void: given[0] = true)
+	deliver.reaching(2.3)
+	if short:
+		add_spot("borrow", "ask next door for salt and matches", Lane.NEIGHBOUR_DOOR + Vector3.UP, _borrow.bind(deliver)).reaching(2.2).only(func() -> bool: return not _borrowing)
 	while not given[0]:
-		for role: String in ["lampman", "carter", "reader"]:
-			var p := person(role)
-			if p.visible and not _in_view(p) and p.global_position.distance_to(player.global_position) > 5.0:
-				p.be(false)
 		await ticked
+	spots.clear()
 	stop_talk("evening")
-	talk = null
 	var lines: Array = Text.SCENES["deliver"]
 	var brought: Array = []
-	match doings.coin:
-		"chickpeas":
-			brought = Text.SCENES["deliver_chickpeas"]
-		"coin":
-			brought = Text.SCENES["deliver_coin"]
-	await say(lines.slice(0, 1) + brought + lines.slice(1), true)
+	if doings.errand in ["shut","empty","borrowed"]:
+		knots.spend_coins()
+		if doings.errand=="shut":
+			doings.errand = "empty"
+		_keep()
+		var first: Array = Text.SCENES["deliver_borrowed"] if doings.errand=="borrowed" else Text.SCENES["deliver_empty"]
+		await say(first+lines.slice(1),true)
+	else:
+		match doings.coin:
+			"chickpeas":
+				brought = Text.SCENES["deliver_chickpeas"]
+			"coin":
+				brought = Text.SCENES["deliver_coin"]
+		await say(lines.slice(0, 1) + brought + lines.slice(1), true)
+	shops.finish(self)
 	return "tell"
 
 
-## True if the child could see this person now, walls left out.
-func _in_view(p: Person) -> bool:
-	return player.camera.is_position_in_frustum(p.global_position + Vector3(0, 1.0, 0))
+func _borrow(deliver: Spot) -> void:
+	_borrowing = true
+	var low := knots.knows("quiet_door",Facts.Part.WHAT)
+	var at := Lane.NEIGHBOUR_DOOR + Vector3.UP*(.48 if low else 1.15)
+	player.can_move = false
+	speaking = true
+	sounds.play("knock_low" if low else "knock",at)
+	await wait(.39)
+	if low:
+		sounds.play("knock_low",at)
+	else:
+		await say([["child","It's Kiran. The shop's shut."]])
+	speaking = true
+	_bring({"neighbour":["aunt",Vector3(-9.12,Lane.ROOM_FLOOR,4.40),90.0]})
+	var door := stage.lane.neighbour_door
+	door.swing(true,.95)
+	await wait(1.05)
+	await say(Text.SCENES["neighbour_salt"].slice(0 if low else 1))
+	doings.errand = "borrowed"
+	hud.aim(Text.AIMS.errand_back)
+	deliver.words = "take the borrowed salt and matches to Mother"
+	drop_spot("borrow")
+	speaking = true
+	door.swing(false,.87)
+	await wait(1.0)
+	person("neighbour").be(false)
+	look_ahead()
+	_borrowing = false
+	speaking = false
+	player.can_move = true
+	_keep()
 
 
 func _tell() -> String:

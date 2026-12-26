@@ -19,6 +19,8 @@ var tap := ""
 var told: Dictionary = {}
 ## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
 var coin := ""
+## Bought in time, borrowed next door, or back with both coins.
+var errand := ""
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -69,7 +71,7 @@ func first_of(things: Array[String]) -> String:
 func to_save() -> Dictionary:
 	return {
 		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
-		"coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"errand":errand, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
 		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
 
@@ -81,6 +83,7 @@ func from_save(data: Variant) -> void:
 	tap = ""
 	told.clear()
 	coin = ""
+	errand = ""
 	missed = ""
 	answer = ""
 	held_hand = false
@@ -111,8 +114,10 @@ func from_save(data: Variant) -> void:
 			var whole: Variant = said.get("whole", false)
 			if fact is String and Facts.has(fact):
 				tell(person, fact, whole is bool and whole)
+	if data.get("errand") in ["bought","shut","borrowed","empty"]:
+		errand = data.errand
 	var left: Variant = data.get("coin", "")
-	if left is String and left in ["chickpeas", "coin"]:
+	if left is String and left in ["chickpeas", "coin"] and errand in ["","bought"]:
 		coin = left
 	var why: Variant = data.get("missed", "")
 	if why is String and MorningText.AUGUST.has(why):

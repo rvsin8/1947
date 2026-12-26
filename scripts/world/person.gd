@@ -126,6 +126,10 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 	return thing
 
 
+func held(what: String) -> Node3D:
+	return _carried.get(what)
+
+
 func put_down(what: String) -> void:
 	if _carried.has(what):
 		(_carried[what] as Node3D).queue_free()

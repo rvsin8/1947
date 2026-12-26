@@ -1,0 +1,240 @@
+extends RefCounted
+## Friday, 25 July. A paper makes its fifth visit, the lampman
+## sets off, and a shutter comes down at half past six.
+const Lane := preload("res://scripts/world/lane.gd")
+const Places := preload("res://scripts/story/places.gd")
+const Person := preload("res://scripts/world/person.gd")
+const Clock := preload("res://scripts/world/town_clock.gd")
+const SIX := 18 * 60
+const FOLD := 20 * Clock.PACE
+const SLIP := FOLD + 7.0
+const TURN := SLIP + 1.9
+const WALK := 25 * Clock.PACE
+const SHUT := 30 * Clock.PACE
+const SAVE_EVERY := 6.0
+const READERS_WAY: Array[Vector3] = [
+	Vector3(-7.34,-.10,-.54), Vector3(-6.91,-.10,1.42),
+	Vector3(-6.91,-.10,3.56), Vector3(-7.39,-.10,4.23), Vector3(-7.77,.02,4.57),
+]
+const BACK: Array[Vector3] = [
+	Vector3(-7.39,-.10,4.23), Vector3(-6.89,-.10,3.56), Vector3(-6.91,-.10,1.42),
+	Vector3(-7.34,-.10,-.54), Vector3(-8.62,-.10,-.42),
+]
+const ROUTES := [
+	["reader", FOLD, READERS_WAY, 1.13, -90.0],
+	["reader", TURN, BACK, 1.18, -148.0],
+	["lampman", WALK, Places.LAMPMAN_LEAVES, 1.47, 0.0],
+]
+
+var elapsed := 0.0
+var sale := ""
+var live := false
+var child: Array = []
+var heard := {}
+var _saved := 0.0
+var _return_for := 0.0
+var _last_light := -1.0
+var _last_plate := -1
+var _paths := {}
+var _just_left := false
+
+
+func minute() -> int:
+	return SIX + floori(elapsed / Clock.PACE)
+
+
+func paper_is_out() -> bool:
+	return elapsed < FOLD
+
+
+func lamp_at_counter() -> bool:
+	return elapsed < WALK
+
+
+func closed() -> bool:
+	return elapsed >= SHUT and sale == ""
+
+
+func time_on_clock() -> String:
+	return "6:%02d PM" % (minute()-SIX)
+
+
+static func _number(v: Variant) -> bool:
+	return (v is float or v is int) and is_finite(v)
+
+
+func read(data: Variant) -> void:
+	if not data is Dictionary:
+		return
+	elapsed = clampf(data.get("elapsed"), 0.0, SHUT) if _number(data.get("elapsed")) else 0.0
+	if data.get("sale") in ["serve","change","leave"]:
+		sale = data.sale
+	var at: Variant = data.get("child")
+	if at is Array and at.size()==6 and at.slice(0,5).all(_number) and absf(at[0]) <= 12.0 and at[2]>=-14.16 and at[2]<=9.75 and absf(at[1])<.65 and absf(at[3])<3600 and absf(at[4])<=90:
+		child = at.duplicate()
+	if data.get("talks") is Dictionary:
+		heard = data.talks.duplicate(true)
+	_saved = elapsed
+
+
+func record(s: Node) -> Dictionary:
+	if live:
+		var at: Vector3 = s.player.position
+		child = [at.x,at.y,at.z,rad_to_deg(s.player.yaw),rad_to_deg(s.player.pitch),s.player.crouching]
+		heard.clear()
+		for talk in s.talks:
+			heard[talk.title] = talk.snapshot()
+		_saved = elapsed
+	return {"elapsed":elapsed, "sale":sale, "child":child.duplicate(), "talks":heard.duplicate(true)}
+
+
+func begin(s: Node) -> void:
+	live = true
+	if not child.is_empty() and not _just_left:
+		var at := Vector3(child[0],child[1],child[2])
+		s.player.place(at,child[3],child[4])
+		if is_same(child[5],true):
+			s.player.keep_low()
+	var continued := _just_left
+	_just_left = false
+	if s.beat=="errand_back":
+		sale = ""
+		if s.doings.errand in ["","shut","empty","borrowed"]:
+			elapsed = SHUT
+	for talk in s.talks:
+		if heard.has(talk.title):
+			talk.take_up(heard[talk.title])
+	_show_day(s)
+	if not paper_is_out():
+		s.stop_talk("shelter")
+
+	if not lamp_at_counter() or sale!="":
+		s.stop_talk("shop")
+	var lane: Lane = s.stage.lane
+	lane.shutter.visible = closed()
+	s.person("keeper").be(not closed())
+	lane.light(lane.shop_lamp, not closed() and elapsed>=22.0*Clock.PACE)
+	if not continued:
+		_on_the_road(s,-0.01)
+	_fifth_house(s)
+
+
+func _show_day(s: Node) -> void:
+	if elapsed-_last_light >= 0.42:
+		var progress := smoothstep(0,SHUT,elapsed)
+		s.stage.season.between("july_lane","july_late",progress)
+		if s.ambience!=null:
+			s.ambience.radio = .28 * (1.0-progress)
+			s.ambience.crickets = .24*progress
+			s.ambience.birds = .31*(1.0-progress)
+		_last_light = elapsed
+	var bell := floori((minute()-SIX)/10.0)
+	if _last_plate!=bell:
+		s.hud.plate("LAHORE   ·   25 JULY 1947, "+time_on_clock())
+		_last_plate = bell
+
+
+## Walking a partial route after a reload consumes only the portion
+## already travelled. None of the sounds are played again on Continue.
+func _on_the_road(s: Node, before: float) -> void:
+	for run in ROUTES:
+		var when: float = run[1]
+		if when>elapsed:
+			continue
+		var p: Person = s.person(run[0])
+		if before<when:
+			p.gaze = null
+			_paths[when] = run[2].duplicate()
+		if not _paths.has(when):
+			continue
+		var remaining: Array[Vector3] = _paths[when]
+		var dt := elapsed-maxf(when,before)
+		p.go_along(remaining,dt*float(run[3]),dt)
+		p.give_way(s.player.global_position,dt)
+		if remaining.is_empty():
+			_paths.erase(when)
+			p.give_way(Vector3(100,0,100),1.0)
+			p.halt()
+			p.turn_to(p.position+Vector3(sin(deg_to_rad(run[4])),0,cos(deg_to_rad(run[4]))))
+
+
+func _fifth_house(s: Node) -> void:
+	var paper: Node3D = s.stage.lane.folded_paper
+	var reader: Person = s.person("reader")
+	if elapsed >= SLIP:
+		paper.visible = true
+		reader.put_down("newspaper")
+		return
+	paper.visible = false
+	var page := reader.held("newspaper")
+	if page==null:
+		return
+	# First fold, then tuck the bottom edge behind the door rail.
+	var fold := smoothstep(FOLD,FOLD+1.1,elapsed)
+	var tuck := smoothstep(SLIP-.71,SLIP-.08,elapsed)
+	var down := smoothstep(SLIP-.29,SLIP,elapsed)
+	var at := Vector3(0,1.02,.37).lerp(Vector3(-.018,1.01,.32),fold)
+	at = at.lerp(reader.to_local(paper.global_position),tuck)
+	at.y += .14*(tuck-down)
+	page.set_meta("grip",at)
+	page.scale = Vector3.ONE.lerp(paper.scale,fold)
+	page.rotation_degrees = Vector3(24.0-15.0*fold-9.0*tuck,0.0,4.5*tuck)
+
+
+func advance(s: Node, dt: float) -> void:
+	if not live:
+		return
+	if s.beat=="errand_back" and elapsed>=SHUT:
+		_return_for += dt
+		if _return_for >= SAVE_EVERY:
+			s._keep()
+			_return_for = 0.0
+		return
+	if s.beat not in ["errand_out","errand_back"] or elapsed>=SHUT:
+		return
+	var before := elapsed
+	elapsed = minf(SHUT,elapsed+dt)
+	_show_day(s)
+	var important := false
+	if before < FOLD and elapsed >= FOLD:
+		s.stop_talk("shelter")
+		s.sounds.play("paper",s.person("reader").position)
+		important = true
+	if before < SLIP and elapsed >= SLIP:
+		s.sounds.play("paper",Lane.NEIGHBOUR_DOOR)
+		important = true
+	if before < 22*Clock.PACE and elapsed >= 22*Clock.PACE:
+		s.stage.lane.light(s.stage.lane.shop_lamp,true)
+	if before < WALK and elapsed >= WALK:
+		s.stop_talk("shop")
+		if sale=="" and s.beat=="errand_out":
+			s.think("Five minutes. The keeper's lamp was already lit.")
+		important = true
+	_on_the_road(s,before)
+	if elapsed>=FOLD and before<SLIP:
+		_fifth_house(s)
+	if closed():
+		s.sounds.play("stroke",null,-4.0)
+		s.sounds.play("shutter",Lane.COUNTER)
+		s.stage.lane.shutter.visible = true
+		s.stage.lane.light(s.stage.lane.shop_lamp,false)
+		s.person("keeper").be(false)
+		important = true
+	if elapsed-_saved >= SAVE_EVERY or important:
+		s._keep()
+
+
+func finish(s: Node) -> void:
+	record(s)
+	_just_left = true
+	live = false
+	if s.beat=="errand_out":
+		# The very same people are still in the street on the return walk.
+		return
+	_saved = 0.0
+	for run in ROUTES:
+		if _paths.has(run[1]):
+			var p: Person = s.person(run[0])
+			p.halt()
+			p.walk(_paths[run[1]],run[3])
+	_paths.clear()

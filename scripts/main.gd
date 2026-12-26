@@ -121,6 +121,10 @@ func _watch_corner() -> void:
 func _where(kept: Dictionary) -> String:
 	if kept["beat"] in ["passage","crossing","after"]:
 		return Text.PARTS[kept.beat]
+	if kept["beat"] in ["errand_out","errand_back"] and kept.get("shops") is Dictionary:
+		var afternoon := Story.ShopHour.new()
+		afternoon.read(kept.shops)
+		return Text.PARTS[kept.beat]+"   ·   "+afternoon.time_on_clock()
 	var morning: bool = kept["beat"] == "train"
 	if morning and kept.get("hour") is Dictionary:
 		var minute: Variant = kept.hour.get("minute")

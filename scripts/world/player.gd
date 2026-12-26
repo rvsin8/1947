@@ -85,6 +85,16 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	_aim()
 
 
+## A child hidden behind the washing stays low on Continue.
+func keep_low() -> void:
+	_toggled = true
+	crouching = true
+	_fit(1.0)
+	_mark_eyes()
+	_eyes_before = _eyes_now
+	_aim()
+
+
 ## From now on the child stands still on something that moves.
 func ride(on: Node3D) -> void:
 	vehicle = on

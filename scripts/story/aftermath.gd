@@ -21,12 +21,22 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 		out.append(Text.AFTER_GRANDFATHER)
 	if doings.missed != "":
 		out.append(MorningText.AFTER_MISSED[doings.missed])
+	out.append_array(shops(doings))
 	if not doings.card.is_empty():
 		out.append(Text.AFTER_CARD[doings.card["what"]][doings.card_worth()])
 		if doings.claimed and doings.pencil!="heard":
 			out.append(Text.AFTER_CLAIM)
 		if Doings.Reverse.REMEMBER.has(doings.pencil):
 			out.append(Doings.Reverse.REMEMBER[doings.pencil])
+	return out
+
+
+static func shops(doings: Doings) -> Array[String]:
+	var out: Array[String] = []
+	if doings.errand=="borrowed":
+		out.append("In July we owed the woman across the lane a purple onion. We used to send things over in the morning and get them back by supper.")
+	elif doings.errand=="empty":
+		out.append("My sister made me put a few drops from the pickle jar on her bread. After that she always asked for it.")
 	return out
 
 

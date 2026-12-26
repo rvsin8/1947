@@ -465,9 +465,11 @@ const POLES: Array = [Vector3(-7.66, GROUND, 7.30), Vector3(-7.60, GROUND, -11.7
 
 ## Wooden poles with iron arms and white insulators, and the wires between them and into the houses.
 static func _wires(kit: Craft, parent: Node3D) -> void:
-	var tall := 5.6
 	var heads: Array = []
 	for i in POLES.size():
+		# At the second storey the two crossarms must clear the roof
+		# and the open window. Keep the entire run above both children.
+		var tall := 6.82 if i in [1,2] else 5.6
 		var foot: Vector3 = POLES[i]
 		var lean := Vector3([0.05, -0.04, 0.03, 0.05, -0.03][i], 0, [0.03, 0.04, -0.02, 0.03, 0.02][i])
 		kit.pole("beam", [foot - Vector3(0, 0.2, 0), foot + Vector3(0, tall * 0.5, 0) + lean, foot + Vector3(0, tall, 0) + lean * 2.0], [0.088, 0.074, 0.060], 10, Color(0.86, 0.84, 0.84))
@@ -493,7 +495,7 @@ static func _wires(kit: Craft, parent: Node3D) -> void:
 	var black := Color(0.075, 0.068, 0.062)
 	for run: Array in [[0, 1, 0.34], [1, 2, 0.26], [1, 3, 0.18], [3, 4, 0.34]]:
 		for w in 4:
-			kit.slack("matt", heads[run[0]][w], heads[run[1]][w], float(run[2]) + 0.05 * (w % 3), 0.0055, black, 18)
+			kit.slack("matt", heads[run[0]][w], heads[run[1]][w], float(run[2]) + 0.05 * (w % 3), 0.008, black, 18)
 	# From the pole at the bend over the wall into the courtyard, and down to the radio.
 	var into := Vector3(-4.75, 3.62, -5.35)
 	_bracket(kit, into, Vector3.LEFT)

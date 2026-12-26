@@ -23,7 +23,7 @@ var _tilt := 0.0
 var _swing := 0.0
 
 
-func _init(wear_kara := true) -> void:
+func _init(wear_kara := true, short_cuff := false) -> void:
 	name = "AnEmptyCup"
 	var kit := Craft.new(25)
 	kit.steady = true
@@ -57,7 +57,7 @@ func _init(wear_kara := true) -> void:
 		kit.ring("metal",at,axis,0.024,0.00265,Color(0.47,0.48,0.47),48,12)
 		kit.ring("metal",at-axis*0.0016,axis,0.0258,0.00042,Color(0.81,0.83,0.87),48,8)
 	kit.hang(self,"Hand",0.0,false)
-	_sleeve()
+	_sleeve(short_cuff)
 	visible = false
 
 
@@ -74,7 +74,7 @@ static func _digit(kit: Craft, i: int) -> void:
 	kit.pole("palm",around,radii,16,SKIN)
 
 
-func _sleeve() -> void:
+func _sleeve(short_cuff: bool) -> void:
 	var kit := Craft.new(238)
 	kit.steady = true
 	var axis := AXIS.normalized()
@@ -82,7 +82,11 @@ func _sleeve() -> void:
 	var path := []
 	for length: float in [-0.002,0.0,0.002,0.012,0.038,0.043,0.050,0.062,0.085,0.155,0.20]:
 		path.append(start + axis * length)
-	kit.pole("cloth", path, [0.023,0.028,0.029,0.029,0.030,0.028,0.034,0.038,0.036,0.044,0.045],32,INDIGO)
+	var radii := [0.023,0.028,0.029,0.029,0.030,0.028,0.034,0.038,0.036,0.044,0.045]
+	if short_cuff:
+		path.resize(8)
+		radii.resize(8)
+	kit.pole("cloth",path,radii,32,INDIGO)
 	for j in 3:
 		kit.ring("cloth",start + axis * (0.006 + 0.006 * j),axis,0.0293,0.0017 if j == 1 else 0.00084, ROSE if j == 1 else YARN,32)
 	cuff = kit.hang(self,"Sleeve",0.0,false)

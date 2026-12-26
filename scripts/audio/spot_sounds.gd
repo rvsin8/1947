@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex"]
 const VOICES := {
 	"dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
@@ -219,6 +219,9 @@ func _make_all() -> void:
 	_made["kara"] = _join([
 		_bell(rng,0.084,[[1327.0,0.34,33.0],[2933.0,0.39,38.0],[5209.0,0.12,58.0]],0.33),
 		_bell(rng,0.29,[[781.0,0.14,17.0],[1359.0,0.42,25.0],[3070.0,0.26,39.0]],0.26)])
+	# Dry tap under the ball of a bare foot and the occasional flex of the rail.
+	_made["rung"] = _join([_thud(rng,.049,121.,.22,.087),_knock_on_wood(rng,256.,.12)])
+	_made["flex"] = _creak(rng,.32,343.,216.,.16)
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.

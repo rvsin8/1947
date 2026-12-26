@@ -7,6 +7,7 @@ extends Node3D
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
@@ -63,6 +64,7 @@ var environment: Environment
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
+var roof: Terrace
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -145,6 +147,7 @@ func light_home_lamp(on: bool) -> void:
 ## Sets out the courtyard and the lane for July, or for 14 August. Without `solid` only the look
 ## changes: nothing appears in the way of a child who already stands there.
 func set_month(is_august: bool, solid := true) -> void:
+	roof.bedclothes.visible = not is_august
 	july.visible = not is_august
 	august.visible = is_august
 	if solid:
@@ -291,13 +294,14 @@ func _build_courtyard() -> void:
 	_put(july, "draped_cloth", Vector3(COURT_HALF + 0.25, 3.63, 1.25), -90.0, {"wide": 1.15, "drop": 0.95, "thick": 0.5})
 	_put(july, "draped_cloth", Vector3(1.05, 4.08, -COURT_HALF - 0.175), 0.0, {"wide": 0.9, "drop": 0.6, "thick": 0.33, "cloth": "madder"})
 	# On the roof of the north rooms: pots left to dry, firewood, a bed for hot nights.
-	var roof := 3.35
-	_put(court, "ghara", Vector3(0.3, roof, -8.9), 0.0, {"shape": "jar", "scale": 0.9})
-	_put(court, "ghara", Vector3(0.9, roof, -9.3), 30.0)
-	_put(court, "ghara", Vector3(1.4, roof, -8.95), 60.0, {"scale": 0.8})
-	_put(court, "manji", Vector3(3.2, roof, -7.4), 82.0)
-	var sticks := _put(court, "stick_bundle", Vector3(-0.9, roof + 0.05, -6.6), 40.0)
-	sticks.rotation_degrees.x = 88.0
+	var surface := 3.35
+	_put(court, "ghara", Vector3(0.3, surface, -8.9), 0.0, {"shape": "jar", "scale": 0.9})
+	_put(court, "ghara", Vector3(0.9, surface, -9.3), 30.0)
+	_put(court, "ghara", Vector3(1.4, surface, -8.95), 60.0, {"scale": 0.8})
+	_put(court, "manji", Vector3(3.2, surface, -7.4), 82.0)
+	roof = Terrace.new()
+	add_child(roof)
+	roof.build()
 
 	home_lamp = _put(court, "lantern", HOME_LAMP, 0.0, {"peg": 0.16})
 	home_lamp_lit = _put(court, "lantern", HOME_LAMP, 0.0, {"peg": 0.16, "lit": true})

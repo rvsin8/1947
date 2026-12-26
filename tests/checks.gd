@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -3497,3 +3497,84 @@ func half_told() -> void:
 			t.check("I read it myself" in said and main.story.told=="line_known","a first-hand reading is still available")
 		else:
 			t.check("the end of something" in said and main.story.told=="","Father cannot act on a road he never heard about")
+
+
+func ladder() -> void:
+	var kept := _at_six(22.,Vector3(-.15,.0,-2.42))
+	await _continue(kept)
+	await robot.use("up")
+	var h: Story.ShopHour = main.story.shops
+	t.check(h.roof.climbing and h.roof.up and not main.player.can_move,"both hands are busy on the ladder")
+	await robot.rest(2.92)
+	await robot.tap(KEY_TAB)
+	t.check(main.story.kerchief==null and h.roof.climbing and robot.at().y>1.55 and robot.at().y<2.77,"no knot in mid-air")
+	var midway := robot.at()
+	main._pause()
+	var when := h.elapsed
+	await robot.rest(1.0)
+	t.near(h.elapsed,when,.001,"the child can pause on a rung")
+	t.check(robot.at()==midway,"a foot stays put on the rung")
+	main._resume()
+	main.story.checkpoint()
+	kept = SaveGame.read()
+	t.check(kept.shops.roof.get("up")==true,"a climb is saved")
+	await _continue(kept)
+	h = main.story.shops
+	t.check(robot.at().distance_to(midway)<.125,"resume on the same rung")
+	await robot.rest(4.2)
+	t.check(h.roof.Terrace.upstairs(robot.at()) and main.player.can_look and main.player.can_move,"feet on our roof")
+	t.check(h.elapsed>28.8 and h.elapsed<30.,"the errand takes seven seconds longer")
+	robot.press(KEY_W)
+	await robot.rest(2.22)
+	robot.release(KEY_W)
+	await robot.rest(.18)
+	t.check(robot.at().z < -9.2 and robot.at().z > -9.6 and h.roof.Terrace.upstairs(robot.at()),"the coping keeps our feet on the roof")
+	await robot.go([Vector2(.01,-7.75),Vector2(2.05,-7.75)])
+	robot.face(Vector3(5.,4.7,-7.76))
+	robot.press(KEY_W)
+	await robot.rest(.57)
+	robot.release(KEY_W)
+	t.check(robot.at().x<2.6 and robot.at().x>2.11,"a cot at the far side blocks the way")
+	await robot.go([Vector2(1.65,-6.9),Vector2(.15,-5.45)])
+	main.story.checkpoint()
+	var back := robot.at()
+	await _continue(SaveGame.read())
+	h = main.story.shops
+	t.check(robot.at().distance_to(back)<.12,"a save keeps the child upstairs")
+	await robot.use("down")
+	await robot.rest(3.52)
+	var high := robot.at()
+	t.check(h.roof.climbing and not h.roof.up and high.y>=1.5 and high.y<=2.6,"descending over the edge")
+	main.story.checkpoint()
+	await _continue(SaveGame.read())
+	h = main.story.shops
+	t.check(robot.at().distance_to(high)<.135 and not h.roof.up,"a halfway descent resumes with a downward step")
+	await robot.rest(3.72)
+	t.check(robot.at().distance_to(h.roof.FOOT)<.07 and main.player.can_move and main.player.seat_eye==0.0,"back beside the ladder")
+	t.check("rung" in main.sounds.played and "flex" in main.sounds.played,"the lower rungs creak again")
+	await robot.go([Vector2(-.64,-1.2),Vector2(-.69,1.8)])
+	t.check(robot.at().y>-.1 and robot.at().y<.1,"able to walk across the yard")
+
+
+func last_rung() -> void:
+	await _continue(_at_six(236.7,Vector3(-.05,0,-2.27)))
+	var h: Story.ShopHour = main.story.shops
+	await robot.use("up")
+	await robot.rest(3.96)
+	t.check(h.closed() and main.story.beat=="errand_out" and h.roof.climbing,"a shutter heard from the ladder never cuts short a climb")
+	main.story.checkpoint()
+	await _continue(SaveGame.read())
+	h = main.story.shops
+	await plays.beat("errand_back",6.)
+	await robot.until(func() -> bool: return h.live,9.,"family reaches the yard")
+	t.check(h.roof.Terrace.upstairs(robot.at()) and main.story.doings.errand=="shut","the family moved while Kiran was on the roof")
+	var orig := Vector2(main.player.yaw,main.player.pitch)
+	Settings.steady_view = true
+	await robot.use("down")
+	orig = Vector2(main.player.yaw,main.player.pitch)
+	await robot.rest(7.22)
+	t.check(robot.at().distance_to(h.roof.FOOT)<.07 and not h.roof.climbing,"a way down after closing time")
+	t.check(Vector2(main.player.yaw,main.player.pitch).distance_to(orig)<.001,"steady view keeps the chosen angle")
+	Settings.steady_view = false
+	await robot.go([Vector2(-.60,1.64),Vector2(-.94,2.72)])
+	t.check(main.story.knots.is_tied("coins") and h.closed(),"the detour costs time, not the money")

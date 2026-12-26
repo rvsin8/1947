@@ -6,6 +6,7 @@ const Lane := preload("res://scripts/world/lane.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Clock := preload("res://scripts/world/town_clock.gd")
+const Roof := preload("res://scripts/story/roof.gd")
 const SIX := 18 * 60
 const FOLD := 20 * Clock.PACE
 const SLIP := FOLD + 7.0
@@ -27,6 +28,7 @@ const ROUTES := [
 	["lampman", WALK, Places.LAMPMAN_LEAVES, 1.47, 0.0],
 ]
 
+var roof := Roof.new()
 var elapsed := 0.0
 var sale := ""
 var live := false
@@ -75,8 +77,10 @@ func read(data: Variant) -> void:
 	if data.get("held_at") in ["door","shelter"] and sale=="":
 		held_at = data.held_at
 	var at: Variant = data.get("child")
-	if at is Array and at.size()==6 and at.slice(0,5).all(_number) and absf(at[0]) <= 12.0 and at[2]>=-14.16 and at[2]<=9.75 and absf(at[1])<.65 and absf(at[3])<3600 and absf(at[4])<=90:
+	if at is Array and at.size()==6 and at.slice(0,5).all(_number) and absf(at[0]) <= 12.0 and at[2]>=-14.16 and at[2]<=9.75 and (absf(at[1])<.65 or Roof.Terrace.upstairs(Vector3(at[0],at[1],at[2]))) and absf(at[3])<3600 and absf(at[4])<=90:
 		child = at.duplicate()
+	if sale=="" and held_at=="":
+		roof.read(data.get("roof"))
 	if data.get("talks") is Dictionary:
 		heard = data.talks.duplicate(true)
 	_saved = elapsed
@@ -90,7 +94,7 @@ func record(s: Node) -> Dictionary:
 		for talk in s.talks:
 			heard[talk.title] = talk.snapshot()
 		_saved = elapsed
-	return {"elapsed":elapsed, "sale":sale, "held_at":held_at, "child":child.duplicate(), "talks":heard.duplicate(true)}
+	return {"elapsed":elapsed, "sale":sale, "held_at":held_at, "child":child.duplicate(), "talks":heard.duplicate(true), "roof":roof.record()}
 
 
 func begin(s: Node) -> void:
@@ -123,6 +127,7 @@ func begin(s: Node) -> void:
 		_on_the_road(s,-0.01)
 	_fifth_house(s)
 	if sale=="":
+		roof.begin(s)
 		if paper_is_out():
 			s.add_spot("print","read past his thumb",s.person("reader"),_open.bind(s,"shelter")).reaching(1.83).only(
 				func() -> bool: return paper_is_out() and not s.player.crouching)
@@ -197,6 +202,7 @@ func _fifth_house(s: Node) -> void:
 func advance(s: Node, dt: float) -> void:
 	if not live:
 		return
+	roof.advance(s,dt)
 	if s.beat=="errand_back" and elapsed>=SHUT:
 		_return_for += dt
 		if _return_for >= SAVE_EVERY:

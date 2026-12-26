@@ -1057,6 +1057,19 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "roof_sleeping",
+      "claim": "An account of Lahore describes upper rooms and open roofs being used for sleeping.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/terrace.gd",
+        "scripts/story/roof.gd"
+      ],
+      "to_check": "An older colonial account openly acknowledges its limits. Check the invented house and bedding against family accounts and photographs. The author also describes many cramped homes with no courtyard.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, https://archive.org/details/in.gov.ignca.30664, ch. III, pp. 62–63.",
+      "status": "SOURCED",
+      "needs_review": true
     }
   ]
 }

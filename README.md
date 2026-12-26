@@ -16,6 +16,10 @@ About 44 MB are loaded the first time.
 Choose **Places of refuge** on the cover to explore Gurdwara Dera Sahib, Badshahi Mosque
 and Shri Durgiana Mandir. Walk between the Lahore sites or take the cart and train to
 Amritsar. The visit has its own clock and leaves the family story save untouched.
+To check rendering speed, open the [landmark frame test](https://rvsin8-punjab-1947.netlify.app/#landmark-test)
+in a fresh landscape tab. Keep the tab visible through six short camera passes.
+The results stay on the device.
+
 The [research dossier and walkthroughs](docs/punjab-landmarks.md) identify which parts
 of the buildings, streets and journey are conjectural.
 

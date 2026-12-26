@@ -11,6 +11,7 @@ const Lahore := preload("lahore.gd")
 const Mandir := preload("amritsar.gd")
 const Passage := preload("passage.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
+var automated_camera := false
 var journey: Passage
 var confirmed := false
 var departures: Array[Button] = []
@@ -66,7 +67,8 @@ func _ready() -> void:
 	child.can_move = true
 	child.can_look = true
 	get_viewport().disable_3d = false
-	Controls.hold_mouse(true)
+	if not automated_camera:
+		Controls.hold_mouse(true)
 	Lettering.fit_to(get_window(), Controls.touching())
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -210,7 +212,8 @@ func set_menu(open: bool) -> void:
 		child.can_move = false
 	caption.visible = not open
 	subtitle.visible = not open and subtitle.text != ""
-	Controls.hold_mouse(not open)
+	if not automated_camera:
+		Controls.hold_mouse(not open)
 	if open:
 		touch.let_go()
 		resume.grab_focus()
@@ -278,7 +281,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if not automated_camera and what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
 		set_menu(true)
 
 

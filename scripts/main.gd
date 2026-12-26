@@ -57,6 +57,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		Lettering.fit_to(get_window())
 		_watch_corner())
+	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/world/landmarks/benchmark.gd").new())
+		return
 	_show_cover()
 	# Built now, while the cover is still black, so that the intro starts without a pause.
 	_build_world()

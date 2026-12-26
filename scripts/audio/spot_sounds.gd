@@ -9,7 +9,7 @@ const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
 		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara"]
 const VOICES := {
-	"naseem":["high",0.86], "seller":["low",1.03],
+	"dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],

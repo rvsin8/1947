@@ -1,6 +1,7 @@
 extends Control
 ## The credit entry remains exactly as it was. The word under the cup
 ## belongs to everyone who ever ate or drank in the sisters' shop.
+const Dyer := preload("res://scripts/story/dyer.gd")
 const Pencil := preload("res://scripts/ui/sketch.gd")
 const Language := preload("res://scripts/language/punjabi.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
@@ -21,12 +22,14 @@ var _words: Control
 var _first := ""
 var _knock := 0
 var _stitches := ""
+var _silk := LAC
 
 
 func prepare(memory: Dictionary) -> void:
 	_first = memory.get("first","")
 	_knock = memory.get("rhythm",0)
 	_stitches = memory.get("hem","")
+	_silk = Dyer.INKS.get(memory.get("silk",""),LAC)
 	name = "BesideMine"
 	size = Vector2(1102,606)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -143,6 +146,6 @@ func _draw() -> void:
 	for i in _stitches.length():
 		var x := 897+i*27
 		var dx := -8.5 if _stitches[i]=="l" else 8.5
-		pencil.line(x+dx,532,x-dx,551,3.4,LAC)
+		pencil.line(x+dx,532,x-dx,551,3.4,_silk)
 	for y: float in [94.0,97.0,508.0]:
 		draw_line(Vector2(25,y),Vector2(1072,y+1),Color(LAC,0.54),1.3,true)

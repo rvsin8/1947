@@ -51,6 +51,7 @@ const WARDROBE := {
 	"Masi":[Vector3(0.44,0.56,0.71),Vector3(2.4,1.24,0.71),Vector4(0.022,0.08,0.88,-0.86)],
 	"Sakina":[Vector3(0.41,0.62,0.92),Vector3(0.51,1.61,2.84),Vector4(0.058,0.068,0.94,-0.61)],
 	"Baldev":[Vector3(0.63,0.52,0.33),Vector3(0.69,1.06,0.86),Vector4(-0.06,-0.03,0.87,0.85)],
+	"Bashir":[Vector3(0.61,0.81,0.79),Vector3(0.89,1.47,1.42),Vector4(-0.038,0.042,1.02,0.74)],
 	"Runner":[Vector3(0.68,0.80,0.92),Vector3(1.27,0.79,0.76),Vector4(-0.026,-0.049,1.08,-0.63)],
 	"Neighbour":[Vector3(0.86,0.86,0.70),Vector3(0.58,1.1,0.63),Vector4(-0.036,0.058,0.92,0.35)],
 	"Little sister":[Vector3(0.86,0.99,1.16),Vector3(1.1,0.95,1.0),Vector4(0.015,0.039,1.0,0.0)],
@@ -83,6 +84,13 @@ const DIRECTION := {
 	"welcome":Vector4(0.81,0.39,0.1,0.045),
 }
 const NOTES := {
+	"Could you hold a hank for me? About so far apart.":"ask",
+	"Good. You haven't told me either.":"tease",
+	"For a week the sparrows had yellow feet.":"play",
+	"There's a man in Lahore who knows my colours. I'll be asking him for work.":"remember",
+	"I put mine round her.":"ache",
+	"Then why ask me?":"insist",
+	"Smaller.":"play",
 	"Billo, come here!":"play",
 	"I did. I'm the shopkeeper. You're Billo. We've got three cups.":"tease",
 	"Shh. The first customer pays for everybody.":"confide",

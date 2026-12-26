@@ -512,7 +512,7 @@ func journal(j: Journey) -> void:
 	var served: Array = story.doings.tea
 	var reply: String = story.doings.tap if story.doings.tap!="" else j.answer
 	open_pages.memory = {"first":served[0] if not served.is_empty() else "", "rhythm":Tea.CODE.get(reply,0),
-			"route":j.route,"entry":j.entry,"hem":j.hem}
+			"route":j.route,"entry":j.entry,"hem":j.hem,"silk":j.silk}
 	open_pages.rustle.connect(func(id: String) -> void: story.sounds.play(id,null,-8.0))
 	if j.route in Text.ENDINGS:
 		open_pages.after = Aftermath.lines(j.route,story.doings,story.knots,story.grandfather_settled())

@@ -10,6 +10,7 @@ const Lettering := preload("res://scripts/core/lettering.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Cup := preload("res://scripts/ui/beside_mine.gd")
 const Paper := preload("res://shaders/ledger_leaf.gdshader")
+const Dyer := preload("res://scripts/story/dyer.gd")
 const Pencil := preload("res://scripts/ui/sketch.gd")
 
 signal done
@@ -181,9 +182,10 @@ func _seam(c: Control) -> void:
 		var y := 128+i*39
 		c.draw_line(Vector2(24,y+0.9),Vector2(1092,y),Color("836c55",0.113),1.0,true)
 	var h: String = memory.get("hem","")
+	var silk: Color = Dyer.INKS.get(memory.get("silk",""),RED)
 	for i in h.length():
 		var dx := -6 if h[i]=="l" else 6
-		pen.line(96+i*23+dx,573,96+i*23-dx,588,2.6,RED)
+		pen.line(96+i*23+dx,573,96+i*23-dx,588,2.6,silk)
 	pen.ring(Vector2(996,535),51,0.32)
 
 

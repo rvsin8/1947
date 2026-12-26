@@ -1,6 +1,8 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Dyer := preload("res://scripts/story/dyer.gd")
+const Hank := preload("res://scripts/world/detail/hank.gd")
 const Search := preload("res://scripts/story/search.gd")
 const Company := preload("res://scripts/story/company.gd")
 const Country := preload("res://scripts/world/country.gd")
@@ -33,6 +35,7 @@ const FAMILY := {
 const PUBLIC := {
 	"leela":["aunt",Vector3(1.99,0,1.32),-25],
 	"sakina":["mother",East.SHADE,50],
+	"dyer":["reader",Dyer.STALL,-62],
 	"baldev":["keeper",Vector3(1.27,0,-7.04),-28],
 	"runner":["lampman",Vector3(-2.9,0,0.9),105],
 }
@@ -49,6 +52,11 @@ var _extend := 0.0
 var _carry := 0.0
 var _glance := 0.0
 var _search_open := false
+var _winding: Hank
+var _raised := 0.0
+var _lower := -1.0
+var _under := false
+var _left_stall := false
 var _time_cue := ""
 var _keeper: Shopkeeper
 
@@ -155,6 +163,7 @@ func _cast() -> void:
 		story._bring({role:[actor[0],East.ORIGIN+actor[1],actor[2]]})
 	_company(0.0)
 	_looking(0.0)
+	_to_the_carts(0.0)
 	if j.reached("home"):
 		_at_home(j.reached("tap"))
 		if j.reached("tap"):
@@ -299,6 +308,11 @@ func _tick(delta: float) -> void:
 		_carry += delta*(3.2+step)
 		_held.carry(story.player.camera,step,_carry,_extend,delta)
 		_seen_from_the_arch(delta)
+	if is_instance_valid(_winding):
+		_raised += delta
+		if _lower>=0.0:
+			_lower += delta
+		_winding.present(story.player.camera,_raised,_lower)
 	if j.reached("tap"):
 		return
 	_since_save += delta
@@ -309,6 +323,15 @@ func _tick(delta: float) -> void:
 		story.hud.aim("Ask about my family at the board under the red awning.")
 	_company(delta)
 	_looking(delta)
+	_to_the_carts(delta)
+	if before<Dyer.at_bar(j)+0.68 and Dyer.unbarred(j):
+		if east.back.lift<0.1:
+			story.sounds.play("bar",East.ORIGIN+East.BACK)
+			_time_cue = "( The bar behind the washing goes up. )"
+		east.reflect(j)
+		checkpoint()
+	if _under and Dyer.unbarred(j) and story.player.global_position.z<East.ORIGIN.z-8.47 and _doing=="":
+		_doing="under"
 	if j.step=="door" and not story.spots.is_empty():
 		_lane_aim()
 	east.advance(j)
@@ -536,7 +559,9 @@ func _pass() -> void:
 		_spot("word","ask which way to the quilt-makers",story.voices.sakina,2.25)
 	if j.copied == "":
 		_spot("dawdle","wait here until he takes his copy",East.SLATE+Vector3(-2.32,-0.64,-0.91),1.8,1.50)
+	_under = true
 	var how := await _act()
+	_under = false
 	match how:
 		"edit":
 			await _change()
@@ -560,6 +585,10 @@ func _pass() -> void:
 			checkpoint()
 			await story.say([["sakina","Either arch. My aunt and yours used to sew together."],["child","How do you know who I am?"],["sakina","You both make that face when you ask a question."]])
 			return
+		"under":
+			j.record_claim("back")
+			_next("door")
+			await story.say([["narrator","Somebody had left the bar up. I didn't have to give him an answer."]])
 		"short":
 			j.record_claim("back")
 			story.sounds.play("bar",East.ORIGIN+East.BACK)
@@ -580,6 +609,95 @@ func _pass() -> void:
 	if "road" in j.talked:
 		await story.say([["narrator","The two openings led into the very same lane."]])
 	story.look_ahead()
+
+
+func _to_the_carts(delta: float) -> void:
+	var p: Person = story.voices.dyer
+	if not Dyer.here(j):
+		if p.visible:
+			p.be(false)
+		return
+	if j.elapsed<Dyer.departure(j):
+		if not story.speaking:
+			var close: bool = p.global_position.distance_squared_to(story.player.global_position)<14.0
+			p.gaze = story.player if close else East.ORIGIN+Dyer.RACK.madder
+			p.turn_to(story.player.global_position if close else East.ORIGIN+Dyer.RACK.madder)
+		return
+	if not _left_stall:
+		_left_stall = true
+		p.carry("bundle",Vector3(0.091,1.04,0.228),{"size":0.19,"cloth":"khes"})
+		p.gaze = null
+		if delta>0.0 and p.global_position.distance_to(story.player.global_position)<8.0:
+			story.sounds.play("cloth",p.global_position)
+			_time_cue = "( Bashir takes his bundle. )"
+	var at := Dyer.at(j)
+	if delta<=0.0:
+		p.stand(at,0.0 if at.z>=Dyer.TURN.z else -67.0)
+	Country.walk_to(p,at,delta)
+	p.give_way(story.player.global_position,delta)
+
+
+func _at_the_dyer() -> void:
+	if j.silk!="":
+		return
+	var active := func() -> bool: return Dyer.working(j)
+	if not "wind" in j.talked:
+		_spot("wind","speak to the dyer",story.voices.dyer,2.66)
+		story.spots.back().only(active)
+	else:
+		for colour: String in Dyer.COLOURS:
+			_spot(colour,"hold the "+colour+" thread",Dyer.RACK[colour],2.61,0.38)
+			story.spots.back().only(active)
+	if not "dyer_gone" in j.talked:
+		_spot("empty_bench","look at the work he left",Vector3(11.12,0.717,-15.32),2.5,0.4)
+		story.spots.back().only(func() -> bool: return not Dyer.working(j))
+
+
+func _at_work(what: String) -> void:
+	story.hud.aim("")
+	var worker: Person = story.voices.dyer
+	if what=="empty_bench":
+		j.talked.append("dyer_gone")
+		checkpoint()
+		await story.say(Dyer.GONE)
+		return
+	worker.gaze = story.player
+	worker.turn_to(story.player.global_position)
+	if what=="wind":
+		j.talked.append("wind")
+		checkpoint()
+		await story.say(Dyer.OFFER,true)
+		return
+	j.silk = what
+	checkpoint()
+	var could: bool = story.player.can_move
+	story.player.can_move = false
+	story.hud.drop_hint()
+	_winding = Hank.new()
+	add_child(_winding)
+	_winding.build(Dyer.DYES[what],j.cuff=="down")
+	_raised = 0.0
+	_lower = -1.0
+	_winding.present(story.player.camera,0.0)
+	worker.gaze = _winding
+	story.sounds.play("cloth")
+	await story.wait(0.69)
+	story.sounds.play("thread")
+	await story.wait(0.78)
+	await story.say(Dyer.HUES[what])
+	story.sounds.play("thread")
+	_lower = 0.0
+	await story.wait(Hank.DOWN)
+	worker.gaze = story.player if Dyer.working(j) else null
+	_winding.queue_free()
+	_winding = null
+	story.player.can_move = could
+	if Dyer.working(j):
+		await story.say(Dyer.THANKS)
+		if Dyer.working(j):
+			await story.say(Dyer.NOTE)
+	else:
+		await story.say([["narrator","He was already walking. In my hand he'd left a little skein."]])
 
 
 func _aunt() -> Person:
@@ -643,6 +761,11 @@ func _lane_aim() -> void:
 		story.hud.aim(place+" "+which)
 	elif j.searching() and "heard_masi" in j.talked:
 		story.hud.aim("A woman in blue called my name. I can answer her or go to the house.")
+	elif j.silk=="" and story.player.global_position.distance_squared_to(East.ORIGIN+Dyer.STALL)<22.0 and Dyer.working(j):
+		if "wind" in j.talked:
+			story.hud.aim("Look up to choose a thread before Bashir leaves.")
+		else:
+			story.hud.aim("The dyer could use another pair of hands. "+which)
 	elif j.aunt_out():
 		story.hud.aim("Call for Masi through the open door by the little tree.")
 	else:
@@ -654,6 +777,7 @@ func _choose_door() -> void:
 		await _threshold()
 		return
 	_lane_aim()
+	_at_the_dyer()
 	var caller := _aunt()
 	story.add_spot("find_masi","answer the woman looking for me",caller,func() -> void: _doing="find_masi").reaching(3.24).only(func() -> bool:
 		return j.searching() and story.player.global_position.z<East.ORIGIN.z-8.4)
@@ -663,6 +787,9 @@ func _choose_door() -> void:
 	_spot("inside","call for Masi",Search.INSIDE,2.20)
 	story.spots.back().only(func() -> bool: return j.aunt_out() and story.player.global_position.z < East.ORIGIN.z-22.5)
 	var chosen := await _act()
+	if chosen in ["wind","empty_bench"] or chosen in Dyer.COLOURS:
+		await _at_work(chosen)
+		return
 	if chosen in ["find_masi","inside"]:
 		await _threshold(chosen=="find_masi")
 		return
@@ -775,7 +902,7 @@ func _home() -> void:
 	if "separated" in j.talked:
 		await story.say([["narrator","Father came after dark. He'd been looking for me at the pump." if j.board=="blank" and j.copied in ["","blank"] else "Leela sent Father to us with my name written on a scrap. He kept it in his wallet."]])
 	if j.copied_address:
-		await story.say([["narrator","Leela walked the uncle to the carts. When she came back she had his house key sewn into her sleeve."]])
+		await story.say([["narrator","Leela had sent word that the address was out. Bashir left his work early. She kept his house key sewn into her sleeve."]])
 	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
 		await story.say([["narrator","A woman came to ask where the blue quilt was. I told her. Only her."]])
 	if not j.reached("tap"):
@@ -807,12 +934,15 @@ func _sew() -> void:
 	aunt.turn_to(story.player.global_position)
 	aunt.gaze = story.player
 	if not "sewing" in j.talked:
+		if j.silk!="":
+			await story.say([["aunty","I know that thread. Where did you find Bashir?"],["child","By the window. He left me enough for an edge."],["aunty","Then let's give him an edge."]],true)
 		await story.say(Words.HEM,true)
 		j.talked.append("sewing")
 		checkpoint()
 	aunt.gaze = east.sampler
 	var sewing := Sewing.new()
 	sewing.stitches = j.hem
+	sewing.silk = Dyer.SILKS.get(j.silk,sewing.silk)
 	sewing.sewn.connect(_stitch)
 	sewing.turned.connect(_turn_square)
 	_turn_square()
@@ -901,6 +1031,7 @@ func _write() -> void:
 	spread.customer = story.doings.tea[0] if not story.doings.tea.is_empty() else ""
 	spread.rhythm = Tea.CODE.get(story.doings.tap, 0)
 	spread.hem = j.hem
+	spread.silk = Dyer.INKS.get(j.silk,spread.silk)
 	spread.inscribed.connect(_keep_entry)
 	story.sounds.play("paper")
 	story.hud.aim("")

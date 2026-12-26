@@ -9,6 +9,7 @@ const Preferences := preload("res://scripts/core/settings.gd")
 const Slant := preload("res://assets/fonts/SourceSans3-Italic.ttf")
 const INK := Color("242e44")
 const RED := Color("922d21")
+const OXIDE_INK := Color("98392a")
 const BOUND := Vector2(1064, 606)
 const MEMORIES := {
 	"father": ["Father", "One lesson on the bicycle.", "Hold the seat till I say."],
@@ -25,6 +26,7 @@ signal inscribed(value: String)
 var customer := ""
 var rhythm := 0
 var hem := ""
+var silk := OXIDE_INK
 var entry := ""
 var writing := 0.0
 var _stock: Control
@@ -191,12 +193,11 @@ func _ruled(page: Control) -> void:
 	for i in hem.length():
 		var x := 671.0+i*24.0
 		var dx := -7.5 if hem[i]=="l" else 7.5
-		sketch.line(x+dx,560,x-dx,575,2.8,OXIDE_INK)
+		sketch.line(x+dx,560,x-dx,575,2.8,silk)
 	_print(page,Vector2(598,140),"Kiran Kaur",_head,41,INK)
 	_print(page,Vector2(599,174),"Who do I belong to?",_pencil_face,25,INK)
 
 
-const OXIDE_INK := Color("98392a")
 
 
 func _print(page: Control, at: Vector2, text: String, face: Font, px: int, colour: Color) -> void:

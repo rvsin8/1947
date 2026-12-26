@@ -23,6 +23,7 @@ const NAMES := {
 	"driver": "Engine driver",
 	"porter": "Porter",
 	"leela": "Leela",
+	"dyer": "Bashir",
 	"sakina": "Sakina",
 	"baldev": "Baldev",
 	"runner": "Runner",

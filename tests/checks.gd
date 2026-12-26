@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2214,7 +2214,7 @@ func handwork() -> void:
 		t.check(load_test.from_save({"route":"five","hem":line}) and load_test.to_save().hem==line,"keep "+line)
 	var kept := arrival("four")
 	kept.journey.merge({"step":"book","elapsed":160.0,"copied":"first","claim":"quiet",
-			"road":{"offer":"private","scrap":"given"},"answer":"one"},true)
+			"road":{"offer":"private","scrap":"given"},"answer":"one","silk":"indigo"},true)
 	await _continue(kept)
 	if not await plays.offer("needle") or not await plays.east_walk([Vector2(4.21,-26.70),Vector2(4.14,-28.90)]):
 		return
@@ -2233,6 +2233,7 @@ func handwork() -> void:
 	await robot.rest(0.55)
 	var square := main.story.reply as Sewing
 	t.check(square.stitches=="ll","the unfinished cloth is there")
+	t.check(square.silk==Journey.Dyer.SILKS.indigo,"Bashir’s thread in the needle")
 	await robot.tap(KEY_E)
 	await robot.rest(0.54)
 	await robot.tap(KEY_RIGHT)
@@ -2259,6 +2260,7 @@ func handwork() -> void:
 	if not await robot.until(func() -> bool: return main.story.reply is ShopBook,55.0,"writing the account"):
 		return
 	t.same(main.story.reply.hem,"lllr","the same rhythm in ink")
+	t.check(main.story.reply.silk==Journey.Dyer.INKS.indigo,"Bashir’s colour beside the entry")
 
 
 ## The last word is shared, not a test of which answer the child gave
@@ -2671,3 +2673,86 @@ func country_reload() -> void:
 	await robot.rest(1.0)
 	t.check(not main.story.passage._reachable() and main.story.land.cart.position.x<194.0,"the westbound cart has gone despite the child waiting")
 	t.check(absf(robot.at().x-194.1)<0.12 and robot.at().y> -0.05,"return to the right side of the road")
+
+## An encounter on the clock. Kiran can reach an open desk or a bare one.
+func dye() -> void:
+	var read := Journey.new()
+	for bad: Variant in ["",true,42,"lemon",{},["madder"],null]:
+		t.check(read.from_save({"step":"door","route":"gate","silk":bad}) and read.silk=="","no foreign dye name in a save")
+	t.check(read.from_save({"step":"cup","route":"gate","silk":"indigo"}) and read.silk=="","the lane lies ahead")
+	for hue: String in Journey.Dyer.COLOURS:
+		var kept := arrival("gate")
+		kept.journey.merge({"step":"door","claim":"aunt","opened_at":70.0,"elapsed":89.0,"board":"blank","address":false,
+			"position":[8.82,-14.68,-123.0,-2.0]},true)
+		await _continue(kept)
+		if not await plays.offer("wind") or not await robot.use("wind") or not await plays.offer(hue):
+			return
+		if not await plays.east_walk([Vector2(9.88,-16.49)]) or not await robot.use(hue):
+			return
+		await robot.rest(0.18)
+		var work: Node = main.story.crossing._winding
+		t.check(work.hands.size()==2 and work.last_gap<0.081,"raise the slack hank")
+		await robot.rest(1.34)
+		t.check(work.last_gap>0.151 and not main.player.can_move,"both hands take up the slack")
+		var snap := SaveGame.read()
+		t.check(snap.journey.silk==hue and "wind" in snap.journey.talked,"the length is mine from the first moment")
+		if hue=="yellow":
+			if not await plays.offer("third",87.0):
+				return
+			t.check("sparrows" in "\n".join(robot.heard) and main.player.can_move,"a story for the child, then let her go")
+		await _continue(snap)
+		if not await plays.offer("third"):
+			return
+		var j: Journey = main.story.journey
+		t.check(j.silk==hue and "Bashir" in str(Aftermath.east(j)),"a particular memory survives for "+hue)
+		for spot: RefCounted in main.story.spots:
+			t.check(not spot.id in Journey.Dyer.COLOURS and spot.id!="wind","the gift cannot be taken twice")
+
+
+func last_hank() -> void:
+	var dyer := Journey.Dyer
+	for warned: bool in [false,true]:
+		var clock := Journey.new()
+		clock.step="pass"
+		clock.address=warned
+		clock.advance(120.04)
+		clock.address=false
+		t.check(dyer.departure(clock)==(156.0 if warned else 224.0),"only the copy could send him away early")
+		clock.advance(dyer.departure(clock)-clock.elapsed-0.01)
+		t.check(dyer.working(clock) and dyer.at(clock)==dyer.STALL,"he is still at the bench")
+		var jump := 0.0
+		var last := dyer.STALL
+		for i in 361:
+			clock.advance(0.1)
+			var now := dyer.at(clock)
+			jump = maxf(jump,last.distance_to(now))
+			last = now
+		t.check(jump<=dyer.SPEED*0.1+0.001 and not dyer.here(clock) and dyer.unbarred(clock),"a walk all the way to the cart road")
+	var kept := arrival("gate")
+	kept.journey.merge({"step":"pass","elapsed":155.0,"copied":"first","copied_address":true,
+		"board":"first","address":false,"position":[-9.87,-6.22,0,0]},true)
+	await _continue(kept)
+	if not await plays.offer("short"):
+		return
+	var j: Journey = main.story.journey
+	var man: Person = main.story.voices.dyer
+	if not await robot.until(func() -> bool: return dyer.unbarred(j),26,"there goes the latch"):
+		return
+	t.check(man.position.distance_to(dyer.TURN)<0.22 and main.story.crossing._left_stall,"Bashir at the bar")
+	await robot.rest(1.17)
+	t.check(main.story.crossing.east.back.lift>1.23,"he lifts it for himself")
+	if not await plays.east_walk([Vector2(-10,-10.4)]) or not await plays.offer("third"):
+		return
+	t.check(j.by_washing() and j.claim=="back" and not j.public_question,"walk through without a word")
+	if not await plays.east_walk([Vector2(-4.8,-12.28),Vector2(2.6,-13.85),Vector2(9.82,-15.19)]):
+		return
+	if not await plays.offer("empty_bench") or not await robot.use("empty_bench") or not await plays.offer("third"):
+		return
+	t.check("dyer_gone" in j.talked and j.silk=="" and not man.visible,"the work is still there but he has gone west")
+	main._pause()
+	var saved := SaveGame.read()
+	main._resume()
+	await _continue(saved)
+	if not await plays.offer("third"):
+		return
+	t.check(not main.story.voices.dyer.visible and main.story.crossing.east.back.lift>1.22,"neither the man nor the bar resets on return")

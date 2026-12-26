@@ -18,6 +18,7 @@ signal sewn(sequence: String)
 signal turned
 
 var stitches := ""
+var silk := FLAX
 var back := false
 var _board: Control
 var _layer: ColorRect
@@ -249,7 +250,7 @@ func _embroider() -> void:
 	if stitches.length()<4 and not _sewing:
 		var centre := _middle(stitches.length())
 		var v := Vector2(-46 if _choice==0 else 46,-47)
-		_thread.draw_dashed_line(centre+v,centre-v,Color(SILK,0.74),2.7,6.0,true,true)
+		_thread.draw_dashed_line(centre+v,centre-v,Color(silk,0.74),2.7,6.0,true,true)
 		_thread.draw_circle(centre+v,10.5,FLAX,false,2.5,true)
 		_needle(centre+v,_choice==0)
 	elif _sewing and not Settings.steady_view:
@@ -261,9 +262,9 @@ func _strand(a: Vector2,b: Vector2,part: float) -> void:
 	var stop := a.lerp(b,part)
 	var axis := (b-a).normalized().orthogonal()
 	_thread.draw_line(a+Vector2(3,4),stop+Vector2(3,4),SHADE,11.0,true)
-	_thread.draw_line(a,stop,Color("ba7849"),9.4,true)
-	_thread.draw_line(a-axis*0.7,stop-axis*0.7,FLAX,7.6,true)
-	_thread.draw_line(a-axis*1.8,stop-axis*1.8,SILK,2.6,true)
+	_thread.draw_line(a,stop,Color("ba7849") if silk==FLAX else silk.darkened(0.35),9.4,true)
+	_thread.draw_line(a-axis*0.7,stop-axis*0.7,silk,7.6,true)
+	_thread.draw_line(a-axis*1.8,stop-axis*1.8,SILK if silk==FLAX else silk.lightened(0.58),2.6,true)
 	for i in range(1,int(a.distance_to(stop)/4.5)):
 		var middle := a+(b-a).normalized()*i*4.5
 		_thread.draw_line(middle-axis*3,middle+axis*3+Vector2(2,0),Color(COAL,0.15),1.0,true)
@@ -282,7 +283,7 @@ func _needle(position: Vector2,left: bool) -> void:
 	for i in 41:
 		points.append(end.bezier_interpolate(end+Vector2(-140,-46),end+Vector2(-110,111),Vector2(18,43),i/40.0))
 	_thread.draw_polyline(points,Color(COAL,0.60),6.0,true)
-	_thread.draw_polyline(points,FLAX,3.5,true)
+	_thread.draw_polyline(points,silk,3.5,true)
 	_thread.draw_line(position+Vector2(4,5),end+Vector2(4,5),SHADE,6.8,true)
 	_thread.draw_line(position,end,Color("a09381"),5.3,true)
 	_thread.draw_line(position+axis.orthogonal(),end+axis.orthogonal(),Color("faf5e9"),2.3,true)

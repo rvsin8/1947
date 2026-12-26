@@ -54,6 +54,12 @@ static func east(j: RefCounted) -> Dictionary:
 		blue = "Sakina showed me the stitch that went backwards. When I make a quilt now, I turn every fourth one the wrong way."
 	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
 		blue = "A corner of blue cloth came back with a carter. I knew the stitch. I could not say who had sewn it."
+	if j.silk!="":
+		var hue: String = {"indigo":"blue","madder":"red","yellow":"yellow"}.get(j.silk,"")
+		if j.hem=="":
+			blue += " A little of Bashir's "+hue+" thread stayed in the fold of my handkerchief."
+		else:
+			blue += " My aunt could pick out Bashir's "+hue+" from the back of my work."
 	var entries := {
 		"human":"My sister wrote the word again on the next page, by herself. She had left room for everyone’s name.",
 		"sikh":"She copied my answer down the page. Then she went back with a rubber. Each customer must tell us, she said.",

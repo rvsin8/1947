@@ -478,7 +478,7 @@ func reflect(j: Journey, snap := false) -> void:
 		_made_stitches = j.hem
 		if sampler!=null:
 			sampler.queue_free()
-		sampler = Workroom.square(self,j.hem)
+		sampler = Workroom.square(self,j.hem,j.silk)
 	if j.reached("tap") and service == null:
 		service = TeaService.new()
 		add_child(service)
@@ -486,7 +486,7 @@ func reflect(j: Journey, snap := false) -> void:
 		service.build(cup_on_step)
 	var side := j.by_washing()
 	var front := j.reached("door") and not side
-	var rear := j.reached("door") and side
+	var rear := (j.reached("door") and side) or Journey.Dyer.unbarred(j)
 	var home := j.step=="home" or j.aunt_out()
 	for pair: Array in [[gate,_street_gate,front],[back,_rear_gate,rear],[door,_home_gate,home]]:
 		var body: StaticBody3D = pair[1]

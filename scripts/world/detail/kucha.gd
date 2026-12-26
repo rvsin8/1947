@@ -194,6 +194,16 @@ static func _rail(k: Craft) -> void:
 		k.box("timber",Vector3(-0.06,0.566,0.15+i*0.188),Vector3(4.511,0.09,0.183))
 	k.set_at(Craft.place(-0.74,0.616,0.71),func() -> void:
 		Things.rug(k,Vector2(2.72,1.05),[PALE,RED,PALE,Fronts.TEAL,PALE,RED,PALE]))
+	# A darning needle still caught in the cotton. See Dyer.GONE.
+	var tip := Vector3(0.309,0.624,1.061)
+	var eye := Vector3(0.384,0.647,1.09)
+	k.rod("metal",tip,eye,0.00175)
+	k.ring("metal",eye,Vector3.UP,0.0033,0.0012,Color.WHITE,10,5)
+	k.wire("yarn",[eye+Vector3(0.037,-0.011,-0.018),eye+Vector3(0,0.005,0),eye,
+			Vector3(0.409,0.635,1.107),Vector3(0.418,0.635,1.123),Vector3(0.358,0.631,1.160),
+			Vector3(0.311,0.634,1.19),Vector3(0.274,0.629,1.207),Vector3(0.192,0.622,1.213),
+			Vector3(0.114,0.617,1.201),Vector3(0.043,0.611,1.192),Vector3(-0.004,0.589,1.213),
+			Vector3(-0.018,0.497,1.242),Vector3(-0.028,0.439,1.239)],0.0028,Color(0.94,0.579,0.133))
 	k.set_at(Craft.place(1.654,0.615,0.698,Vector3(0,12,0)),func() -> void:
 		Things.folded(k,[DYES[1],DYES[5],DYES[0],DYES[5]],Vector2(0.71,0.77)))
 	k.set_at(Craft.place(0.807,0.62,0.719,Vector3(0,-10,0)),func() -> void:

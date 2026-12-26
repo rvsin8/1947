@@ -924,6 +924,45 @@
       "source": "A fictional lane constructed for this story.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "detail_indigo",
+      "claim": "The blue of vat-dyed indigo develops as the dyed fabric meets air.",
+      "date": "",
+      "used_in": [
+        "scripts/story/dyer.gd"
+      ],
+      "to_check": "Check the process as told to a child. The words do not identify a workshop recipe or the source of the dyestuff.",
+      "source": "Impart Encyclopedia of Art, Indigo, 21 April 2022, https://imp-art.org/articles/indigo/",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_madder",
+      "claim": "Madder is a red dye obtained from roots. Synthetic alternatives displaced much of its use by the late nineteenth century.",
+      "date": "",
+      "used_in": [
+        "scripts/story/dyer.gd"
+      ],
+      "to_check": "Bashir's use of a little old stock is invented. The Amritsar district gazetteer mentions vegetable dyes but does not establish the dyes used by any individual dyer in 1947.",
+      "source": "Impart Encyclopedia of Art, Madder Dye, 21 April 2022, https://imp-art.org/articles/madder-dye/",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_dyer",
+      "claim": "Bashir, Sakina's uncle, works in Amritsar. He leaves his work for the road west. If there is time, Kiran can hold yarn for him and later recognise his colours.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/dyer.gd",
+        "scripts/story/crossing.gd",
+        "scripts/world/detail/hank.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "Review the winding pins, colour names and capacity to travel in each phase with craftspeople and readers from both sides. The story of the sparrows belongs to this family.",
+      "source": "Fiction. No individual or testimony is represented.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

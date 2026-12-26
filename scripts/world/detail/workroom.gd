@@ -1,6 +1,7 @@
 extends RefCounted
 ## On the side of the yard with the longest light, a rail for cloth and
 ## a little bench. The work is still in progress when the door opens.
+const Dyer := preload("res://scripts/story/dyer.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const RED := Color(0.36,0.036,0.023)
@@ -109,7 +110,7 @@ static func _silks(k: Craft) -> void:
 
 ## A new square, separate from both the embroidered garment and the
 ## corner that went to Sakina. One edge hangs over the low bench.
-static func square(parent: Node3D, sequence: String) -> Node3D:
+static func square(parent: Node3D, sequence: String, silk := "") -> Node3D:
 	var k := Craft.new(365)
 	k.steady = true
 	var rows := []
@@ -126,11 +127,12 @@ static func square(parent: Node3D, sequence: String) -> Node3D:
 		for i in 17:
 			var a := Vector3(-0.197+i*0.024,dy+0.01,0.027)
 			k.rod("yarn",a,a+Vector3.RIGHT*0.014,0.0018,TURMERIC)
+	var colour: Color = Dyer.SILKS[silk].srgb_to_linear() if Dyer.SILKS.has(silk) else ECRU
 	for i in sequence.length():
 		var x := -0.120+0.08*i
 		var dx := -0.024 if sequence[i]=="l" else 0.024
 		k.wire("yarn",[Vector3(x+dx,-0.099,0.012),Vector3(x+dx,-0.099,0.031),
-				Vector3(x-dx,-0.153,0.032),Vector3(x-dx,-0.153,0.011)],0.0045,ECRU,10)
+				Vector3(x-dx,-0.153,0.032),Vector3(x-dx,-0.153,0.011)],0.0045,colour,10)
 	var cloth := k.hang(parent,"OurFourStitches")
 	cloth.position = Vector3(4.828,0.581,-30.795)
 	return cloth

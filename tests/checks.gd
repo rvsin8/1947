@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -169,6 +169,39 @@ func practice() -> void:
 	father._process(0.41)
 	t.check(father.facing().is_equal_approx(facing), "a change of expression has no gameplay effect")
 	father.free()
+
+
+## Catch an upstream segment reversed by an export, a gap at a
+## confluence, or a region accidentally coloured on the wrong projection.
+func waters() -> void:
+	var painting := MapPainting.new()
+	t.root.add_child(painting)
+	var streams := painting._beds
+	t.same(streams.keys(), ["Jhelum","Chenab","Ravi","Beas","Sutlej"], "all five in geographical order")
+	for river: String in streams:
+		var line: PackedVector2Array = streams[river]
+		t.check(line.size() > 100 and line[0].x > line[-1].x and line[0].y < line[-1].y, river+" comes out of the hills")
+		var gap := 0.0
+		for i in range(1, line.size()):
+			gap = maxf(gap, line[i].distance_to(line[i-1]))
+		t.check(gap < MapPainting.REFERENCE_SCALE*.24, "a continuous line for "+river)
+		var q: Vector2 = (MapPainting.REACHES[river][0] - MapPainting.LAHORE) * Vector2(1,-1) * MapPainting.REFERENCE_SCALE
+		t.check(_nearest_reach(q,line)<34.0,"the name belongs beside the water, "+river)
+	for pair in [["Jhelum","Chenab"],["Ravi","Chenab"],["Beas","Sutlej"],["Sutlej","Chenab"]]:
+		t.check(_nearest_reach(streams[pair[0]][-1],streams[pair[1]])<1.25, "%s meets the %s" % pair)
+	t.check(_nearest_reach(Vector2.ZERO,streams["Ravi"])<12.0,"Lahore beside the Ravi")
+	for range_: Array in painting._brush_segments:
+		var at: Dictionary = painting.brush_state((range_[0]+range_[1])*0.5)
+		t.same(at.down,range_[4],"the brush leaves the paper between attempts")
+		t.same(at.held,range_[2]==range_[3],"the brush hesitates in place")
+	painting.free()
+
+
+func _nearest_reach(q: Vector2, line: PackedVector2Array) -> float:
+	var distance := INF
+	for i in range(1, line.size()):
+		distance = minf(distance,q.distance_to(Geometry2D.get_closest_point_to_segment(q,line[i-1],line[i])))
+	return distance
 
 
 func words() -> void:

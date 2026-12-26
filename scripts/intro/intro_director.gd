@@ -310,12 +310,10 @@ func _apply_map(now: float) -> void:
 	m.lettering["places"] = _seg(t, 1.5, 4.0) * (1.0 - _seg(t, 20.0, 23.0))
 	# A final boundary over the 3 June announcement would give the child
 	# knowledge that even the adults do not have. Only show the river country.
-	m.divided_strength = 0.0
-	m.line_strength = 0.0
 	m.lettering["cities"] = _seg(t, 13.2, 14.8) * (1.0 - _seg(t, 22.5, 24.0))
-	m.whole_spread = _seg(t, 12.2, 22.0)
-	m.whole_strength = 1.0
-	m.lettering["whole"] = _seg(t, 25.5, 28.0)
+	m.stain = _seg(t, 13.5, 23.0)
+	m.flow = _seg(t, 15.0, 25.5)
+	m.lettering["whole"] = _seg(t, 24.8, 27.8)
 	m.brush_t = t - BRUSH_START if t >= BRUSH_START and t <= BRUSH_START + m.brush_duration() + 3.0 else -1.0
 	_map_layer.visible = now < STORY_START
 

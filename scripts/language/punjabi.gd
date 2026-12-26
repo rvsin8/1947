@@ -7,6 +7,7 @@ const FACES := [
 	preload("res://assets/fonts/SourceSans3.ttf"),
 ]
 const SIGNS := {
+	"punjab":["ਪੰਜਾਬ", "پنجاب", "Punjab"],
 	"city":["ਅੰਮ੍ਰਿਤਸਰ", "امرتسر", "Amritsar"],
 	"looking":["ਤਲਾਸ਼", "تلاش", "Talaash"],
 }

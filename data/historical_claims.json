@@ -129,36 +129,37 @@
         "scripts/intro/map_painting.gd",
         "assets/textures/map/subcontinent.webp"
       ],
-      "to_check": "Contemporary relief and approximate boundaries, not a facsimile of a 1947 survey. Check coastline, princely states and regional labels.",
+      "to_check": "Schematic relief. Review residual lines near Kashmir and the frontiers, any later dams or lakes and the regional names on the far sheet against the 1940s Survey of India. The Gazetteer plates are earlier comparisons.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "map_rivers",
-      "claim": "The Indus and the five rivers of Punjab run as drawn, with Lahore on the Ravi.",
+      "claim": "Five rivers give Punjab its name. Lahore stands beside the Ravi. The Jhelum and Ravi join the Chenab. The Beas joins the Sutlej.",
       "date": "",
       "used_in": [
         "scripts/intro/map_painting.gd",
-        "assets/textures/map/subcontinent.webp",
+        "scripts/intro/waters.gd",
+        "tools/river_courses.py",
         "assets/textures/map/punjab.webp"
       ],
-      "to_check": "The courses come from present-day data. Check how far they had moved since 1947, and that no lake made by a later dam is still shown.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Only the names, relationships and broad setting are attested. Channels migrate. The animated lines use contemporary centre lines, including through later lakes. Treat bends and terrain as approximate. Check the base sheet separately.",
+      "source": "Meyer et al., Imperial Gazetteer of India, Atlas, 1909, plates 32 (Punjab) and 59 (Lahore and Environs), Digital South Asia Library, University of Chicago, https://dsal.uchicago.edu/reference/gaz_atlas_1909/. Encyclopaedia Britannica, Punjab, https://www.britannica.com/place/Punjab-province-Pakistan. Encyclopaedia Britannica, Lahore, https://www.britannica.com/place/Lahore. Natural Earth, 1:10m Rivers + Lake Centerlines, https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/ (input hash in tools/river_courses.py)",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "map_punjab_extent",
-      "claim": "The undivided province shown in one colour is Punjab as it was before the split, with the princely states inside it.",
+      "claim": "The name Punjab also describes a region of five waters. The area associated with it included princely states distinct from the British province.",
       "date": "1947",
       "used_in": [
         "scripts/intro/map_painting.gd",
-        "assets/textures/map/wash_whole.webp"
+        "shaders/map_sheet.gdshader"
       ],
-      "to_check": "Drawn as today's Pakistani Punjab and Islamabad plus Indian Punjab, Haryana, Himachal Pradesh and Chandigarh. Check the real 1947 extent, including Delhi and the hill states. Bahawalpur and the eastern princely states are coloured together with each half; district maps of the partition show them apart, because they joined by their own choice.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The yellow paint follows the river country. It has no administrative meaning. The atlas predates the separation of Delhi from Punjab. Review the lettering in both Punjabi scripts with local readers.",
+      "source": "Encyclopaedia Britannica, Punjab, https://www.britannica.com/place/Punjab-province-Pakistan. Meyer et al., Imperial Gazetteer of India, Atlas, 1909, plates 32 (Punjab) and 59 (Lahore and Environs), Digital South Asia Library, University of Chicago, https://dsal.uchicago.edu/reference/gaz_atlas_1909/",
+      "status": "SOURCED",
       "needs_review": true
     },
     {

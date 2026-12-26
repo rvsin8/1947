@@ -41,8 +41,13 @@ The original map credits identify [Natural Earth](https://www.naturalearthdata.c
 for public-domain coastlines, borders, rivers and lakes. The terrain source was
 Mapzen / Tilezen Terrain Tiles on AWS Open Data. Credits include NOAA for
 global ETOPO1 and the US Geological Survey for global GMTED2010 and SRTM.
-The paper, washes, compass and brush were made for the project. The map is a
-schematic for a story and cannot resolve a district boundary.
+The animated water follows [Natural Earth 1:10m river centre lines](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_rivers_lake_centerlines.geojson)
+processed with `tools/river_courses.py`. The Jhelum, Chenab, Ravi, Beas and
+Sutlej give the region its name. The paper, ochre stain, compass and brush
+were made for the project. The stain has no territorial meaning. The red
+marks are imagined. [Gazetteer Atlas plates 32 and 59](https://dsal.uchicago.edu/reference/gaz_atlas_1909/)
+provided an earlier comparison. River bends, terrain and the wide view are
+approximate and incorporate modern data.
 
 ## Text and sound
 

@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+== left
+== packed
+== unknown
+== known
+Gameplay trace 34b7e0eafdfd4f293e88a7f659b71f5227e6a01510cb45a93f0c2b7a9d109ae8
+205 checks passed, 0 failed
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

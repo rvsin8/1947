@@ -1,0 +1,8 @@
+Expanded sizes 34310848 34310864 index size 39136
+Entire decoded index eee177218494215a76e4885563094d861ef8b7f013af8b93fca26d34172ce047
+Live and local entries 466 466
+Path differences []
+Digest differences by extension Counter({'.scn': 23})
+Size differences 13
+Game scripts 77 different 0
+Confirmed ['scripts/story/morning.gdc', 'scripts/world/detail/court_finish.gdc', 'scripts/world/detail/mending.gdshader', 'scripts/world/family/performance.gdc', 'scripts/world/rail/station_shapes.gdc']

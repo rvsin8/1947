@@ -1,0 +1,20 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+   FAILED: the lampman clears the middle post
+   resuming at (6.62, -0.1, -11.3)
+   FAILED: resume on the current route
+   resuming at (6.62, -0.1, -11.3)
+   FAILED: resume on the former route
+   FAILED: the lampman clears the middle post
+   resuming at (-8.15, -0.1, -2.35)
+   FAILED: resume on the current route
+   resuming at (-8.15, -0.1, -2.35)
+   FAILED: resume on the former route
+
+4 checks passed, 6 failed
+  FAILED [crosses] the lampman clears the middle post
+  FAILED [crosses] resume on the current route
+  FAILED [crosses] resume on the former route
+  FAILED [leaves] the lampman clears the middle post
+  FAILED [leaves] resume on the current route
+  FAILED [leaves] resume on the former route

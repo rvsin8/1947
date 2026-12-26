@@ -89,6 +89,18 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	_aim()
 
 
+## Six values in the same coordinates as place. The owner validates
+## the walkable location against the particular chapter before use.
+func snapshot() -> Array:
+	return [position.x,position.y,position.z,rad_to_deg(yaw),rad_to_deg(pitch),crouching]
+
+
+func return_to(at: Array) -> void:
+	place(Vector3(at[0],at[1],at[2]),at[3],at[4])
+	if is_same(at[5],true):
+		keep_low()
+
+
 ## A child hidden behind the washing stays low on Continue.
 func keep_low() -> void:
 	_toggled = true

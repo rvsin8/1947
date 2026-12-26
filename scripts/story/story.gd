@@ -66,6 +66,8 @@ var doings := Doings.new()
 var shops := ShopHour.new()
 var _borrowing := false
 var _post := {}
+var _packed := {}
+var _packing: Packing
 var _sunday: Seventeenth
 ## The ways through the night that the family has agreed to.
 var ways := {"door": false, "gate": false, "stay": false}
@@ -146,6 +148,8 @@ func _keep() -> void:
 	match beat:
 		"errand_out","errand_back":
 			data["shops"] = shops.record(self)
+		"bundle":
+			data["packing"] = _packing.record() if is_instance_valid(_packing) and _packing.live else _packed
 		"train":
 			if _dawn.is_empty():
 				_dawn = data.duplicate(true)
@@ -167,6 +171,8 @@ func checkpoint() -> void:
 	if beat in ["errand_out","errand_back"] and shops.live:
 		_keep()
 	if beat == "line" and is_instance_valid(_sunday):
+		_keep()
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
 		_keep()
 	if beat == "train" and morning != null:
 		morning.checkpoint()
@@ -204,6 +210,7 @@ func restore(data: Dictionary) -> bool:
 	beat = at
 	if beat in ["errand_out","errand_back"]:
 		shops.read(data.get("shops"))
+	_packed = data.packing.duplicate(true) if beat=="bundle" and data.get("packing") is Dictionary else {}
 	_post = data.post.duplicate(true) if beat=="line" and data.get("post") is Dictionary else {}
 	if beat == "train":
 		var first: Variant = data.get("dawn", {})
@@ -460,6 +467,8 @@ func _physics_process(delta: float) -> void:
 	stage.season.advance(delta)
 	if shops.live:
 		shops.advance(self,delta)
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
+		_packing.advance(delta)
 	_since_knock += delta
 	var listens := _use_down and not speaking and not choosing() and _held_on == null
 	var closest := 1.0 if absorbed else 0.0
@@ -1167,17 +1176,18 @@ func _tell() -> String:
 func _bundle() -> String:
 	player.can_look = true
 	player.can_move = false
-	doings.carried.clear()
-	doings.told.clear()
-	hud.lids.closure = 1.0
 	hud.plate(Text.PLATES["bundle"])
-	await wait(0.8)
-	hud.lids.move_to(0.0, 2.6)
-	await wait(2.2)
-	var packing := Packing.new(self)
-	packing.name = "Packing"
-	add_child(packing)
-	await packing.play()
+	if _packed.is_empty():
+		hud.lids.closure = 1.0
+		await wait(0.8)
+		hud.lids.move_to(0.0, 2.6)
+		await wait(2.2)
+	else:
+		hud.lids.closure = 0.
+	_packing = Packing.new(self)
+	_packing.name = "Packing"
+	add_child(_packing)
+	await _packing.play(_packed)
 	hud.aim("")
 	hud.drop_hint()
 	spots.clear()
@@ -1189,7 +1199,9 @@ func _bundle() -> String:
 	await wait(2.8)
 	await say(Text.SCENES["bundle_night"])
 	await wait(0.6)
-	packing.queue_free()
+	_packing.queue_free()
+	_packing = null
+	_packed = {}
 	knots.let_time_pass()
 	_hour = {}
 	_dawn = {}

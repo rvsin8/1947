@@ -128,7 +128,7 @@ func _seen_by(child: Player) -> String:
 
 
 func _watch(delta: float, child: Player, far: float) -> void:
-	_calm -= delta
+	_calm = maxf(0.,_calm-delta)
 	if _calm > 0.0:
 		return
 	var by := _seen_by(child)
@@ -235,13 +235,18 @@ static func _value(d: Dictionary, key: String, most: float, fallback := 0.0) -> 
 
 
 func take_up(record: Variant) -> void:
-	if not record is Dictionary or record.get("state") not in [TALKING,HUSHED]:
+	if not record is Dictionary:
+		return
+	# JSON makes even an enum a float. Array membership distinguishes
+	# integer 1 and float 1.0, so a valid sentence used to restart.
+	var mode: Variant = record.get("state")
+	if not (mode is int or mode is float) or (mode!=TALKING and mode!=HUSHED):
 		return
 	var line: Variant = record.get("line")
-	if not (line is float or line is int) or not is_finite(line) or line< -1 or line>=lines.size():
+	if not (line is float or line is int) or not is_finite(line) or line!=floorf(line) or line< -1 or line>=lines.size():
 		return
 	at_line = int(line)
-	state = int(record.state)
+	state = int(mode)
 	_length = reading_time(lines[at_line][1]) if at_line>=0 else 0.0
 	_left = _value(record,"left",_length+.45 if at_line>=0 else 5.0,.4)
 	_heard = _value(record,"heard",_length+.45)

@@ -68,6 +68,15 @@ static func _number(v: Variant) -> bool:
 	return (v is float or v is int) and is_finite(v)
 
 
+static func valid_spot(at: Variant) -> bool:
+	if not at is Array or at.size()!=6 or not at.slice(0,5).all(_number):
+		return false
+	if absf(at[3])>=3600. or absf(at[4])>90.:
+		return false
+	var here := Vector3(at[0],at[1],at[2])
+	return Roof.Terrace.upstairs(here) or (absf(here.y)<.65 and absf(here.x)<=12. and here.z>=-14.16 and here.z<=9.75)
+
+
 func read(data: Variant) -> void:
 	if not data is Dictionary:
 		return
@@ -77,7 +86,7 @@ func read(data: Variant) -> void:
 	if data.get("held_at") in ["door","shelter"] and sale=="":
 		held_at = data.held_at
 	var at: Variant = data.get("child")
-	if at is Array and at.size()==6 and at.slice(0,5).all(_number) and absf(at[0]) <= 12.0 and at[2]>=-14.16 and at[2]<=9.75 and (absf(at[1])<.65 or Roof.Terrace.upstairs(Vector3(at[0],at[1],at[2]))) and absf(at[3])<3600 and absf(at[4])<=90:
+	if valid_spot(at):
 		child = at.duplicate()
 	if sale=="" and held_at=="":
 		roof.read(data.get("roof"))
@@ -90,8 +99,7 @@ func read(data: Variant) -> void:
 
 func record(s: Node) -> Dictionary:
 	if live:
-		var at: Vector3 = s.player.position
-		child = [at.x,at.y,at.z,rad_to_deg(s.player.yaw),rad_to_deg(s.player.pitch),s.player.crouching]
+		child = s.player.snapshot()
 		heard.clear()
 		for talk in s.talks:
 			heard[talk.title] = talk.snapshot()
@@ -102,10 +110,7 @@ func record(s: Node) -> Dictionary:
 func begin(s: Node) -> void:
 	live = true
 	if not child.is_empty() and not _just_left:
-		var at := Vector3(child[0],child[1],child[2])
-		s.player.place(at,child[3],child[4])
-		if is_same(child[5],true):
-			s.player.keep_low()
+		s.player.return_to(child)
 	var continued := _just_left
 	_just_left = false
 	if s.beat=="errand_back":

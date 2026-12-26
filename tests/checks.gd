@@ -39,7 +39,7 @@ const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -855,6 +855,16 @@ func talk() -> void:
 	await robot.rest(6.0)
 	t.check(not story.knots.heard.has("line_known") and not story.knots.heard.has("station_road"), "nothing is given away to somebody who can be seen")
 	t.same(t_shelter.state, Conversation.HUSHED, "they stay silent while the child stands there")
+	var interrupted := JSON.parse_string(JSON.stringify(t_shelter.snapshot())) as Dictionary
+	var test_talk := Conversation.new()
+	test_talk.lines = t_shelter.lines
+	test_talk.take_up(interrupted)
+	t.check(test_talk.state==Conversation.HUSHED and test_talk.times_hushed==t_shelter.times_hushed,"a hush must survive JSON's floating-point enums")
+	t.near(test_talk._left,t_shelter._left,.001,"no extra syllable on an interrupted word")
+	interrupted.state = 1.5
+	test_talk.take_up(interrupted)
+	t.check(test_talk.state==Conversation.HUSHED,"a fractional state has no meaning")
+	test_talk.free()
 	robot.release(KEY_E)
 	# Out of sight, but too far away.
 	main.player.place(Vector3(-6.4, Lane.GROUND, -9.5), 180.0)
@@ -3291,6 +3301,8 @@ func shutter() -> void:
 	p = main.story.person("reader")
 	t.check(p.position.distance_to(spot)<.11,"the folded paper travels from the right place")
 	t.check(q.elapsed>=kept.shops.elapsed and main.story.talks.size()==1,"the shelter never restarts")
+	t.check(main.story.talks[0].at_line==kept.shops.talks.shop.line,"the counter conversation stays on its own line")
+	t.near(main.story.talks[0]._left,kept.shops.talks.shop.left,.10,"the moment of the next word stays put")
 	await robot.rest(6.6)
 	t.check(p.position.distance_to(Lane.NEIGHBOUR_DOOR)<1.25 and p.held("newspaper")==null,"a fifth reader gets the paper")
 	t.check(main.stage.lane.folded_paper.visible and absf(p.position.y-Lane.ROOM_FLOOR)<.005,"a loose rail and a raised doorstep")
@@ -3702,3 +3714,107 @@ func supper() -> void:
 	await robot.tap(KEY_E)
 	await robot.until(func() -> bool: return not l.active(),18.,"trade places with the operator")
 	t.check(main.story.doings.number=="self" and str(robot.heard).contains("kitchen"),"a second call trades places and preserves the first")
+
+
+func _reopen_pack() -> Node:
+	main._pause()
+	var save := SaveGame.read()
+	var q: Node = main.story._packing
+	var when: float = q.elapsed
+	var position := robot.at()
+	await robot.rest(.22)
+	t.near(q.elapsed,when,.0001,"time stands still on pause on Sunday")
+	t.check(save.packing.phase==q.phase and save.packing.held==q.held,"the same hand and cloth after saving")
+	main._resume()
+	await _continue(save)
+	q = main.story._packing
+	if q==null:
+		t.check(false,"no fresh start when Sunday's progress is known")
+		return null
+	t.check(robot.at().distance_to(position)<.12,"on the same stone after Continue")
+	t.near(q.elapsed,when,.15,"the courtyard keeps the hour")
+	return q
+
+
+func cloth_again() -> void:
+	var data := night_with(["quiet_door","dyers_gate"])
+	data.beat = "bundle"
+	await _continue(data)
+	await robot.until(func() -> bool: return main.hud.aim_text.contains("0 of 3"),40.,"choose three things")
+	await robot.go([Plays.YARD])
+	await plays.pack("key")
+	await robot.go(Plays.TO_THING.doll)
+	await robot.use("take_doll")
+	t.check(main.story.speaking and main.story._packing.held=="doll","stop during a sister's sentence")
+	var q: Node = await _reopen_pack()
+	if q==null:
+		return
+	t.check(q.held=="doll" and q._things.doll.get_parent()==main.player.camera,"continue with a doll in hand")
+	t.check((q._things.key.position as Vector3).distance_to(Places.CLOTH+Places.IN_CLOTH[0])<.02,"key stays where it was laid")
+	t.check(main.story.doings.carried==["key"] and main.hud.aim_text.contains("1 of 3"),"the doll is separate")
+	await robot.until(func() -> bool: return not main.story.speaking,8.,"finish the sister's thought")
+	t.check(str(robot.heard).contains("sit on top"),"the interrupted words resume")
+	await robot.use("back_doll")
+	await robot.go([Plays.YARD])
+	await plays.pack("papers")
+	await plays.pack("blanket")
+	await robot.go(Plays.TO_CLOTH)
+	await robot.use("out")
+	q = await _reopen_pack()
+	if q==null:
+		return
+	t.check(q.held=="blanket" and main.story.doings.carried==["key","papers"],"the top blanket is out of the cloth")
+	await robot.use("lay")
+	await robot.until(func() -> bool: return not main.story.speaking,6.,"three, again")
+	await robot.use("done")
+	await robot.rest(4.1)
+	q = await _reopen_pack()
+	if q==null:
+		return
+	t.check(q.phase=="tied" and not q._things.has("papers") and q._things.has("doll"),"no second copy of the packed things")
+	await robot.until(func() -> bool: return main.stage.lane.home_door.is_open,28.,"the lane opens after reloading")
+	t.check(main.story.doings.carried==["key","papers","blanket"] and q.phase=="lane","the three stay together")
+	t.check(main.story.spots.all(func(a: RefCounted) -> bool: return not a.id.begins_with("take_")),"a tied cloth cannot be packed a second time")
+
+
+func where_we_left() -> void:
+	var data := night_with(["quiet_door","dyers_gate","station_road"])
+	data.beat = "bundle"
+	await _continue(data)
+	await plays.three_things(["seeds","doll","key"])
+	await robot.go(Plays.OUT_ON_SUNDAY)
+	await robot.go(Plays.TO_NEIGHBOUR)
+	await robot.use("bye_neighbour")
+	await robot.until(func() -> bool: return main.story.reply!=null,22.,"a question next door")
+	var q: Node = await _reopen_pack()
+	if q==null:
+		return
+	t.check(main.story.reply!=null and q._who=="neighbour" and q._asked==["neighbour"],"a question is still open in the lane")
+	t.check(q.alone and main.story.talks.size()==1 and q._stays.get("line")>=0,"the conversation at home was underway")
+	await plays.answer("nothing")
+	await robot.until(func() -> bool: return not main.story.speaking,25.,"blankets")
+	await robot.go(Plays.TO_READER)
+	await robot.use("bye_reader")
+	await plays.answer("quiet_door")
+	await robot.rest(1.3)
+	t.check(q._course=="reply" and main.story.doings.outcome("reader")=="door","he has heard about the hinge")
+	var at_home: int = main.story.talks[0].at_line
+	q = await _reopen_pack()
+	if q==null:
+		return
+	t.check(main.story.speaking and main.story.reply==null and q._course=="reply","no second choice after the advice was given")
+	t.check(main.story.talks[0].at_line==at_home and q._asked==["neighbour","reader"],"the family at home and two visits continue")
+	await robot.until(func() -> bool: return not main.story.speaking,34.,"what the man said")
+	await robot.go(Plays.TO_CARTER)
+	await plays.tell("carter","dyers_gate")
+	await robot.go(Plays.HOME_FROM_CARTER)
+	robot.press(KEY_CTRL)
+	await robot.rest(.56)
+	q = await _reopen_pack()
+	if q==null:
+		return
+	t.check(main.player.crouching and main.hud.aim_text==Text.AIMS["go_home"],"still out of sight with the three questions answered")
+	t.check(main.story.doings.outcome("reader")=="door" and main.story.doings.outcome("carter")=="wheels","every answer survives")
+	await robot.tap(KEY_C)
+	await plays.home_on_sunday()
+	t.check(SaveGame.read().doings.carried==["seeds","doll","key"],"the same bundle on Wednesday")

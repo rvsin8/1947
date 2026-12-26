@@ -16,6 +16,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
+	while not game.world_ready:
+		await process_frame
 	root.disable_3d = true
 	await process_frame
 	game.cover._seconds = 3.0

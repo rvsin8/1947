@@ -96,11 +96,11 @@ var _subtitle: Label
 var _lahore_plate: PanelContainer
 var _skip_hint: Label
 var _built := false
-var _warming := false
 var _started := false
 
 
-## Builds everything and waits on the first frame. start() does this too if it has not been done.
+## Keep the world behind the title out of the render queue. The map opens
+## first and the stage draws just before the first change of scene.
 func prepare() -> void:
 	if _built:
 		return
@@ -108,13 +108,6 @@ func prepare() -> void:
 	_build()
 	_apply(0.0)
 	set_process(false)
-	# Draw the courtyard once behind the black opening, so that its shaders are ready when it is needed.
-	_warming = true
-	_show_stage(true)
-	await RenderingServer.frame_post_draw
-	_warming = false
-	if is_inside_tree():
-		_show_stage(is_finished or _stage_needed(clock))
 
 
 func start() -> void:
@@ -273,8 +266,7 @@ func _apply(t: float) -> void:
 	_apply_captions(t)
 	_apply_overlays(t)
 	_apply_audio(t)
-	if not _warming:
-		_show_stage(_stage_needed(t))
+	_show_stage(_stage_needed(t))
 
 
 func _stage_needed(t: float) -> bool:

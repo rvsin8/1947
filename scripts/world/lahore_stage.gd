@@ -88,19 +88,33 @@ var _flicker_t := 0.0
 
 
 func build() -> void:
-	_build_light()
-	_build_sky()
-	_build_courtyard()
+	for make: Callable in tasks():
+		make.call()
+
+
+## The title can draw another few stitches between long operations.
+## The stage does not process or render until this list is finished.
+func tasks() -> Array[Callable]:
+	var work: Array[Callable] = [_build_light,_build_sky,_build_courtyard,_build_lane,_build_streets,_build_solids,_weather]
+	work.append_array(Dress.new().tasks(self))
+	work.append(_finish)
+	return work
+
+
+func _build_lane() -> void:
 	lane = Lane.new()
 	lane.name = "Lane"
 	add_child(lane)
 	lane.build()
-	_build_streets()
-	_build_solids()
+
+
+func _weather() -> void:
 	season = Season.new(sun, environment, _dome)
 	lane.glow(home_lamp_lit, 2.0, 7.5, -0.20).position.x = -0.22
 	light_home_lamp(false)
-	Dress.new().dress(self)
+
+
+func _finish() -> void:
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()

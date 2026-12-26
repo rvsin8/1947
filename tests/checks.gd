@@ -73,6 +73,7 @@ func start_game(kept := {}) -> void:
 	t.root.add_child(main)
 	robot = Robot.new(t, main)
 	plays = Plays.new(robot)
+	await robot.until(func() -> bool: return main.world_ready,8.0,"the title is ready")
 	await robot.rest(0.3)
 
 

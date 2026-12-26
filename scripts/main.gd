@@ -44,6 +44,7 @@ var _mouse_missing := 0.0
 var _hint_before := ""
 var _corner_seen := 0.0
 var _closing := false
+var world_ready := false
 
 
 func _ready() -> void:
@@ -60,9 +61,22 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		Lettering.fit_to(get_window())
 		_watch_corner())
+	get_viewport().disable_3d = true
 	_show_cover()
-	# Built now, while the cover is still black, so that the intro starts without a pause.
+	stage = _playing(LahoreStage.new(), "Stage")
+	stage.process_mode = Node.PROCESS_MODE_DISABLED
+	var pieces := stage.tasks()
+	cover.stitch(0.0)
+	for i in pieces.size():
+		await get_tree().process_frame
+		if _closing:
+			return
+		pieces[i].call()
+		cover.stitch(float(i+1)/(pieces.size()+1))
+	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_world()
+	world_ready = true
+	cover.stitch(1.0)
 	if Controls.in_browser:
 		# The page keeps its own picture up until there is something to see.
 		await RenderingServer.frame_post_draw
@@ -123,9 +137,7 @@ func _close_cover() -> void:
 
 ## The world, the child and the family at home. The intro is laid over it.
 func _build_world() -> void:
-	if stage == null:
-		stage = _playing(LahoreStage.new(), "Stage")
-		stage.build()
+	if audio == null:
 		audio = _playing(ProceduralAudio.new(), "Audio")
 		sounds = _playing(SpotSounds.new(), "SpotSounds")
 		player = _playing(Player.new(), "Child")

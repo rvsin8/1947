@@ -24,6 +24,8 @@ var can_continue := false
 var kept_words := ""
 var leaving := false
 
+var _thread: Control
+var _loading := -1.0
 var _picture: TextureRect
 var _title: Label
 var _subtitle: Label
@@ -103,7 +105,53 @@ func _build_menu() -> void:
 	_menu.resized.connect(_place_menu)
 	_corner.resized.connect(_place_menu)
 	_place_menu()
-	_first.grab_focus.call_deferred()
+	call_deferred("_focus_when_ready")
+
+
+func _focus_when_ready() -> void:
+	if _loading < 0.0 and _corner.visible:
+		_first.grab_focus()
+
+
+## A seam like the hem Kiran will tie. Each pair of stitches corresponds
+## to work already done by the stage, never to elapsed time.
+func stitch(fraction: float) -> void:
+	if fraction>=1.0:
+		_loading = -1.0
+		if is_instance_valid(_thread):
+			_thread.queue_free()
+		_corner.show()
+		_place_menu()
+		_seconds = FADE_IN*0.73
+		_focus_when_ready()
+		return
+	_loading = fraction
+	if _thread==null:
+		_corner.hide()
+		_thread = Control.new()
+		_thread.mouse_filter = MOUSE_FILTER_IGNORE
+		_thread.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_thread)
+		_thread.draw.connect(_embroider)
+		_thread.resized.connect(_thread.queue_redraw)
+	_black.color.a = 0.0
+	_thread.queue_redraw()
+
+
+func _embroider() -> void:
+	if _loading<0.0:
+		return
+	var centre := size*Vector2(0.66,0.536)
+	var ink := Color("8a3524")
+	var step := minf(13.0,size.x*0.31/30.0)
+	for j in 30:
+		var p := centre + Vector2((j-14.5)*step,0)
+		var direction := Vector2(step*0.395,step*(0.44 if j%2 else -0.44))
+		_thread.draw_line(p-direction,p+direction,ink if j<roundi(30.0*_loading) else Color(ink,0.18),2.8,true)
+	var f := Lettering.serif(560,1)
+	var words := "Lahore,  July 1947"
+	var size_px := Lettering.grown(25)
+	_thread.draw_string(f,centre+Vector2(-242,52),words,HORIZONTAL_ALIGNMENT_CENTER,484,size_px,Color("17263f"))
 
 
 func _ink(item: Button) -> void:
@@ -203,6 +251,9 @@ func _show_menu(on: bool) -> void:
 
 ## A line of text in a dark box, in one of the bottom corners.
 func _process(delta: float) -> void:
+	if _loading>=0.0:
+		_frame()
+		return
 	# A long first frame, while the world is being built, must not swallow the fade.
 	_seconds += minf(delta, 0.05)
 	_frame()

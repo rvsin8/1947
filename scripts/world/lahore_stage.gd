@@ -10,6 +10,8 @@ const Settings := preload("res://scripts/core/settings.gd")
 const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
+const Washing := preload("res://scripts/world/detail/washing.gd")
+const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
@@ -64,6 +66,7 @@ var environment: Environment
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
+var _threshold: OmniLight3D
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -102,6 +105,7 @@ func build() -> void:
 	lane.glow(home_lamp_lit, 2.0, 7.5, -0.20).position.x = -0.22
 	light_home_lamp(false)
 	Dress.new().dress(self)
+	CourtFinish.dress(self)
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()
@@ -146,6 +150,7 @@ func _process(delta: float) -> void:
 	_flicker_t += delta
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
+	_threshold.visible = season.look == "august"
 	if radio_light != null:
 		radio_light.visible = july.visible
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)
@@ -262,13 +267,25 @@ func _build_courtyard() -> void:
 	_put(court, "manji", GRANDFATHERS_BED, GRANDFATHERS_TURN, {"high": 0.40})
 	_put(july, "trunk", Vector3(-1.45, 0.02, -4.12), 2.0)
 	# Washing hung by the lane door.
-	_put(july, "cloth_line", Vector3(-2.2, 0, 2.15), 0.0, {"long": 3.7, "high": 1.92, "slack": 0.07, "posts": true,
+	var family_linen := _put(july, "cloth_line", Vector3(-2.2, 0, 2.15), 0.0, {"long": 3.7, "high": 1.92, "slack": 0.07, "posts": true,
 			"cloths": [["quilt", 0.70, 1.16, 1.52], ["indigo", 1.88, 1.08, 1.44], ["quilt", 3.00, 1.06, 1.50]]})
+	family_linen.set_meta("family_linen", true)
 	# August: what can be carried stands ready by the door.
 	_put(august, "trunk", Vector3(-3.55, 0.02, 1.72), 96.0)
 	_put(august, "bedroll", Vector3(-2.75, 0.02, 2.05), 24.0)
 	_put(august, "bundle", Vector3(-3.15, 0.02, 2.45), 0.0, {"size": 0.25, "cloth": "madder"})
-	_put(august, "bundle", Vector3(-2.62, 0.02, 2.62), 50.0, {"size": 0.21, "cloth": "indigo"})
+	var folded := _put(august, "bundle", Vector3(-2.62, 0.02, 2.62), 50.0, {"size": 0.21, "cloth": "indigo"})
+	folded.set_meta("family_bundle", true)
+	Washing.mend_bundle(folded)
+	# The last of the light off the lime at the mouth of the lane.
+	_threshold = OmniLight3D.new()
+	_threshold.name = "DoorwayBounce"
+	_threshold.position = Vector3(-3.10, 1.43, 3.04)
+	_threshold.light_color = Color(1.0, 0.87, 0.71)
+	_threshold.light_energy = 1.15 if Settings.on_opengl() else 2.1
+	_threshold.omni_range = 2.90
+	_threshold.visible = false
+	august.add_child(_threshold)
 	_put(court, "ghara", Vector3(0.62, 0.02, -4.12), 0.0, {"stuff": "brass", "scale": 0.82})
 	_put(court, "ghara", Vector3(3.85, 0.02, 3.75), 0.0, {"shape": "jar"})
 	_put(court, "ghara", Vector3(3.25, 0.02, 3.95), 40.0)

@@ -50,6 +50,9 @@ const HOME := {
 	"grandfather": [Vector3(1.75, 0, -0.35), 20.0],
 }
 const BY_NEIGHBOUR := Vector3(-6.72, LANE, 4.05)
+# His place is one bay north of the usual entrance. Turn on the lane side of
+# the middle post, keeping the same walking distance in both directions.
+const LAMPMAN_TURN := Vector3(-7.50, LANE, -0.111)
 const LAMPMAN_IN_SHELTER := Vector3(-8.15, LANE, -2.35)
 const BY_LAMPMAN := Vector3(-7.15, LANE, -1.75)
 const LAMPMAN_AT_SHOP := Vector3(6.62, LANE, -11.30)
@@ -100,6 +103,12 @@ var held := ""
 ## Who has left with the train.
 var travelling: Array[String] = []
 var _called := 0.0
+
+# Private to this morning. The shared last_seen can be Mother's observation,
+# and is still the only one used to plan a search.
+var _father_saw: Variant = null
+var _next_check := {"father": 1.65, "mother": 0.44}
+var _looks_back := false
 
 
 func _init(day: TownClock, folk: Dictionary, eleven_years_old: Player, morning_train: Train) -> void:
@@ -183,6 +192,9 @@ func outcome() -> String:
 # ---------------------------------------------------------------- the morning goes on
 
 func begin(role: String, what: String) -> void:
+	if _next_check.has(role):
+		(people[role] as Person).performance.release()
+		_next_check[role] = 1.65 if role == "father" else 0.44
 	doing[role] = what
 	since[role] = clock.minute
 	_set_out(role, what)
@@ -202,8 +214,12 @@ func tell_father() -> void:
 
 func tick(seconds: float) -> void:
 	for role: String in ["father", "mother"]:
-		if near(role, 11.0) and sees(role, 11.0, 100.0):
+		var seen := near(role, 11.0) and sees(role, 11.0, 100.0)
+		if seen:
 			last_seen = child.global_position
+			if role == "father":
+				_father_saw = child.eyes()
+		_glance(role, seconds, seen)
 	if _minds("father"):
 		_father()
 	if _minds("mother"):
@@ -218,6 +234,31 @@ func tick(seconds: float) -> void:
 		# The little one waits for whom she goes with.
 		if not role in travelling and role != held and not (role == "sister" and held == "mother"):
 			(walkers[role] as Walker).advance(seconds, child.global_position)
+
+
+func _glance(role: String, seconds: float, seen: bool) -> void:
+	var p: Person = people[role]
+	if not _minds(role) or not p.visible:
+		p.performance.release()
+		return
+	_next_check[role] -= seconds
+	if _next_check[role] > 0.0:
+		return
+	if role == "mother":
+		_next_check[role] = 3.75
+		if doing[role] in ["goes", "sets_out", "calls", "enters"]:
+			if seen and near(role, 6.5):
+				p.performance.cue(child.eyes(), 0.90, 0.045)
+			else:
+				var sister: Person = people["sister"]
+				if sister.visible and p.eyes().distance_to(sister.eyes()) < 3.0 and p.can_see(sister.eyes(), false):
+					p.performance.cue(sister.eyes(), 0.82, 0.06)
+	else:
+		_next_check[role] = 2.65
+		if doing[role] in ["ahead", "waits", "enters", "holds", "searches", "brings", "door", "last_look"]:
+			_looks_back = not _looks_back
+			var door := BY_DOOR + Vector3(0.0, 1.4, 1.2)
+			p.performance.cue(_father_saw if _looks_back and _father_saw != null else door, 1.26)
 
 
 ## Goes about their own plans: neither in a talk with the child nor away with the train.
@@ -282,6 +323,7 @@ func _father() -> void:
 			_father_holds(now)
 		"searches":
 			if sees("father", 20.0):
+				_father_saw = child.eyes()
 				said.emit("father", "found")
 				begin("father", "brings")
 			elif now + minutes_to("father", BY_DOOR, HURRY) >= LAST_MINUTE or _there("father"):
@@ -552,6 +594,8 @@ func _set_out(role: String, what: String) -> void:
 		"father sets_out", "mother sets_out":
 			if role == "father":
 				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+			else:
+				p.carry("bundle", Vector3(0.0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
 			w.go([Ways.at("platform_middle") + (Vector3.ZERO if role == "father" else Vector3(1.1, 0, -0.5))], WALK, 0.0)
 			if role == "mother":
 				w.behind = 1.6
@@ -574,13 +618,31 @@ func _set_out(role: String, what: String) -> void:
 			w.go([LAMPMAN_AT_SHOP], 1.35, 118.0)
 		"lampman crosses":
 			w.go([LAMPMAN_IN_SHELTER], WALK, 62.0)
+			_round_post(w, true)
 		"lampman leaves":
 			w.go([Ways.at("dyers_east")], 1.15)
+			_round_post(w, false)
 		"lampman gone":
 			p.be(false)
 	if role == "mother" and what == "enters":
 		begin("sister", "enters")
 		(walkers["sister"] as Walker).behind = 0.9
+
+
+## Only the lampman takes the north bay. A save can resume on either side
+## of the turn, so don't make him retrace a leg he has already walked.
+static func _round_post(w: Walker, entering: bool) -> void:
+	w.path.erase(Ways.at("shelter"))
+	var pos := w.who.position
+	if pos.x < LAMPMAN_TURN.x:
+		var on_way := Geometry3D.get_closest_point_to_segment(pos, LAMPMAN_TURN, LAMPMAN_IN_SHELTER)
+		if pos.distance_to(on_way) > 0.02:
+			# Older saves can put him beside the post itself. Step out towards the lane first.
+			w.path.push_front(Vector3(LAMPMAN_TURN.x, LANE, pos.z))
+		elif not entering:
+			w.path.push_front(LAMPMAN_TURN)
+	elif entering and pos.x > LAMPMAN_TURN.x:
+		w.path.insert(w.path.size() - 1, LAMPMAN_TURN)
 
 
 ## The little one goes where Mother goes, one step behind her.
@@ -636,6 +698,9 @@ func from_save(data: Variant) -> bool:
 		doing[role] = one["doing"]
 		since[role] = _number(one.get("since"), clock.minute)
 	# Everybody goes on from where they were.
+	_father_saw = null
+	_looks_back = false
+	_next_check = {"father": 1.65, "mother": 0.44}
 	for role in ROLES:
 		if role != "sister" and not doing[role] in ["rises", "aboard", "stays"]:
 			_set_out(role, doing[role])

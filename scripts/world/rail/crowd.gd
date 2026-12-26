@@ -40,6 +40,9 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 		for piece: Array in _pattern(figure):
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
+			# With custom data alone OpenGL multiplies the original vertex paint by
+			# black. Supply white explicitly so the skin and cloth keep their tones.
+			many.use_colors = Settings.on_opengl()
 			many.use_custom_data = true
 			many.mesh = piece[0]
 			many.instance_count = all.size()
@@ -49,6 +52,8 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 				many.set_instance_transform(i, here * (piece[1] as Transform3D))
 				each[by_figure[figure][i]]["pieces"].append([many, i, here * (piece[1] as Transform3D)])
 				var dye: Color = one[3] if one.size() > 3 else Color(0, 0, 0, 0)
+				if many.use_colors:
+					many.set_instance_color(i, Color.WHITE)
 				many.set_instance_custom_data(i, Color(dye.r, dye.g, dye.b, fposmod(i * 0.618, 1.0)))
 			var drawn := MultiMeshInstance3D.new()
 			drawn.name = figure

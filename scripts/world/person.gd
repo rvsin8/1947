@@ -3,6 +3,7 @@ extends Node3D
 ## child. What a person looks like comes from AssetFactory; what they say comes from the story.
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const FamilyPerformance := preload("res://scripts/world/family/performance.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 signal arrived
@@ -24,6 +25,7 @@ var seated := false
 var walking := false
 ## What the head turns to: a Node3D, a Vector3, or null for straight ahead.
 var gaze: Variant = null
+var performance := FamilyPerformance.new()
 
 var _holder: Node3D
 var _size := 1.0
@@ -55,6 +57,7 @@ func _init(who: String = "", asset: String = "") -> void:
 func wear(asset: String) -> void:
 	if asset == figure:
 		return
+	performance.reset()
 	figure = asset
 	if _holder != null:
 		_holder.queue_free()
@@ -91,6 +94,8 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 	thing.rotation_degrees = turn
 	add_child(thing)
 	_carried[what] = thing
+	if what == "bundle":
+		performance.grip = at
 	return thing
 
 
@@ -101,6 +106,7 @@ func put_down(what: String) -> void:
 
 
 func stand(at: Vector3, turn_deg: float) -> void:
+	performance.reset()
 	walking = false
 	_led = false
 	_aside = 0.0
@@ -119,6 +125,9 @@ func stand(at: Vector3, turn_deg: float) -> void:
 ## Shows or hides the person, collider and all.
 func be(here: bool) -> void:
 	visible = here
+	if not here:
+		performance.reset()
+		_show_pose()
 	_collider.collision_layer = Solid.Layer.PEOPLE if here and not walking and not _led and not seated and _goal == null else 0
 
 
@@ -167,7 +176,10 @@ func go_along(way: Array[Vector3], metres: float, seconds: float) -> void:
 	if went > 0.0001 and Vector2(ahead.x, ahead.z).length() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-seconds * 6.0))
 	_pace = went / maxf(seconds, 0.001)
-	_stride += went * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	if figure in ["girl_up", "elder_up", "mother", "father"]:
+		_stride += performance.step(figure, went, _pace)
+	else:
+		_stride += went * PI / 0.62 * (1.4 / maxf(eye, 0.6))
 
 
 ## Has arrived, or stops for a moment.
@@ -243,6 +255,8 @@ func _process(delta: float) -> void:
 		if absf(side) < 2.3:
 			want = Vector2(clampf(side, -0.95, 0.95), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -0.35, 0.45))
 	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
+	if visible:
+		performance.advance(delta, eyes(), global_rotation.y, _look, gaze)
 	_show_pose()
 
 
@@ -285,9 +299,16 @@ func _keep_up(delta: float) -> void:
 
 
 func _show_pose() -> void:
+	if _holder == null:
+		return
+	_holder.rotation.y = performance.seat_turn
+	var pose := performance.posture(figure, _gait, _stride)
 	for part in _parts:
-		part.set_instance_shader_parameter(&"look", _look)
+		part.set_instance_shader_parameter(&"look", performance.head)
+		part.set_instance_shader_parameter(&"posture", pose)
 		part.set_instance_shader_parameter(&"gait", Vector2(_gait, _stride))
+	if _carried.has("bundle"):
+		performance.bundle(_carried["bundle"], figure == "mother", _aside, _gait, _stride, pose)
 	for thing: Node3D in _carried.values():
 		if thing.name == "lantern":
 			thing.rotation.x = 0.10 * _gait * sin(_stride)

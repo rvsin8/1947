@@ -11,6 +11,7 @@ const SOOT := Color(0.040, 0.036, 0.034)
 const RED := Color(0.30, 0.030, 0.022)
 const PAINT := Color(0.245, 0.070, 0.038)  ## The carriages: a dull red-brown.
 const LINE := Color(0.62, 0.52, 0.30)
+const POLISHED := Color(1.0, 0.86, 0.47)
 const WOOD := Color(0.36, 0.215, 0.110)
 
 ## The big wheels: how large they are, and where their axles stand.
@@ -153,11 +154,11 @@ static func tender(kit: Craft) -> void:
 # ---------------------------------------------------------------- a carriage
 
 ## One carriage, its middle at x 0. The doors on the platform's side stand open.
-static func coach(kit: Craft) -> void:
+static func coach(kit: Craft, board_here: bool) -> void:
 	kit.box("iron", Vector3(0, FLOOR - 0.17, 0), Vector3(LONG, 0.24, 2.1))
 	kit.soft_box("timber", kit.place(0, FLOOR - 0.03, 0), Vector3(LONG, 0.06, HALF * 2.0), {"edge": 0.0, "grain": Vector3.RIGHT, "color": Color(0.92, 0.86, 0.80)})
 	for s: float in [-1.0, 1.0]:
-		_side(kit, s)
+		_side(kit, s, board_here)
 		_end(kit, s)
 		# A step along the whole side, for those who find no room inside.
 		kit.box("timber", Vector3(0, FLOOR - 0.42, s * (HALF + 0.12)), Vector3(LONG - 0.8, 0.045, 0.24), Color(0.75, 0.70, 0.66))
@@ -184,7 +185,7 @@ static func coach(kit: Craft) -> void:
 
 
 ## A side of the carriage: boards below, a row of barred windows, two doors.
-static func _side(kit: Craft, s: float) -> void:
+static func _side(kit: Craft, s: float, board_here: bool) -> void:
 	var z := s * (HALF - 0.03)
 	var holes: Array = []
 	for x in DOORS:
@@ -203,22 +204,52 @@ static func _side(kit: Craft, s: float) -> void:
 	for y: float in [0.05, SILL - 0.06, SILL + WINDOW.y + 0.07, top - 0.05]:
 		for part: Array in [[-LONG * 0.5, DOORS[0] - DOOR_HALF], [DOORS[0] + DOOR_HALF, DOORS[1] - DOOR_HALF], [DOORS[1] + DOOR_HALF, LONG * 0.5]]:
 			kit.box("painted", Vector3((part[0] + part[1]) * 0.5, FLOOR + y, z + s * 0.040), Vector3(part[1] - part[0], 0.055, 0.030), LINE if y == SILL - 0.06 else PAINT * 0.8, Vector3.ZERO, 0.006)
+	# Soot settles in the seam under the eaves. Elbows wear the inner sills.
+	kit.box("painted", Vector3(0, EAVES - 0.11, z + s * 0.045), Vector3(LONG, 0.075, 0.033), SOOT, Vector3.ZERO, 0.006)
 	for w in WINDOWS:
-		for i in 4:
-			kit.rod("iron", Vector3(w - WINDOW.x * 0.5, FLOOR + SILL + 0.12 + i * 0.17, z), Vector3(w + WINDOW.x * 0.5, FLOOR + SILL + 0.12 + i * 0.17, z), 0.011, Color.WHITE, 5)
+		# Keep a clear line out between the middle two bars at the child's 1.40 m.
+		for lift: float in [0.10, 0.26, 0.52, 0.68]:
+			var y := FLOOR + SILL + lift
+			kit.rod("iron", Vector3(w - WINDOW.x * 0.5, y, z), Vector3(w + WINDOW.x * 0.5, y, z), 0.011, Color.WHITE, 5)
+		if board_here:
+			kit.box("painted", Vector3(w, FLOOR + SILL - 0.014, z - s * 0.052), Vector3(0.87, 0.035, 0.10), WOOD * 1.32, Vector3.ZERO, 0.008)
 		for e: float in [-1.0, 1.0]:
 			kit.box("painted", Vector3(w + e * (WINDOW.x * 0.5 + 0.03), FLOOR + SILL + WINDOW.y * 0.5, z + s * 0.030), Vector3(0.07, WINDOW.y + 0.10, 0.045), PAINT * 0.72, Vector3.ZERO, 0.006)
 	for d in DOORS:
+		var entrance := board_here and s < 0.0
 		for e: float in [-1.0, 1.0]:
-			kit.box("painted", Vector3(d + e * (DOOR_HALF + 0.03), FLOOR + DOOR_TALL * 0.5, z + s * 0.02), Vector3(0.07, DOOR_TALL + 0.06, 0.075), PAINT * 0.72, Vector3.ZERO, 0.006)
-			kit.rod("brassware", Vector3(d + e * (DOOR_HALF + 0.12), FLOOR + 0.45, z + s * 0.085), Vector3(d + e * (DOOR_HALF + 0.12), FLOOR + 1.45, z + s * 0.085), 0.014)
+			if entrance:
+				kit.box("gloss", Vector3(d + e * (DOOR_HALF + 0.036), FLOOR + DOOR_TALL * 0.5, z + 0.01), Vector3(0.072, DOOR_TALL, 0.16), WOOD * 0.20, Vector3.ZERO, 0.012)
+			else:
+				kit.box("painted", Vector3(d + e * (DOOR_HALF + 0.03), FLOOR + DOOR_TALL * 0.5, z + s * 0.02), Vector3(0.07, DOOR_TALL + 0.06, 0.075), PAINT * 0.72, Vector3.ZERO, 0.006)
+			var handle := Vector3(d + e * (DOOR_HALF + 0.12), FLOOR + 0.45, z + s * 0.085)
+			kit.rod("brassware", handle, handle + Vector3.UP, 0.018)
+			for end: Vector3 in [handle, handle + Vector3.UP]:
+				kit.rod("brassware", end, end - Vector3(0, 0, s * 0.068), 0.024)
+			if entrance:
+				kit.rod("gloss", handle + Vector3.UP * 0.23, handle + Vector3.UP * 0.82, 0.0195, LINE)
 		if s < 0.0:
+			if entrance:
+				kit.box("gloss", Vector3(d, FLOOR + DOOR_TALL + 0.036, z + 0.01), Vector3(1.07, 0.072, 0.16), WOOD * 0.20, Vector3.ZERO, 0.009)
+				# The long footboard lies below the platform. The upper step projects
+				# over the existing incline, its brass lip rubbed bright.
+				kit.box("painted", Vector3(d, FLOOR - 0.045, -HALF - 0.075), Vector3(DOOR_HALF * 2, 0.075, 0.16), WOOD * 0.46)
+				kit.box("gloss", Vector3(d, FLOOR - 0.017, -HALF - 0.136), Vector3(DOOR_HALF * 2, 0.048, 0.074), POLISHED, Vector3.ZERO, 0.008)
+				for dx: float in [-0.37, 0.37]:
+					kit.lump("metal", Vector3(d + dx, FLOOR + 0.007, -HALF - 0.136), Vector3(0.024, 0.008, 0.024), SOOT, 6)
 			# Folded back against the wall inside.
 			kit.box("painted", Vector3(d + DOOR_HALF + 0.44, FLOOR + 0.97, z + 0.10), Vector3(0.80, 1.90, 0.035), PAINT * 1.15, Vector3.ZERO, 0.005)
 			kit.box("painted", Vector3(d + DOOR_HALF + 0.44, FLOOR + 0.97, z + 0.125), Vector3(0.56, 1.60, 0.02), PAINT * 0.9, Vector3.ZERO, 0.005)
 		else:
 			kit.box("painted", Vector3(d, FLOOR + 0.97, z), Vector3(DOOR_HALF * 2.0, 1.94, 0.035), PAINT * 1.1, Vector3.ZERO, 0.005)
 			kit.box("painted", Vector3(d, FLOOR + 0.60, z + 0.025), Vector3(DOOR_HALF * 1.5, 0.80, 0.03), PAINT * 0.9, Vector3.ZERO, 0.005)
+			if board_here:
+				# The shutter on the far side is shut. Its louvers sit in shade.
+				kit.box("gloss", Vector3(d, FLOOR + 1.36, z - 0.025), Vector3(0.66, 0.72, 0.03), SOOT)
+				for i in 7:
+					kit.box("painted", Vector3(d, FLOOR + 1.05 + 0.10 * i, z - 0.058), Vector3(0.64, 0.078, 0.022), WOOD * 0.48, Vector3(-24, 0, 0))
+				kit.box("painted", Vector3(d, FLOOR + 0.51, z - 0.032), Vector3(0.66, 0.72, 0.04), WOOD * 0.65)
+				kit.box("brassware", Vector3(d + 0.29, FLOOR + 0.935, z - 0.042), Vector3(0.18, 0.035, 0.055))
 
 
 ## Upright boards from x `from` to `to`, between two heights above the floor.

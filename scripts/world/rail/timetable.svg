@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="680" viewBox="0 0 1150 680">
+  <!-- The three channels are masks for chalk, not display colours.
+       Green survives in the pores of the slate. Red was pressed over it.
+       Blue carries the lighter lettering and old ruled lines. -->
+  <rect width="1150" height="680" fill="black"/>
+  <g stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <g stroke="blue" stroke-width="6.5" transform="translate(311 41) rotate(-0.6) skewX(-5)">
+      <!-- WEDNESDAY 13 -->
+      <path d="M0 1L7 45 21 16 30 46 44 -1 M85 1L57 2 56 45 86 44 M56 22L80 22
+               M101 45L102 1C147 -1 142 47 101 45 M149 45L150 1 179 45 180 0
+               M224 1L197 2 197 45 225 44 M197 23L219 23
+               M267 5C249 -9 223 14 254 22S257 56 237 40
+               M284 45L284 1C328 1 325 46 284 45 M330 46L346 0 364 46 M336 30L358 30
+               M366 0L384 22 401 -1 M384 22L383 45
+               M448 14L461 1 461 45 M449 46H473
+               M485 6C507 -12 526 11 498 21C525 21 514 57 484 42"/>
+    </g>
+    <g stroke="#00008c" stroke-width="3.8">
+      <path d="M45 118Q422 113 770 116L1103 111 M44 322L631 320 1101 316 M639 336L636 642"/>
+      <path stroke="#000043" d="M44 427Q521 429 1107 422 M50 539L1100 531"/>
+      <path d="M112 66L253 65 M870 60L1032 59"/>
+    </g>
+
+    <!-- 9.20 was written a little low, wiped with the sleeve. -->
+    <path stroke="lime" stroke-width="10" transform="translate(851 228) rotate(2) skewX(-9)"
+          d="M14 62Q45 52 44 21C45 -7 2 -8 2 20C1 45 34 38 43 23
+             M69 60L68 62 M91 16C106 -14 150 1 127 27L91 63 135 62
+             M171 0C140 0 141 67 167 64C195 65 202 0 171 0"/>
+    <!-- AMRITSAR 8.40 -->
+    <g stroke="red" stroke-width="13" transform="translate(67 164) rotate(-0.9) skewX(-5)">
+      <path d="M0 93L29 1 59 92 M10 62L46 61
+               M81 93L83 1 117 56 150 2 152 91
+               M181 93L181 1Q236 -5 235 23C234 45 207 49 182 47 M202 47L239 93
+               M259 3L295 2 M278 2L277 92 M258 93L295 91
+               M318 4L382 2 M351 4L351 92
+               M456 10C422 -17 374 23 428 43S430 113 396 83
+               M470 92L501 0 530 90 M482 60L517 59
+               M551 93L553 1C630 -5 619 48 555 47 M572 48L611 93"/>
+    </g>
+    <g stroke="red" stroke-width="16" transform="translate(762 151) rotate(-1.1) skewX(-6)">
+      <path d="M37 49C-7 33 2 -3 34 0C72 -2 72 34 37 49C-7 63 -9 105 35 105C77 105 82 66 37 49
+               M98 98L97 102 M172 2L125 69 194 68 M173 2L174 105
+               M252 0C211 -5 202 106 245 105C290 109 297 0 252 0"/>
+    </g>
+
+    <!-- KASUR                 NOT RUNNING -->
+    <g stroke="blue" stroke-width="7" transform="translate(74 351) rotate(-0.4) skewX(-5)">
+      <path d="M1 0V51 M34 0L1 29 M14 18L37 51
+               M51 51L69 0 91 51 M57 34L84 34
+               M136 5C116 -10 85 14 119 24S123 63 103 44
+               M153 0V36C153 59 185 57 185 36V0
+               M204 51V0Q238 -4 237 14Q237 27 205 27 M216 27L239 50"/>
+      <path d="M623 51L624 0 655 51 656 0
+               M686 0C662 0 660 51 685 51S709 0 686 0 M712 0H749 M730 0V51
+               M786 51V0Q818 -4 817 14Q817 26 786 27 M797 27L819 50
+               M832 0V36C832 59 862 57 862 36V0
+               M878 50L879 0 909 51 910 0 M926 51L927 0 958 50 958 0
+               M976 0V51 M993 51L994 1 1024 51 1025 0
+               M1073 6C1033 -20 1023 68 1073 48V28H1058" transform="translate(42 0) scale(0.93 1)"/>
+    </g>
+
+    <!-- RAWALPINDI            LATE -->
+    <g stroke="blue" stroke-width="7.5" transform="translate(71 458) rotate(-0.5) skewX(-4)">
+      <path d="M2 50L3 0Q38 -4 36 14Q36 27 4 27 M15 27L38 51
+               M50 51L68 0 90 51 M56 34L83 34 M98 1L107 51 124 14 136 51 149 -1
+               M157 51L174 0 195 51 M163 34L188 34 M211 0V50H242
+               M257 51V0C301 -6 302 30 258 29 M307 0V51
+               M329 51L329 0 363 50 364 1 M383 50L384 0C434 -3 433 52 383 50 M437 0V50
+               M622 0V50H654 M667 51L684 0 705 50 M672 34L699 33
+               M710 0H750 M730 0V51 M796 0L766 1V51L797 50 M766 24H789"/>
+    </g>
+
+    <!-- MULTAN                11.15 -->
+    <g stroke="blue" stroke-width="8" transform="translate(70 566) rotate(-0.3) skewX(-6)">
+      <path d="M1 51L2 0 22 31 40 1 42 51 M61 0V36C61 59 95 57 95 36V0 M113 0V51H145
+               M147 1H188 M168 1V51 M191 52L209 0 229 51 M197 34H222
+               M246 51L247 0 280 51 281 0
+               M623 15L639 0 638 51 M624 51H652 M669 14L684 0 683 51 M672 51H696
+               M717 49V51 M738 15L752 0 751 51 M739 51H765
+               M814 0H786L784 23C824 8 825 63 782 49"/>
+    </g>
+  </g>
+</svg>

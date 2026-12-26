@@ -13,8 +13,8 @@ const WALL_IN_SUN := Color(0.242, 0.162, 0.088)
 const LOOKS := {
 	# 5:45 PM in July, as the intro leaves it.
 	"july": {
-		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.985, 0.95), "strength": 1.35,
-		"above": Color(0.87, 0.82, 0.80), "level": Color(0.97, 0.89, 0.83), "below": Color(0.87, 0.73, 0.64), "shade": 0.50,
+		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.936, 0.827), "strength": 1.47,
+		"above": Color(0.70, 0.79, 0.99), "level": Color(0.84, 0.85, 0.94), "below": Color(0.86, 0.73, 0.66), "shade": 0.57,
 		"air": Color(0.785, 0.695, 0.575), "from": 12.0, "to": 190.0,
 		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
@@ -68,8 +68,8 @@ const LOOKS := {
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,
-		"above": Color(0.78, 0.62, 0.45), "level": Color(0.90, 0.67, 0.42), "below": Color(0.66, 0.49, 0.35), "shade": 0.66,
-		"air": Color(0.66, 0.45, 0.235), "from": 1.5, "to": 40.0,
+		"above": Color(0.55, 0.64, 0.86), "level": Color(0.77, 0.71, 0.75), "below": Color(0.68, 0.53, 0.49), "shade": 0.63,
+		"air": Color(0.66, 0.475, 0.32), "from": 2.4, "to": 42.0,
 		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
 	},
 	# Later the same night.

@@ -16,6 +16,7 @@ const IntroDirector := preload("res://scripts/intro/intro_director.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
@@ -28,6 +29,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 const Story := preload("res://scripts/story/story.gd")
 const StoryFrames := preload("res://scripts/intro/story_frames.gd")
 const Text := preload("res://scripts/story/script_text.gd")
+const Ways := preload("res://scripts/world/ways.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
@@ -171,7 +173,7 @@ func _ledger() -> void:
 	t.same(spoken, shown, "every caption of the intro is in the ledger, in order")
 
 
-## Every belief has all its parts, can be overheard in July, and is kept apart from the truth.
+## Every belief has its parts and an answer in the right chapter.
 func _facts() -> void:
 	var july := {}
 	var august := {}
@@ -182,12 +184,29 @@ func _facts() -> void:
 				t.check(Facts.has(line[2]) and line[3] in Facts.PARTS, "talk “%s” gives away something that exists: %s" % [talk, line])
 				var sum := august if late else july
 				sum[line[2]] = int(sum.get(line[2], 0)) | int(line[3])
+	var morning := {}
+	var scenes: Array = MorningText.SCENES.values()
+	for talk: Dictionary in MorningText.TALKS.values():
+		scenes.append(talk["lines"])
+	for scene: Array in scenes:
+		for line: Array in scene:
+			if line.size() > 2:
+				t.check(Facts.has(line[2]) and line[3] in Facts.PARTS, "morning belief: %s" % [line])
+				morning[line[2]] = int(morning.get(line[2], 0)) | int(line[3])
 	for id: String in Facts.FACTS:
 		var f: Dictionary = Facts.FACTS[id]
 		for key: String in ["name", "who", "what", "cause", "was"]:
 			t.check(str(f.get(key, "")) != "", "“%s” has a %s" % [id, key])
 		for month: String in [Facts.JULY, Facts.AUGUST]:
 			t.check(f[month]["so"] is bool and str(f[month]["time"]) != "", "“%s” has a time and a truth in %s" % [id, month])
+		if id in Facts.OF_THE_MORNING:
+			# Reading the board grants cause and time after the caption. The
+			# July playthrough checks all three parts by actually reading it.
+			var said := Facts.Part.WHAT if id == "train_board" else Facts.ALL
+			t.same(int(morning.get(id, 0)), said, "parts spoken on 13 August for “%s”" % id)
+			t.check(not july.has(id) and not Text.TOLD.has(id), "“%s” is not known in July" % id)
+			t.check(MorningText.STILL_TIED.has(id) and not MorningText.STILL_TIED[id].is_empty(), "answer on 14 August for “%s”" % id)
+			continue
 		t.same(int(july.get(id, 0)), Facts.ALL, "parts of “%s” that can be heard in July" % id)
 		t.check(Text.TOLD.has(id), "Father has an answer to “%s” in July" % id)
 	for id: String in ["quiet_door", "dyers_gate", "lamp_man", "noise_passes"]:
@@ -704,6 +723,8 @@ func menus() -> void:
 	await robot.rest(2.0)
 	t.same(_marked(), "Begin", "the first line of the menu")
 	await robot.tap(KEY_DOWN)
+	t.same(t.root.gui_get_focus_owner(), main.cover._morning, "the second line starts the train morning")
+	await robot.tap(KEY_DOWN)
 	t.same(_marked(), "Settings", "the arrow keys move")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
@@ -729,7 +750,8 @@ func menus() -> void:
 	t.same(_marked(), "Begin", "the mark after the settings")
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
-	t.same(_marked(), "Credits", "the third line")
+	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Credits", "the fourth line")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
 	t.same(_marked(), "Back", "the way out of the credits")
@@ -804,7 +826,10 @@ func pad() -> void:
 	await start_game()
 	await robot.rest(2.0)
 	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(t.root.gui_get_focus_owner(), main.cover._morning, "the cross reaches the train morning")
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
 	t.same(_marked(), "Settings", "the cross moves the mark on the cover")
+	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_A)
 	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
@@ -1179,6 +1204,36 @@ func _marked() -> String:
 
 # ---------------------------------------------------------------- the story, played through
 
+## Wait at the station without bringing Father the new time. The family
+## misses the train, which opens 14 August. Use the bench to let time pass.
+func _miss_train(read_board := false) -> void:
+	var story: Story = main.story
+	await robot.until(func() -> bool: return main.player.can_move, 70.0, "waking on the thirteenth")
+	t.same(story.beat, "train", "the morning after packing")
+	t.same(story.knots.parts("train_late"), Facts.Part.WHAT | Facts.Part.CAUSE, "Father repeats the clerk's time")
+	var route: Array[Vector2] = []
+	for mark: String in ["court", "court_south", "door_in", "door_out", "lane_door", "lane_south", "gate",
+			"square", "alley", "alley_end", "road", "road_end", "forecourt", "steps", "entrance", "hall"]:
+		var p := Ways.at(mark)
+		route.append(Vector2(p.x, p.z))
+	await robot.go(route)
+	if read_board:
+		await robot.go([Vector2(-6.1, 43.35)])
+		await robot.use("board")
+		await robot.until(func() -> bool: return not story.speaking, 25.0, "reading the board")
+		t.same(story.knots.parts("train_board"), Facts.ALL, "the time, its source and when it changed")
+		await robot.go([route.back()])
+	await robot.go([Vector2(-8.6, 48.0), Vector2(-13.2, 49.4), Vector2(-15.0, 48.0)])
+	await robot.until(func() -> bool: return story.morning.clock.minute > 432, 90.0, "seven twelve")
+	await robot.use("sit_1")
+	t.check(story.morning._sits, "the child sits on the platform")
+	await robot.until(func() -> bool: return story.morning.how != "", 180.0, "departure")
+	t.same(story.morning.how, "missed", "the train leaves without the family")
+	await plays.beat("august", 240.0)
+	t.same(story.doings.missed, "knew" if read_board else "nobody", "what the child knew")
+	t.same(SaveGame.read().get("mornings"), ["missed"], "the morning is kept")
+
+
 ## The whole of it from the cover: July with open ears, then the neighbour's door, and the last pages.
 func july() -> void:
 	await start_game()
@@ -1213,6 +1268,7 @@ func july() -> void:
 	await plays.three_things(["doll", "pot", "seeds"])
 	await plays.goodbyes({"neighbour": "nothing", "reader": "noise_passes"}, false)
 	await plays.home_on_sunday()
+	await _miss_train(true)
 	t.same(story.knots.heard.size(), 4, "things left by the last night")
 	var early := "\n".join(robot.heard)
 	for id: String in Facts.FACTS:
@@ -1253,6 +1309,7 @@ func silent() -> void:
 	await plays.three_things(["papers", "blanket", "key"])
 	await plays.goodbyes({}, false)
 	await plays.home_on_sunday()
+	await _miss_train()
 	t.check(story.doings.told.is_empty(), "nobody was told anything")
 	t.check(story.knots.heard.is_empty(), "nothing is left in mind by August")
 	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["listen_again"], 60.0, "being sent out to listen once more")
@@ -1454,11 +1511,13 @@ func doings() -> void:
 		t.check(again.carried.is_empty() and again.told.is_empty() and again.coin == "", "doings that make no sense are dropped: %s" % [nonsense])
 	again.from_save({"carried": ["key", "key", "radio", "doll", "pot", "seeds"]})
 	t.same(again.carried, ["key", "doll", "pot"] as Array[String], "no more in the bundle than fits")
-	# Everybody makes something of everything, and everything that comes of it is told afterwards.
+	# On 10 August the child cannot yet have heard the news of the train.
+	var before_train := Facts.FACTS.keys().filter(func(id: String) -> bool: return id not in Facts.OF_THE_MORNING)
 	for who: String in Doings.PEOPLE:
-		t.same(Text.PASSED_ON[who].size(), Facts.FACTS.size(), "things that can be told to the %s" % who)
-		for id: String in Facts.FACTS:
-			t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id])
+		t.same(Text.PASSED_ON[who].size(), before_train.size(), "things that can be told to the %s" % who)
+		for id: String in before_train:
+			if not t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id]):
+				continue
 			t.check(Text.AFTER_PEOPLE[who].has(Text.PASSED_ON[who][id][0]), "and what comes of it is told on the last pages")
 		for what: String in Text.AFTER_PEOPLE[who]:
 			t.check(Text.AFTER_PEOPLE[who][what].has("any"), "“%s” of the %s has words for every ending" % [what, who])
@@ -1466,7 +1525,7 @@ func doings() -> void:
 		for table: Dictionary in [Text.LEFT_BEHIND, Text.IN_THE_NIGHT, Text.AFTER_THINGS, Places.THINGS]:
 			t.check(table.has(id), "%s is complete" % Text.THINGS[id][0])
 	for id: String in Facts.FACTS:
-		t.check(Text.IN_OTHER_WORDS.has(id), "the child can put “%s” into its own words" % id)
+		t.same(Text.IN_OTHER_WORDS.has(id), id in before_train, "the child can repeat “%s” on packing day" % id)
 	for question: String in ["people", "noise", "unknown"]:
 		t.check(Text.SISTER.has(question) and Text.SISTER.has("after_" + question), "the sister comes back to “%s”" % question)
 	for id: String in Text.AUGUST_BEGINS:
@@ -1544,6 +1603,7 @@ func sunday() -> void:
 	t.same(story.knots.parts("he_stays"), Facts.ALL, "parts heard of what Grandfather says to Mother")
 	await plays.tie("he_stays")
 	await plays.home_on_sunday()
+	await _miss_train()
 	t.check(story.knots.is_tied("he_stays") and SaveGame.read()["doings"]["carried"] == ["pot", "key", "seeds"], "all of it is kept for the last night")
 	await plays.father_asks()
 	await plays.show("he_stays")
@@ -1565,7 +1625,8 @@ func sunday() -> void:
 	for words: String in ["I knew that it was people", "Your hand is cold", "Drink, and pass it on", "told the right man"]:
 		t.check(night.contains(words) or await _hears(words), "that night somebody says “%s”" % words)
 	await plays.until_reading()
-	t.same(story._ending.open_pages.after.size(), 6, "lines about afterwards")
+	t.same(story._ending.open_pages.after.size(), 7, "lines about afterwards")
+	t.check(MorningText.AFTER_MISSED["nobody"] in story._ending.open_pages.after, "the missed train on the last page")
 	await plays.last_pages()
 
 

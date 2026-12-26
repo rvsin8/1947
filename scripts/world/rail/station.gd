@@ -32,6 +32,7 @@ const CLOCK := Vector3(-8.0, 6.78, 39.93)
 ## Whoever waits "under the clock" stands about here.
 const UNDER_CLOCK := Vector3(-8.0, STREET, 36.7)
 const BOARD := Vector3(-6.1, 2.42, 45.42)
+const BOARD_SIZE := Vector2(2.30, 1.36)
 ## Everything of the far town that stands in here makes room.
 const ROOM := Rect2(-56.0, 19.0, 104.0, 51.0)
 const EDGE_LAYER := Solid.Layer.EDGE
@@ -266,9 +267,12 @@ func _build_front() -> void:
 	for s: float in [-1.0, 1.0]:
 		kit.box(Shapes.BRICK, Vector3(MIDDLE + s * 4.32, 0.34, FRONT - 1.05), Vector3(0.44, 0.92, 2.2), Color.WHITE, Vector3.ZERO, 0.02)
 		kit.box("stone", Vector3(MIDDLE + s * 4.32, 0.84, FRONT - 1.05), Vector3(0.56, 0.11, 2.3), Color.WHITE, Vector3.ZERO, 0.014)
+	# Pale enamel keeps the station name legible in the tower's shade.
+	kit.box("gloss", Vector3(MIDDLE, 5.31, FRONT - 0.032), Vector3(2.59, 0.43, 0.05), Shapes.IRON, Vector3.ZERO, 0.018)
+	kit.box("matt", Vector3(MIDDLE, 5.31, FRONT - 0.063), Vector3(2.53, 0.39, 0.018), Shapes.CREAM, Vector3.ZERO, 0.006)
 	kit.hang(self, "StationFront")
-	var name_plate := Shapes.letters("LAHORE", 0.32, INK)
-	name_plate.position = Vector3(MIDDLE, 5.31, FRONT - 0.03)
+	var name_plate := Shapes.letters("LAHORE", 0.27, INK)
+	name_plate.position = Vector3(MIDDLE, 5.31, FRONT - 0.081)
 	name_plate.rotation_degrees.y = 180.0
 	add_child(name_plate)
 	_hang_clock(Transform3D(Basis(Vector3.UP, PI), CLOCK), 1.02)
@@ -344,33 +348,30 @@ func _build_hall() -> void:
 	kit.box("timber", Vector3(MIDDLE, 5.02, 43.1), Vector3(12.0, 0.05, 5.6), Color(0.85, 0.82, 0.78))
 	kit.set_at(Craft.place(MIDDLE - 5.79, FLOOR, 43.7, Vector3(0, 90, 0)), func() -> void: Shapes.ticket_window(kit))
 	# The board with the trains, between two of the ways through.
-	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, Vector2(2.30, 1.36)))
+	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, BOARD_SIZE))
 	for x: float in [MIDDLE + 4.2]:
 		kit.set_at(Craft.place(x + 1.2, FLOOR, 43.0, Vector3(0, -90, 0)), func() -> void: Shapes.bench(kit, 2.2))
 	kit.hang(self, "Hall")
 	_write_board()
 
 
-## What stands on the board, in chalk: [words, how tall, where on it, how white].
-const TRAINS: Array = [
-	["WEDNESDAY 13", 0.085, Vector2(0.0, 0.55), 0.66],
-	["AMRITSAR", 0.125, Vector2(-0.50, 0.29), 0.96], ["8.40", 0.155, Vector2(0.62, 0.29), 1.0],
-	["KASUR\nRAWALPINDI\nMULTAN", 0.082, Vector2(-0.50, -0.26), 0.58], ["NOT RUNNING\nLATE\n11.15", 0.082, Vector2(0.62, -0.26), 0.58],
-]
-
-
+## The erased 9.20, fresh AMRITSAR 8.40 and other departures are strokes on
+## one sheet of slate. They share a depth and a mip chain even at the far arch.
 func _write_board() -> void:
-	var board := Node3D.new()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/world/rail/slate.gdshader")
+	material.set_shader_parameter("writing", preload("res://scripts/world/rail/timetable.svg"))
+	material.set_shader_parameter("noise_tex", preload("res://assets/textures/materials/noise.png"))
+	var face := QuadMesh.new()
+	face.size = BOARD_SIZE
+	face.material = material
+	var board := MeshInstance3D.new()
 	board.name = "Chalk"
-	board.position = BOARD + Vector3(0, 0, -0.024)
+	board.mesh = face
+	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	board.position = BOARD + Vector3(0, 0, -0.016)
 	board.rotation_degrees.y = 180.0
 	add_child(board)
-	for line: Array in TRAINS:
-		var words := Shapes.letters(line[0], line[1], Shapes.SLATE.lerp(Shapes.CHALK, line[3]))
-		words.position = Vector3(line[2].x, line[2].y, 0.0)
-		words.rotation_degrees.z = 0.8 if line[2].x < 0.0 else -0.6
-		words.line_spacing = 14.0
-		board.add_child(words)
 
 
 # ---------------------------------------------------------------- the platform and the line

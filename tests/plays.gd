@@ -214,7 +214,7 @@ func goodbyes(words: Dictionary, curious := true) -> void:
 func home_on_sunday() -> void:
 	await r.go([Vector2(0.05, 2.6), Vector2(-0.2, 1.8)])
 	await r.use("home")
-	await beat("august", 60.0)
+	await beat("train", 60.0)
 
 
 # ---------------------------------------------------------------- 14 August

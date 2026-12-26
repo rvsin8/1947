@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+  <rect width="512" height="384" fill="black"/>
+  <!-- Red holds the fabric, green the turned edge and blue the madder stitches. -->
+  <path fill="#c60000" stroke="#005900" stroke-width="11" stroke-linejoin="round"
+    d="M42 87 Q118 82 181 66 L313 43 Q335 44 347 35 L368 100 L443 98
+       L459 168 Q456 215 478 274 L416 282 Q341 298 273 302 L108 343
+       L82 291 Q79 260 70 242 L58 169Z"/>
+  <path fill="#f80000" d="M54 101 Q156 89 216 74 L338 49 L358 117 L432 111
+       L447 187 L462 261 L359 281 Q300 284 248 297 L118 325 L96 284 L77 210Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#ff0000" stroke-width="7" d="M46 91 Q125 86 188 69 L316 47 L344 41 M94 297 L111 333 M367 106 L438 104"/>
+    <path stroke="#920000" stroke-width="4" stroke-dasharray="7 10 5 9" d="M64 108 L206 82 L332 58 L352 126 L424 120 L449 249 M80 158 L98 260 L128 313 L203 295"/>
+    <path stroke="#670000" stroke-width="13" d="M148 218 Q195 207 233 216 L266 200 L337 185"/>
+    <path stroke="#2000ff" stroke-width="15" d="M157 195 L166 232 M191 191 L196 230 M219 196 L232 232 M246 186 L261 219 M276 181 L289 214 M306 173 L316 207 M332 169 L341 196 L353 186"/>
+    <path stroke="#6100ff" stroke-width="4" d="M155 197 L161 220 M188 194 L193 222 M219 202 L226 221 M245 188 L255 209 M276 185 L284 205 M303 175 L310 196 M330 171 L337 189"/>
+  </g>
+</svg>

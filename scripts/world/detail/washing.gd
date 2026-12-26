@@ -29,13 +29,49 @@ static func hang_anew(world: Node3D) -> void:
 			var look: Array = DYES[c[0]][0 if rng.randf() < 0.62 else 1]
 			var cloth := MeshInstance3D.new()
 			cloth.name = "Cloth"
-			cloth.mesh = _cloth(p, c, look[0], rng)
-			cloth.material_override = Looks.of(look[1])
+			var ours: bool = line.get_meta("family_linen", false) and c[0] == "indigo"
+			cloth.mesh = _cloth(p, c, look[0], rng, ours)
+			cloth.material_override = _mended(false) if ours else Looks.of(look[1])
 			line.add_child(cloth, true)
 
 
+static func _mended(folded: bool) -> ShaderMaterial:
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://scripts/world/detail/mending.gdshader")
+	cloth.set_shader_parameter("folded", folded)
+	cloth.set_shader_parameter("repair", preload("res://scripts/world/detail/mending.svg"))
+	var cotton := Looks.of("line_print") as ShaderMaterial
+	for tex: String in ["noise_tex", "weave_tex", "weave_normal", "prints_tex"]:
+		cloth.set_shader_parameter(tex, cotton.get_shader_parameter(tex))
+	return cloth
+
+
+## Only the bundle at the family's door. The factory shares its meshes with
+## other households, so keep the new cloth coordinates on a private copy.
+static func mend_bundle(bundle: Node3D) -> void:
+	var cloth := bundle.get_node("indigo") as MeshInstance3D
+	var radius: float = bundle.get_meta("made_of")[1].get("size", 0.24)
+	var arrays := cloth.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var wrapped := PackedVector2Array()
+	for i in vertices.size():
+		var p := vertices[i] / radius
+		# Unroll the shoulder from the mesh's seam at +x. A smaller and
+		# smaller arc carries the same width of cloth up into the knot.
+		var angle := atan2(p.x, p.z)
+		if angle > PI * 0.5 or (p.x > 0.0 and uv[i].x == 0.0):
+			angle -= TAU
+		wrapped.append(Vector2((angle - 0.20) / 1.85, (0.99 - p.y) / 0.70) + Vector2(0.5, 0.5))
+	arrays[Mesh.ARRAY_TEX_UV2] = wrapped
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	cloth.mesh = mesh
+	cloth.material_override = _mended(true)
+
+
 ## `c`: [dye, distance along the line, width, how far down the front].
-static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerator) -> ArrayMesh:
+static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerator, ours := false) -> ArrayMesh:
 	var long: float = p.get("long", 3.0)
 	var high: float = p.get("high", 2.05)
 	var slack: float = p.get("slack", 0.10)
@@ -43,6 +79,10 @@ static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerat
 	var wide: float = c[2]
 	var front: float = c[3]
 	var back := front * rng.randf_range(0.72, 0.94)
+	# Turn less of this sheet over the line. One mend, low on the long
+	# leaf, can be seen from either side without printing it a second time.
+	if ours:
+		back = front * 0.38
 	var around := front + back
 	# Folds start where the cloth is pinched on the rope and widen on their way down.
 	var pinches := []
@@ -105,5 +145,5 @@ static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerat
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	# It sways out of these bounds a little.
-	mesh.custom_aabb = mesh.get_aabb().grow(0.15).merge(AABB(Vector3(middle, high - around * 0.5, 0), Vector3.ZERO))
+	mesh.custom_aabb = mesh.get_aabb().grow(0.30 if ours else 0.15).merge(AABB(Vector3(middle, high - around * 0.5, 0), Vector3.ZERO))
 	return mesh

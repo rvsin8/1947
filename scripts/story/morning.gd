@@ -80,6 +80,7 @@ var _asked_with := false
 var _busy := false  # The child is lost in something.
 var _sits := false
 var _spun := -1.0
+var _offered: Node3D
 var _strokes := 0
 var _next_stroke := 0.0
 var _rides := false
@@ -153,6 +154,12 @@ func _open_the_ways() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_offered):
+		_offered.queue_free()
+	if home != null:
+		for role: String in ["mother", "father", "grandfather", "sister"]:
+			if is_instance_valid(home.people[role]):
+				(home.people[role] as Person).performance.reset()
 	for mark: Node3D in _marks.values():
 		if is_instance_valid(mark):
 			mark.queue_free()
@@ -599,6 +606,18 @@ func _find_shoes() -> void:
 		story.think(Words.THOUGHTS["he_stays"])
 
 
+## Only the "found" reply shows the pair in the child's hands. Leave the original
+## under the bed, with its visibility and persistence owned by the search.
+func _offer_pair() -> void:
+	_offered = story.stage.shoes.duplicate(0)
+	story.player.camera.add_child(_offered)
+	_offered.position = Vector3(0.285, -0.205, -0.615)
+	_offered.rotation_degrees = Vector3(19, 62, 5)
+	for part: MeshInstance3D in _offered.get_children():
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_offered.show()
+
+
 func _talk_to_grandfather() -> void:
 	if home.doing["grandfather"] != "sits":
 		await _chat("grandfather", "grandfather_walks")
@@ -622,10 +641,18 @@ func _talk_to_grandfather() -> void:
 		"found":
 			# The child has said the first line already.
 			var scene: Array = Words.SCENES["shoes_known" if knows else "shoes"]
+			var elder: Person = story.person("grandfather")
+			_offer_pair()
 			if not knows:
+				elder.performance.cue(_offered.global_position, 0.96, 0.055)
 				await story.say(scene.slice(1), true)
+				elder.performance.release()
+				_offered.queue_free()
 			else:
+				elder.performance.cue(story.player, INF)
 				await story.say(scene, true)
+				_offered.queue_free()
+				elder.performance.cue(story.player, INF, 0.16)
 				await _scene("rises")
 				home.begin("grandfather", "rises")
 				story.hud.aim(Words.AIMS["grandfather"])

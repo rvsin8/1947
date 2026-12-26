@@ -77,7 +77,7 @@ func build() -> void:
 	var cars := Craft.new(1947)
 	cars.steady = true
 	for i in CARRIAGES:
-		cars.set_at(Craft.place(middle(i), 0, 0), func() -> void: Shapes.coach(cars))
+		cars.set_at(Craft.place(middle(i), 0, 0), func() -> void: Shapes.coach(cars, i == OURS))
 	cars.hang(self, "Carriages")
 	for x in Shapes.AXLES:
 		var axle := Craft.new(7)

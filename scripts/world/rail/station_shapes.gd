@@ -9,6 +9,7 @@ const Lettering := preload("res://scripts/core/lettering.gd")
 const BRICK := "brickwork"
 const TRIM := "limewash"
 const CREAM := Color(0.80, 0.74, 0.60)
+const BRONZE := Color(0.55, 0.34, 0.13)
 const IRON := Color(0.045, 0.075, 0.062)
 const TEAK := Color(0.165, 0.085, 0.040)
 const CHALK := Color(0.86, 0.85, 0.80)
@@ -104,14 +105,18 @@ static func tower(kit: Craft, x: float, wide: float, deep: float, tall: float) -
 ## The face of a clock without its hands, looking along +z, `r` across the half.
 static func clock_face(kit: Craft, r: float) -> void:
 	kit.turned("gloss", kit.place(0, 0, -0.03, Vector3(90, 0, 0)), [[r * 0.99, 0.0], [r * 0.985, 0.034], [0.0, 0.034]], 28, CREAM)
-	kit.ring("gloss", Vector3(0, 0, 0.012), Vector3.BACK, r * 1.03, r * 0.075, IRON, 28, 7)
+	kit.ring("gloss", Vector3(0, 0, 0.012), Vector3.BACK, r * 1.03, r * 0.075, IRON, 48, 7)
+	kit.ring("gloss", Vector3(0, 0, 0.028), Vector3.BACK, r * 0.951, r * 0.022, BRONZE, 48, 5)
+	if r > 0.5:
+		kit.ring("gloss", Vector3(0, 0, 0.005), Vector3.BACK, r * 0.696, 0.008, BRONZE, 64, 4)
+		kit.turned("gloss", kit.place(0, 0, 0.055, Vector3(90, 0, 0)), [[0.10, 0.0], [0.068, 0.047], [0.0, 0.057]], 16, BRONZE)
 	for i in 60:
 		var turn := TAU * i / 60.0
 		var big := i % 5 == 0
 		if kit.coarse and not big:
 			continue
-		var long := r * (0.17 if big else 0.06)
-		kit.box("matt", Vector3(sin(turn) * (r * 0.90 - long * 0.5), cos(turn) * (r * 0.90 - long * 0.5), 0.008), Vector3(r * (0.055 if big else 0.018), long, 0.006),
+		var long := r * (0.182 if big else 0.055)
+		kit.box("matt", Vector3(sin(turn) * (r * 0.90 - long * 0.5), cos(turn) * (r * 0.90 - long * 0.5), 0.008), Vector3(r * (0.068 if big else 0.018), long, 0.006),
 				Color(0.030, 0.027, 0.024), Vector3(0, 0, -rad_to_deg(turn)), 0.0)
 
 
@@ -141,14 +146,15 @@ static func letters(words: String, tall: float, color: Color, serif := true) -> 
 
 ## The black board with the trains, in a wooden frame. Its writing is laid on by the station.
 static func board(kit: Craft, size: Vector2) -> void:
-	kit.box("matt", Vector3(0, 0, 0.0), Vector3(size.x, size.y, 0.03), SLATE)
+	kit.box("matt", Vector3(0, 0, -0.012), Vector3(size.x, size.y, 0.03), SLATE)
 	for s: float in [-1.0, 1.0]:
 		kit.box("painted", Vector3(s * (size.x * 0.5 + 0.035), 0, 0.012), Vector3(0.075, size.y + 0.14, 0.06), TEAK, Vector3.ZERO, 0.008)
 		kit.box("painted", Vector3(0, s * (size.y * 0.5 + 0.035), 0.012), Vector3(size.x + 0.14, 0.075, 0.06), TEAK * 1.1, Vector3.ZERO, 0.008)
-	# Where the chalk was wiped away again and again.
-	for i in 4:
-		kit.box("matt", Vector3([0.24, -0.31, 0.10, -0.06][i] * size.x, [0.43, 0.02, -0.44, 0.33][i] * size.y, 0.0156), Vector3(size.x * kit.rng.randf_range(0.14, 0.30), 0.055, 0.001), SLATE * 1.25, Vector3(0, 0, kit.rng.randf_range(-3, 3)), 0.0)
+		for end: float in [-1.0, 1.0]:
+			var corner := Vector3(s * (size.x * 0.5 + 0.035), end * (size.y * 0.5 - 0.065), 0.043)
+			kit.lump("gloss", corner, Vector3(0.028, 0.028, 0.012), BRONZE, 8)
 	kit.box("painted", Vector3(0, -size.y * 0.5 - 0.09, 0.05), Vector3(size.x * 0.5, 0.025, 0.10), TEAK)
+	kit.box("painted", Vector3(0.0, -size.y * 0.5 - 0.076, 0.094), Vector3(size.x * 0.5, 0.027, 0.012), TEAK * 1.45)
 	kit.rod("matt", Vector3(-0.10, -size.y * 0.5 - 0.068, 0.05), Vector3(-0.02, -size.y * 0.5 - 0.068, 0.06), 0.008, CHALK)
 
 
@@ -171,7 +177,11 @@ static func ticket_window(kit: Craft) -> void:
 
 ## An iron post with its brackets, holding the roof at `tall`.
 static func post(kit: Craft, tall: float) -> void:
-	kit.turned("gloss", Transform3D.IDENTITY, [[0.0, 0.0], [0.155, 0.0], [0.155, 0.10], [0.105, 0.17], [0.082, 0.20], [0.078, 1.05], [0.095, 1.07], [0.095, 1.12], [0.070, 1.15], [0.062, tall - 0.22], [0.095, tall - 0.18], [0.125, tall - 0.03], [0.125, tall], [0.0, tall]], 14, IRON)
+	kit.turned("gloss", Transform3D.IDENTITY, [[0.0, 0.0], [0.155, 0.0], [0.155, 0.10], [0.105, 0.17], [0.082, 0.20], [0.078, 1.05], [0.095, 1.07], [0.095, 1.10]], 14, IRON)
+	# Repeated collars pass close to a child's eye through the carriage window.
+	kit.turned("gloss", Transform3D.IDENTITY, [[0.095, 1.10], [0.102, 1.12], [0.096, 1.15], [0.077, 1.17]], 14, BRONZE)
+	kit.turned("gloss", Transform3D.IDENTITY, [[0.077, 1.17], [0.077, 1.35], [0.073, 1.37]], 14, CREAM * 0.72)
+	kit.turned("gloss", Transform3D.IDENTITY, [[0.073, 1.37], [0.062, tall - 0.22], [0.095, tall - 0.18], [0.125, tall - 0.03], [0.125, tall], [0.0, tall]], 14, IRON)
 	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD]:
 		var path := []
 		for i in 8:
@@ -184,6 +194,31 @@ static func post(kit: Craft, tall: float) -> void:
 
 ## A roof of rippled iron from `from` to `to` (x), sloping from `back` to `front`, each [z, height].
 static func iron_roof(kit: Craft, from: float, to: float, back: Vector2, front: Vector2) -> void:
+	# The sun passes through roof panes, leaving bands that move as the hour changes.
+	# Each pane is batched with the others and looks down from the eaves.
+	var last := from
+	for bay in 8:
+		var centre := lerpf(from, to, (bay + 0.5) / 8.0)
+		var a := centre - 0.72
+		var b := centre + 0.72
+		_corrugations(kit, last, a, back, front)
+		kit.quad("glass", Transform3D.IDENTITY, [
+				Vector3(a, back.y, back.x), Vector3(b, back.y, back.x),
+				Vector3(b, front.y, front.x), Vector3(a, front.y, front.x)], CREAM)
+		for x: float in [a, b]:
+			kit.rod("gloss", Vector3(x, back.y, back.x), Vector3(x, front.y, front.x), 0.049, IRON)
+		last = b
+	_corrugations(kit, last, to, back, front)
+	for u: float in [0.06, 0.5, 0.95]:
+		kit.box("timber", Vector3((from + to) * 0.5, lerpf(back.y, front.y, u) - 0.09, lerpf(back.x, front.x, u)), Vector3(to - from, 0.13, 0.10), Color(0.8, 0.78, 0.76))
+	# The cut wooden edge that hangs from the front.
+	var boards := int((to - from) / 0.24)
+	for i in boards:
+		var x := lerpf(from, to, (i + 0.5) / boards)
+		kit.box("painted", Vector3(x, front.y - 0.17 - (0.040 if i % 2 == 0 else 0.0), front.x + (0.006 if i % 2 == 0 else 0.0)), Vector3(0.245, 0.30, 0.020), Color(0.30, 0.27, 0.20) * kit.rng.randf_range(0.88, 1.1), Vector3.ZERO, 0.0)
+
+
+static func _corrugations(kit: Craft, from: float, to: float, back: Vector2, front: Vector2) -> void:
 	var rows := []
 	var count := int((to - from) / (0.115 if not kit.coarse else 0.16))
 	for j in 5:
@@ -193,13 +228,6 @@ static func iron_roof(kit: Craft, from: float, to: float, back: Vector2, front: 
 			row.append(Vector3(lerpf(from, to, float(i) / count), lerpf(back.y, front.y, u) + (0.020 if i % 2 == 0 else -0.020) + 0.012 * sin(i * 0.07 + j), lerpf(back.x, front.x, u)))
 		rows.append(row)
 	kit.sheet("rust", rows, Color(1.10, 1.02, 0.98), 0.012)
-	for u: float in [0.06, 0.5, 0.95]:
-		kit.box("timber", Vector3((from + to) * 0.5, lerpf(back.y, front.y, u) - 0.09, lerpf(back.x, front.x, u)), Vector3(to - from, 0.13, 0.10), Color(0.8, 0.78, 0.76))
-	# The cut wooden edge that hangs from the front.
-	var boards := int((to - from) / 0.24)
-	for i in boards:
-		var x := lerpf(from, to, (i + 0.5) / boards)
-		kit.box("painted", Vector3(x, front.y - 0.17 - (0.040 if i % 2 == 0 else 0.0), front.x + (0.006 if i % 2 == 0 else 0.0)), Vector3(0.245, 0.30, 0.020), Color(0.30, 0.27, 0.20) * kit.rng.randf_range(0.88, 1.1), Vector3.ZERO, 0.0)
 
 
 ## A slatted bench, `long` metres.

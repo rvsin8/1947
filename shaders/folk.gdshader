@@ -18,6 +18,8 @@ uniform float dyed = 0.0;  // 1 for the clothes of a crowd: INSTANCE_CUSTOM.rgb 
 
 instance uniform vec2 look = vec2(0.0);  // Where the head is turned: sideways and down, in radians.
 instance uniform vec2 gait = vec2(0.0);  // Walking: how much, and where in the stride.
+// Shoulder turn, lean, side shift, stance (0 normal, 1 walking, -1/2 seated/walking with cane).
+instance uniform vec4 posture = vec4(0.0);
 
 varying float low;
 varying vec3 dye;
@@ -37,6 +39,11 @@ void walk(inout vec3 p, inout vec3 n) {
 	float swing = 0.40 * gait.x * sin(gait.y) * side * held;
 	float knee = max(hip * 0.50 - p.y, 0.0);
 	float bend = 0.85 * gait.x * max(cos(gait.y) * side, 0.0) * smoothstep(0.0, 0.12, knee);
+	if (posture.w > 0.0) {
+		// A planted heel stays level while the other foot clears the ground.
+		bend *= 0.54;
+		swing *= 0.86;
+	}
 	// The lower leg first, about the knee, then the whole leg about the hip.
 	p.z -= sin(bend) * knee;
 	p.y += (1.0 - cos(bend)) * knee;
@@ -50,6 +57,10 @@ void walk(inout vec3 p, inout vec3 n) {
 	p.xz += vec2(-p.z, p.x) * sway * vec2(-1.0, -1.0);
 	p.z += 0.045 * gait.x * over;
 	p.y += 0.016 * gait.x * cos(2.0 * gait.y) - 0.012 * gait.x;
+	if (posture.w > 0.0) {
+		float sole = 1.0 - smoothstep(0.0, hip * 0.6, low);
+		p.y -= sole * ((1.0 - cos(swing)) * below + gait.x * (0.016 * cos(2.0 * gait.y) - 0.012));
+	}
 }
 
 void vertex() {
@@ -63,8 +74,27 @@ void vertex() {
 	NORMAL = turned(NORMAL, by);
 	TANGENT = turned(TANGENT, by);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
+	vec3 rest = VERTEX;
 	if (gait.x > 0.001) {
 		walk(VERTEX, NORMAL);
+	}
+	// One rigid rotation above the collar. No new weights across the face.
+	if (dot(posture.xyz, posture.xyz) > 0.0) {
+		vec3 waist = vec3(0.0, neck.y * 0.58, 0.0);
+		vec2 lean = posture.xy * smoothstep(waist.y, neck.y * 0.87, low);
+		VERTEX = waist + turned(VERTEX - waist, lean);
+		VERTEX.x += posture.z * smoothstep(0.0, waist.y, low);
+		NORMAL = turned(NORMAL, lean);
+		TANGENT = turned(TANGENT, lean);
+		// The cane is a separate timber surface. Ease the reach away at the
+		// wrists so the hand keeps hold as Grandfather leans or steps out.
+		if (posture.w == -1.0 || posture.w == 2.0) {
+			float wrist = smoothstep(0.28, 0.39, rest.z) * smoothstep(0.68, 0.79, low);
+			// Keep the seated beard, which reaches 0.925 m, free of this weight.
+			float end = posture.w == -1.0 ? 0.924 : 1.05;
+			wrist *= 1.0 - smoothstep(end - 0.05, end, low);
+			VERTEX = mix(VERTEX, rest, wrist);
+		}
 	}
 }
 

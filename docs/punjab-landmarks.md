@@ -69,7 +69,15 @@ Run `godot --headless --script tests/dera_study.gd` to probe the three openings 
 | Corner minarets | 176′4″ | 53.75 |
 | Gate footprint | 66′7″ × 62′10″ | 20.32 × 19.15 |
 
-The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). For geographic alignment see the axis calculation below. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). For geographic alignment see the axis calculation below. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+
+### Central ablution reservoir
+
+[Courtyard walkthrough](badshahi-court.mp4). [Latif, Lahore (1892), printed p. 113](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up) places a reservoir for ablutions at the centre of the court. The [scan](https://archive.org/download/McGillLibrary-isl_lahore_DS486L3L31892-22490/isl_lahore_DS486L3L31892/page/n160.jpg) also describes brick paving with black marble prayer borders already in disrepair. His court dimensions of 530 ft north–south and 527 ft east–west convert to 161.54 and 160.63 m. Both are within 0.55 m of the current model.
+
+The [New World Encyclopedia measurement table](https://www.newworldencyclopedia.org/entry/Badshahi_Mosque) gives a 50 ft square tank, 3 ft deep. We treat this as a clear opening 15.24 m across and a bed 0.9144 m below court level. The 1947 state of repair, precise rim, stone joints and water level remain UNVERIFIED. The filled basin is an interpretation. A boundary stops the player at the coping without blocking sight. The water carrier’s pot remains separate from this facility. The game asks for no ritual action.
+
+The capsule test goes south of the basin, checks all four edges and probes the bed. The continuous Lahore walk passes north on the way to the hall and back. Recreate the seven-second clip with `godot --rendering-method gl_compatibility --fixed-fps 12 --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/bcourt 84 badshahi court`. The older hall approach starts beyond the reservoir.
 
 ### Prayer hall ceiling study
 
@@ -125,7 +133,7 @@ Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warn
 
 [Accelerated camera pass](lahore-walk.mp4) · [Scene](../scripts/world/landmarks/lahore.gd) · [Walking test](../tests/lahore_walk.gd)
 
-At Dera Sahib, face the three arches and pass through the central opening. Walk around the marble railing and continue through the far side to the lane between two brick bands. Turn left and follow the lane toward the garden. Turn right at the white pavilion, ascend its steps and pass through. The east gate of the mosque is straight ahead. The reverse walk uses the same ground and stairs. Both encounters share the Lahore clock. An early departure may therefore lead to a late greeting.
+At Dera Sahib, face the three arches and pass through the central opening. Walk around the marble railing and continue through the far side to the lane between two brick bands. Turn left and follow the lane toward the garden. Turn right at the white pavilion, ascend its steps and pass through. The east gate of the mosque is straight ahead. Beyond the gate, walk around either side of the central reservoir to the prayer hall. The reverse walk uses the same ground and stairs. Both encounters share the Lahore clock. An early departure may therefore lead to a late greeting.
 
 ### Evidence and limitations
 

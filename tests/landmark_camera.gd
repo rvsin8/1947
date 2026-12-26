@@ -64,6 +64,17 @@ func capture() -> void:
 					-24 + 10 * smoothstep(0.74, 1, t)
 				)
 			)
+			if "court" in args:
+				var around := smoothstep(0.0, 0.34, t)
+				var forward := smoothstep(0.31, 1.0, t)
+				camera.position = Vector3(11 * around, 1.4, 91 - 24 * forward)
+				camera.look_at(
+					Vector3(
+						0,
+						lerpf(0, 12, smoothstep(0.5, 0.89, t)),
+						lerpf(80.5, -14, smoothstep(0.46, 0.87, t))
+					)
+				)
 			if "vaults" in args:
 				camera.position = Vector3(24 * t, 1.4, -10.5)
 				camera.look_at(Vector3(24 * t, 18, -14))

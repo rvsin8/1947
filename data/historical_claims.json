@@ -749,6 +749,18 @@
       "needs_review": true
     },
     {
+      "id": "landmark_badshahi_reservoir",
+      "claim": "Latif described a central reservoir for ablutions in the Badshahi Mosque courtyard.",
+      "date": "1892",
+      "used_in": [
+        "scripts/world/landmarks/badshahi.gd"
+      ],
+      "to_check": "Check the 1947 water level, coping and restoration condition. The 50 ft square and 3 ft depth come from the secondary measurement table.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "landmark_badshahi",
       "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
       "date": "1947",

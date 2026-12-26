@@ -29,6 +29,8 @@ func begin() -> void:
 		Vector2(0, 279),
 		Vector2(0, 183),
 		Vector2(0, 148),
+		Vector2(11, 94),
+		Vector2(11, 67),
 		Vector2(0, -6)
 	]
 	for i in range(points.size() - 2, -1, -1):

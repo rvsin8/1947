@@ -417,12 +417,63 @@ func east_gate() -> void:
 	box(0, 18.02, 170.76, 8.8, 0.14, 0.58, DARK)
 
 
+# Latif, Lahore (1892), p. 113 locates the ablution reservoir. The dimensions
+# follow the secondary measurement table. Coping and waterline are estimates.
+const CENTRE := 80.5
+const HALF_TANK := 25 * 0.3048
+const DEPTH := 3 * 0.3048
+
+
+func reservoir() -> void:
+	var r := HALF_TANK
+	var span := CENTRE - r
+	var offset := r + span / 2
+	for side in [-1, 1]:
+		box(0, -0.25, CENTRE + side * offset, 161, 0.5, span, STONE, true)
+		box(side * offset, -0.25, CENTRE, span, 0.5, 2 * r, STONE, true)
+		box(0, -DEPTH / 2, CENTRE + side * (r + 0.12), 2 * r + 0.48, DEPTH, 0.24, SANDSTONE)
+		box(side * (r + 0.12), -DEPTH / 2, CENTRE, 0.24, DEPTH, 2 * r, SANDSTONE)
+		for i in 16:
+			var u := (i - 7.5) * (2 * r / 16)
+			var tint := WHITE.lerp(SANDSTONE, 0.12 * (i % 3))
+			box(u, 0.085, CENTRE + side * (r + 0.28), 2 * r / 16 - 0.014, 0.17, 0.56, tint)
+			box(side * (r + 0.28), 0.085, CENTRE + u, 0.56, 0.17, 2 * r / 16 - 0.014, tint)
+		for corner in [-1, 1]:
+			box(side * (r + 0.28), 0.085, CENTRE + corner * (r + 0.28), 0.56, 0.17, 0.56, WHITE)
+	box(0, -DEPTH - 0.05, CENTRE, 2 * r, 0.1, 2 * r, JADE, true)
+	# A feet-only boundary avoids stepping into the water. Sight lines stay open.
+	Solid.box(
+		self, Vector3(0, 0.6, CENTRE), Vector3(2 * r + 1.12, 1.2, 2 * r + 1.12), 0, Solid.Layer.EDGE
+	)
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2 * r, 2 * r)
+	water.mesh = plane
+	water.position = Vector3(0, -0.115, CENTRE)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://shaders/badshahi_water.gdshader")
+	water.material_override = finish
+	add_child(water)
+
+
 func court() -> void:
 	east_gate()
-	box(0, -0.25, 80.5, 161, 0.5, 161, STONE, true)
+	reservoir()
+	var span := CENTRE - HALF_TANK
 	for i in 81:
-		box(0, 0.003, i * 2, 161, 0.006, 0.036, DARK)
-		box(i * 2 - 80, 0.004, 80.5, 0.04, 0.008, 161, DARK)
+		var x := i * 2.0 - 80
+		var z := i * 2.0
+		if absf(z - CENTRE) > HALF_TANK:
+			box(0, 0.003, z, 161, 0.006, 0.036, DARK)
+		else:
+			for side in [-1, 1]:
+				box(side * (HALF_TANK + span / 2), 0.003, z, span, 0.006, 0.036, DARK)
+		if absf(x) > HALF_TANK:
+			box(x, 0.004, CENTRE, 0.04, 0.008, 161, DARK)
+		else:
+			for side in [-1, 1]:
+				box(x, 0.004, CENTRE + side * (HALF_TANK + span / 2), 0.04, 0.008, span, DARK)
 	for side in [-1, 1]:
 		minar(side * 80, 0)
 		minar(side * 80, 161)

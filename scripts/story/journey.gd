@@ -40,6 +40,8 @@ var public_question := false
 var doors: Array[String] = []
 var answer := ""
 var entry := ""
+## l and r are actual stitch directions. Work on the hem may be left unfinished.
+var hem := ""
 var position: Array = []
 var talked: Array[String] = []
 
@@ -119,7 +121,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 func to_save() -> Dictionary:
 	var data: Dictionary = {"road":road.to_save()}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "copied_early", "board", "first_board", "copied", "copied_address",
-			"water", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "position", "talked"]:
+			"water", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "position", "talked"]:
 		data[field] = get(field)
 	return data.duplicate(true)
 
@@ -175,7 +177,11 @@ func from_save(value: Variant) -> bool:
 	doors = _array(data, "doors", HOME)
 	answer = _choice(data, "answer", Tea.CODE.keys())
 	entry = _choice(data, "entry", BOOK)
-	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated"])
+	hem = ""
+	var thread: Variant = data.get("hem")
+	if thread is String and thread.length()<=4 and thread.replace("l","").replace("r","").is_empty():
+		hem = thread
+	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing"])
 	position = []
 	var pt: Variant = data.get("position")
 	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:

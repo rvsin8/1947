@@ -9,6 +9,7 @@ const Journey := preload("res://scripts/story/journey.gd")
 const Words := preload("res://scripts/story/crossing_text.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
+const Sewing := preload("res://scripts/ui/sewing.gd")
 const Book := preload("res://scripts/ui/shop_book.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 const Shopkeeper := preload("res://scripts/world/detail/shopkeeper.gd")
@@ -644,13 +645,64 @@ func _home() -> void:
 	story._free()
 
 
+## Optional work before the account is opened. Every length of thread
+## stays where it went in, including a single stitch on a quiet route.
+func _offer_cloth() -> void:
+	var prompt := "sew with Masi" if j.hem.is_empty() else ("look at my stitches" if j.hem.length()==4 else "pick up the needle")
+	_spot("needle",prompt,story.voices.aunty,1.96)
+	_spot("hem",prompt,east.sampler,1.82)
+
+
+func _sew() -> void:
+	story.hud.aim("")
+	story.hud.drop_hint()
+	var aunt: Person = story.voices.aunty
+	aunt.turn_to(story.player.global_position)
+	aunt.gaze = story.player
+	if not "sewing" in j.talked:
+		await story.say(Words.HEM,true)
+		j.talked.append("sewing")
+		checkpoint()
+	aunt.gaze = east.sampler
+	var sewing := Sewing.new()
+	sewing.stitches = j.hem
+	sewing.sewn.connect(_stitch)
+	sewing.turned.connect(_turn_square)
+	_turn_square()
+	await story.ask(Sewing.ACTIONS,sewing)
+	_turn_square()
+	east.reflect(j)
+	aunt.gaze = story.player
+	if j.hem.length()==4 and not "stitched" in j.talked:
+		var echo := j.road.scrap=="given" and j.hem in ["lllr","rrrl"]
+		await story.say(Words.FOURTH if echo else Words.STITCHED,true)
+		j.talked.append("stitched")
+		checkpoint()
+	aunt.turn_to(story.person("mother").global_position)
+	aunt.gaze = story.person("mother")
+	story.look_ahead()
+
+
+func _turn_square() -> void:
+	story.sounds.play("cloth")
+
+
+func _stitch(new_hem: String) -> void:
+	j.hem = new_hem
+	story.sounds.play("thread")
+	checkpoint()
+
+
 func _sisters() -> void:
 	var old: String = story.doings.tap
 	if j.answer == "":
 		story.hud.aim("My sister has opened our shop again. Answer her cup with mine.")
 		_spot("secret","answer my sister",story.person("sister"),3.26)
 		_spot("spoon","tap my cup",East.COUNTER+Vector3(-0.49,0.87,0),2.14)
-		await _act()
+		_offer_cloth()
+		if await _act() in ["needle","hem"]:
+			await _sew()
+			return
 		if old == "":
 			await story.say([["sister","You tap the cup and I'll answer. Then I'll always know it's you."]])
 		else:
@@ -685,11 +737,18 @@ func _sisters() -> void:
 func _write() -> void:
 	story.hud.aim("Write in our shop book. My sister is keeping accounts.")
 	_spot("book","open the red book",east.ledger,2.36,0.52)
-	await _act()
+	if "sewing" not in j.talked:
+		story.hud.hint("Before I write, I can sew with Masi by the red shawl.",8.0)
+	_offer_cloth()
+	if await _act() in ["needle","hem"]:
+		await _sew()
+		return
+	story.hud.drop_hint()
 	await story.say(Words.BOOK if j.public_question else Words.BOOK.slice(0,3)+Words.BOOK_QUIET,true)
 	var spread := Book.new()
 	spread.customer = story.doings.tea[0] if not story.doings.tea.is_empty() else ""
 	spread.rhythm = Tea.CODE.get(story.doings.tap, 0)
+	spread.hem = j.hem
 	spread.inscribed.connect(_keep_entry)
 	story.sounds.play("paper")
 	story.hud.aim("")

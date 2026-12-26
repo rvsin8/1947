@@ -109,6 +109,22 @@ const SECOND_DOOR := [
 	["child","She picks it off and does it again."],
 	["voice","That's next door. Look up."],
 ]
+const HEM := [
+	["aunty","This side is yours. Four stitches along the edge."],
+	["child","Which way do they go?"],
+	["aunty","Whichever way your hand remembers."],
+]
+const FOURTH := [
+	["aunty","Where did you learn to turn the fourth one back?"],
+	["child","A woman called Sakina showed me. That's how she knew her mother's work."],
+	["aunty","Here. Leave the needle in. I'll do the next four."],
+]
+const STITCHED := [
+	["aunty","What shall I do when I get to your bit?"],
+	["child","Leave it."],
+	["aunty","Even if I can do it neater?"],
+	["child","Especially then."],
+]
 const MEMORY := {
 	"mother": [["sister","Mother owes us the story of her plait."],["mother","Your aunt cut it. I paid her a whole mango."],["sister","That's a much better ending."]],
 	"father": [["sister","He's still got to teach you to ride."],["father","Tomorrow. We'll borrow your aunt's bicycle."],["child","Keep hold of the seat."],["father","Till you tell me to let go."]],

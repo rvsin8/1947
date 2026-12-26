@@ -105,3 +105,32 @@ static func _silks(k: Craft) -> void:
 			rows.append(line)
 		k.sheet("phulkari" if side>0.0 else "cloth",rows,RED,0.002)
 	k.rod("cloth",Vector3(4.05,2.89,-30.94),Vector3(5.27,2.89,-30.94),0.046,RED,16)
+
+
+## A new square, separate from both the embroidered garment and the
+## corner that went to Sakina. One edge hangs over the low bench.
+static func square(parent: Node3D, sequence: String) -> Node3D:
+	var k := Craft.new(365)
+	k.steady = true
+	var rows := []
+	for fold: Vector2 in [Vector2(-0.28,0.0),Vector2(-0.061,0.001),Vector2(-0.016,0.003),Vector2(0.004,-0.005),
+			Vector2(0.014,-0.018),Vector2(0.019,-0.038),Vector2(0.015,-0.09),Vector2(0.022,-0.18),Vector2(0.017,-0.25)]:
+		var line := []
+		for i in 17:
+			var x := i/16.0 - 0.5
+			line.append(Vector3(0.421*x,fold.y+0.002*cos(x*29.0),fold.x+0.005*cos(18.0*x-fold.y)))
+		rows.append(line)
+	k.sheet("cloth",rows,Color(0.026,0.085,0.122),0.003)
+	for dy: float in [-0.045,-0.212]:
+		k.rod("cloth",Vector3(-0.207,dy,0.022),Vector3(0.207,dy,0.022),0.006,RED,10)
+		for i in 17:
+			var a := Vector3(-0.197+i*0.024,dy+0.01,0.027)
+			k.rod("yarn",a,a+Vector3.RIGHT*0.014,0.0018,TURMERIC)
+	for i in sequence.length():
+		var x := -0.120+0.08*i
+		var dx := -0.024 if sequence[i]=="l" else 0.024
+		k.wire("yarn",[Vector3(x+dx,-0.099,0.012),Vector3(x+dx,-0.099,0.031),
+				Vector3(x-dx,-0.153,0.032),Vector3(x-dx,-0.153,0.011)],0.0045,ECRU,10)
+	var cloth := k.hang(parent,"OurFourStitches")
+	cloth.position = Vector3(4.828,0.581,-30.795)
+	return cloth

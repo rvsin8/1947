@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread"]
 const VOICES := {
 	"naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
@@ -166,6 +166,7 @@ func _make_all() -> void:
 	_made["pencil"] = _graphite(rng)
 	_made["paper"] = _join([_scrape(rng,0.21,0.20,0.69),_scrape(rng,0.17,0.12,0.57),_thud(rng,0.19,157.0,0.12,0.05)])
 	_made["tea"] = _tea(rng)
+	_made["thread"] = _join([_thud(rng,0.047,580.0,0.14,0.075),_scrape(rng,0.253,0.13,0.62),_thud(rng,0.10,174.0,0.082,0.032)])
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.

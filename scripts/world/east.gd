@@ -48,6 +48,8 @@ var cup_on_step: Node3D
 var ledger: Node3D
 var written: Node3D
 var service: TeaService
+var sampler: Node3D
+var _made_stitches := "-"
 var _street_gate: StaticBody3D
 var _rear_gate: StaticBody3D
 var _home_gate: StaticBody3D
@@ -507,6 +509,11 @@ func reflect(j: Journey, snap := false) -> void:
 	runner_copy.visible = j.copied == ""
 	cup.visible = j.step != "cup" and not j.reached("home")
 	cup.position = PUMP+Vector3(-0.46,0.195,0.22) if j.step == "pump" else Vector3(-5.3,0.018,-0.87)
+	if j.reached("tap") and j.hem!=_made_stitches:
+		_made_stitches = j.hem
+		if sampler!=null:
+			sampler.queue_free()
+		sampler = Workroom.square(self,j.hem)
 	if j.reached("tap") and service == null:
 		service = TeaService.new()
 		add_child(service)

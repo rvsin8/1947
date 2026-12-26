@@ -24,6 +24,7 @@ signal inscribed(value: String)
 
 var customer := ""
 var rhythm := 0
+var hem := ""
 var entry := ""
 var writing := 0.0
 var _stock: Control
@@ -187,6 +188,10 @@ func _ruled(page: Control) -> void:
 		_print(page,Vector2(79,518),"Our knock",_pencil_face,24,INK)
 		for i in rhythm:
 			sketch.arc(219+i*32,511,8.6,8.0,2.7,OXIDE_INK)
+	for i in hem.length():
+		var x := 671.0+i*24.0
+		var dx := -7.5 if hem[i]=="l" else 7.5
+		sketch.line(x+dx,560,x-dx,575,2.8,OXIDE_INK)
 	_print(page,Vector2(598,140),"Kiran Kaur",_head,41,INK)
 	_print(page,Vector2(599,174),"Who do I belong to?",_pencil_face,25,INK)
 

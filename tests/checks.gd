@@ -23,6 +23,7 @@ const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
 const Plays := preload("res://tests/plays.gd")
+const Sewing := preload("res://scripts/ui/sewing.gd")
 const ShopBook := preload("res://scripts/ui/shop_book.gd")
 const ReplyView := preload("res://scripts/ui/reply_view.gd")
 const Robot := preload("res://tests/robot.gd")
@@ -35,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1228,6 +1229,16 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	for answer: Button in ledger_view._buttons:
 		t.check(answer.get_minimum_size().x<=answer.size.x and answer.size.y>=48, "answers fit the book, "+name)
 	ledger_view.free()
+	var needle := Sewing.new()
+	needle.lines = Sewing.ACTIONS
+	main.add_child(needle)
+	await robot.rest(0.42)
+	_all_inside("Masi's cloth, "+name)
+	needle.stitches = "lllr"
+	needle._labels()
+	await robot.rest(0.12)
+	_all_inside("Masi's hem, "+name)
+	needle.free()
 	var pages := EndingPages.new()
 	pages.knots = main.story.knots
 	var done := Doings.new()
@@ -2162,6 +2173,66 @@ func service() -> void:
 	if not await plays.offer("book",101.0):
 		return
 	t.check(main.story.journey.answer=="one" and main.story.doings.tap=="three","the two rhythms remain distinct")
+
+
+## A loose thread can be put down without being unpicked. The four
+## directions are visible from both sides of the cloth and reach the book.
+func handwork() -> void:
+	var load_test := Journey.new()
+	for bad: Variant in ["llllr","north",["l"],25,"l r",null]:
+		t.check(load_test.from_save({"route":"five","hem":bad}) and load_test.hem=="","do not keep invalid sewing data")
+	for n in 16:
+		var line := ""
+		for i in 4:
+			line += "r" if n&(1<<i) else "l"
+		t.check(load_test.from_save({"route":"five","hem":line}) and load_test.to_save().hem==line,"keep "+line)
+	var kept := arrival("four")
+	kept.journey.merge({"step":"book","elapsed":160.0,"copied":"first","claim":"quiet",
+			"road":{"offer":"private","scrap":"given"},"answer":"one"},true)
+	await _continue(kept)
+	if not await plays.offer("needle") or not await plays.east_walk([Vector2(4.21,-26.70),Vector2(4.14,-28.90)]):
+		return
+	if not await robot.use("needle") or not await robot.until(func() -> bool: return main.story.reply is Sewing,45.0,"Masi's cloth"):
+		return
+	await robot.rest(0.44)
+	t.same(_marked(),"Say_l","the left slant has focus")
+	await robot.tap(KEY_E)
+	await robot.rest(0.5)
+	await robot.tap(KEY_E)
+	var saved := SaveGame.read()
+	t.check(saved.journey.hem=="ll" and "sewing" in saved.journey.talked,"each stitch stays, even before the thread comes through")
+	await _continue(saved)
+	if not await plays.offer("needle") or not await robot.use("needle") or not await robot.until(func() -> bool: return main.story.reply is Sewing,7.0,"pick up the needle"):
+		return
+	await robot.rest(0.55)
+	var square := main.story.reply as Sewing
+	t.check(square.stitches=="ll","the unfinished cloth is there")
+	await robot.tap(KEY_E)
+	await robot.rest(0.54)
+	await robot.tap(KEY_RIGHT)
+	await robot.tap(KEY_ESCAPE)
+	await robot.rest(0.48)
+	await robot.tap(KEY_ESCAPE)
+	await robot.rest(0.3)
+	t.same(_marked(),"Say_r","the needle waits on a pause")
+	await robot.tap(KEY_E)
+	await robot.rest(0.66)
+	t.check(square.stitches=="lllr" and _marked()=="Say_l","the fourth stitch can turn back")
+	await robot.tap(KEY_E)
+	await robot.rest(0.73)
+	t.check(square.back and main.story.journey.hem=="lllr","inspecting the reverse preserves the original")
+	await robot.tap(KEY_RIGHT)
+	await robot.tap(KEY_E)
+	if not await plays.offer("book",40.0):
+		return
+	t.check("stitched" in main.story.journey.talked and "thread" in main.sounds.played,"a completed hem")
+	var yard: Node = main.story.crossing.east
+	t.check(yard._made_stitches=="lllr" and yard.sampler.is_inside_tree(),"the blue square in the room")
+	if not await plays.east_walk([Vector2(4.14,-27.06),Vector2(5.84,-26.94)]) or not await robot.use("book"):
+		return
+	if not await robot.until(func() -> bool: return main.story.reply is ShopBook,55.0,"writing the account"):
+		return
+	t.same(main.story.reply.hem,"lllr","the same rhythm in ink")
 
 
 func east() -> void:

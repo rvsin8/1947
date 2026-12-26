@@ -1,6 +1,7 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Search := preload("res://scripts/story/search.gd")
 const Company := preload("res://scripts/story/company.gd")
 const Country := preload("res://scripts/world/country.gd")
 const PassageWords := preload("res://scripts/story/passage_text.gd")
@@ -47,6 +48,7 @@ var _held: Offer
 var _extend := 0.0
 var _carry := 0.0
 var _glance := 0.0
+var _search_open := false
 var _time_cue := ""
 var _keeper: Shopkeeper
 
@@ -152,6 +154,7 @@ func _cast() -> void:
 		var actor: Array = FAMILY[role]
 		story._bring({role:[actor[0],East.ORIGIN+actor[1],actor[2]]})
 	_company(0.0)
+	_looking(0.0)
 	if j.reached("home"):
 		_at_home(j.reached("tap"))
 		if j.reached("tap"):
@@ -305,6 +308,9 @@ func _tick(delta: float) -> void:
 	if ahead and not j.early() and j.step == "notice" and story.player.can_move:
 		story.hud.aim("Ask about my family at the board under the red awning.")
 	_company(delta)
+	_looking(delta)
+	if j.step=="door" and not story.spots.is_empty():
+		_lane_aim()
 	east.advance(j)
 	if story.ambience != null and j.by_rail():
 		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))
@@ -556,11 +562,13 @@ func _pass() -> void:
 			return
 		"short":
 			j.record_claim("back")
+			story.sounds.play("bar",East.ORIGIN+East.BACK)
 			_next("door")
 			await story.say(Words.SHORTCUT,true)
 		"arch":
 			await story.say(Words.at_arch(j.board),true)
 			j.record_claim(await story.ask(Words.IDENTITY))
+			story.sounds.play("bar",East.ORIGIN+(East.BACK if j.by_washing() else East.ARCH))
 			_next("door")
 			await story.say(Words.AT_GATE[j.claim],true)
 			if j.overheard:
@@ -569,22 +577,95 @@ func _pass() -> void:
 				await story.say(Words.WATCHED,true)
 			elif j.wrist_seen and j.claim in ["aunt","sikh"]:
 				await story.say(Words.SAW_STEEL,true)
-	story.sounds.play("bar")
 	if "road" in j.talked:
 		await story.say([["narrator","The two openings led into the very same lane."]])
 	story.look_ahead()
 
 
-func _choose_door() -> void:
+func _aunt() -> Person:
+	if not story.voices.has("aunty"):
+		var aunt := Person.new("Masi","aunt")
+		east.add_child(aunt)
+		aunt.stand(Search.INSIDE,-36)
+		aunt.be(true)
+		story.voices.aunty = aunt
+	return story.voices.aunty
+
+
+func _looking(delta: float) -> void:
+	if not j.aunt_out():
+		return
+	if not _search_open:
+		_search_open = true
+		east.reflect(j,delta<=0.0)
+		story.sounds.play("door",East.ORIGIN+East.THIRD,-6.0,17.0)
+	var aunt := _aunt()
+	var at := j.where_is_masi()
+	var time := j.elapsed-Journey.COPY_AT_LANE
+	if delta<=0.0:
+		var dir := Search.at(time+0.04,j.met_at-Journey.COPY_AT_LANE)-at
+		aunt.stand(at,rad_to_deg(atan2(dir.x,dir.z)) if dir.length_squared()>0.00001 else 0.0)
+	var stopped := at.is_equal_approx(Search.INSIDE) or j.greeting() or (j.met_at<0 and Search.standing_at_an_arch(time))
+	if stopped:
+		if not aunt.position.is_equal_approx(at):
+			aunt.stand(at,rad_to_deg(aunt.rotation.y))
+		aunt.halt()
+		var close: bool = aunt.global_position.distance_squared_to(story.player.global_position)<25.0
+		if close:
+			aunt.gaze = story.player
+			aunt.turn_to(story.player.global_position)
+		else:
+			var gate := East.BACK if time>=Search.AT_BACK else East.ARCH
+			aunt.gaze = East.ORIGIN+gate+Vector3(0,1.4,3.0)
+			aunt.turn_to(East.ORIGIN+gate+Vector3(0,1.4,3.0))
+	else:
+		aunt.gaze = null
+		Country.walk_to(aunt,at,delta)
+		aunt.give_way(story.player.global_position,delta)
+	if not j.searching() or "heard_masi" in j.talked or story.speaking or story.choosing():
+		return
+	if aunt.global_position.distance_squared_to(story.player.global_position)<58.0 and story.player.global_position.z < East.ORIGIN.z-6.6:
+		var word := "Billo?" if j.copied=="pet" else "Kiran Kaur?"
+		j.talked.append("heard_masi")
+		story.hud.say("A woman in the lane",word,2.8)
+		story.sounds.speak("aunty",aunt,1.3,1.0)
+		aunt.speak_pose(word,1.3)
+		checkpoint()
+
+
+func _lane_aim() -> void:
+	var z: float = story.player.global_position.z-East.ORIGIN.z
 	var side := j.by_washing()
 	var place := "Go through the little arch by the washing." if side else "Go through the wide striped arch."
 	var knows: bool = story.knots.is_tied("aunt_house") or "road" in j.talked
 	var which := "Third door. A tree in the wall." if knows else "Find my aunt among the quilt-makers."
-	story.hud.aim(place+" "+which)
+	if z> -8.4:
+		story.hud.aim(place+" "+which)
+	elif j.searching() and "heard_masi" in j.talked:
+		story.hud.aim("A woman in blue called my name. I can answer her or go to the house.")
+	elif j.aunt_out():
+		story.hud.aim("Call for Masi through the open door by the little tree.")
+	else:
+		story.hud.aim(which)
+
+
+func _choose_door() -> void:
+	if j.met_at>=0.0:
+		await _threshold()
+		return
+	_lane_aim()
+	var caller := _aunt()
+	story.add_spot("find_masi","answer the woman looking for me",caller,func() -> void: _doing="find_masi").reaching(3.24).only(func() -> bool:
+		return j.searching() and story.player.global_position.z<East.ORIGIN.z-8.4)
 	for i in 3:
 		var id: String = Journey.HOME[i]
 		_spot(id,"knock on the "+id+" door",Vector3((i-1)*6,1.12,-21.92),2.18,0.45)
+	_spot("inside","call for Masi",Search.INSIDE,2.20)
+	story.spots.back().only(func() -> bool: return j.aunt_out() and story.player.global_position.z < East.ORIGIN.z-22.5)
 	var chosen := await _act()
+	if chosen in ["find_masi","inside"]:
+		await _threshold(chosen=="find_masi")
+		return
 	var again := chosen in j.doors
 	if not again:
 		j.doors.append(chosen)
@@ -600,8 +681,25 @@ func _choose_door() -> void:
 	await _threshold()
 
 
-func _threshold() -> void:
-	if j.aunt_heard():
+func _threshold(met := false) -> void:
+	story.hud.aim("")
+	var on_her_way := j.searching()
+	if j.met_at<0.0:
+		j.met_at = j.elapsed
+		if met:
+			j.talked.append("found_masi")
+		elif on_her_way:
+			j.talked.append("summoned")
+		elif j.aunt_heard() and j.elapsed>=Journey.COPY_AT_LANE+Search.HOME:
+			j.talked.append("missed_masi")
+		checkpoint()
+	if "found_masi" in j.talked:
+		await story.say(Words.FOUND_MASI)
+	elif "summoned" in j.talked:
+		await story.say(Words.SUMMONED)
+	elif "missed_masi" in j.talked:
+		await story.say(Words.MISSED_MASI,true)
+	elif j.aunt_heard() and j.met_at>=Journey.COPY_AT_LANE:
 		await story.say([["aunty","Billo?" if j.copied=="pet" else "Kiran Kaur?"],["child","You knew?"],["aunty","A boy read me your name. I've been telling the kettle to wait."]],true)
 	else:
 		await story.say([["aunty","Who's asking?"],["child","My mother says you never finish sewing the border."],["aunty","My sister says that? Come here, let me see you."]],true)
@@ -618,18 +716,17 @@ func _threshold() -> void:
 			await story.say([["aunty","I know your writing. Five, you wrote."],["child","Did I spell it right?"],["aunty","I know that word by heart now."]])
 		else:
 			await story.say([["aunty","Your card is under the tea tin so that I can find it."]])
-	story.sounds.play("door",East.ORIGIN+East.THIRD)
+	if not j.aunt_out():
+		story.sounds.play("door",East.ORIGIN+East.THIRD)
 	_next("home")
 	_at_home(false)
 
 
 func _at_home(later: bool) -> void:
-	if not story.voices.has("aunty"):
-		var aunt := Person.new("Masi","aunt")
-		east.add_child(aunt)
-		story.voices.aunty = aunt
-	var p: Person = story.voices.aunty
-	p.stand(Vector3(4.287,0,-30.124) if later else Vector3(6.94,0,-24.08),-36 if not later else 93)
+	var p := _aunt()
+	if not later and j.aunt_out():
+		return
+	p.stand(Vector3(4.287,0,-30.124) if later else Search.INSIDE,-36 if not later else 93)
 	p.be(true)
 	p.gaze = story.player
 	if not later:
@@ -661,6 +758,9 @@ func _at_home(later: bool) -> void:
 
 
 func _home() -> void:
+	if not j.where_is_masi().is_equal_approx(Search.INSIDE):
+		story.hud.aim("Follow Masi. The door with the tree in the wall.")
+		await story.until(func() -> bool: return j.where_is_masi().is_equal_approx(Search.INSIDE))
 	story.hud.aim("Go inside. Take my aunt's hand.")
 	_spot("in","take my aunt's hand",story.voices.aunty,1.64,0.60)
 	await _act()

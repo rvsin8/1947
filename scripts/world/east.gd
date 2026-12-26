@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
 const Workroom := preload("res://scripts/world/detail/workroom.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
@@ -38,8 +39,8 @@ var street_edge: StaticBody3D
 var name_line: Label3D
 var blue_line: Label3D
 var clock_hand: Node3D
-var gate: Node3D
-var back: Node3D
+var gate: LaneBar
+var back: LaneBar
 var door: Node3D
 var cup: Node3D
 var water: Node3D
@@ -306,14 +307,11 @@ func _kiosk_clock(k: Craft) -> void:
 	clock_hand.position = at+Vector3.BACK*0.06
 
 
-func _barrier(at: Vector3, wide: float) -> Node3D:
-	var k := Craft.new(190)
-	k.box("beam",Vector3(0.5*wide,0.88,0),Vector3(wide,0.14,0.09))
-	for i in 4:
-		k.box("painted",Vector3((i+0.5)*wide/4.0,0.88,0.048),Vector3(wide*0.132,0.145,0.01),FIRE)
-	var hinge := k.hang(self,"Bar")
-	hinge.position = at-Vector3(wide*0.5,0,0.22)
-	return hinge
+func _barrier(at: Vector3, wide: float) -> LaneBar:
+	var bar := LaneBar.new()
+	add_child(bar)
+	bar.build(at,wide)
+	return bar
 
 
 func _lane() -> void:
@@ -522,17 +520,18 @@ func reflect(j: Journey, snap := false) -> void:
 	var side := j.by_washing()
 	var front := j.reached("door") and not side
 	var rear := j.reached("door") and side
-	var home := j.step == "home"
+	var home := j.step=="home" or j.aunt_out()
 	for pair: Array in [[gate,_street_gate,front],[back,_rear_gate,rear],[door,_home_gate,home]]:
 		var body: StaticBody3D = pair[1]
 		var hinge: Node3D = pair[0]
 		var open: bool = pair[2]
-		var angle := PI*0.49 if open else 0.0
+		var angle := (PI*0.41 if hinge is LaneBar else PI*0.49) if open else 0.0
+		var axis := ^"lift" if hinge is LaneBar else ^"rotation:y"
 		body.collision_layer = 0 if open else Solid.Layer.WORLD
 		if snap:
-			hinge.rotation.y = angle
-		elif not is_equal_approx(hinge.rotation.y,angle):
-			hinge.create_tween().tween_property(hinge,"rotation:y",angle,0.88).set_trans(Tween.TRANS_CUBIC)
+			hinge.set_indexed(axis,angle)
+		elif not is_equal_approx(hinge.get_indexed(axis),angle):
+			hinge.create_tween().tween_property(hinge,axis,angle,0.88).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	advance(j)
 
 

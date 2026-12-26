@@ -31,7 +31,7 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 ## A page written from the two pieces of paper, once the story has ended.
 static func east(j: RefCounted) -> Dictionary:
 	var list := {
-		"full":"For years my aunt kept the sheet with my name on it. There were three Kiran Kaurs. One was sixty.",
+		"full":"My aunt copied my line into her account book. There were three Kiran Kaurs. One was sixty.",
 		"first":"We found a second Kiran in the next lane. For a time we both came running when anybody called.",
 		"pet":"In the next lane somebody called me Billo, quite seriously. My sister had given me a name that could travel.",
 		"blank":"I never appeared on the list. My aunt wrote the date I came on the back of a flour bill.",
@@ -41,6 +41,12 @@ static func east(j: RefCounted) -> Dictionary:
 		paper = "I came to the board after the boy had made his copy. On that first sheet I wasn't there."
 	elif j.copied != j.board:
 		paper = "I had changed the chalk. The words on the boy's paper stayed as they were."
+	if "found_masi" in j.talked:
+		paper += " My aunt and I met halfway. I remember the bit of thread at the corner of her mouth."
+	elif "missed_masi" in j.talked:
+		paper += " Sometimes when my aunt held me I thought of the girl who had mistaken her for somebody else."
+	elif "summoned" in j.talked:
+		paper += " I had passed her in the lane. What brought her back was my voice."
 	var blue := "I never learned whether the two sisters found one another."
 	if j.copied_address:
 		blue = "The boy took the address before we could rub it out. Leela said he tore up his sheet at the bridge. She had only heard it."

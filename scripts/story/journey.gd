@@ -5,6 +5,7 @@ const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
+const Search := preload("res://scripts/story/search.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 
 const COPY_AT := 120.0
@@ -27,6 +28,8 @@ var elapsed := 0.0
 ## -1 for plays which began directly in town on a previous version.
 var arrival := -1.0
 var opened_at := -1.0
+## The moment she spoke to Masi in the lane or knocked on the third door.
+var met_at := -1.0
 var copied_early := false
 var board := ""
 var copied := ""
@@ -120,6 +123,31 @@ func aunt_heard() -> bool:
 	return copied=="full" or (copied=="pet" and route in ["two","found"])
 
 
+func aunt_out() -> bool:
+	if not aunt_heard() or reached("tap"):
+		return false
+	if met_at>=0.0:
+		return met_at>=COPY_AT_LANE
+	return not reached("home")
+
+
+func greeting() -> bool:
+	return "found_masi" in talked and met_at>=0.0 and elapsed<met_at+Search.FACE_FOR
+
+
+func where_is_masi() -> Vector3:
+	if not aunt_out():
+		return Search.INSIDE
+	var time := elapsed
+	if "found_masi" in talked and met_at>=0.0:
+		time = maxf(met_at,time-Search.FACE_FOR)
+	return Search.at(time-COPY_AT_LANE,met_at-COPY_AT_LANE)
+
+
+func searching() -> bool:
+	return met_at<0.0 and aunt_out() and Search.in_the_lane(elapsed-COPY_AT_LANE)
+
+
 func record_claim(what: String) -> void:
 	claim = what
 	opened_at = elapsed
@@ -137,7 +165,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 func to_save() -> Dictionary:
 	var data: Dictionary = {"road":road.to_save()}
-	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "copied_early", "board", "first_board", "copied", "copied_address",
+	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "met_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "position", "talked"]:
 		data[field] = get(field)
 	return data.duplicate(true)
@@ -177,6 +205,7 @@ func from_save(value: Variant) -> bool:
 	elapsed = clampf(float(data.elapsed), 0.0, MAX_TIME) if _number(data.get("elapsed")) else 0.0
 	arrival = clampf(float(data.arrival),-1.0,3600.0) if _number(data.get("arrival")) else -1.0
 	opened_at = clampf(float(data.opened_at),-1.0,elapsed) if _number(data.get("opened_at")) else -1.0
+	met_at = clampf(float(data.met_at),0.0,elapsed) if _number(data.get("met_at")) and data.met_at>=0 and reached("door") else -1.0
 	board = _choice(data, "board", BOARD, "blank" if reached("pump") else "")
 	first_board = _choice(data, "first_board", BOARD, board)
 	copied = _choice(data, "copied", BOARD)
@@ -200,7 +229,7 @@ func from_save(value: Variant) -> bool:
 	var thread: Variant = data.get("hem")
 	if thread is String and thread.length()<=4 and thread.replace("l","").replace("r","").is_empty():
 		hem = thread
-	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing"])
+	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi"])
 	position = []
 	var pt: Variant = data.get("position")
 	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:

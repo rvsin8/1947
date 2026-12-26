@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2361,6 +2361,66 @@ func _pull_cuff() -> void:
 	await robot.rest(0.45)
 	robot.release(KEY_E)
 	await robot.rest(0.58)
+
+
+func seeking() -> void:
+	var search := Journey.Search
+	var longest := 0.0
+	var before := search.INSIDE
+	# No plotted jumps. Check every simulated tenth of a second for
+	# a forty-second interruption, then for each possible turn home.
+	for interrupt: float in [-1.0,1.4,2.3,2.75,3.6,6.0,10,14,28,33,36,45,60,70]:
+		before = search.INSIDE
+		for i in 801:
+			var at := search.at(i/10.0,interrupt)
+			longest = maxf(longest,before.distance_to(at))
+			before = at
+		t.check(before.is_equal_approx(search.INSIDE),"Masi gets home after turning at %.1f" % interrupt)
+	t.check(longest <= search.PACE*0.10+0.0001,"no sudden jump between door and arch (%.3f m)" % longest)
+	var early := Journey.new()
+	early.from_save({"route":"five","step":"home","elapsed":162.0,"met_at":129.0,"copied":"full","board":"full"})
+	t.check(not early.aunt_out() and early.where_is_masi()==search.INSIDE,"she will not leave again after meeting the child")
+	var kept := arrival("two")
+	kept.journey.merge({"step":"door","claim":"aunt","opened_at":122.0,"elapsed":144.0,
+		"copied":"pet","board":"blank","address":false,"position":[-1.23,-12.86,180,0]},true)
+	await _continue(kept)
+	if not await plays.offer("find_masi"):
+		return
+	var j: Journey = main.story.journey
+	var aunt: Node3D = main.story.voices.aunty
+	t.check(j.aunt_out() and aunt.visible,"my sister knew the name on the old list")
+	await robot.until(func() -> bool: return j.elapsed>Journey.COPY_AT_LANE+search.AT_FRONT+0.15,25.0,"Masi reaches the striped arch")
+	t.check(aunt.position.distance_to(search.FRONT)<0.10 and j.searching(),"she walks up to the first arch")
+	t.check(main.story.crossing.east.door.rotation.y>1.43,"Masi left her door open")
+	var bar: Node3D = main.story.crossing.east.gate
+	t.check(bar.lift>1.25 and bar.arms[0].rotation.z>1.2 and bar.arms[1].rotation.z< -1.2,"the arms of the barrier raise clear of the lane")
+	await robot.until(func() -> bool: return j.elapsed>Journey.COPY_AT_LANE+33.0,29.0,"she leaves for the other arch without me")
+	var where := aunt.position
+	t.check(where.x<-3.8 and where.x>-6.5,"she is between the two arches")
+	main._pause()
+	var mid := SaveGame.read()
+	main._resume()
+	await _continue(mid)
+	if not await plays.offer("find_masi"):
+		return
+	aunt = main.story.voices.aunty
+	j = main.story.journey
+	t.check(aunt.position.x<=where.x and aunt.position.distance_to(j.where_is_masi())<0.10,"the search continues from the clock")
+	if not await plays.east_walk([Vector2(-5.5,-12.95),Vector2(-10.38,-12.19)]) or not await robot.use("find_masi"):
+		return
+	var answer_at := aunt.position
+	await robot.rest(4.96)
+	t.check(aunt.position.distance_to(answer_at)<0.06 and j.greeting(),"Masi stops to hear the answer")
+	if not await plays.offer("in"):
+		return
+	t.check("found_masi" in j.talked and j.doors.is_empty() and j.met_at>=Journey.COPY_AT_LANE,"we found one another without knocking")
+	t.check(aunt.position.distance_to(search.INSIDE)<0.1 and j.where_is_masi()==search.INSIDE,"Masi goes home through the door")
+	t.check("Something only her daughter" in "\n".join(robot.heard),"she asks for a family memory")
+	if not await plays.east_walk([Vector2(-6.1,-12.53),Vector2(-3.8,-14.66),Vector2(2.8,-16.4),Vector2(6,-21.0),Vector2(6,-23.30)]) or not await robot.use("in"):
+		return
+	if not await plays.offer("secret"):
+		return
+	t.check(main.story.crossing.east.door.rotation.y==0.0 and not j.aunt_out(),"the yard closes in October")
 
 
 func east() -> void:

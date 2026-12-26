@@ -120,6 +120,25 @@ const SHORTCUT := [
 	["child","Will the man see me?"],
 	["sakina","He knows the way. He showed it to me."],
 ]
+const FOUND_MASI := [
+	["child","It's me, Masi."],
+	["aunty","Tell me one thing about my sister. Something only her daughter would know."],
+	["child","She holds the thread between her teeth like that. Just like you."],
+	["aunty","Come with me."],
+]
+const SUMMONED := [
+	["child","Masi?"],
+	["aunty","Behind you, child. I've been asking at both the arches."],
+	["child","I was asking at doors."],
+	["aunty","Come in before we lose each other again."],
+]
+const MISSED_MASI := [
+	["aunty","The boy brought my list. I went as far as the washing to look for you."],
+	["child","Was I there?"],
+	["aunty","I asked a girl your height. She turned round and put her arms round me."],
+	["child","What did you do?"],
+	["aunty","I put mine round her."],
+]
 const FIRST_DOOR := [
 	["voice","Turn round."],
 	["child","Why?"],

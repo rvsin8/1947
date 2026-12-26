@@ -588,22 +588,24 @@ func until(ask: Callable, limit := 1e9) -> bool:
 
 
 ## Lines said openly, one after the other. E goes on to the next.
-func say(lines: Array, freeze := false) -> void:
+func say(lines: Array, freeze := false, on_line: Callable = Callable()) -> void:
 	var could := player.can_move
 	if freeze:
 		player.can_move = false
 	speaking = true
 	for line: Array in lines:
-		await _say_one(line)
+		await _say_one(line,on_line)
 	speaking = false
 	if freeze:
 		player.can_move = could
 
 
-func _say_one(line: Array) -> void:
+func _say_one(line: Array, on_line: Callable) -> void:
 	var seconds := Conversation.reading_time(line[1])
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
+	if on_line.is_valid():
+		on_line.call(line[0],line[1],seconds)
 	var speaker: Node3D = people.get(line[0], voices.get(line[0]))
 	if speaker is Person:
 		(speaker as Person).speak_pose(line[1], seconds, beat == "radio" and doings.tap.is_empty())
@@ -655,7 +657,7 @@ func _answered_with(question: String, said: String) -> Array:
 
 ## Everyone near looks at whoever speaks; whoever speaks looks at the child.
 func _attend_to(role: String) -> void:
-	var speaker: Node3D = people.get(role, voices.get(role))
+	var speaker: Node3D = player if role=="child" else people.get(role, voices.get(role))
 	if speaker == null:
 		return
 	for r: String in people:

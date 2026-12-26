@@ -134,6 +134,97 @@ func _listen(before: float) -> void:
 				story.sounds.play("step_"+str(1+step%4),pos+Vector3.UP*0.05,-13.0 if role=="sister" else -8.0)
 
 
+## Masi meets her sister at the door. Father counts heads, Mother
+## checks that the little one has come inside, and only then do they
+## look for Kiran. In the other reunion everyone has been watching for
+## one man. Derive the blocking from the saved clock, even on arrival
+## part of the way through a look.
+func _turn(who: Person, to: Node3D, body := false) -> void:
+	who.gaze = to
+	if body:
+		who.turn_to(to.global_position)
+
+
+func _react(p: Person, time: float, delta: float, at: float, length: float, feeling: String) -> void:
+	if time>=at and time<at+length and (delta==0.0 or time-delta<at):
+		p.listen(feeling,at+length-time)
+
+
+func _wait_in_the_yard(time: float, delta: float) -> void:
+	var mother: Person = story.person("mother")
+	var father: Person = story.person("father")
+	var little: Person = story.person("sister")
+	var old: Person = story.person("grandfather")
+	if old.visible:
+		_turn(old,father if time<7.8 or alone else little)
+		_react(old,time,delta,5.8,4.1,"remember")
+	if alone:
+		_turn(mother,father,true)
+		_turn(little,father if time<7.0 else story.player,true)
+		if time>2.4:
+			_turn(aunty,father,true)
+		_react(little,time,delta,2.0,4.0,"welcome")
+		_react(mother,time,delta,1.97,5.7,"ache")
+		_react(father,time,delta,3.4,4.6,"confide")
+		if 4.4<time and time<7.1:
+			_turn(father,mother,true)
+		return
+	if time>2.38:
+		_turn(aunty,mother,true)
+	if time>4.5 and time<6.6:
+		_turn(mother,little,true)
+	elif time>=6.6 and time<9.12:
+		_turn(mother,aunty,true)
+	if time>6.6 and time<9.1:
+		_turn(little,mother,true)
+	if time>7.78 and time<10.40:
+		_turn(father,little,true)
+	if time>11.32 and story.player.global_position.distance_squared_to(mother.global_position)>3.6:
+		var glance := fposmod(time-11.32,16.7)
+		if glance<2.4:
+			_turn(mother,little)
+		elif glance>7.3 and glance<8.7:
+			_turn(little,father)
+	_react(aunty,time,delta,2.39,5.8,"welcome")
+	_react(mother,time,delta,3.8,3.1,"ask")
+	_react(mother,time,delta,7.23,6.35,"welcome")
+	_react(little,time,delta,4.9,5.62,"confide")
+	_react(little,time,delta,10.62,3.73,"ask" if w.beats.is_empty() else "welcome")
+	_react(father,time,delta,7.79,4.83,"remember")
+
+
+func _hearing(role: String, words: String, seconds: float) -> void:
+	var mother: Person = story.person("mother")
+	var father: Person = story.person("father")
+	var little: Person = story.person("sister")
+	var old: Person = story.person("grandfather")
+	_turn(aunty,mother if role=="mother" else (story.player if role=="child" else story.person(role)))
+	match words:
+		"Where's your plait?":
+			mother.listen("welcome",seconds)
+		"The side by the wall. I kept thinking you'd push me over.":
+			mother.listen("ache",seconds)
+		"You said you would. Even in the dark.","I was waiting to hear it again.":
+			little.listen("welcome",seconds)
+			_turn(father,little)
+		"Your hand's gone cold.":
+			father.listen("remember",seconds)
+		"And Grandfather?":
+			father.listen("ache",seconds+1.7)
+			father.gaze = father.eyes()+father.facing()*0.62+Vector3.DOWN*0.75
+			mother.listen("confide",seconds)
+			_turn(aunty,father)
+		"Your father asks every cart that comes in.":
+			_turn(mother,father)
+			_turn(aunty,story.player)
+			father.listen("ache",seconds)
+			father.gaze = father.eyes()+father.facing()*0.62+Vector3.DOWN*0.75
+		"Put them on my lap.":
+			_turn(mother,old,true)
+			_turn(old,mother)
+			old.listen("welcome",seconds+1.4)
+
+
 func tick(delta: float) -> void:
 	if delta>0 and (not running or w.first!=""):
 		return
@@ -156,6 +247,8 @@ func tick(delta: float) -> void:
 			Country.walk_to(p,AT+target,delta)
 			p.give_way(story.player.global_position,delta)
 			p.gaze = AT+Watch.LATCH if opened<1.0 else story.player
+	if w.first=="" and opened>0.0:
+		_wait_in_the_yard(opened,delta)
 	if delta>0:
 		_listen(before)
 	if before<w.unfasten()+Watch.INDOORS and w.inside():
@@ -193,5 +286,5 @@ func play() -> void:
 	focus.gaze = story.player
 	story.sounds.play("cloth",focus.global_position,-3)
 	await story.wait(0.61)
-	await story.say(w.words(alone,count,j.board=="blank" and j.copied in ["","blank"],"grandfather" in crossing.WITH_US[j.route]),true)
+	await story.say(w.words(alone,count,j.board=="blank" and j.copied in ["","blank"],"grandfather" in crossing.WITH_US[j.route]),true,_hearing)
 	await story.wait(1.17)

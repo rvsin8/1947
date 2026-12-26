@@ -84,6 +84,22 @@ const DIRECTION := {
 	"welcome":Vector4(0.81,0.39,0.1,0.045),
 }
 const NOTES := {
+	"Keep it a minute, then.":"welcome",
+	"I went back to the pump. I thought you might be thirsty.":"ache",
+	"What Leela wrote on this scrap. I kept looking at it all the way up the lane.":"confide",
+	"It's under here. Feel.":"welcome",
+	"You've got taller. You couldn't reach it before.":"remember",
+	"You can let go of my sleeve. I'm taking my shoes off.":"remember",
+	"Right. You hold this arm.":"welcome",
+	"I got to your side of the bed.":"confide",
+	"The side by the wall. I kept thinking you'd push me over.":"ache",
+	"Didn't you hear me?":"ask",
+	"See? I knew it was you.":"welcome",
+	"That's not how we did it.":"insist",
+	"Do it the new way, then. I'll learn.":"tease",
+	"Is there a place where an old man can put his feet?":"tease",
+	"Put them on my lap.":"welcome",
+	"Your father asks every cart that comes in.":"ache",
 	"Could you hold a hank for me? About so far apart.":"ask",
 	"Good. You haven't told me either.":"tease",
 	"For a week the sparrows had yellow feet.":"play",
@@ -138,6 +154,7 @@ var _breath := 0.0
 var _next := 0.0
 var _beat := 0.0
 var _duration := 0.0
+var _silent := false
 var _time := 0.0
 var _pause := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
@@ -162,6 +179,7 @@ func dress(part: MeshInstance3D, who: String) -> void:
 ## Caption timing sets the length of a gesture, with short holds at
 ## punctuation. These motions do not claim to match a recorded voice.
 func say(words: String, seconds: float, playing := false) -> void:
+	_silent = false
 	note = NOTES.get(words, "")
 	if note.is_empty():
 		if words.ends_with("?"):
@@ -182,6 +200,18 @@ func say(words: String, seconds: float, playing := false) -> void:
 			_pause.append(0.17 + (seconds - 0.46) * (i + 1.0) / words.length())
 
 
+## Listeners have an expression and a direction of attention of their
+## own. A silent cue cannot move their lips or carry into the next line.
+func listen(feeling: String, seconds: float) -> void:
+	if not DIRECTION.has(feeling):
+		return
+	note = feeling
+	_duration = seconds
+	_time = 0.0
+	_silent = true
+	_pause.clear()
+
+
 func release() -> void:
 	_time = _duration
 
@@ -194,9 +224,10 @@ func advance(delta: float) -> void:
 		_next = _rng.randf_range(2.3, 5.6)
 	var lid := smoothstep(0.0,0.064,-_next) * (1.0 - smoothstep(0.09,0.205,-_next))
 	_time += delta
-	var speaking := _time < _duration
-	var want: Vector4 = DIRECTION[note] if speaking else Vector4.ZERO
-	_look = _look.lerp(want, 1.0 - exp(-delta * (7.2 if speaking else 2.2)))
+	var active := _time < _duration
+	var speaking := active and not _silent
+	var want: Vector4 = DIRECTION[note] if active else Vector4.ZERO
+	_look = _look.lerp(want, 1.0 - exp(-delta * (7.2 if speaking else (3.6 if active else 2.2))))
 	var lips := 0.0
 	var nod := 0.0
 	if speaking:

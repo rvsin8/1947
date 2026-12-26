@@ -148,6 +148,13 @@ func practice() -> void:
 	direction.release()
 	direction.advance(0.04)
 	t.check(direction.expression.y == 0.0, "skipping stops the mouth movement")
+	direction.listen("welcome",3.0)
+	for i in 37:
+		direction.advance(0.03)
+	t.check(direction.expression.y==0.0 and direction.expression.z>0.76,"the listener recognises someone in silence")
+	direction.say("Your father asks every cart that comes in.",2.8)
+	direction.advance(0.68)
+	t.check(direction.expression.y>0.01 and direction.expression.z< -0.5,"when she answers, the smile is gone")
 	var father := Person.new("Father","father")
 	t.root.add_child(father)
 	father.stand(Vector3.ZERO, 0.0)

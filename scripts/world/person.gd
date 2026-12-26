@@ -258,6 +258,10 @@ func speak_pose(words: String, seconds: float, playing := false) -> void:
 	_face.say(words, seconds, playing)
 
 
+func listen(feeling: String,seconds: float) -> void:
+	_face.listen(feeling,seconds)
+
+
 func fall_quiet() -> void:
 	_face.release()
 

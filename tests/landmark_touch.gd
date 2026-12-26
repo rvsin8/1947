@@ -25,7 +25,7 @@ func run() -> void:
 	root.add_child(review)
 	for i in 3:
 		review.visit(i)
-		review.child.place(review.encounter.host.position + Vector3.BACK, 0)
+		review.child.place(review.encounter.host.global_position + Vector3.BACK, 0)
 		for tick in 5:
 			await physics_frame
 		if (

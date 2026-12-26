@@ -7,9 +7,14 @@ const Lettering := preload("res://scripts/core/lettering.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Child := preload("res://scripts/world/player.gd")
 const Solid := preload("res://scripts/world/solid.gd")
-const MODELS := [preload("dera_sahib.gd"), preload("badshahi.gd"), preload("durgiana.gd")]
+const Lahore := preload("lahore.gd")
+const Mandir := preload("durgiana.gd")
 const NAMES := ["Gurdwara Dera Sahib", "Badshahi Mosque", "Shri Durgiana Mandir"]
-const STARTS := [Vector3(0, 0.02, 18), Vector3(0, -3.72, 182), Vector3(1.44, 0.02, 72)]
+var starts := [
+	Lahore.locate(Lahore.DERA) + Vector3(0, 0.02, 18),
+	Vector3(0, -3.72, 182),
+	Vector3(1.44, 0.02, 72)
+]
 var child := Child.new()
 var site: Node3D
 var current := 0
@@ -65,11 +70,8 @@ func _ready() -> void:
 	var list := Menu.column(2)
 	panel.add_child(list)
 	list.add_child(Menu.text("Places of refuge  ·  Summer 1947", 22))
-	list.add_child(
-		Menu.text(
-			"Fictional encounters in architectural studies.\nEach visit has its own clock.", 16
-		)
-	)
+	var note := "Fictional encounters in architectural studies.\nWalk between the Lahore sites via Hazuri Bagh."
+	list.add_child(Menu.text(note, 16))
 	resume = Menu.button("Resume", set_menu.bind(false))
 	list.add_child(resume)
 	for i in NAMES.size():
@@ -82,28 +84,41 @@ func _ready() -> void:
 
 
 func visit(index: int) -> void:
-	if encounter:
-		site.remove_child(encounter)
-	if site:
-		remove_child(site)
-		site.queue_free()
+	if not site or (index == 2) != (current == 2):
+		if site:
+			for item: Encounter in visits.values():
+				if item.get_parent() == site:
+					site.remove_child(item)
+			remove_child(site)
+			site.queue_free()
+		site = Mandir.new() if index == 2 else Lahore.new()
+		add_child(site)
+		for i in [2] if index == 2 else [0, 1]:
+			if not visits.has(i):
+				visits[i] = Encounter.new(i)
+				if i == 0:
+					visits[i].position = Lahore.locate(Lahore.DERA)
+				elif i == 1:
+					visits[i].clock = visits[0].clock
+			site.add_child(visits[i])
 	current = index
-	site = MODELS[index].new()
-	add_child(site)
-	if index == 0:
-		var apron := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(42, 0.3, 42)
-		apron.mesh = mesh
-		apron.position.y = -0.16
-		site.add_child(apron)
-		Solid.box(site, Vector3(0, -0.15, 0), mesh.size)
-	child.place(STARTS[index], 0, 6)
-	if not visits.has(index):
-		visits[index] = Encounter.new(index)
 	encounter = visits[index]
-	site.add_child(encounter)
+	child.place(starts[index], 0, 6)
 	set_menu(false)
+
+
+func _on_walk() -> bool:
+	return current != 2 and child.position.z > 195 and child.position.distance_to(starts[0]) > 33
+
+
+func _route() -> String:
+	if child.position.x > 41 and child.position.z < 302:
+		return "Follow the garden wall south to the central path."
+	if child.position.x > 41 and child.position.z > 324:
+		return "Dera Sahib is at the north end of the lane beside the fort."
+	if child.position.x > 41:
+		return "Follow the brick bands north to Dera Sahib or south to Hazuri Bagh."
+	return "Badshahi Mosque lies west of the garden. The lane to Dera Sahib runs north along the fort."
 
 
 func set_menu(open: bool) -> void:
@@ -163,7 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3:
 				visit(event.keycode - KEY_1)
 			KEY_R:
-				child.place(STARTS[current], 0, 6)
+				child.place(starts[current], 0, 6)
 
 
 func _notification(what: int) -> void:
@@ -174,6 +189,9 @@ func _notification(what: int) -> void:
 func _physics_process(delta: float) -> void:
 	if menu.visible:
 		return
+	if current != 2:
+		current = 0 if child.position.x > 62 and child.position.z > 195 else 1
+		encounter = visits[current]
 	encounter.advance(delta)
 	# Approximate summer sun, with local +Z facing east for the mosque.
 	var minute := int(encounter.clock.minute)
@@ -185,18 +203,27 @@ func _physics_process(delta: float) -> void:
 		sin(dec) * sin(lat) + cos(dec) * cos(lat) * cos(hour_angle),
 		-cos(dec) * sin(hour_angle)
 	)
+	if current != 2:
+		var offset := Lahore.metres(Lahore.PAVILION)
+		to_sun = to_sun.rotated(Vector3.UP, -atan2(offset.x, offset.y))
 	sun.look_at(sun.global_position - to_sun)
 	sun.light_energy = 0.7 * smoothstep(-0.05, 0.22, to_sun.y)
 	caption.text = (
-		NAMES[current]
+		("Lahore  ·  Hazuri Bagh" if _on_walk() else NAMES[current])
 		+ "  ·  %02d:%02d" % [minute / 60 % 24, minute % 60]
 		+ "\n"
 		+ Controls.words("Esc   Places of refuge")
 		+ "   ·   Architectural study"
 	)
 	var action := encounter.prompt(child.position)
-	subtitle.text = encounter.guidance(child.position)
+	subtitle.text = _route() if _on_walk() else encounter.guidance(child.position)
+	if subtitle.text == "" and current != 2 and encounter.rested:
+		subtitle.text = (
+			"Pass through the pavilion and turn left for Hazuri Bagh."
+			if current == 0
+			else "Take the east steps down to Hazuri Bagh."
+		)
 	if action != "":
 		subtitle.text += "\n" + Controls.words(action)
 	if child.position.y < -6:
-		child.place(STARTS[current], 0, 6)
+		child.place(starts[current], 0, 6)

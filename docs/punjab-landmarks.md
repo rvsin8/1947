@@ -61,7 +61,7 @@ Run `godot --headless --script tests/dera_study.gd` to probe the three openings 
 | Corner minarets | 176′4″ | 53.75 |
 | Gate footprint | 66′7″ × 62′10″ | 20.32 × 19.15 |
 
-The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). Rotate +90° about Y for the game world. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, interior vaults, gate turrets, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). For geographic alignment see the axis calculation below. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, interior vaults, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
 
 [Camera pass](badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
 
@@ -81,9 +81,9 @@ Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the c
 
 ![Three approach encounters and the visit menu](landmark-encounters.jpg)
 
-Choose **Places of refuge** on the cover. Each location opens on a separate fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
+Choose **Places of refuge** on the cover. Lahore and Amritsar each open on a fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
 
-Each visit begins at 08:00 with its own TownClock at eight seconds per minute. Speak before or after 08:05 for distinct greetings. Deliver a message, follow the recipient back and join the pair. There is an optional five-minute rest after the reunion. Opening the menu suspends the visit. Switching locations preserves the conversation and time in memory, but returning to the cover discards them. The campaign save and train clock are independent. Site selection replaces the visible model and implies no journey or historical timetable.
+Each city begins at 08:00 with its own TownClock at eight seconds per minute. Speak before or after 08:05 for distinct greetings. Deliver a message, follow the recipient back and join the pair. There is an optional five-minute rest after the reunion. Opening the menu suspends the visit. Switching locations preserves the conversation and time in memory, but returning to the cover discards them. The campaign save and train clock are independent. Both Lahore sites remain loaded together. Selecting a city replaces the visible scene and implies no intercity journey or historical timetable.
 
 | Approach | Fictional encounter | Physical details |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Each visit begins at 08:00 with its own TownClock at eight seconds per minute. S
 | Badshahi | A water carrier needs help distributing water. | A neighbour brings a tray of cups to the pot. |
 | Durgiana | Two sisters looking for transport have lost sight of each other. | A basket of folded cloth marks their meeting point by the bridge. |
 
-The water pots, screen, characters, conversation, timing and props are interpretive. Existing character models stand in for the neighbours. Clothing, sacred boundaries, gestures and access still require review. No act of worship is required. Sun direction uses a fixed approximate summer declination and local solar time. Only the mosque has an assigned easterly entrance. This lighting is illustrative. The review apron at Dera Sahib is temporary. Unfinished outer edges can drop away, with automatic return after a fall.
+The water pots, screen, characters, conversation, timing and props are interpretive. Existing character models stand in for the neighbours. Clothing, sacred boundaries, gestures and access still require review. No act of worship is required. Sun direction uses a fixed approximate summer declination and local solar time. Only the mosque has an assigned easterly entrance. This lighting is illustrative. Dera Sahib opens onto a reconstructed lane. Unfinished outer edges can drop away, with automatic return after a fall.
 
 ### Checks
 
@@ -102,4 +102,24 @@ Run `godot --headless --fixed-fps 60 --script tests/NAME.gd` with each name belo
 * `landmark_cover` enters from the cover, returns and checks Continue and the digest of a temporary save.
 * `landmark_touch` sends simulated taps at 750 × 331 and checks action availability, pause and menu bounds.
 
-Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity, continuous travel and production deployment remain unverified.
+Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity, intercity travel and production deployment remain unverified.
+
+## Walking from Dera Sahib to Badshahi Mosque
+
+[Accelerated camera pass](lahore-walk.mp4) · [Scene](../scripts/world/landmarks/lahore.gd) · [Walking test](../tests/lahore_walk.gd)
+
+At Dera Sahib, face the three arches and pass through the central opening. Continue through the far side to the lane between two brick bands. Turn left and follow the lane toward the garden. Turn right at the white pavilion, ascend its steps and pass through. The east gate of the mosque is straight ahead. The reverse walk uses the same ground and stairs. Both encounters share the Lahore clock. An early departure may therefore lead to a late greeting.
+
+### Evidence and limitations
+
+[Hazuri Bagh overview](https://en.wikipedia.org/wiki/Hazuri_Bagh) places the mosque west of the garden, the fort east, the samadhi north and Roshnai Gate south. [The photograph catalogued as 1870](https://commons.wikimedia.org/wiki/File:The_Hazuri_Bagh_Pavilion(1870).jpg) shows an upper pavilion, trees along the axis and a gate between round towers behind it. The [baradari account](https://en.wikipedia.org/wiki/Hazuri_Bagh_Baradari) reports storm damage in 1932. The [later oblique view](https://commons.wikimedia.org/wiki/File:Hazuri_Bagh_Bardari_HD.jpg) shows one storey, a plinth, groups of three arches and a bracketed cornice. The study uses a single storey. The exact date of removal of the upper structure, basement access, mirror work and state of the parapet in 1947 are UNVERIFIED.
+
+The [front view](https://commons.wikimedia.org/wiki/File:Front_gate_of_badshahi_mosque.jpg) and [oblique view](https://commons.wikimedia.org/wiki/File:The_Royal_Gate_-_Badshahi_Mosque_01.jpg) of the mosque gate inform the stacked recesses and square corner pavilions, in conjunction with the UNESCO description. These are comparison views. The model leaves the inscription panel undecorated. Colours, upper openings and the exterior wall bays are estimates.
+
+### Registration and access
+
+The model assumes the Badshahi map pin (31.58806° N, 74.30944° E) lies 68 m east of the prayer hall front, approximately the centre of the whole footprint. It projects latitude and longitude differences into north and east metres at the mosque latitude. The line from the mosque pin to the pavilion pin (31.5884° N, 74.3118° E) sets local +Z, about 9.6° north of east. Local +X points toward the north side of the garden. In that frame the pavilion is 226.5 m along the axis from the mosque pin. Dera Sahib is 154.0 m across and 253.2 m along the axis from the same pin. These are model outputs. Pin precision, the choice of anchor within each building and historical street alignment limit accuracy.
+
+The planted beds, lane width, open thresholds and boundary walls are a navigation hypothesis. The fort gate is a closed silhouette. The samadhi and Roshnai Gate are missing. Do not use this route as evidence for a right of passage in August 1947. The planar projection does not establish a tie to the fictional family courtyard.
+
+Run `godot --headless --fixed-fps 60 --script tests/lahore_walk.gd` to walk both ways with the actual child controller. This exercises both staircases, both halls, the shared clock and scene continuity. The initial return test caught a projecting collision ramp at the mosque gate. After adjustment the round trip from 08:00 ended at about 08:51. The film uses a separate camera with the HUD hidden and accelerated motion. Recreate its 120 frames with `godot --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 12 --script tests/lahore_camera.gd -- /tmp/route` and play at 12 fps.

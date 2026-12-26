@@ -4,6 +4,7 @@ const Kit := preload("res://scripts/core/mesh_kit.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const STONE := Color("b96047")
 const DARK := Color("783e39")
+const SANDSTONE := Color("d3a783")
 const WHITE := Color("f5dfba")
 const PEACH := Color("d58b69")
 const JADE := Color("426362")
@@ -262,7 +263,96 @@ func hall() -> void:
 const WHITE_OPTIONS := {"edge": 0, "color": WHITE}
 
 
+# Framed panels and blind recesses. The inscription field stays blank pending a period reading.
+func recess(x: float, y: float, z: float, r: float, h: float) -> void:
+	box(x, y + h * 0.5, z, 2 * r, h, 0.09, DARK)
+	var prev := Vector3(-r, h, 0)
+	var base := Transform3D(Basis.IDENTITY, Vector3(x, y, z + 0.05))
+	for j in range(1, 25):
+		var a := j * PI / 24
+		var p := Vector3(-r * cos(a), h + r * sin(a) * (1 - 0.085 * absf(sin(5 * a))), 0)
+		kit.quad(
+			"stone", base, [Vector3(prev.x, h - 0.01, 0), Vector3(p.x, h - 0.01, 0), p, prev], DARK
+		)
+		var rise := Vector3.UP * 0.13
+		kit.quad(
+			"stone",
+			base.translated_local(Vector3.BACK * 0.02),
+			[prev, p, p + rise, prev + rise],
+			PEACH
+		)
+		prev = p
+	for s in [-1, 1]:
+		box(x + s * (r + 0.06), y + h * 0.5, z + 0.05, 0.12, h, 0.13, PEACH)
+		box(x + s * (r + 0.24), y + (h + r) / 2, z + 0.05, 0.09, h + r + 0.4, 0.12, DARK)
+	box(x, y - 0.1, z + 0.06, r * 2 + 0.61, 0.18, 0.3, PEACH)
+
+
+func east_gate() -> void:
+	for sign_x in [-1, 1]:
+		var x: float = sign_x * 9.33
+		for z in [152.25, 169.75]:
+			box(x, 8.6, z, 1.68, 17.2, 1.68, STONE)
+			for y in [0.44, 9.75, 13.88, 16.94]:
+				box(x, y, z, 2.03, 0.24, 2.03, DARK)
+			box(x, 17.36, z, 2.36, 0.24, 2.36, PEACH)
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					box(x + 0.65 * sx, 18.16, z + 0.65 * sz, 0.21, 1.42, 0.21, STONE)
+			box(x, 18.93, z, 2.26, 0.2, 2.26, STONE)
+			lathe(
+				Vector3(x, 19, z),
+				[[0.74, 0], [0.78, 0.27], [0.6, 0.54], [0.16, 0.82], [0, 1.04]],
+				WHITE
+			)
+		for y in [1.1, 5.36]:
+			recess(sign_x * 6.69, y, 170.64, 1.12, 2.22)
+		for y in [0.46, 4.98, 9.45, 12.6]:
+			box(sign_x * 6.65, y, 170.72, 3.89, 0.16, 0.21, DARK)
+		for y in [10.26, 11.56]:
+			box(sign_x * 6.65, y, 170.67, 3, 1.06, 0.13, DARK)
+			box(sign_x * 6.65, y, 170.76, 2.78, 0.84, 0.1, PEACH)
+		for dx in [-0.72, 0.72]:
+			recess(sign_x * 6.65 + dx, 13.28, 170.63, 0.49, 1.25)
+		for dx in [-0.52, 0.52]:
+			box(x + dx, 8.46, 170.71, 0.1, 16.55, 0.15, DARK)
+		box(sign_x * 4.59, 8.5, 170.75, 0.42, 17, 0.42, PEACH)
+		lathe(
+			Vector3(sign_x * 4.59, 17, 170.75),
+			[[0.25, 0], [0.19, 1.5], [0.36, 1.78], [0.15, 1.98], [0, 2.47]],
+			WHITE
+		)
+		for j in 12:
+			var along: float = sign_x * (13.1 + j * 5.27)
+			box(along, 3.86, 161.57, 5.27, 8.3, 0.16, SANDSTONE)
+			recess(along, 1.06, 161.73, 1.23, 2.69)
+			for y in [0.5, 5.76, 7.46]:
+				box(along, y, 161.76, 5.27, 0.15, 0.18, PEACH)
+			for off in [-1.75, 0, 1.75]:
+				lathe(
+					Vector3(along + off, 8, 161),
+					[[0.7, 0], [0.74, 0.58], [0.46, 0.97], [0, 1.2]],
+					SANDSTONE,
+					8
+				)
+	for y in [10.5, 11.65, 14.8, 16.02]:
+		box(0, y, 170.73, 8.8, 0.17, 0.2, DARK)
+	for i in range(-3, 4):
+		recess(i * 1.14, 16.34, 170.69, 0.39, 1.04)
+		lathe(Vector3(i * 1.14, 18.03, 170.72), [[0.42, 0], [0.42, 0.4], [0, 0.87]], STONE, 8)
+	for x in [-3.1, 3.1]:
+		kit.soft_box(
+			"stone",
+			Transform3D(Basis(Vector3.BACK, PI / 4), Vector3(x, 13.22, 170.75)),
+			Vector3(0.75, 0.75, 0.22),
+			WHITE_OPTIONS
+		)
+	box(0, 13.22, 170.67, 4.7, 1.17, 0.2, PEACH)
+	box(0, 18.02, 170.76, 8.8, 0.14, 0.58, DARK)
+
+
 func court() -> void:
+	east_gate()
 	box(0, -0.25, 80.5, 161, 0.5, 161, STONE, true)
 	for i in 81:
 		box(0, 0.003, i * 2, 161, 0.006, 0.036, DARK)
@@ -277,15 +367,16 @@ func court() -> void:
 		for j in 23:
 			box(side * 74.5, 3.8, 3.5 + j * 7, 1, 7.6, 1, PEACH, true)
 			box(side * 74.5, 6.5, 3.5 + j * 7, 1.55, 0.4, 1.55, WHITE)
-		box(side * 6.72, 9.9, 161, 6.88, 19.8, 19.15, STONE, true)
+		box(side * 4.06, 9, 161, 1.56, 18, 19.15, STONE, true)
+		box(side * 7.5, 7.8, 161, 5.32, 15.6, 19.15, STONE, true)
 		for z in [151.4, 170.6]:
 			box(side * 3.58, 5.8, z, 0.22, 11.6, 0.2, WHITE)
-	arch(0, 161, 3.28, 9.91, 19.8, 19.15)
+	arch(0, 161, 3.28, 9.91, 18, 19.15)
 	box(0, -0.2, 165.8, 20.3, 0.4, 9.6, STONE, true)
 	for i in 22:
 		box(0, -0.17 * i - 0.26, 170.8 + 0.4 * i, 20.3, 0.18, 0.4, PEACH)
 	# Continuous inclined collision under the visible stair treads.
-	var ramp := Solid.box(self, Vector3(0, -1.99, 175), Vector3(20.3, 0.26, 10.2))
+	var ramp := Solid.box(self, Vector3(0, -2.0, 174.95), Vector3(20.3, 0.26, 9.6))
 	ramp.rotation.x = atan(0.17 / 0.4)
 	box(0, -3.94, 187, 40, 0.4, 16.4, PEACH, true)
 

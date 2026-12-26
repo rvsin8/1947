@@ -86,8 +86,8 @@ func _init(which: int) -> void:
 	neighbour.arrived.connect(
 		func() -> void:
 			phase = TOGETHER
-			host.turn_to(neighbour.position)
-			neighbour.turn_to(host.position)
+			host.turn_to(neighbour.global_position)
+			neighbour.turn_to(host.global_position)
 	)
 
 
@@ -99,7 +99,7 @@ func advance(delta: float) -> void:
 
 func prompt(at: Vector3) -> String:
 	var target := neighbour if phase == FIND else host
-	if phase == WALK or at.distance_to(target.position) > 2.5:
+	if phase == WALK or at.distance_to(target.global_position) > 2.5:
 		return ""
 	match phase:
 		INTRO:
@@ -151,6 +151,6 @@ func guidance(at: Vector3) -> String:
 			"Walk up the steps and through the gate to the water pot.",
 			"Someone is waiting at the bridge."
 		][index]
-	if phase == TOGETHER and at.distance_to(host.position) > 2.5:
+	if phase == TOGETHER and at.distance_to(host.global_position) > 2.5:
 		return "They’re together by the water pot."
 	return ""

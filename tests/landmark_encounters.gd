@@ -20,19 +20,24 @@ func run() -> void:
 	for i in 3:
 		review.visit(i)
 		var event := review.encounter
-		var first := event.host.position + Vector3.BACK
-		var second := event.neighbour.position + Vector3.BACK
+		var first := event.host.global_position + Vector3.BACK
+		var second := event.neighbour.global_position + Vector3.BACK
 		check(event.prompt(second) == "", "Starting beside the wrong person")
 		event.use(first)
-		check(event.line == Encounter.OPENING[i], "Morning dialogue")
+		check(
+			event.line == (Encounter.OPENING[i] if event.clock.minute < 485 else Encounter.LATE[i]),
+			"Morning dialogue"
+		)
 		event.use(second)
 		check(event.phase == Encounter.WALK, "Deliver message")
 		review.set_menu(true)
 		var stopped := event.clock.minute
-		var standing := event.neighbour.position
+		var standing := event.neighbour.global_position
 		for tick in 6:
 			await physics_frame
-		check(event.clock.minute == stopped and event.neighbour.position == standing, "Pause")
+		check(
+			event.clock.minute == stopped and event.neighbour.global_position == standing, "Pause"
+		)
 		review.set_menu(false)
 		for tick in 900:
 			await physics_frame
@@ -48,7 +53,7 @@ func run() -> void:
 		var later := Encounter.new(i)
 		root.add_child(later)
 		later.advance(40)
-		later.use(first)
+		later.use(later.host.global_position + Vector3.BACK)
 		check(later.line == Encounter.LATE[i], "Late greeting")
 		later.free()
 	for i in 3:

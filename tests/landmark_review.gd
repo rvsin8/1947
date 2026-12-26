@@ -21,7 +21,7 @@ func run() -> void:
 		Input.action_release("move_forward")
 		if (
 			review.current != i
-			or review.child.position.z > Review.STARTS[i].z - 4
+			or review.child.position.z > review.starts[i].z - 4
 			or not review.child.is_on_floor()
 		):
 			push_error(

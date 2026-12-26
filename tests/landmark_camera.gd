@@ -58,6 +58,9 @@ func capture() -> void:
 					-24 + 10 * smoothstep(0.74, 1, t)
 				)
 			)
+			if "vaults" in args:
+				camera.position = Vector3(24 * t, 1.4, -10.5)
+				camera.look_at(Vector3(24 * t, 18, -14))
 		if mandir:
 			var u := maxf(0, 1 - t / 0.8)
 			camera.position = Vector3(

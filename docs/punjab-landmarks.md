@@ -61,7 +61,14 @@ Run `godot --headless --script tests/dera_study.gd` to probe the three openings 
 | Corner minarets | 176′4″ | 53.75 |
 | Gate footprint | 66′7″ × 62′10″ | 20.32 × 19.15 |
 
-The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). For geographic alignment see the axis calculation below. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, interior vaults, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axis (+Z). For geographic alignment see the axis calculation below. The eleven openings follow the early photograph. The seven compartments follow the description, with conjectural bay spacing, relief, carved borders, recess depth, geometry of the western niche and colour. The court uses terracotta tones and simplified joints pending a dated view of the 1939–60 paving works. The floor lines are indicative. The full brick pattern, two court levels, ablution facilities, side approaches, adjoining rooms, tower interiors and surrounding streets remain outstanding. No fabricated inscriptions.
+
+### Prayer hall ceiling study
+
+[Three upward views from the central bay to a side dome](badshahi-vaults.jpg). The earlier walkthrough predates this revision. Reproduce the views with `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/vault 3 badshahi vaults`.
+
+The [architecture account](https://www.newworldencyclopedia.org/entry/Badshahi_Mosque) distinguishes three double domes, four curved compartments with a central rib under a flat roof, and a flat front aisle with a curved cornice. This secondary description gives no measured interior section or dated condition during restoration. The model places separate inner shells beneath the three exterior domes. Their radii of 9.25 and 7.3 metres, rises of 9.5 and 7 metres above short collars, transverse ribs, circular bands, colours and simplified transitions from rectangular bays are design estimates. The flat aisle has two curved borders. No inscription or restored marble pattern has been inferred. Thin bright seams near the rings remain visible in the software-rendered shadow pass. Check against dated sections and conservation records before treating any of these details as a 1947 finish.
+
 
 [Camera pass](badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
 

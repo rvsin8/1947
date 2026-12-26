@@ -170,10 +170,76 @@ func niche() -> void:
 				Vector3(0.78, 0.1, 0.1),
 				{"color": DARK}
 			)
-	for i in 3:
-		var p := Vector3(0, 0, -14)
-		var r := 3.4 - i * 0.45
-		lathe(p, [[r, 14.59], [r - 0.13, 14.36], [r - 0.26, 14.59]], WHITE, 48)
+
+
+# The outer marble shells remain separate. Fit a circular springing inside each
+# rectangular bay, using the same corner rays on both sides of the transition.
+func inner_shell(x: float, half_width: float, radius: float, rise: float) -> void:
+	var frame := Transform3D(Basis.IDENTITY, Vector3(x, 14.6, -14))
+	var previous: Array[Vector3] = []
+	for i in 49:
+		var a := TAU * i / 48
+		var edge := Vector3(half_width * cos(a), 0, 10 * sin(a))
+		edge /= maxf(absf(cos(a)), absf(sin(a)))
+		var ray := edge.normalized() * radius
+		var ring: Array[Vector3] = [
+			edge, ray * 1.04, ray * 1.02 + Vector3.DOWN * 0.18, ray, ray + Vector3.UP * 0.32
+		]
+		for j in range(1, 13):
+			var t := j * PI / 24
+			ring.append(ray * cos(t) + Vector3.UP * (0.32 + rise * sin(t)))
+		if i:
+			for j in range(1, ring.size()):
+				var tint := SANDSTONE
+				if j in [2, 4, 6, 14]:
+					tint = WHITE
+				elif j in [3, 5, 15]:
+					tint = DARK
+				elif j >= 16:
+					tint = PEACH
+				kit.quad("stone", frame, [previous[j - 1], ring[j - 1], ring[j], previous[j]], tint)
+		previous = ring
+
+
+func ribbed_bay(x: float, half_width: float) -> void:
+	box(x, 15, -14, half_width * 2, 0.8, 20, DARK)
+	var frame := Transform3D(Basis.IDENTITY, Vector3(x, 0, -14))
+	var last := Vector3.ZERO
+	for i in 17:
+		var a := PI * i / 16
+		var p := Vector3(-half_width * cos(a), 12.1 + 2.45 * sin(a), 0)
+		if i:
+			var span := Vector3.BACK * 10
+			kit.quad("stone", frame, [last - span, p - span, p + span, last + span], PEACH)
+			for end in [-span, span]:
+				var high := Vector3(p.x, 14.6, 0)
+				var prior := Vector3(last.x, 14.6, 0)
+				kit.quad("stone", frame.translated_local(end), [last, p, high, prior], STONE)
+			var v := p - last
+			var rib := Transform3D(Basis(Vector3.BACK, atan2(v.y, v.x)), (p + last) / 2)
+			kit.soft_box(
+				"stone", frame * rib, Vector3(v.length() + 0.04, 0.28, 0.46), WHITE_OPTIONS
+			)
+		last = p
+
+
+func ceiling() -> void:
+	box(0, 15, -2, 84, 0.8, 4, SANDSTONE)
+	box(0, 15, -24.75, 84, 0.8, 1.5, DARK)
+	for z in [-1.5, -4.0]:
+		var prev := Vector3.ZERO
+		for i in 9:
+			var a := PI * i / 16
+			var p := Vector3(0, 13.85 + 0.75 * sin(a), z + signf(z + 2.75) * 0.75 * (cos(a) - 1))
+			if i:
+				var w := Vector3.RIGHT * 41
+				kit.quad("stone", Transform3D.IDENTITY, [prev - w, p - w, p + w, prev + w], WHITE)
+			prev = p
+	inner_shell(0, 10, 9.25, 9.5)
+	for side in [-1, 1]:
+		inner_shell(side * 24, 8, 7.3, 7)
+		ribbed_bay(side * 13, 3)
+		ribbed_bay(side * 37, 5)
 
 
 func hall() -> void:
@@ -182,7 +248,7 @@ func hall() -> void:
 		box(side * 22.5, 7.7, -25, 39, 15.4, 1, STONE, true)
 	box(0, 12.6, -25, 6, 5.6, 1, STONE, true)
 	niche()
-	box(0, 15, -12.75, 84, 0.8, 25.5, DARK)
+	ceiling()
 	for side in [-1, 1]:
 		box(side * 41.5, 7.7, -12.75, 1, 15.4, 25.5, STONE, true)
 		for z in [-24.5, -0.75]:

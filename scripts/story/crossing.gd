@@ -1,6 +1,7 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const September := preload("res://scripts/story/september.gd")
 const Dyer := preload("res://scripts/story/dyer.gd")
 const Hank := preload("res://scripts/world/detail/hank.gd")
 const Search := preload("res://scripts/story/search.gd")
@@ -59,6 +60,7 @@ var _under := false
 var _left_stall := false
 var _time_cue := ""
 var _keeper: Shopkeeper
+var _night: September
 
 
 func _init(teller: Node) -> void:
@@ -100,6 +102,9 @@ func play() -> void:
 	if east.train != null:
 		east.train.puffed.connect(func(at: Vector3,_speed: float) -> void: story.sounds.play("chuff",at,-6.0,62.0))
 	story.stage.season.change("october" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
+	if j.step=="watch":
+		_night = September.new(self)
+		_night.prepare()
 	story.get_viewport().disable_3d = false
 	story.ticked.connect(_tick)
 	_live = true
@@ -122,6 +127,7 @@ func play() -> void:
 			"pass": await _pass()
 			"door": await _choose_door()
 			"home": await _home()
+			"watch": await _watch()
 			"tap": await _sisters()
 			"book": await _write()
 			"leave": await _close()
@@ -136,6 +142,8 @@ func play() -> void:
 
 func _plate() -> void:
 	var when := "13 AUGUST 1947" if j.by_rail() else "SEPTEMBER 1947"
+	if j.step=="watch":
+		when = "SEPTEMBER 1947"
 	if j.reached("tap"):
 		when = "OCTOBER 1947"
 	story.hud.plate("AMRITSAR   ·   "+when)
@@ -174,7 +182,7 @@ func _cast() -> void:
 ## Farther west the road is already drawn during a continuous crossing.
 ## A saved game that resumes in the square draws walkers at its edge.
 func _company(delta: float) -> void:
-	if j.reached("tap"):
+	if j.reached("watch"):
 		return
 	var taking_lane := j.reached("door") and j.opened_at >= 0.0
 	var rear := j.by_washing()
@@ -186,7 +194,9 @@ func _company(delta: float) -> void:
 		var target := East.ORIGIN + stop
 		var at := target
 		var shown := true
-		if taking_lane and walking > 0.0:
+		if taking_lane and walking > 0.0 and role=="father" and j.separates():
+			at = Company.to_pump(walking, stop, j.board!="blank" or j.copied not in ["","blank"])
+		elif taking_lane and walking > 0.0:
 			at = Company.through(role,walking,stop,rear)
 		elif j.arrival >= 0.0 and j.by_rail():
 			at = Company.from_train(role,j.elapsed,stop)
@@ -253,6 +263,10 @@ func _place() -> void:
 	var pos := Vector3(0,0.02,9.9) if j.by_rail() else Vector3(11.6,0.02,5.7)
 	var yaw := 0.0 if j.by_rail() else 69.0
 	var pitch := 0.0
+	if j.step=="watch":
+		pos = Journey.Homecoming.BEGIN
+		yaw = 161.0
+		pitch = -5.5
 	if j.reached("tap"):
 		pos = Vector3(6,0.02,-24.0)
 		yaw = 0.0
@@ -314,6 +328,13 @@ func _tick(delta: float) -> void:
 			_lower += delta
 		_winding.present(story.player.camera,_raised,_lower)
 	if j.reached("tap"):
+		return
+	if j.step=="watch":
+		if _night!=null:
+			_night.tick(delta)
+			_since_save += delta
+			if _since_save>=3.0:
+				checkpoint()
 		return
 	_since_save += delta
 	var before := j.elapsed
@@ -834,9 +855,7 @@ func _threshold(met := false) -> void:
 		await story.say(Words.LEFT_WORD if j.board!="blank" or j.copied not in ["","blank"] else Words.LEFT_NO_WORD,true)
 	if j.route in ["alone","with_him"]:
 		await story.say([["aunty","And where's the little one?"],["child","I don't know."],["aunty","Stay here. I'll be the one who goes to ask."]],true)
-	elif j.route in ["two","found"]:
-		await story.say([["sister","You were supposed to wait under the clock!"],["child","I did. The wrong clock." if "clock" in j.train_notes else "I thought it was you who had to wait."]])
-	elif not story.doings.card.is_empty():
+	elif j.route not in ["two","found"] and not story.doings.card.is_empty():
 		if story.doings.claimed:
 			await story.say([["aunty","I got your card. And you saw all that, with these two eyes?"],["narrator","I was very busy taking off my shoes."]],true)
 		elif story.doings.card.what == "well":
@@ -850,6 +869,11 @@ func _threshold(met := false) -> void:
 
 
 func _at_home(later: bool) -> void:
+	if not later and j.route in ["two","found"]:
+		story._bring({"sister":["girl_up",East.ORIGIN+Vector3(5.45,0,-24.39),-9.0],
+				"mother":["mother",East.ORIGIN+Vector3(4.15,0,-25.43),20.0]})
+		story.person("sister").gaze = story.player
+		story.person("mother").gaze = story.player
 	var p := _aunt()
 	if not later and j.aunt_out():
 		return
@@ -882,6 +906,7 @@ func _at_home(later: bool) -> void:
 		story.ambience.steam = 0.0
 		story.ambience.city_hum = 0.35
 		story.ambience.birds = 0.62
+		story.ambience.crickets = 0.0
 
 
 func _home() -> void:
@@ -893,20 +918,40 @@ func _home() -> void:
 	await _act()
 	story.player.can_move = false
 	story.hud.aim("")
+	if j.route in ["two","found"]:
+		await story.say([["sister","You were supposed to wait under the clock!"],["child","I did. The wrong clock." if "clock" in j.train_notes else "I thought it was you who had to wait."]])
 	story.hud.lids.move_to(1.0,1.5)
 	await story.wait(1.65)
-	if j.route in ["alone","with_him"]:
-		await story.say([["narrator","In September, one night, three taps on the gate. By the time I reached the yard Mother had got through it."],["narrator","My sister was asleep in Father's arms. Her feet were sticking out of the end of his shawl."]])
-	else:
-		await story.say([["narrator","I thought we'd be going back after the rains. Then it was October."]])
-	if "separated" in j.talked:
-		await story.say([["narrator","Father came after dark. He'd been looking for me at the pump." if j.board=="blank" and j.copied in ["","blank"] else "Leela sent Father to us with my name written on a scrap. He kept it in his wallet."]])
 	if j.copied_address:
 		await story.say([["narrator","Leela had sent word that the address was out. Bashir left his work early. She kept his house key sewn into her sleeve."]])
 	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
 		await story.say([["narrator","A woman came to ask where the blue quilt was. I told her. Only her."]])
+	j.advance(Journey.COPY_AT+20.0)
+	if j.returns_at_night():
+		story.player.place(East.ORIGIN+Journey.Homecoming.BEGIN,161.0,-5.5)
+		j.step = "watch"
+		_night = September.new(self)
+		_night.prepare()
+		checkpoint()
+		_plate()
+		story.hud.lids.move_to(0.0,1.65)
+		await story.wait(1.43)
+		story._free()
+		return
+	await story.say([["narrator","I thought we'd be going back after the rains. Then it was October."]])
+	await _october()
+
+
+func _watch() -> void:
+	await _night.play()
+	story.hud.lids.move_to(1.0,1.6)
+	await story.wait(1.96)
+	_night = null
+	await _october()
+
+
+func _october() -> void:
 	if not j.reached("tap"):
-		j.advance(Journey.COPY_AT+20.0)
 		story.player.place(East.ORIGIN+Vector3(6,0.02,-24.0),0,-5)
 		_next("tap")
 	_at_home(true)

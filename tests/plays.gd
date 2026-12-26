@@ -502,7 +502,29 @@ func find_home(others := false) -> bool:
 		return false
 	if not await offer("in") or not await east_walk([Vector2(6.0,-23.30)]) or not await r.use("in"):
 		return false
-	return await offer("secret")
+	if main.story.journey.returns_at_night():
+		var whom := "father" if main.story.journey.separates() else "mother"
+		if not await evening(whom):
+			return false
+	return await offer("secret",108.0)
+
+
+func evening(whom: String, taps := 2) -> bool:
+	if not await offer("brass",63.0):
+		return false
+	if taps:
+		if not await east_walk([Vector2(6.175,-23.42)]):
+			return false
+		for i in taps:
+			if not await r.use("brass"):
+				return false
+		if not await east_walk([Vector2(7.18,-26.21)]):
+			return false
+	if not await offer("meet_"+whom):
+		return false
+	if whom!="mother" and not await east_walk([Vector2(5.87,-26.11)]):
+		return false
+	return await r.use("meet_"+whom)
 
 
 func tea_again(ritual := "human",tap := "two") -> bool:

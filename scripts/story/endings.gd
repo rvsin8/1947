@@ -522,6 +522,8 @@ func journal(j: Journey) -> void:
 				open_pages.after.append(MorningText.AFTER[id])
 		if j.lost >= 14 and j.route in ["two","found","alone"]:
 			open_pages.after.append(MorningText.AFTER.lost_time % str(j.lost))
+	if j.watch.first!="":
+		open_pages.after.append(j.watch.remember(Tea.CODE.get(story.doings.tap,2),j.separates(),j.board!="blank" or j.copied not in ["","blank"]))
 	open_pages.others = Text.OTHER_WAYS
 	await _read_pages()
 

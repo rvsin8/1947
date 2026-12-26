@@ -1239,7 +1239,7 @@ func notes_for_home() -> Array[String]:
 	else:
 		ids.append("nearly")
 	if bread:
-		ids.append("bread" if how in ["five","four"] else "bread_left")
+		ids.append("bread" if how in ["five","four"] else ("bread_apart" if how in ["alone","with_him"] else "bread_left"))
 	return ids
 
 

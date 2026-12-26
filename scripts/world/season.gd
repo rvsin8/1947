@@ -79,6 +79,13 @@ const LOOKS := {
 		"air": Color(0.66, 0.45, 0.235), "from": 1.5, "to": 40.0,
 		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
 	},
+	# Amritsar. The family's faces catch an oil light from the yard.
+	"september": {
+		"sun": Vector2(52.0, -24.0), "light": Color(0.53, 0.645, 0.88), "strength": 0.315,
+		"above": Color(0.32, 0.372, 0.619), "level": Color(0.395, 0.419, 0.605), "below": Color(0.301, 0.27, 0.309), "shade": 0.36,
+		"air": Color(0.08, 0.094, 0.18), "from": 2.1, "to": 31.0,
+		"tint": Color(0.12, 0.145, 0.225), "veil": Color(0.047, 0.062, 0.126, 0.672), "glow": Color(0.16, 0.167, 0.256), "fire": Color(0.816, 0.351, 0.161, 0.021),
+	},
 	# Later the same night.
 	"night": {
 		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.24,

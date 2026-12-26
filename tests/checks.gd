@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2756,3 +2756,104 @@ func last_hank() -> void:
 	if not await plays.offer("third"):
 		return
 	t.check(not main.story.voices.dyer.visible and main.story.crossing.east.back.lift>1.22,"neither the man nor the bar resets on return")
+
+
+func _evening(route: String) -> Dictionary:
+	var kept := arrival(route)
+	kept.journey.merge({"step":"watch","elapsed":280.0,"claim":"aunt","copied":"blank","board":"blank","address":false,
+			"talked":["separated"] if route=="gate" else []},true)
+	return kept
+
+
+func door_signal() -> void:
+	var shape := Journey.Homecoming
+	for n in 4:
+		var night := Journey.Homecoming.new()
+		night.advance(4.0)
+		for i in n:
+			t.check(night.knock() and not night.knock(),"each tap is distinct")
+			night.advance(0.45)
+		var again := Journey.Homecoming.new()
+		again.restore(JSON.parse_string(JSON.stringify(night.record())),false)
+		t.check(again.beats.size()==n and again.can_tap()==(n<3),"the ring remembers "+str(n))
+		var when := night.unfasten()
+		t.check(is_equal_approx(when,again.unfasten()) and night.hinge()==0,"the closed bolt after coming back")
+		again.advance(when-again.seconds+0.66)
+		t.check(again.hinge()>0.6 and again.hinge()<0.91 and not again.knock(),"the old signal cannot be changed once it was heard")
+		again.advance(10)
+		for role: String in shape.WHO:
+			t.check(again.inside() and again.where(role,false)==shape.STOP[role],"one more crossing the sill")
+		t.check(again.sound_match(n)==(n!=0),"the new signal can be different")
+	for corrupt: Variant in [false,{"seconds":-5,"first":"mother","beats":[1,2]},null,{"seconds":"later","first":null,"beats":[0]}]:
+		var other := Journey.Homecoming.new()
+		other.restore(corrupt,false)
+		t.check(other.seconds==0.0 and other.first=="" and other.beats.size()<=1 and other.can_tap(),"corrupt times cannot leave Masi stuck")
+	var misplaced := Journey.new()
+	t.check(misplaced.from_save({"route":"five","step":"watch","watch":{"seconds":1321,"first":"sister"}}) and misplaced.step=="home","no invented separation")
+	await _continue(_evening("with_him"))
+	if not await plays.offer("brass") or not await plays.east_walk([Vector2(6.22,-23.54)]) or not await robot.use("brass"):
+		return
+	var story: Node = main.story
+	var w: RefCounted = story.journey.watch
+	var where: float = w.seconds
+	main._pause()
+	var kept := SaveGame.read()
+	await robot.rest(3.04)
+	t.check(kept.journey.watch.beats.size()==1 and w.seconds==where,"taking a break between two knocks")
+	main._resume()
+	await _continue(kept)
+	if not await plays.offer("brass",8.0):
+		return
+	story = main.story
+	w = story.journey.watch
+	t.check(absf(w.seconds-where)<0.2 and w.can_tap(),"the cover and fade do not use up the answer time")
+	if not await robot.use("brass") or not await robot.use("brass"):
+		return
+	t.check(w.beats.size()==3 and not w.can_tap(),"the younger sister will hear all three")
+	if not await plays.east_walk([Vector2(7.23,-26.2)]):
+		return
+	await robot.until(func() -> bool: return w.hinge()>0.72,18.0,"half-way open")
+	var quarter: float = w.hinge()
+	main._pause()
+	var opening := SaveGame.read()
+	main._resume()
+	await _continue(opening)
+	story = main.story
+	if not await robot.until(func() -> bool: return story.crossing!=null and story.crossing._night!=null,7.0,"still September"):
+		return
+	w = story.journey.watch
+	t.check(absf(story.crossing.east.door.rotation.y-quarter)<0.18 and w.beats.size()==3,"the door does not close over them")
+	if not await plays.offer("meet_mother") or not await robot.use("meet_mother"):
+		return
+	t.check(story.person("grandfather").visible and story.journey.watch.first=="mother","Grandfather is here too")
+	if not await plays.offer("secret",95.0):
+		return
+	t.check("I knew it was you." in "\n".join(robot.heard),"the dark proves what she promised in July")
+	t.check(story.crossing.east.inner.night.is_empty() and story.crossing.east.door.rotation.y==0 and story.person("grandfather").visible,"the lights are out in October")
+
+
+func september() -> void:
+	await _continue(_evening("alone"))
+	if not await plays.evening("sister",0):
+		return
+	var s: Node = main.story
+	var w: RefCounted = s.journey.watch
+	t.check(w.beats.is_empty() and w.seconds>36 and w.first=="sister","there is no failed signal")
+	t.check("I let Masi" in w.remember(3,false,false),"her account of waiting belongs in the book")
+	t.check(not s.person("grandfather").visible and "The same two knocks" in "\n".join(robot.heard),"the people heard before the door was opened")
+	main._pause()
+	var saved := SaveGame.read()
+	main._resume()
+	await _continue(saved)
+	if not await plays.offer("secret",95.0):
+		return
+	t.check("waiting to hear it again" in "\n".join(robot.heard) and not main.story.person("grandfather").visible,"silence belongs to this story too")
+
+
+func late_father() -> void:
+	await _continue(_evening("gate"))
+	if not await plays.evening("father",1) or not await plays.offer("secret",80.0):
+		return
+	t.check("I went back to the pump." in "\n".join(robot.heard) and main.story.journey.watch.first=="father","the only person still outside was Father")
+	t.check(main.story.person("grandfather").visible and main.story.person("sister").visible,"all five in the yard")
+	t.check("scrap" not in main.story.journey.watch.remember(3,true,false),"a blank line never becomes a scrap in the book")

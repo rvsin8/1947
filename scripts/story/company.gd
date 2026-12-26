@@ -49,6 +49,15 @@ static func from_train(role: String, time: float, stop: Vector3) -> Vector3:
 	return EAST + _along([from,around,stop],maxf(0.0,seconds) * 1.38)
 
 
+## When Kiran goes through the arch ahead of the walkers, her father
+## makes a separate search. He never walks straight to the same door.
+static func to_pump(time: float, stop: Vector3, word: bool) -> Vector3:
+	var path := [stop, Vector3(5.70,0,3.85),Vector3(6.27,0,1.39),Vector3(6.64,0,-0.36)]
+	if word:
+		path.append_array([Vector3(6.63,0,1.52),Vector3(4,0,2.63),Vector3(2.71,0,2.17)])
+	return EAST+_along(path,maxf(0.0,time-2.50)*1.22)
+
+
 ## Two routes through the same archway wall. The group may follow Kiran
 ## into the lane even if she has stopped to talk to someone behind her.
 static func through(role: String, time: float, stop: Vector3, rear: bool) -> Vector3:

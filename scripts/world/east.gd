@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const Doorstep := preload("res://scripts/world/detail/doorstep.gd")
 const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
 const Kucha := preload("res://scripts/world/detail/kucha.gd")
 const Workroom := preload("res://scripts/world/detail/workroom.gd")
@@ -43,6 +44,7 @@ var clock_hand: Node3D
 var gate: LaneBar
 var back: LaneBar
 var door: Node3D
+var inner := Doorstep.new()
 var cup: Node3D
 var water: Node3D
 var runner_copy: Node3D
@@ -350,6 +352,7 @@ func _lane() -> void:
 			var leaf := Craft.new(22)
 			leaf.set_at(Craft.place(0.82,0,0),func() -> void: Fronts._leaves(leaf,Vector2(1.61,2.24),tint,"panels"))
 			door = leaf.hang(self,"TheThirdDoor")
+			inner.build(door)
 			door.position = THIRD + Vector3(-0.82,0,0.15)
 			_home_gate = Solid.box(self,THIRD,Vector3(1.64,4.5,0.12))
 		if i == 1:
@@ -387,6 +390,7 @@ func _yard() -> void:
 	k.box("band",Vector3(6,0.28,-32.08),Vector3(8.15,0.55,0.13))
 	k.set_at(Craft.place(8.0,0,-31.95),func() -> void: Fronts._panel_door(k,Vector2(1.42,2.12),Fronts.TEAL,"arch"))
 	k.set_at(Craft.place(4.56,2.0,-31.95),func() -> void: Fronts._window(k,Vector2(1.82,1.46),Fronts.OCHRE,"curtain",[22,74]))
+	Doorstep.inside(k)
 	Workroom.furnish(k)
 	Solid.box(self,Vector3(4.73,0.27,-31.16),Vector3(1.88,0.565,0.743))
 	_put("manji",Workroom.COT,90.0,{"spread":true})
@@ -488,6 +492,10 @@ func reflect(j: Journey, snap := false) -> void:
 	var front := j.reached("door") and not side
 	var rear := (j.reached("door") and side) or Journey.Dyer.unbarred(j)
 	var home := j.step=="home" or j.aunt_out()
+	if j.step=="watch":
+		front = false
+		rear = false
+	inner.swing(0,-2,-1,home)
 	for pair: Array in [[gate,_street_gate,front],[back,_rear_gate,rear],[door,_home_gate,home]]:
 		var body: StaticBody3D = pair[1]
 		var hinge: Node3D = pair[0]
@@ -509,6 +517,15 @@ func advance(j: Journey) -> void:
 		train.stand_at(Train.LEAVES + seconds/Train.SECONDS)
 
 
+func moonlit(j: Journey) -> void:
+	door.rotation.y = j.watch.hinge()
+	_home_gate.collision_layer = 0 if door.rotation.y>=1.18 else Solid.Layer.WORLD
+	var last: float = j.watch.beats.back() if not j.watch.beats.is_empty() else -5.0
+	inner.swing(j.watch.seconds,last,j.watch.seconds-j.watch.unfasten())
+
+
 func close_yard() -> void:
+	inner.clear_lights()
+	inner.swing(0,-2,-1)
 	door.rotation.y = 0.0
 	_home_gate.collision_layer = Solid.Layer.WORLD

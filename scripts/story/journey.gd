@@ -5,6 +5,7 @@ const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
+const Homecoming := preload("res://scripts/story/homecoming.gd")
 const Dyer := preload("res://scripts/story/dyer.gd")
 const Search := preload("res://scripts/story/search.gd")
 const Tea := preload("res://scripts/story/tea.gd")
@@ -17,9 +18,10 @@ const BOARD := ["full", "first", "pet", "blank"]
 const ARCH := ["sikh", "hindu", "muslim", "quiet", "aunt", "back"]
 const BOOK := ["human", "sikh", "name", "place", "empty"]
 const HOME := ["first", "second", "third"]
-const STEPS := ["arrive", "notice", "pump", "cup", "entrust", "pass", "door", "home", "tap", "book", "leave", "done"]
+const STEPS := ["arrive", "notice", "pump", "cup", "entrust", "pass", "door", "home", "watch", "tap", "book", "leave", "done"]
 const RAIL := ["five", "four", "two", "found", "alone", "with_him"]
 
+var watch := Homecoming.new()
 var road := PassageTime.new()
 var route := ""
 var train_notes: Array[String] = []
@@ -96,7 +98,7 @@ func party_at_board() -> float:
 ## The clock is in real playing seconds. Nothing happening while the game is
 ## paused or closed is charged to the child.
 func advance(seconds: float) -> bool:
-	if reached("tap"):
+	if reached("watch"):
 		return false
 	elapsed = minf(MAX_TIME, elapsed + maxf(seconds, 0.0))
 	if copied == "" and elapsed >= COPY_AT:
@@ -126,11 +128,19 @@ func aunt_heard() -> bool:
 
 
 func aunt_out() -> bool:
-	if not aunt_heard() or reached("tap"):
+	if not aunt_heard() or reached("watch"):
 		return false
 	if met_at>=0.0:
 		return met_at>=COPY_AT_LANE
 	return not reached("home")
+
+
+func separates() -> bool:
+	return "separated" in talked and not by_rail()
+
+
+func returns_at_night() -> bool:
+	return Homecoming.relevant(route,separates())
 
 
 func greeting() -> bool:
@@ -166,7 +176,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 
 func to_save() -> Dictionary:
-	var data: Dictionary = {"road":road.to_save()}
+	var data: Dictionary = {"road":road.to_save(),"watch":watch.record()}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "met_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "silk", "position", "talked"]:
 		data[field] = get(field)
@@ -233,6 +243,11 @@ func from_save(value: Variant) -> bool:
 	if thread is String and thread.length()<=4 and thread.replace("l","").replace("r","").is_empty():
 		hem = thread
 	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi", "wind", "dyer_gone"])
+	watch = Homecoming.new()
+	if returns_at_night() and reached("watch"):
+		watch.restore(data.get("watch"),separates())
+	elif step=="watch":
+		step = "home"
 	position = []
 	var pt: Variant = data.get("position")
 	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:

@@ -334,6 +334,13 @@ func arrange(b: String) -> void:
 		person(role).be(false)
 	for group: Dictionary in Places.LINE_BY_CARTS if away else Places.CAST[b]:
 		_bring(group)
+	if b == "train":
+		# Grandfather's pair is in the room, behind the water jar.
+		for role: String in ["father","mother","sister"]:
+			person(role).shod(true)
+	elif late or away:
+		for role: String in ["father","mother","sister","grandfather"]:
+			person(role).shod(true)
 	if b == "line":
 		_who_is_left(away)
 	var c: Array = Places.CHILD_BY_CARTS if away else Places.CHILD[b]
@@ -360,6 +367,7 @@ func _bring(group: Dictionary) -> void:
 		p.stand(spec[1], spec[2])
 		p.gaze = null
 		p.be(true)
+		p.shod(role in ["carter","lampman","reader"])
 		_equip(role)
 
 

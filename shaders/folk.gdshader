@@ -98,7 +98,7 @@ vec3 head(vec3 p, vec2 by, float angle) {
 // Packed per figure by Stride. Each leg holds displacements of
 // ankle and knee in (forward, up). Cloth shares the body motion.
 uniform vec2 ankles;
-uniform int drape = 0; // 1 wrap, 2 shawl, 3 cane, 4 loose tunic
+uniform int drape = 0; // 1 wrap, 2 shawl, 3 cane, 4 loose tunic, 5 shoes
 instance uniform vec4 plant_l = vec4(0.);
 instance uniform vec4 plant_r = vec4(0.);
 instance uniform vec4 pelvis = vec4(0.); // Up, lateral, two ankle angles
@@ -241,7 +241,10 @@ float stitches(vec2 cloth) {
 
 void fragment() {
 	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * dye * COLOR.r;
-	if (seam && thread.r > 0.0) {
+	if (drape == 5) {
+		// Cord, lining and sole share a surface with the upper.
+		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
+	} else if (seam && thread.r > 0.0) {
 		vec3 floss = OUTPUT_IS_SRGB ? thread.rgb : pow(thread.rgb, vec3(2.2));
 		c = mix(c, floss * COLOR.r, 0.85 * stitches(UV));
 	} else if (anatomy == 3) {
@@ -249,7 +252,7 @@ void fragment() {
 	}
 	c = mix(c, vec3(0.45, 0.33, 0.21) * (0.5 + 0.5 * COLOR.r), dust * smoothstep(0.42, 0.02, low));
 	// Deep folds are lit by the earth and walls around, so they turn warm rather than grey.
-	ALBEDO = c * mix(vec3(0.62, 0.49, 0.38), vec3(1.0), smoothstep(0.0, 0.9, COLOR.g));
+	ALBEDO = drape == 5 ? c : c * mix(vec3(0.62, 0.49, 0.38), vec3(1.0), smoothstep(0.0, 0.9, COLOR.g));
 	if (anatomy == 1) {
 		float part = smoothstep(0.048,0.072,local_face.y) * (1.0 - smoothstep(0.004,0.014,abs(local_face.x)));
 		ALBEDO *= mix(1.0, thread.a, part);
@@ -267,7 +270,7 @@ void fragment() {
 		float catchlight = 1.0 - smoothstep(0.00052,0.00180,length(s - vec2(-0.0026,0.0023)));
 		EMISSION = vec3(0.82,0.75,0.59) * catchlight * (1.0 - expression.x);
 	}
-	AO = COLOR.g;
+	AO = drape == 5 ? 0.87 : COLOR.g;
 	AO_LIGHT_AFFECT = 0.25;
 	NORMAL_MAP = texture(normal_tex, UV / tile).xyz;
 	NORMAL_MAP_DEPTH = relief;

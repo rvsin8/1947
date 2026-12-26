@@ -169,6 +169,7 @@ func _ride() -> void:
 			p.reparent(train,false)
 			p.stand(at[0]-Vector3(0,Train.RAIL,Train.TRACK),at[1])
 			p.be(true)
+		p.shod(true)
 		p.gaze = null
 	# Give the sliding window a clear berth at either end of the aisle.
 	for i in 2:
@@ -197,6 +198,7 @@ func _walk() -> void:
 		p.be(false)
 	for role: String in Crossing.WITH_US[j.route]:
 		story._bring({role:[Crossing.FAMILY[role][0],Vector3.ZERO,90.0]})
+		story.person(role).shod(true)
 		if role in ["father","mother"]:
 			story.person(role).carry("bundle",Vector3(0,1.07,0.24),{"size":0.16,"cloth":"madder" if role=="father" else "khes"})
 

@@ -4,6 +4,7 @@ extends Node3D
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Face := preload("res://scripts/core/face.gd")
+const Shoes := preload("res://scripts/world/shoes.gd")
 const Stride := preload("res://scripts/world/stride.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
@@ -44,6 +45,7 @@ var _turn_to: Variant = null
 var _goal: Variant = null
 var _pace := 0.0
 var _carried: Dictionary = {}
+var _pair: MeshInstance3D
 ## Moved on by the town's clock (go_along), and how far the figure steps out of the child's way.
 var _led := false
 var _aside := 0.0
@@ -69,6 +71,7 @@ func wear(asset: String) -> void:
 	for thing: Node3D in _carried.values():
 		thing.queue_free()
 	_carried.clear()
+	_pair = null
 	_holder = AssetFactory.create(asset)
 	_size = ADULT / float(MODELLED.get(asset, ADULT))
 	_holder.scale = Vector3.ONE * _size
@@ -84,6 +87,23 @@ func wear(asset: String) -> void:
 	seated = asset in ["elder", "girl", "carter"]
 	_look = Vector2.ZERO
 	_show_pose()
+
+
+## Shoes stay with the figure through the whole journey. A change of
+## figure (standing up or sitting) requires the other pair of lasts.
+func shod(on: bool) -> void:
+	if on and _pair==null and _holder!=null:
+		_pair = Shoes.pair(figure,eye/_size-0.12)
+		if _pair!=null:
+			_holder.add_child(_pair)
+			_parts.append(_pair)
+			_show_pose()
+	if _pair!=null and _pair.visible!=on:
+		_pair.visible = on
+
+
+func wearing_shoes() -> bool:
+	return _pair!=null and _pair.visible
 
 
 ## Puts something into a figure's hands. `spot` names a point in the figure, or gives one.

@@ -674,8 +674,8 @@
     },
     {
       "id": "people_clothing",
-      "claim": "People in a Lahore lane wore long loose shirts, wrapped or gathered lower garments, shawls over the head and wound turbans, and often went barefoot.",
-      "date": "1947",
+      "claim": "A late nineteenth-century description of dress in the Amritsar district mentions cotton, pagris, loose jackets, wrapped cloth, head coverings, printed cloth and trousers gathered at the foot. These garments inform the family's wardrobe.",
+      "date": "",
       "used_in": [
         "assets/meshes/father.glb",
         "assets/meshes/mother.glb",
@@ -688,9 +688,9 @@
         "assets/meshes/girl_up.glb",
         "scripts/core/asset_factory.gd"
       ],
-      "to_check": "The clothes follow photographs of refugee families supplied for their look. Confirm cut, cloth, colours and ways of winding a turban for this lane, and that nothing marks anyone's religion: the story leaves it open on purpose.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The district account describes different settings and decades, including cultivators. It is a colonial writer’s account, with sweeping judgements about religion and rank. Check the cut, wrapping, footwear and textiles against urban Lahore photographs and living memory of 1947. A turban or a colour alone cannot establish anyone's faith.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, revised edition, https://archive.org/details/gazetteer-amritsar-1893, ch. III, pp. 39–40.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -999,6 +999,21 @@
       ],
       "to_check": "Context for expectations of return. The objects and dialogue in Kiran’s family are inventions. The story does not adapt the museum family's experience.",
       "source": "The Partition Museum, Refugee Artefacts, https://www.partitionmuseum.org/museum/refugee-artefacts, Muraqqa-e-Chughtai.",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "shoes_of_the_road",
+      "claim": "By the 1890s the district gazetteer described substantial leather shoe production in Lahore and also mentioned the industry in Kasur. In the adjoining Amritsar district it described both everyday shoes and work with shoes off.",
+      "date": "",
+      "used_in": [
+        "scripts/world/shoes.gd",
+        "scripts/story/household.gd",
+        "scripts/story/september.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "These colonial accounts predate the story by over fifty years. The fastenings, seams, colours, fit and occasions for wearing shoes in this urban family are imagined. Have a Punjabi shoemaker check the construction and compare surviving pairs.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, https://archive.org/details/in.gov.ignca.30664, ch. IV B, p. 187 and ch. VI C, p. 382. Gazetteer of the Amritsar District, 1892–93, revised edition, https://archive.org/details/gazetteer-amritsar-1893, ch. III, p. 39.",
       "status": "SOURCED",
       "needs_review": true
     }

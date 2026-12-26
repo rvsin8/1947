@@ -155,6 +155,7 @@ func _cast() -> void:
 		var p := Person.new(Text.NAMES[role],spec[0])
 		east.add_child(p)
 		p.stand(spec[1],spec[2])
+		p.shod(true)
 		p.be(true)
 		story.voices[role] = p
 	# A runner holding a ledger has no reason to be classed as police or an official.
@@ -169,6 +170,7 @@ func _cast() -> void:
 	for role: String in WITH_US[j.route]:
 		var actor: Array = FAMILY[role]
 		story._bring({role:[actor[0],East.ORIGIN+actor[1],actor[2]]})
+		story.person(role).shod(true)
 	_company(0.0)
 	_looking(0.0)
 	_to_the_carts(0.0)
@@ -739,6 +741,7 @@ func _looking(delta: float) -> void:
 		east.reflect(j,delta<=0.0)
 		story.sounds.play("door",East.ORIGIN+East.THIRD,-6.0,17.0)
 	var aunt := _aunt()
+	aunt.shod(true)
 	var at := j.where_is_masi()
 	var time := j.elapsed-Journey.COPY_AT_LANE
 	if delta<=0.0:
@@ -878,6 +881,7 @@ func _at_home(later: bool) -> void:
 	if not later and j.aunt_out():
 		return
 	p.stand(Vector3(4.287,0,-30.124) if later else Search.INSIDE,-36 if not later else 93)
+	p.shod(false)
 	p.be(true)
 	p.gaze = story.player
 	if not later:

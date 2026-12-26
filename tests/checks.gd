@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2018,6 +2018,7 @@ func _rail_trip(result: String) -> void:
 			await robot.use("grandfather")
 			await plays.answer("found")
 			await robot.until(func() -> bool: return m.home.doing.grandfather == "walks", 70.0, "Grandfather sets off")
+			t.check(main.story.person("grandfather").wearing_shoes() and not main.story.stage.shoes.visible,"he has the very pair I found behind the jar")
 			await robot.follow(main.story.person("grandfather"), func() -> bool: return m.home.doing.grandfather in ["rests", "aboard"], 140.0, "walking beside Grandfather")
 		elif result == "four":
 			await robot.go(Plays.OUT_ON_SUNDAY + ROAD)
@@ -2823,11 +2824,15 @@ func door_signal() -> void:
 		return
 	w = story.journey.watch
 	t.check(absf(story.crossing.east.door.rotation.y-quarter)<0.18 and w.beats.size()==3,"the door does not close over them")
+	for r: String in ["mother","sister","father"]:
+		t.check(story.person(r).wearing_shoes(),"shod at the door after the long road, "+r)
 	if not await plays.offer("meet_mother") or not await robot.use("meet_mother"):
 		return
 	t.check(story.person("grandfather").visible and story.journey.watch.first=="mother","Grandfather is here too")
 	if not await plays.offer("secret",95.0):
 		return
+	for r: String in ["mother","sister","father","grandfather"]:
+		t.check(not story.person(r).wearing_shoes(),"shoes put away in October, "+r)
 	t.check("I knew it was you." in "\n".join(robot.heard),"the dark proves what she promised in July")
 	t.check(story.crossing.east.inner.night.is_empty() and story.crossing.east.door.rotation.y==0 and story.person("grandfather").visible,"the lights are out in October")
 
@@ -2906,3 +2911,32 @@ func footing() -> void:
 		father._process(1.0/60.0)
 	t.check(father._holder.position.length()<0.003 and bag.position.distance_to(grip)<0.004,"both return to rest together")
 	father.free()
+
+## Grandfather has just boarded, but nobody else is in the train
+## and he won't go on his own. He must stand to come down again.
+func leather() -> void:
+	for id: String in Person.Shoes.LAST:
+		var p := Person.new(id,id)
+		p.shod(true)
+		var part := p._pair
+		var count := p._parts.size()
+		var mesh := part.mesh
+		var box := mesh.get_aabb()
+		t.check(mesh.get_surface_count()==1 and box.size.y<0.11 and box.size.y>0.046 and box.position.y>=-0.004,id+" fitted for the road")
+		t.check(part.get_parent()==p._holder and p._parts.has(part),id+" both feet receive the pose")
+		p.shod(false)
+		p.shod(true)
+		t.check(p.wearing_shoes() and part==p._pair and count==p._parts.size(),id+" only one pair")
+		p.free()
+	var m := await _train_start()
+	var g: Person = main.story.person("grandfather")
+	t.check(not g.wearing_shoes() and main.story.stage.shoes.visible,"his shoes are still under the bed")
+	m.home.begin("grandfather","rises")
+	t.check(g.wearing_shoes() and not g.seated,"he stands")
+	m.home.begin("grandfather","aboard")
+	t.check(g.wearing_shoes() and g.seated,"the same shoes when he sits")
+	m.home.begin("grandfather","down")
+	t.check(g.wearing_shoes() and not g.seated,"he stands up before coming down")
+	var save: Dictionary = m.home.to_save()
+	save.people.grandfather.figure = "elder"
+	t.check(m.home.from_save(save) and not g.seated and g.wearing_shoes(),"a saved game with the old seated pose recovers")

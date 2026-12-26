@@ -521,6 +521,9 @@ func _set_out(role: String, what: String) -> void:
 			var door := Train.door(Train.OURS + 1, 1) if other else Train.door(Train.OURS, 1)
 			w.go([Ways.at("other_door" if other else "our_door")], 1.1, place[1], [door, place[0]])
 		"father down", "grandfather down":
+			if role=="grandfather":
+				p.wear("elder_up")
+				p.shod(true)
 			w.go([], 1.6, 20.0, [BY_DOOR if role == "father" else Ways.at("our_door") + Vector3(-1.1, 0, -0.4)], _out())
 		"father searches":
 			w.go([last_seen, Ways.at("forecourt"), Ways.at("road"), Ways.at("lane_door"), Ways.at("shelter"), Ways.at("lane_middle"), Ways.at("court")], HURRY, NAN, [], _out())
@@ -560,12 +563,14 @@ func _set_out(role: String, what: String) -> void:
 			pass
 		"grandfather rises":
 			p.wear("elder_up")
+			p.shod(true)
 			p.stand(HOME["grandfather"][0], HOME["grandfather"][1])
 			p.be(true)
 		"grandfather walks":
 			w.go([Ways.at("our_door")], OLD, 0.0)
 		"grandfather aboard":
 			p.wear("elder")
+			p.shod(true)
 			p.stand(INSIDE["grandfather"][0], INSIDE["grandfather"][1])
 			p.be(true)
 		"grandfather stands", "father stands", "mother stands":
@@ -588,6 +593,7 @@ func _little_one(speed: float, to: Vector3, what: String) -> void:
 	var p: Person = people["sister"]
 	if p.seated:
 		p.wear("girl_up")
+		p.shod(true)
 		p.stand(HOME["sister"][0], HOME["sister"][1])
 		p.be(true)
 	doing["sister"] = what
@@ -632,7 +638,8 @@ func from_save(data: Variant) -> bool:
 	for role in ROLES:
 		var one: Dictionary = data["people"][role]
 		var p: Person = people[role]
-		p.wear(one["figure"])
+		p.wear("elder_up" if role=="grandfather" and one.doing in ["down","stands"] else one["figure"])
+		p.shod(role!="grandfather" or one.doing!="sits")
 		p.stand(_place(one["at"]), _number(one.get("turn"), 0.0))
 		p.be(one["doing"] != "gone")
 		doing[role] = one["doing"]

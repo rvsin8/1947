@@ -61,6 +61,7 @@ func prepare() -> void:
 		if role in family:
 			var start := AT+w.where(role,alone)
 			story._bring({role:[crossing.FAMILY[role][0],start,180.0]})
+			p.shod(true)
 			if role=="father":
 				p.carry("bundle",Vector3(0.064,1.09,0.248),{"size":0.207,"cloth":"madder"})
 		elif role in REST and (role!="grandfather" or role in crossing.WITH_US[j.route]):
@@ -69,6 +70,7 @@ func prepare() -> void:
 			p.gaze = AT+Watch.LATCH
 		else:
 			p.be(false)
+	aunty.shod(false)
 	aunty.stand(w.masi(),38.0)
 	aunty.gaze = AT+Watch.LATCH
 	tick(0.0)

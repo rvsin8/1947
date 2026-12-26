@@ -29,6 +29,8 @@ var seat_eye := 0.0
 ## What carries the child along, for example a train; and where the child stands on it.
 var vehicle: Node3D
 var _on_board := Vector3.ZERO
+var aisle := Rect2()
+var _previous_board := Vector3.ZERO
 ## 0..1: leaning in to listen narrows the view.
 var attention := 0.0
 ## How fast the child is really moving, metres per second.
@@ -73,6 +75,7 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	pitch = deg_to_rad(pitch_deg)
 	seat_eye = 0.0
 	vehicle = null
+	aisle = Rect2()
 	_toggled = false
 	crouching = false
 	eye = STAND_EYE
@@ -85,7 +88,8 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 ## From now on the child stands still on something that moves.
 func ride(on: Node3D) -> void:
 	vehicle = on
-	_on_board = position - on.position
+	_on_board = position - on.global_position
+	_previous_board = _on_board
 	seat_eye = STAND_EYE
 
 
@@ -128,10 +132,10 @@ func _physics_process(delta: float) -> void:
 		if stick != Vector2.ZERO:
 			_turn(stick * delta * 2.4 * Settings.mouse_speed)
 	var wish := Vector2.ZERO
-	if can_move and seat_eye <= 0.0:
+	if can_move and (seat_eye <= 0.0 or aisle.has_area()):
 		wish = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		var low := Input.is_action_pressed("crouch") or _toggled
-		if low != crouching and (low or _headroom()):
+		if seat_eye <= 0.0 and low != crouching and (low or _headroom()):
 			crouching = low
 	elif seat_eye <= 0.0 and not can_move and not _toggled and crouching and _headroom() and not Input.is_action_pressed("crouch"):
 		crouching = false
@@ -145,7 +149,12 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		pace = 0.0
 		if vehicle != null:
-			position = vehicle.position + _on_board
+			_previous_board = _on_board
+			if aisle.has_area():
+				_on_board.x = clampf(_on_board.x + way.x * 0.68 * delta, aisle.position.x, aisle.end.x)
+				_on_board.z = clampf(_on_board.z + way.z * 0.68 * delta, aisle.position.y, aisle.end.y)
+				pace = _previous_board.distance_to(_on_board) / delta
+			position = vehicle.global_position + _on_board
 	else:
 		var from := position
 		move_and_slide()
@@ -161,7 +170,7 @@ func _process(_delta: float) -> void:
 
 
 func _step(delta: float) -> void:
-	if pace < 0.25 or not is_on_floor():
+	if pace < 0.25 or (not is_on_floor() and vehicle == null):
 		return
 	var before := _stride
 	_stride += pace * delta / (0.62 if pace > 2.9 else 0.52)
@@ -195,7 +204,8 @@ func _mark_eyes() -> void:
 func _aim() -> void:
 	if vehicle != null:
 		var shake := 0.0 if Settings.steady_view else 0.006 * sin(vehicle.position.x * 1.7) + 0.003 * sin(vehicle.position.x * 4.3)
-		camera.position = vehicle.position + _on_board + Vector3(0, eye + shake, 0)
+		var offset := _previous_board.lerp(_on_board, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+		camera.position = vehicle.global_position + offset + Vector3(0, eye + shake, 0)
 	else:
 		camera.position = _eyes_before.lerp(_eyes_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 	camera.rotation = Vector3(pitch, yaw, 0)

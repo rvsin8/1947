@@ -42,6 +42,8 @@ static func east(j: RefCounted) -> Dictionary:
 	var blue := "I never learned whether the two sisters found one another."
 	if j.copied_address:
 		blue = "The boy took the address before we could rub it out. Leela said he tore up his sheet at the bridge. She had only heard it."
+	elif j.road.scrap == "given":
+		blue = "Sakina showed me the stitch that went backwards. When I make a quilt now, I turn every fourth one the wrong way."
 	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
 		blue = "A corner of blue cloth came back with a carter. I knew the stitch. I could not say who had sewn it."
 	var entries := {

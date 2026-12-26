@@ -14,7 +14,8 @@ const Train := preload("res://scripts/world/rail/train.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 
-const ORIGIN := Vector3(420, 0, 0)
+const Road := preload("res://scripts/story/passage_time.gd")
+const ORIGIN := Vector3(Road.CITY, 0, Road.CITY_Z)
 const SLATE := Vector3(0, 1.38, 1.2)
 const PUMP := Vector3(5.8, 0, -0.8)
 const SHADE := Vector3(-5.0, 0, -1.7)
@@ -31,6 +32,7 @@ const CHALK := Color("f6e6ba")
 const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran • Lahore", "pet":"Billo • Lahore", "blank":"", "":""}
 
 var train: Train
+var street_edge: StaticBody3D
 var name_line: Label3D
 var blue_line: Label3D
 var clock_hand: Node3D
@@ -99,7 +101,10 @@ func _rim() -> void:
 	Solid.box(self, Vector3(0,-0.2,-11.9), Vector3(38,0.4,47.8))
 	Solid.box(self, Vector3(0,1,11.5), Vector3(38,2,0.3), 0, Solid.Layer.EDGE)
 	for side: int in [-1,1]:
-		Solid.box(self, Vector3(side*16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
+		if side == -1:
+			street_edge = Solid.box(self, Vector3(-16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
+		else:
+			Solid.box(self, Vector3(16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
 		for j in 5:
 			var z := 10.0-j*10.0
 			var high := k.rng.randf_range(3.5,7.8)
@@ -144,13 +149,22 @@ func _sidings(rail: bool) -> void:
 	Solid.box(self,Vector3(13.8,0.7,3.0),Vector3(3,1.4,1.9))
 	k.hang(self,"Sidings")
 	if rail:
-		var ground := Node3D.new()
-		add_child(ground)
-		ground.position = Vector3(1,-1.06,14.3-Train.TRACK)
-		train = Train.new()
-		ground.add_child(train)
-		train.build()
-		train.stand_at(510)
+		var engine := Train.new()
+		add_child(engine)
+		engine.build()
+		receive(engine)
+
+
+## Preserve the actual carriages, luggage and passengers on arrival.
+func receive(engine: Train) -> void:
+	train = engine
+	var ground := Node3D.new()
+	add_child(ground)
+	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,14.3-Train.TRACK)
+	train.reparent(ground,false)
+	train.position = Vector3(0,Train.RAIL,Train.TRACK)
+	train.stand_at(510)
+	train._open_floor(false)
 
 
 func _shelter() -> void:

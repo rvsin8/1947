@@ -26,6 +26,8 @@ const NAMES := {
 	"sakina": "Sakina",
 	"baldev": "Baldev",
 	"runner": "Runner",
+	"naseem": "Naseem",
+	"seller": "Fruit seller",
 	"runner_far": "A voice in the crowd",
 	"aunty": "Masi",
 	"voice": "Behind the door",
@@ -34,7 +36,7 @@ const NAMES := {
 }
 
 const PLATES := {
-	"july": "JULY 1947, 5:45 PM",
+	"july": "LAHORE   ·   25 JULY 1947, 5:45 PM",
 	"bundle": "SUNDAY, 10 AUGUST 1947",
 	"train": "WEDNESDAY, 13 AUGUST 1947, 7:00 AM",
 	"august": "14 AUGUST 1947 — LAHORE",
@@ -55,6 +57,7 @@ const PARTS := {
 	"train": "The morning train",
 	"august": "14 August",
 	"line": "The line",
+	"passage": "The canal and the cart road",
 	"crossing": "Amritsar • The third door",
 	"after": "Amritsar • The shop book",
 }
@@ -94,11 +97,16 @@ const TALKS := {
 		"open": true,
 		"repeats": false,
 		"lines": [
-			["father", "They have named the day. They have not named the line."],
-			["grandfather", "Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house."],
+			["father", "They have named the day."],
+			["mother", "And the paper put Lahore in West Punjab. I saw it."],
+			["father", "Until the commission draws the line. Read the small type too."],
+			["mother", "Your brother says the League got what it asked for. He says we should go now."],
+			["grandfather", "Your brother used to vote Unionist. He liked a government with room for an argument."],
+			["mother", "There was room in this house for one, too."],
+			["grandfather", "How many times have they changed the face on the rupee?"],
 			["grandfather", "Nobody will have to move.", "no_one_moves", W],
 			["mother", "How can you know that?"],
-			["grandfather", "Because the rulers changed before, and nobody had to.", "no_one_moves", C],
+			["grandfather", "The face on the coin changed. Our house stayed ours.", "no_one_moves", C],
 			["mother", "When was that?"],
 			["grandfather", "When I was young.", "no_one_moves", T],
 			["father", "You are not young now."],
@@ -523,8 +531,8 @@ const SCENES := {
 		["mother", "Tonight it has passed."],
 	],
 	"line_home": [
-		["narrator", "The radio read out names for a long time: rivers, and districts, and villages. Nobody in the courtyard knew all of them."],
-		["father", "So now there is a line."],
+		["narrator", "I could hear the radio through the wall. Father kept reading the newspaper aloud, louder and louder."],
+		["father", "Now it is public. Lahore in Pakistan. Amritsar in India."],
 		["sister", "On which side of it are we?"],
 		["father", "On this one."],
 		["mother", "My sister is on the other. She is one train away."],
@@ -533,7 +541,7 @@ const SCENES := {
 	],
 	"line_carts": [
 		["narrator", "There was no radio by the carts. The names came from mouth to mouth, and some of them were lost on the way."],
-		["father", "So now there is a line."],
+		["father", "Now it is public. Lahore in Pakistan. Amritsar in India."],
 		["sister", "On which side of it are we?"],
 		["father", "That depends on where this cart stops."],
 		["mother", "My sister does not know that we have left. She will come and look for us in our lane."],
@@ -628,7 +636,7 @@ const LEAVE_OUT := "(Leave this line empty.)"
 ## a word about how the child knew ("bare").
 const AFTER_CARD := {
 	"gate": {
-		"whole": "The card took twelve days. My aunt saw the day on it, and asked at the corner before she trusted the gate. It was nailed shut.",
+		"whole": "Our card went by hand. The day on it made my aunt ask again about the gate. By then it was nailed shut.",
 		"undated": "My aunt came to the dyers' gate with two children and a bundle. On the card, the bar still lifted.",
 	},
 	"shut": {
@@ -764,7 +772,7 @@ const IN_OTHER_WORDS := {
 	"station_road": ["The station road is open, with soldiers along it.", "The carter's cousin wrote it in a letter."],
 	"road_shut": ["The station road is shut at night.", "The lampman was turned back there himself."],
 	"line_known": ["The line is already decided.", "The newspaper said that someone in an office had said so."],
-	"no_one_moves": ["Nobody will have to move.", "Grandfather says so. Rulers changed before, and nobody had to."],
+	"no_one_moves": ["Nobody will have to move.", "The face on the rupee changed. His house stayed his."],
 	"noise_passes": ["Lamp out, door barred, sit still. It passes before first light.", "My mother and father sat through it themselves."],
 	"he_stays": ["Grandfather means to stay behind when we go.", "He told Mother so himself."],
 }

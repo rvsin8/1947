@@ -33,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["passage_clock","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1953,8 +1953,9 @@ func _rail_trip(result: String) -> void:
 	t.note("morning ends at %.2f: %s, %s, %s" % [m.clock.minute, m.how, m.home.doing, robot.at()])
 	if not t.same(m.how, result, "who is on the train"):
 		return
-	await robot.until(func() -> bool: return main.story.reading(), 680.0, "the page about " + result)
-	t.same(main.story._ending.open_pages.words, MorningText.ENDS[result], "the family count on the page")
+	if not await plays.beat("passage",680.0):
+		return
+	t.same(main.story.journey.route, result, "the family count survives departure")
 	await plays.last_pages()
 	var record := SaveGame.read()
 	t.check(record.beat == "after" and record.journey.route == result and record.journey.entry == "human","the rail outcome reaches the final book")
@@ -2054,3 +2055,84 @@ func east_reload() -> void:
 	if not await plays.find_home() or not await plays.tea_again("empty","one"):
 		return
 	await plays.last_pages()
+
+
+func passage_clock() -> void:
+	var j := Journey.new()
+	j.route = "alone"
+	var road := j.road
+	var before := Vector2.ZERO
+	for i in 8500:
+		road.advance(1.0/60.0)
+		var v := road.locomotive()
+		if v.x+0.0001<before.x or absf(v.x-before.x)>0.151 or absf(v.y-before.y)>0.014:
+			t.check(false,"journey jumps at "+str(i))
+			break
+		before = v
+	t.check(absf(road.locomotive().x-433.175)<0.002,"a carriage door arrives level with the Amritsar platform")
+	road.offer = "known"
+	road.scrap = "kept"
+	road.where = [-13.175,-0.42,25,0]
+	var other := Journey.new()
+	t.check(other.from_save(j.to_save()) and other.road.time==road.time and other.road.scrap=="kept" and other.road.where==road.where,"save holds the exact moment, viewpoint and quilt corner")
+	other.board = "blank"
+	other.record_claim("hindu")
+	t.check(other.overheard,"the name called on the road has travelled ahead")
+	other.from_save({"route":"door","road":{"time":-1,"offer":"other","where":[1421,19,14,32],"scrap":"given"}})
+	t.check(other.road.time==0 and other.road.offer=="" and other.road.scrap=="" and other.road.where.is_empty(),"a damaged road save cannot put the child outside the world")
+
+
+func country_walk() -> void:
+	await _cross_fields("gate","known")
+
+
+func country_rail() -> void:
+	await _cross_fields("alone","private")
+
+
+func _cross_fields(route: String, answer: String) -> void:
+	var data := arrival(route)
+	data.beat = "passage"
+	await _continue(data)
+	if not t.check(await plays.travel(answer),"the actual route reaches the eastern platform"):
+		return
+	var j: Journey = main.story.journey
+	t.check(j.road.scrap=="kept" and j.road.offer==answer and j.road.time>100,"the traveller kept Naseem’s corner")
+	t.check(robot.at().x>406 and main.hud.lids.closure==0.0,"the city is entered in daylight")
+	if not t.check(await plays.journey(),"the whole route through the doors and into October"):
+		return
+	t.check(j.road.scrap=="given" and j.message=="corner","Sakina receives the message without leaving a public address")
+	await plays.last_pages()
+
+
+
+func country_reload() -> void:
+	var data := arrival("five")
+	data.beat = "passage"
+	data.journey.road = {"time":59,"where":[-13.18,-0.54,0,-14],"seen":["start"]}
+	await _continue(data)
+	await plays.offer("naseem")
+	var j: Journey = main.story.journey
+	t.check(main.player.vehicle!=null and j.road.time>=59 and j.road.time<62,"Continue stands at the carriage door in the same halt")
+	t.check(await robot.use("naseem"),"she can reach the woman in the doorway")
+	await plays.answer("called",53.0)
+	await robot.rest(9.0)
+	main.story.checkpoint()
+	var record := SaveGame.read()
+	var seconds := j.road.time
+	t.check(record.beat=="passage" and record.journey.road.offer=="called" and record.journey.road.scrap=="kept","the corner is kept once")
+	await _continue(record)
+	await robot.until(func() -> bool: return main.story.passage.live,10,"return to the open carriage")
+	j = main.story.journey
+	t.check(j.road.time>=seconds-0.03 and j.road.time<seconds+0.2 and j.road.scrap=="kept","no time is charged to the player for the closed game")
+	t.check(is_instance_valid(main.story.passage._carry) and not main.story.passage._reachable(),"the corner has not returned to Naseem")
+	await robot.rest(3)
+	t.check(main.story.person("sister").get_parent()==main.story.passage.train,"a passenger returns on the train")
+	data = arrival("two")
+	data.beat = "passage"
+	data.journey.road = {"time":130.2,"where":[194.1,45.6,170,-12],"seen":["start"]}
+	await _continue(data)
+	await robot.until(func() -> bool: return main.story.passage.live,10,"return after the last cart")
+	await robot.rest(1.0)
+	t.check(not main.story.passage._reachable() and main.story.land.cart.position.x<194.0,"the westbound cart has gone despite the child waiting")
+	t.check(absf(robot.at().x-194.1)<0.12 and robot.at().y> -0.05,"return to the right side of the road")

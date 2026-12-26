@@ -348,7 +348,7 @@ func _build_far_town(town: Node3D) -> void:
 			var at := Vector3(i * 8.6 + rng.randf_range(-1.6, 1.6), -0.12, j * 8.6 + rng.randf_range(-1.6, 1.6))
 			var away := maxf(absf(at.x) * 0.9, absf(at.z))
 			var edge := 60.0 if at.z < 0.0 else 34.0
-			if away < edge or at.length() > reach or rng.randf() < 0.13:
+			if (at.x > 29.0 and at.z > -36.0 and at.z < 76.0) or away < edge or at.length() > reach or rng.randf() < 0.13:
 				continue
 			var turn := (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.08, 0.08)
 			spots[rng.randi() % 4].append(Transform3D(Basis(Vector3.UP, turn), at))
@@ -371,6 +371,8 @@ func _build_far_town(town: Node3D) -> void:
 	for i in 34:
 		var turn := rng.randf_range(-2.0, 2.0) - PI * 0.5
 		var far := rng.randf_range(62.0, 150.0)
+		if cos(turn) * far > 30.0 and sin(turn) * far > -32.0:
+			continue
 		groves[i % FAR_TREES.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(turn) * far, -0.12, sin(turn) * far)))
 	for k in FAR_TREES.size():
 		town.add_child(AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null)))

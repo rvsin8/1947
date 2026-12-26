@@ -34,6 +34,7 @@ var south_bar: Node3D
 ## Somebody has nailed a board across it: from 17 August on.
 var nailed: Node3D
 var cart_road_edge: StaticBody3D
+var field_edge: StaticBody3D
 var shutter: Node3D
 var shop_lamp: Node3D
 var room_lamp: Node3D
@@ -369,3 +370,5 @@ func _build_open_ground() -> void:
 	for e: Array in [[Vector3(25.4, 1, -18.5), Vector3(0.4, 4, 16)], [Vector3(20.5, 1, -24.9), Vector3(12, 4, 0.4)],
 			[Vector3(16.9, 1, -13.9), Vector3(0.4, 4, 3.4)], [Vector3(21.0, 1, -12.4), Vector3(10, 4, 0.4)]]:
 		cart_road_edge = Solid.box(self, e[0], e[1], 0.0, Solid.Layer.EDGE)
+		if field_edge == null:
+			field_edge = cart_road_edge

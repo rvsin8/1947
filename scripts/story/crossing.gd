@@ -1,6 +1,8 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Country := preload("res://scripts/world/country.gd")
+const PassageWords := preload("res://scripts/story/passage_text.gd")
 const East := preload("res://scripts/world/east.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Words := preload("res://scripts/story/crossing_text.gd")
@@ -46,10 +48,12 @@ func _init(teller: Node) -> void:
 
 
 func play() -> void:
-	story.hud.lids.closure = 1.0
+	var arrived: bool = story.passage!=null and is_instance_valid(story.passage.east)
+	if not arrived:
+		story.hud.lids.closure = 1.0
 	story.player.can_move = false
 	story.player.can_look = false
-	story.get_viewport().disable_3d = true
+	story.get_viewport().disable_3d = not arrived
 	story.hud.aim("")
 	story.hud.drop_hint()
 	story.hud.hush()
@@ -60,13 +64,20 @@ func play() -> void:
 		story.ambience.steam = 0.50 if j.by_rail() else 0.0
 		story.ambience.city_hum = 0.68
 		story.ambience.breeze = 0.56
-	await story.ticked
-	east = East.new()
-	add_child(east)
-	east.build(j.by_rail())
+	if arrived:
+		east = story.passage.east
+		east.reparent(self)
+	else:
+		await story.ticked
+		east = East.new()
+		add_child(east)
+		east.build(j.by_rail())
 	east.reflect(j,true)
 	_cast()
-	_place()
+	if not arrived:
+		_place()
+	if j.road.scrap=="given":
+		_show_token()
 	if east.train != null:
 		east.train.puffed.connect(func(at: Vector3,_speed: float) -> void: story.sounds.play("chuff",at,-6.0,62.0))
 	story.stage.season.change("sunday" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
@@ -75,8 +86,9 @@ func play() -> void:
 	_live = true
 	_plate()
 	story.player.can_look = true
-	story.hud.lids.move_to(0.0,1.8)
-	await story.wait(1.54)
+	if not arrived:
+		story.hud.lids.move_to(0.0,1.8)
+		await story.wait(1.54)
 	story._free()
 	while j.step != "done":
 		story.spots.clear()
@@ -298,6 +310,14 @@ func _pump() -> void:
 	_next("cup")
 
 
+func _show_token() -> void:
+	if story.voices.sakina.has_node("TheMissingCorner"):
+		return
+	var corner := Country.scrap(story.voices.sakina)
+	corner.position = Vector3(0.045,1.14,0.342)
+	corner.rotation_degrees = Vector3(68.0,-12.0,12.0)
+
+
 func _cup() -> void:
 	story.hud.aim("Take the water to the woman under the blue awning.")
 	_spot("drink","give Sakina the water",story.voices.sakina,2.50,0.47)
@@ -306,8 +326,15 @@ func _cup() -> void:
 	_held.queue_free()
 	_held = null
 	story.sounds.play("cup",East.ORIGIN+East.SHADE)
+	var carrying := j.road.scrap=="kept"
+	if carrying:
+		j.road.scrap = "given"
+		_show_token()
 	_next("entrust")
-	await story.say(Words.BLUE,true)
+	if carrying:
+		await story.say(Words.BLUE.slice(0,3)+PassageWords.TELL+Words.BLUE.slice(7),true)
+	else:
+		await story.say(Words.BLUE,true)
 
 
 func _entrust() -> void:
@@ -318,13 +345,19 @@ func _entrust() -> void:
 	if await _act() == "edit":
 		await _change()
 		return
-	await story.say(Words.REQUEST,true)
-	j.message = await story.ask(Words.MESSAGE)
+	if j.road.scrap=="given":
+		await story.say([["sakina","Now I know where they are. Rub it off. There's nothing else he needs to write."]],true)
+		j.message = "corner"
+	else:
+		await story.say(Words.REQUEST,true)
+		j.message = await story.ask(Words.MESSAGE)
 	j.address = false
 	story.sounds.play("cloth")
 	_next("pass")
 	if j.copied_address:
 		await story.say(Words.LATE)
+	elif j.message == "corner":
+		await story.say([["leela","I'll wipe the duster too."],["child","Is there any chalk left?"],["leela","For you? Plenty."]])
 	elif j.message == "refuse":
 		await story.say([["leela","I'll deal with the board. You see to your own name."],["child","Will you go with her?"],["leela","I'll go with her as far as the carts."]])
 	elif j.message == "stitch":

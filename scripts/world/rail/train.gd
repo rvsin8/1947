@@ -163,11 +163,23 @@ func stand_at(minute: float) -> void:
 	else:
 		gone = 0.0
 		speed = 0.0
+	_update(before, absf(gone) < OUT_OF_SIGHT, gone == 0.0)
+
+
+func travel(motion: Vector2, level: float) -> void:
+	var before := gone
+	_gone_before = gone
+	gone = motion.x
+	speed = motion.y
+	position.y = RAIL + level
+	_update(before, true, false)
+
+
+func _update(before: float, in_sight: bool, stands: bool) -> void:
 	if absf(gone - before) > 6.0:
 		_gone_before = gone
-	visible = absf(gone) < OUT_OF_SIGHT
+	visible = in_sight
 	position.x = gone
-	var stands := gone == 0.0
 	if stands != standing:
 		standing = stands
 		_open_floor(stands)

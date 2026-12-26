@@ -87,6 +87,7 @@ var _spun := -1.0
 var _strokes := 0
 var _next_stroke := 0.0
 var _rides := false
+var hands_over := false
 var _jumped := false
 var _people_wait := 0.0
 var _over := false
@@ -104,6 +105,7 @@ func play(kept: Dictionary) -> void:
 		story.say(Words.SCENES["night_before"])
 	station = Station.new()
 	await station.build(story.stage)
+	story.prepare_land()
 	await story.until(func() -> bool: return not story.speaking)
 	train = station.train
 	train.puffed.connect(_on_puff)
@@ -173,7 +175,7 @@ func _exit_tree() -> void:
 	if is_instance_valid(story.player):
 		story.player.vehicle = null
 		story.player.seat_eye = 0.0
-	if station != null and is_instance_valid(station):
+	if not hands_over and station != null and is_instance_valid(station):
 		station.clear()
 
 
@@ -184,7 +186,14 @@ func _tick(delta: float) -> void:
 		return
 	var seconds := clock.advance(delta)
 	if seconds > 0.0:
-		train.stand_at(clock.minute)
+		var rail_minute := clock.minute
+		if _rides and not _jumped:
+			# The first stretch bends slowly out of the station. Long
+			# conversations cannot make the coach jump past the halt.
+			var rolling := maxf(0,(clock.minute-LEAVES)*Train.SECONDS)
+			if rolling>16:
+				rail_minute = LEAVES+(16.0+8.0*(1-exp(-(rolling-16.0)/8.0)))/Train.SECONDS
+		train.stand_at(rail_minute)
 		home.tick(seconds)
 		station.open_doorway(train.standing)
 		if how == "" and clock.minute >= LEAVES:
@@ -955,6 +964,8 @@ func _afterwards() -> void:
 
 func _shut_eyes(seconds := 2.8) -> void:
 	story.spots.clear()
+	if _rides and not _jumped:
+		return
 	story.hud.aim("")
 	story.hud.drop_hint()
 	story.player.can_move = false

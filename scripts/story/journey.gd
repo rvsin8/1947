@@ -3,6 +3,7 @@ extends RefCounted
 ## can change that sheet. Erasing the board will still protect the next reader.
 const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
+const PassageTime := preload("res://scripts/story/passage_time.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 
 const COPY_AT := 120.0
@@ -15,6 +16,7 @@ const HOME := ["first", "second", "third"]
 const STEPS := ["arrive", "notice", "pump", "cup", "entrust", "pass", "door", "home", "tap", "book", "leave", "done"]
 const RAIL := ["five", "four", "two", "found", "alone", "with_him"]
 
+var road := PassageTime.new()
 var route := ""
 var train_notes: Array[String] = []
 var lost := 0
@@ -61,7 +63,7 @@ func advance(seconds: float) -> bool:
 ## A neighbour can point out a contradiction only if she actually knows
 ## the name. None of these statements changes the child's family or faith.
 func name_known() -> bool:
-	return copied == "full" or board == "full"
+	return copied == "full" or board == "full" or road.offer == "known"
 
 
 func record_claim(what: String) -> void:
@@ -77,7 +79,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 
 func to_save() -> Dictionary:
-	var data: Dictionary = {}
+	var data: Dictionary = {"road":road.to_save()}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "board", "first_board", "copied", "copied_address",
 			"water", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "position", "talked"]:
 		data[field] = get(field)
@@ -110,6 +112,8 @@ func from_save(value: Variant) -> bool:
 	route = _choice(data, "route", RAIL + Text.ENDINGS.keys())
 	if route == "":
 		return false
+	road = PassageTime.new()
+	road.restore(data.get("road"),by_rail())
 	train_notes = _array(data, "train_notes", MorningText.AFTER.keys())
 	lost = clampi(int(data.lost), 0, 100) if _number(data.get("lost")) else 0
 	step = _choice(data, "step", STEPS, "arrive")
@@ -124,7 +128,7 @@ func from_save(value: Variant) -> bool:
 	for field: String in ["water", "address", "copied_address", "overheard", "public_question"]:
 		if data.get(field) is bool:
 			set(field, data[field])
-	message = _choice(data, "message", ["stitch", "private", "refuse"])
+	message = _choice(data, "message", ["stitch", "private", "refuse", "corner"])
 	claim = _choice(data, "claim", ARCH)
 	doors = _array(data, "doors", HOME)
 	answer = _choice(data, "answer", Tea.CODE.keys())

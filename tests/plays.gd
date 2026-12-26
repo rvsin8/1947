@@ -2,6 +2,8 @@ extends RefCounted
 ## The ways a player can take through the story, walked by the robot. Each returns when the next part
 ## of the story has begun.
 
+const Fields := preload("res://scripts/world/detail/fields.gd")
+const Road := preload("res://scripts/story/passage_time.gd")
 const East := preload("res://scripts/world/east.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Robot := preload("res://tests/robot.gd")
@@ -380,14 +382,57 @@ func offer(id: String, limit := 72.0) -> bool:
 			if spot.id == id and spot.offered():
 				return true
 		return false
-	return await r.until(ready,limit,"being offered "+id+" in Amritsar")
+	if await r.until(ready,limit,"being offered "+id):
+		return true
+	var j: RefCounted = main.story.journey
+	print("  Waiting at ",r.at(),", beat ",main.story.beat,", step ",j.step,", offer ",j.road.offer,", carry ",j.road.scrap,", response ",j.message,", aim ",main.hud.aim_text,", prompt ",main.hud.prompt_text,", speech ",main.hud.spoken,", reply ",main.story.choosing())
+	return false
+
+
+func travel(what := "") -> bool:
+	if main.story.beat=="crossing":
+		return true
+	if not await beat("passage",680.0):
+		return false
+	if not await r.until(func() -> bool: return main.story.passage.live and main.player.can_move,48.0,"the road to Amritsar"):
+		return false
+	var road: Road = main.story.journey.road
+	if main.story.journey.by_rail():
+		if what!="" and road.offer=="":
+			if not await r.until(func() -> bool: return road.time>=Road.AT_HALT,57,"the train stands at the blue shelter"):
+				return false
+			if not await r.go([Vector2(194,53.76)]) or not await offer("naseem") or not await r.use("naseem"):
+				return false
+			await answer(what,50.0)
+		if not await offer("down1",142.0):
+			return false
+		if not await r.go([Vector2(420,53.76)]) or not await r.use("down1"):
+			return false
+	else:
+		var way := []
+		for point in Fields.ROUTE:
+			if point.x>r.at().x+0.15 and point.x<405:
+				if what!="" and road.offer=="" and r.at().x<194.5 and point.x>194.0:
+					way.append(Vector2(194.1,45.48))
+					if not await r.go(way) or not await offer("naseem",4.0) or not await r.use("naseem"):
+						return false
+					await answer(what,50.0)
+					way = []
+				way.append(point)
+		way.append(Vector2(407.83,47))
+		if not await r.go(way):
+			return false
+	return await beat("crossing",8.0)
 
 
 func arrive_east(name := "first") -> bool:
+	if not await travel():
+		return false
 	if not await beat("crossing",100.0) or not await offer("names"):
 		return false
 	if not main.story.journey.by_rail():
-		if not await east_walk([Vector2(10.33,3.62),Vector2(5.2,3.75),Vector2(0,3.95)]):
+		var way := [Vector2(10.33,3.62),Vector2(5.2,3.75),Vector2(0,3.95)] if r.at().x>420 else [Vector2(-10.5,6.62),Vector2(-7.9,4.02),Vector2(-4.38,3.86),Vector2(0,3.95)]
+		if not await east_walk(way):
 			return false
 	if not await east_walk([Vector2(0,3.0)]) or not await r.use("names"):
 		return false
@@ -412,7 +457,8 @@ func drink(what := "stitch") -> bool:
 		return false
 	if not await r.use("blue"):
 		return false
-	await answer(what)
+	if main.story.journey.road.scrap!="given":
+		await answer(what)
 	return await offer("arch")
 
 
@@ -482,10 +528,7 @@ func journey() -> bool:
 
 ## Turns the last pages by way of the seventeenth and Amritsar, if still to come.
 func last_pages() -> void:
-	if main.story.beat == "train":
-		await until_reading()
-		await turn_page()
-	elif main.story.beat not in ["line","crossing","after"]:
+	if main.story.beat not in ["train","line","passage","crossing","after"]:
 		await on_to_the_line()
 	if main.story.beat != "after" and not await journey():
 		return

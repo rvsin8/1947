@@ -98,7 +98,7 @@ func _watch_corner() -> void:
 
 ## Where a kept story stands, in words.
 func _where(kept: Dictionary) -> String:
-	if kept["beat"] in ["crossing","after"]:
+	if kept["beat"] in ["passage","crossing","after"]:
 		return Text.PARTS[kept.beat]
 	var morning: bool = kept["beat"] == "train"
 	var seen: Variant = kept.get("mornings" if morning else "seen", [])

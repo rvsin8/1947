@@ -330,6 +330,8 @@ func _on_said(role: String, what: String) -> void:
 			story.hud.aim(Words.AIMS["get_off"])
 		"no_room", "come":
 			story.hud.aim(Words.AIMS["run" if what == "no_room" else "train"])
+		"sets_out":
+			story.hud.aim(Words.AIMS["go_along"])
 
 
 ## One of several ways to say the same thing, each in its turn.

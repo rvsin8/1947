@@ -25,7 +25,7 @@ const AIMS := {
 	"clock": "Under the station clock. Stand there, and stand still.",
 	"lost": "The train has gone, and nobody I know is here.",
 	"father": "The train has gone. Father is still here somewhere.",
-	"home": "Go home with them.",
+	"go_along": "They are leaving for the station. Go with them.",
 }
 
 ## Lines said openly, one after the other: who, words, and what the child learns from them.

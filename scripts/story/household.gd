@@ -50,7 +50,9 @@ const HOME := {
 	"grandfather": [Vector3(1.75, 0, -0.35), 20.0],
 }
 const BY_NEIGHBOUR := Vector3(-6.72, LANE, 4.05)
+## Between two posts of the shelter, and the place in the lane from which one steps in there.
 const LAMPMAN_IN_SHELTER := Vector3(-8.15, LANE, -2.35)
+const BY_SHELTER := Vector3(-6.75, LANE, -2.25)
 const BY_LAMPMAN := Vector3(-7.15, LANE, -1.75)
 const LAMPMAN_AT_SHOP := Vector3(6.62, LANE, -11.30)
 const AT_LANE_DOOR := Vector3(-5.6, -0.06, 3.05)
@@ -436,6 +438,8 @@ func _mother_goes() -> void:
 ## Nobody has told them better: they set out for a train at twenty past nine.
 func _all_set_out() -> void:
 	said.emit("father", "sets_out")
+	if not near("mother", 12.0):
+		said.emit("mother", "ran_ahead")
 	if doing["grandfather"] == "sits":
 		said.emit("grandfather", "behind")
 	for role: String in ["father", "mother"]:
@@ -573,9 +577,9 @@ func _set_out(role: String, what: String) -> void:
 		"lampman comes":
 			w.go([LAMPMAN_AT_SHOP], 1.35, 118.0)
 		"lampman crosses":
-			w.go([LAMPMAN_IN_SHELTER], WALK, 62.0)
+			w.go([BY_SHELTER], WALK, 62.0, [LAMPMAN_IN_SHELTER])
 		"lampman leaves":
-			w.go([Ways.at("dyers_east")], 1.15)
+			w.go([Ways.at("dyers_east")], 1.15, NAN, [], [BY_SHELTER] as Array[Vector3])
 		"lampman gone":
 			p.be(false)
 	if role == "mother" and what == "enters":

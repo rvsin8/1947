@@ -309,6 +309,10 @@ const SCENES := {
 	"sister_low": [
 		["sister", "Look. When I go down low, nobody sees me."],
 	],
+	"two_hidden": [
+		["sister", "Grandfather, where have we gone?"],
+		["grandfather", "I’ve no idea. Somebody’s left two pairs of feet here."],
+	],
 	"knock": [
 		["mother", "Somebody is at the lane door."],
 	],

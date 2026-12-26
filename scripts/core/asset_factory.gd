@@ -185,10 +185,26 @@ static func create(asset_name: String, params: Dictionary = {}, coarse := false)
 
 # ---------------------------------------------------------------- people
 
+## Skin vertices nearest UV (0.255, 0.481) and (0.255, 0.571) on each
+## figure. Hair uses a separate atlas. Bind both surfaces in model space.
+const BROWS := {
+	"aunt": [Vector3(0.0268, 1.3867, 0.3111), Vector3(-0.0343, 1.3837, 0.31)],
+	"carter": [Vector3(0.0469, 1.1057, 0.4325), Vector3(-0.0193, 1.1006, 0.4417)],
+	"elder": [Vector3(0.0334, 1.1268, 0.3631), Vector3(-0.0334, 1.1268, 0.3631)],
+	"elder_up": [Vector3(0.0334, 1.4744, 0.4107), Vector3(-0.0334, 1.4744, 0.4107)],
+	"father": [Vector3(0.0369, 1.5469, 0.2412), Vector3(-0.0301, 1.5427, 0.246)],
+	"girl": [Vector3(0.0249, 0.5699, 0.1882), Vector3(-0.0335, 0.5658, 0.188)],
+	"girl_up": [Vector3(0.0227, 1.0511, 0.1194), Vector3(-0.0352, 1.0558, 0.1127)],
+	"keeper": [Vector3(0.0332, 1.548, 0.2974), Vector3(-0.0332, 1.548, 0.2974)],
+	"lampman": [Vector3(0.0693, 1.6082, 0.1795), Vector3(0.0026, 1.6108, 0.1857)],
+	"mother": [Vector3(0.0364, 1.4605, 0.1978), Vector3(-0.0236, 1.4664, 0.1909)],
+	"reader": [Vector3(0.0234, 1.4933, 0.246), Vector3(-0.0434, 1.4933, 0.246)],
+}
+
+
 ## A hand-made mesh names what each of its surfaces is made of; the look comes from here.
 static func _dress(holder: Node3D, asset_name: String) -> void:
 	# The same person standing up wears the same face and turban.
-	var who := asset_name.trim_suffix("_up")
 	var neck := holder.find_child("Neck", true, false) as Node3D
 	for part: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
@@ -196,13 +212,14 @@ static func _dress(holder: Node3D, asset_name: String) -> void:
 			if plain == null:
 				continue
 			if FOLK.has(plain.resource_name):
-				part.set_surface_override_material(i, _folk_material(plain, who, neck.position if neck != null else Vector3(0, 1.4, 0)))
+				part.set_surface_override_material(i, _folk_material(plain, asset_name, neck.position if neck != null else Vector3(0, 1.4, 0)))
 			elif SURFACES.has(plain.resource_name):
 				part.set_surface_override_material(i, material(plain.resource_name + "!"))
 
 
-static func _folk_material(plain: BaseMaterial3D, who: String, neck: Vector3) -> ShaderMaterial:
-	var key := who + plain.resource_name + str(plain.albedo_color) + str(neck)
+static func _folk_material(plain: BaseMaterial3D, asset: String, neck: Vector3) -> ShaderMaterial:
+	var who := asset.trim_suffix("_up")
+	var key := asset + plain.resource_name + str(plain.albedo_color) + str(neck)
 	if _materials.has(key):
 		return _materials[key]
 	var spec: Array = FOLK[plain.resource_name]
@@ -214,6 +231,11 @@ static func _folk_material(plain: BaseMaterial3D, who: String, neck: Vector3) ->
 		m.set_shader_parameter("normal_tex", load(FOLK_TEXTURES + str(spec[1]).replace("*", who) + "_normal.webp"))
 	m.set_shader_parameter("tile", Vector2.ONE * float(spec[2]))
 	m.set_shader_parameter("tint", plain.albedo_color)
+	if plain.resource_name in ["skin", "hair"] and BROWS.has(asset):
+		m.set_shader_parameter("brow_a", BROWS[asset][0])
+		m.set_shader_parameter("brow_b", BROWS[asset][1])
+	if plain.resource_name == "skin":
+		m.set_shader_parameter("face", 0.82 if who == "girl" else 1.0)
 	m.set_shader_parameter("neck", neck)
 	m.set_shader_parameter("pace", 0.85 + 0.3 * absf(sin(hash(who) * 0.001)))
 	for setting: String in spec[3]:

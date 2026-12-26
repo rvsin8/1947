@@ -559,11 +559,25 @@ func _say_one(line: Array) -> void:
 	_attend_to(line[0])
 	var speaker: Node3D = people.get(line[0], voices.get(line[0]))
 	if speaker != null:
+		if speaker is Person:
+			(speaker as Person).phrase(line[1], seconds)
 		sounds.speak(line[0], speaker, seconds, 1.0)
+	var sister := person("sister") if line == Text.SCENES.two_hidden[1] else null
+	if sister != null:
+		sister.react(Vector3(0.93, 0.16, 0), seconds + 0.32, seconds * 0.56)
 	var left := seconds + 0.2
+	var share_at := seconds * 0.59 + 0.2
 	while left > 0.0:
+		var previous := left
 		left -= await ticked
+		# Check the child's face just before the joke lands.
+		if is_instance_valid(sister) and previous > share_at and left <= share_at:
+			sister.gaze = player
 		if _use_now and left < seconds - 0.15:
+			if is_instance_valid(speaker) and speaker is Person:
+				(speaker as Person).phrase("", 0.0)
+			if is_instance_valid(sister):
+				sister.react(Vector3.ZERO, 0.0)
 			break
 
 
@@ -666,6 +680,7 @@ func stop_talk(id: String) -> void:
 
 
 func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
+	person(who).phrase(text, seconds)
 	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
 	if speaking or choosing():
 		return
@@ -775,13 +790,22 @@ func _radio() -> String:
 	var talk := start_talk("radio")
 	await talk.ended
 	stop_talk("radio")
+	var sister := person("sister")
+	sister.turn_to(player.global_position)
+	sister.gaze = player
 	await wait(1.2)
+	await until(func() -> bool: return not speaking)
 	await say(Text.SCENES["sister_low"])
-	look_ahead()
 	if not player.crouching:
 		hint_once("crouch", 14.0)
 	await until(func() -> bool: return player.crouching, 14.0)
 	hud.drop_hint()
+	await until(func() -> bool: return not speaking)
+	if player.crouching and player.global_position.distance_to(sister.global_position) < 3.4:
+		sister.turn_to(player.global_position)
+		await say(Text.SCENES["two_hidden"])
+	look_ahead()
+	sister.turn_to(stage.radio_pos)
 	await wait(1.6)
 	return "whisper"
 

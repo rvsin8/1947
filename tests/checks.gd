@@ -34,7 +34,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
+const GROUPS: Array[String] = ["words", "knots", "keeping", "world", "radio", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -655,6 +655,28 @@ func _details() -> void:
 
 
 # ---------------------------------------------------------------- overhearing
+
+func radio() -> void:
+	await start_game()
+	await jump("radio")
+	var story: Story = main.story
+	await robot.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 45.0, "the sister invites the child to hide")
+	var sister := story.person("sister")
+	t.check(sister.facing().dot(sister.global_position.direction_to(main.player.global_position)) > 0.9, "the sister looks towards the child")
+	robot.press(KEY_CTRL)
+	await robot.until(func() -> bool: return main.hud.spoken.contains("two pairs of feet"), 10.0, "Grandfather plays along")
+	t.check(sister.gaze == story.person("grandfather"), "she listens to Grandfather first")
+	await robot.until(func() -> bool: return sister._expression.x > 0.89, 4.0, "the shared smile")
+	t.check(sister.gaze == main.player and sister.facing().dot(sister.global_position.direction_to(main.player.global_position)) > 0.95, "she shares the joke with the child")
+	robot.release(KEY_CTRL)
+
+	sister.phrase("Is it a noise, or is it people?", 2.0)
+	sister._process(0.5)
+	t.check(sister._expression.y > 0.7 and sister._expression.x < 0, "fear")
+	sister.phrase("", 0.0)
+	sister._process(0.5)
+	t.check(sister._expression == Vector3.ZERO, "skip clears expression")
+
 
 func talk() -> void:
 	await start_game()

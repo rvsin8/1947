@@ -67,6 +67,10 @@ func capture() -> void:
 				1.44 + 4.6 * smoothstep(0.79, 1, t), 1.4, 6.3 + 50 * u * u + 5 * u
 			)
 			camera.look_at(Vector3(0, 2.1 + 9 * u, -1))
+			if "bank" in args:
+				camera.position = Vector3(36 - 28 * t, 1.4, 68)
+				camera.look_at(Vector3(0, 2, 0))
+				camera.fov = 36
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("%s%03d.png" % [args[0], i]) != OK:
 			quit(1)

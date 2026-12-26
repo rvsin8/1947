@@ -10,13 +10,14 @@ const PATH: Array[Vector2] = [
 	Vector2(1.44, 6.3),
 	Vector2(1.44, 69)
 ]
+var temple := Temple.new()
 var child := CharacterBody3D.new()
 var ticks := 0
 var index := 0
 
 
 func _initialize() -> void:
-	root.add_child(Temple.new())
+	root.add_child(temple)
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.48
 	capsule.radius = 0.23
@@ -51,6 +52,19 @@ func _physics_process(_delta: float) -> bool:
 
 
 func check_edges() -> void:
+	var surfaces := 0
+	for node in temple.get_children():
+		if node is MeshInstance3D and node.mesh is PlaneMesh:
+			surfaces += 1
+			var extent: Vector2 = node.mesh.size
+			if not extent.is_equal_approx(Vector2(164.8968, 131.6736)):
+				push_error("Water extent differs from the gazetteer dimensions")
+				quit(1)
+				return
+	if surfaces != 1:
+		push_error("Expected a single tank surface")
+		quit(1)
+		return
 	var space := child.get_world_3d().direct_space_state
 	for side in [-1, 1]:
 		for z in [16, 40, 65]:

@@ -35,12 +35,16 @@ func tank() -> void:
 			Solid.Layer.EDGE
 		)
 		bank_edge(side)
-	block(Vector3(0, -0.73, 0), Vector3(WIDTH, 0.1, LENGTH), Color("497776"))
-	# Narrow strokes of skylight on the water.
-	for i in 840:
-		var x := sin(i * 345.53) * 0.48 * WIDTH
-		var z := cos(i * 11.13) * 0.49 * LENGTH
-		block(Vector3(x, -0.67, z), Vector3(1.1 + 0.84 * sin(i), 0.01, 0.064), Color("72968a"))
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(WIDTH, LENGTH)
+	water.mesh = plane
+	water.position.y = -0.68
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/durgiana_tank.gdshader")
+	water.material_override = paint
+	add_child(water)
 	for s in [-1, 1]:
 		block(Vector3(0, -0.6, s * (BANK + 4)), Vector3(WIDTH + 16, 1.2, 8), SAND, true)
 		block(Vector3(s * (WIDTH / 2 + 4), -0.6, 0), Vector3(8, 1.2, LENGTH), SAND, true)

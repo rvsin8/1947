@@ -84,7 +84,9 @@ The [Shri Durgiana Committee's account](https://www.durgianamandir.in/shri-durgi
 
 [Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The bank gateway and historical alignment of the station approach remain outstanding. The street in the connected scene is conjectural.
 
-Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
+[View from the bank](durgiana-bank.jpg). The [water shader](../shaders/durgiana_tank.gdshader) uses one plane measuring 164.8968 × 131.6736 m. The ripples, waterline and colour are artistic choices. A reflected sightline intersects a simplified hall and dome. It omits bridge rails, people, trees and surrounding buildings. This replaces 840 small highlight boxes without adding another camera. The fragment cost on phones remains unmeasured. To reproduce the bank view, run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/bank 3 durgiana bank` and inspect frame zero.
+
+Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the water dimensions, capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
 
 ## Places of refuge
 

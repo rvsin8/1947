@@ -266,92 +266,92 @@
     },
     {
       "id": "story_day_named",
-      "claim": "In July 1947 the day of independence had been named, but the line through Punjab had not.",
+      "claim": "By 18 July the law set an appointed day of 15 August for two new Dominions. The Second Schedule provisionally included Lahore district in West Punjab. The Punjab boundary award still lay ahead.",
       "date": "1947-07",
       "used_in": [
         "scripts/story/script_text.gd"
       ],
-      "to_check": "Father says so by the radio. Confirm when the date became public and how far the boundary commission had got.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The radio conversation is placed in late July. The legal date is separate from each country's ceremonies and commemorations. The newspaper read by the family is invented.",
+      "source": "Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted, sections 1 and 4 and Second Schedule. Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, paragraphs 1 and 5 and date below the award.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "story_line_rumour",
-      "claim": "In July 1947 newspapers and people passed on the rumour that the line was already decided.",
+      "claim": "A man quotes an old newspaper in the shade. He takes a reported rumour for a decision.",
       "date": "1947-07",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "The game treats this belief as false for July. Confirm that nothing was settled then, and that such reports did appear.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "No real headline or wording is attributed to a paper. The provisional list and the unresolved award can be checked separately.",
+      "source": "Fiction. Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted, section 4(2) and Second Schedule. The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india, on uncertainty in Lahore and Gurdaspur.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
       "id": "story_line_signed",
-      "claim": "The line was signed on 12 August 1947.",
+      "claim": "The Punjab Boundary Commission chairman’s report bears the date 12 August 1947, New Delhi, and the name Cyril Radcliffe.",
       "date": "1947-08-12",
       "used_in": [
         "scripts/story/facts.gd"
       ],
-      "to_check": "Shown on the last pages. Confirm the date of the signature on the boundary award for Punjab, and what 'signed' means here.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The date on the report is distinct from publication, and does not date every decision or say when rumours reached a particular lane. The public date appears in the book.",
+      "source": "Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, final paragraph immediately before the Schedule to the Punjab award.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "story_line_shown",
-      "claim": "The line was shown to the public on 17 August 1947, two days after the new countries began.",
+      "claim": "The Punjab boundary award was made public on 17 August 1947. Lahore was in Pakistan and Amritsar in India.",
       "date": "1947-08-17",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm the day of publication, and that 'two days after' fits both countries: Pakistan first marked 14 or 15 August.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Check contemporary Lahore reactions. The script gives the date of publication, without assigning an hour or describing the two countries as celebrating the same anniversary.",
+      "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india. Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, Annexure A, especially paragraphs 2–3 and 6. Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted, sections 2 and 4.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "story_line_heard",
-      "claim": "On 17 August 1947 the line was read out on the radio, with names of rivers, districts and villages, and was passed on by mouth where there was no radio.",
+      "claim": "At home, Kiran hears a radio behind the wall while Father reads. By the carts, she hears news by word of mouth.",
       "date": "1947-08-17",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm how and at what hour the line became known in Lahore, whether the radio read out names that day, and in which language. The game describes the broadcast and does not quote it.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The two versions are family scenes. No programme, verbatim reading, receiver model, hour of transmission or claim that the full award was broadcast is implied.",
+      "source": "Fiction. For publication on this date see The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
       "id": "story_post_across",
-      "claim": "In late August 1947 a card from Lahore could still reach the other side of the line, and twelve days would have been quick.",
+      "claim": "Kiran hands one card to a railway worker to be taken across when someone can carry it. He guesses twelve days.",
       "date": "1947-08",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm whether post crossed in these weeks, by what way, and how long it took. If it did not, the card has to go by hand.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The carrier, elapsed days, eventual arrival and response are invented. No postal route, reopening date or normal delivery time is given.",
+      "source": "Family fiction. The dialogue specifies hand carriage via the station.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
       "id": "story_trains_across",
-      "claim": "A relative on the other side of the line lived one train ride from Lahore, and people still set out by train in the weeks after 17 August 1947.",
+      "claim": "Refugees travelled by rail during Partition, including in the weeks from 15 August to 8 September. The museum records a family putting a young woman and her younger brother on a train to Amritsar.",
       "date": "1947-08",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm which trains still ran, and what the journey was like. The story only says that the road and the station were at times shut; ask a historian whether that is too gentle.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The 13 August train, its time, stopping places, passengers and conditions are invented. The museum example names no train or precise date. A character's idea of one train ride cannot guarantee a through service.",
+      "source": "The Partition Museum, Archival Material, https://www.partitionmuseum.org/museum/archival-material, Migration Footage. The Partition Museum, Refugee Artefacts, https://www.partitionmuseum.org/museum/refugee-artefacts, Phulkari Coat.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -395,15 +395,15 @@
     },
     {
       "id": "story_millions_both_ways",
-      "claim": "Millions of people crossed the new line, in both directions.",
+      "claim": "In 1947 millions fled in both directions between India and Pakistan, among them Muslims heading to Pakistan and Sikhs and Hindus heading to India.",
       "date": "1947",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "Confirm the scale and the wording. The game gives no figure on purpose.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Totals differ in dates and geographic coverage. Avoid a single exact number and any assumption that every person left or chose the same path.",
+      "source": "National Army Museum, Independence and Partition, 1947, https://www.nam.ac.uk/explore/independence-and-partition-1947, section on migration. The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -513,15 +513,15 @@
     },
     {
       "id": "story_slow_post",
-      "claim": "A letter could take twelve days within Punjab in the summer of 1947.",
+      "claim": "The carter's letter is twelve days old when he retells its contents.",
       "date": "1947-07",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "Confirm that the post was that slow.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "This letter and its age are invented to distinguish a first-hand report from an old one. The carter cannot speak for mail across Punjab.",
+      "source": "Fictional letter and family conversation.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -581,16 +581,16 @@
     },
     {
       "id": "story_sunday",
-      "claim": "10 August and 17 August 1947 were Sundays and 14 August a Thursday.",
+      "claim": "10 and 17 August 1947 fell on Sundays and 14 August fell on a Thursday.",
       "date": "1947-08-10",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/packing.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "The days follow from the calendar. Confirm that a Sunday was a free day for this family and this lane, or drop the name of the day.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "These are Gregorian civil dates. No inference about shop hours or train service follows.",
+      "source": "Gregorian calendar arithmetic, independently checkable with Python datetime.date(1947,8,day).isoweekday() for days [10,14,17], returning [7,4,7]. The Punjab report paragraph 5 also gives Sunday 27 July, fourteen days before 10 August.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -962,6 +962,44 @@
       "to_check": "Review the winding pins, colour names and capacity to travel in each phase with craftspeople and readers from both sides. The story of the sparrows belongs to this family.",
       "source": "Fiction. No individual or testimony is represented.",
       "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "politics_punjab",
+      "claim": "A coalition headed by Unionist premier Khizr Hayat Tiwana included Congress and Sikh ministers after the Punjab election of 1946. It fell on 2 March 1947.",
+      "date": "",
+      "used_in": [
+        "scripts/story/script_text.gd"
+      ],
+      "to_check": "The relative who voted Unionist is fictional. Political views in a single family do not stand for all members of a faith or party.",
+      "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "trade_water",
+      "claim": "The Punjab report discussed the difficulty of dividing canal irrigation, road and rail communications and electric power systems developed across the province.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/country.gd",
+        "scripts/world/detail/majha.gd"
+      ],
+      "to_check": "The position and appearance of the in-game canal are a composite. No claim that the railway crossed at this bridge or distance.",
+      "source": "Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, paragraphs 9–12.",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "material_departure",
+      "claim": "A Lahore family left on 14 August expecting to return soon and carried very little. The museum identifies a book of paintings, published in Lahore in 1928, among the objects saved.",
+      "date": "1947-08-14",
+      "used_in": [
+        "scripts/story/script_text.gd",
+        "scripts/story/crossing.gd"
+      ],
+      "to_check": "Context for expectations of return. The objects and dialogue in Kiran’s family are inventions. The story does not adapt the museum family's experience.",
+      "source": "The Partition Museum, Refugee Artefacts, https://www.partitionmuseum.org/museum/refugee-artefacts, Muraqqa-e-Chughtai.",
+      "status": "SOURCED",
       "needs_review": true
     }
   ]

@@ -2,6 +2,7 @@ extends Node3D
 ## Someone in the story: a dressed figure that can turn its head, walk along a path and see the
 ## child. What a person looks like comes from AssetFactory; what they say comes from the story.
 
+const Arms := preload("res://scripts/world/arms.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Face := preload("res://scripts/core/face.gd")
 const Shoes := preload("res://scripts/world/shoes.gd")
@@ -28,6 +29,8 @@ var walking := false
 ## What the head turns to: a Node3D, a Vector3, or null for straight ahead.
 var gaze: Variant = null
 
+var paper_reader := false
+var _arms: Arms
 var _holder: Node3D
 var _size := 1.0
 var _parts: Array[MeshInstance3D] = []
@@ -65,6 +68,7 @@ func wear(asset: String) -> void:
 	if asset == figure:
 		return
 	figure = asset
+	_arms = Arms.new() if paper_reader and figure=="reader" else null
 	_rest = Face.resting(asset)
 	if _holder != null:
 		_holder.queue_free()
@@ -299,6 +303,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_face.advance(delta)
+	if _arms!=null:
+		_arms.pose(held("newspaper"),_size,delta,_stride,_gait)
 	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
 	_show_pose()
 
@@ -355,6 +361,8 @@ func _show_pose() -> void:
 			part.set_instance_shader_parameter(&"pelvis",_steps.body)
 			if figure=="elder_up":
 				part.set_instance_shader_parameter(&"staff",_steps.staff)
+		if _arms!=null:
+			_arms.apply(part)
 		part.set_instance_shader_parameter(&"look", turn)
 		part.set_instance_shader_parameter(&"expression", _face.expression)
 		part.set_instance_shader_parameter(&"gesture", _face.gesture)

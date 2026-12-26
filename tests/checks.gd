@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -3356,3 +3356,38 @@ func return_lane() -> void:
 	t.check(s.doings.coin=="chickpeas" and s.doings.errand=="bought","no second errand")
 	await plays.deliver()
 	t.check("I will eat half" in "\n".join(robot.heard),"the chickpeas reached home")
+
+
+func paper_hands() -> void:
+	await _continue(_at_six(159.2,Vector3(-6.3,-.1,5.32)))
+	var p: Person = main.story.person("reader")
+	if not t.check(p._arms!=null,"the reader bends at the elbow"):
+		return
+	var left := p._arms.left
+	var right := p._arms.right
+	var l := left.hand
+	var r := right.hand
+	var sampled := 0
+	var smallest := 1.0
+	var most := 0.0
+	var lost := 0.0
+	var error := 0.0
+	var arm_length := 0.0
+	for i in 700:
+		await robot.step()
+		for arm: Person.Arms.Arm in [left,right]:
+			var elbow := arm.shoulder+arm.upper*(arm.joint-arm.shoulder)
+			var fingertip := elbow+arm.lower*(arm.grip-arm.joint)
+			error = maxf(error,fingertip.distance_to(arm.hand))
+			arm_length = maxf(arm_length,absf(elbow.distance_to(fingertip)-arm.b))
+			arm_length = maxf(arm_length,absf(elbow.distance_to(arm.shoulder)-arm.a))
+		if p.held("newspaper")!=null:
+			lost = maxf(lost,maxf(left.hand.distance_to(p._arms._l),right.hand.distance_to(p._arms._r)))
+			smallest = minf(smallest,left.hand.distance_to(right.hand))
+			sampled += 1
+		most = maxf(most,maxf(l.distance_to(left.hand),r.distance_to(right.hand)))
+		l = left.hand
+		r = right.hand
+	t.check(sampled>400 and error<.00002 and arm_length<.00002,"both arms over the walk "+str([sampled,error,arm_length]))
+	t.check(lost<.025 and smallest<.22 and smallest>.13,"pinch both edges as he folds "+str([lost,smallest]))
+	t.check(most<.052 and maxf(l.y,r.y)<1.0,"his hands come away gradually "+str([most,l.y,r.y]))

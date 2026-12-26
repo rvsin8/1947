@@ -1,0 +1,73 @@
+extends RefCounted
+## Two rigid links from the shoulder to the pinch between thumb and
+## forefinger. The bend plane follows the elbow, away from the ribs.
+## Work in the unscaled figure's frame as the walking pose is applied last.
+
+class Arm:
+	var shoulder: Vector3
+	var joint: Vector3
+	var grip: Vector3
+	var pole: Vector3
+	var upper: Quaternion
+	var lower: Quaternion
+	var elbow: Vector3
+	var hand: Vector3
+	var a: float
+	var b: float
+
+	func _init(start: Vector3, hinge: Vector3, end: Vector3) -> void:
+		shoulder = start
+		joint = hinge
+		grip = end
+		pole = Vector3(signf(hinge.x)*.36,-.72,-.83)
+		a = start.distance_to(hinge)
+		b = hinge.distance_to(end)
+
+	func reach(aim: Vector3) -> void:
+		var way := aim-shoulder
+		var d := clampf(way.length(), absf(a-b)+.006,a+b-.003)
+		var along := way.normalized() if way.length_squared()>.000001 else Vector3.DOWN
+		var out := pole.slide(along)
+		if out.length_squared()<.0001:
+			out = Vector3.RIGHT.slide(along)
+		hand = shoulder + along*d
+		var edge := (a*a-b*b+d*d)/(2*d)
+		elbow = shoulder + along*edge + out.normalized()*sqrt(maxf(a*a-edge*edge,0))
+		upper = Quaternion((joint-shoulder).normalized(),(elbow-shoulder).normalized())
+		lower = Quaternion((grip-joint).normalized(),(hand-elbow).normalized())
+
+
+const LEFT := [Vector3(-.184,1.352,.049),Vector3(-.253,1.118,.106),Vector3(-.195,1.158,.412)]
+const RIGHT := [Vector3(.168,1.352,.058),Vector3(.234,1.119,.120),Vector3(.187,1.177,.389)]
+var left := Arm.new(LEFT[0],LEFT[1],LEFT[2])
+var right := Arm.new(RIGHT[0],RIGHT[1],RIGHT[2])
+var _held := false
+var _free_for := 4.0
+var _l: Vector3
+var _r: Vector3
+
+
+func pose(page: Node3D, size: float, dt: float, stride: float, walking: float) -> void:
+	if page!=null:
+		var bottom: Vector3 = page.get_meta("grip")
+		_l = (bottom + page.basis*Vector3(-.195,.142,.045))/size
+		_r = (bottom + page.basis*Vector3(.190,.165,.042))/size
+		_held = true
+		_free_for = 0.0
+		left.reach(_l)
+		right.reach(_r)
+	else:
+		if _held:
+			_held = false
+			_free_for = 0.0
+		_free_for += dt
+		var swing := .075*walking*sin(stride-.43)
+		left.reach(_l.lerp(Vector3(-.26,.827+.046*walking,.164+swing),smoothstep(.0,.93,_free_for)))
+		right.reach(_r.lerp(Vector3(.245,.846+.038*walking,.167-swing),smoothstep(.1,1.09,_free_for)))
+
+
+func apply(part: MeshInstance3D) -> void:
+	part.set_instance_shader_parameter(&"arm_l",Vector4(left.upper.x,left.upper.y,left.upper.z,left.upper.w))
+	part.set_instance_shader_parameter(&"arm_r",Vector4(right.upper.x,right.upper.y,right.upper.z,right.upper.w))
+	part.set_instance_shader_parameter(&"wrist_l",Vector4(left.lower.x,left.lower.y,left.lower.z,left.lower.w))
+	part.set_instance_shader_parameter(&"wrist_r",Vector4(right.lower.x,right.lower.y,right.lower.z,right.lower.w))

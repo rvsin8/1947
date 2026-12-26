@@ -128,6 +128,7 @@ func setup(world: LahoreStage, child: Player, screen: Hud, air: ProceduralAudio,
 	sounds = noises
 	for role: String in ROLES:
 		var p := Person.new(Text.NAMES[role])
+		p.paper_reader = role=="reader"
 		people[role] = p
 		stage.add_child(p)
 		p.be(false)
@@ -415,6 +416,8 @@ func _equip(role: String) -> void:
 		"reader":
 			if _by_day:
 				p.carry("newspaper", Vector3(0.0, 1.02, 0.37), {"wide": 0.46, "tall": 0.33}, Vector3(24, 0, 0))
+			else:
+				p.put_down("newspaper")
 		"father":
 			if not _by_day:
 				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})

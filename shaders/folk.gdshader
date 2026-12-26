@@ -45,6 +45,34 @@ instance uniform vec4 proportions = vec4(0.0, 0.0, 1.0, 0.0);
 instance uniform vec4 expression = vec4(0.0); // Blink, open, corners, brows.
 instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
+uniform bool reading = false;
+instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
+instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
+instance uniform vec4 wrist_l = vec4(0.,0.,0.,1.);
+instance uniform vec4 wrist_r = vec4(0.,0.,0.,1.);
+
+vec3 swung(vec4 q, vec3 v) {
+	return v + 2.0*cross(q.xyz,cross(q.xyz,v) + q.w*v);
+}
+
+// The kurta and both arms are a single mesh. The sleeve turns with
+// the upper arm and the rolled cuff takes some of the forearm rotation.
+void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
+	float r = step(0.,p.x);
+	vec3 shoulder = mix(vec3(-.184,1.352,.049),vec3(.168,1.352,.058),r);
+	vec3 hinge = mix(vec3(-.253,1.118,.106),vec3(.234,1.119,.120),r);
+	float w = anatomy==1 ? 1.0 : sleeve.x;
+	float joint_plane = p.z - hinge.z - .71*(p.y-hinge.y);
+	float take = anatomy==1 ? smoothstep(-.045,.078,joint_plane) : sleeve.y;
+	vec4 a = mix(arm_l,arm_r,r);
+	vec4 b = mix(wrist_l,wrist_r,r);
+	vec3 joint = shoulder+swung(a,hinge-shoulder);
+	vec3 tip = mix(shoulder+swung(a,p-shoulder),joint+swung(b,p-hinge),take);
+	p = mix(p,tip,w);
+	n = normalize(mix(n,mix(swung(a,n),swung(b,n),take),w));
+	t = normalize(mix(t,mix(swung(a,t),swung(b,t),take),w));
+}
+
 varying vec3 local_face;
 
 void act(inout vec3 p, vec3 q) {
@@ -207,6 +235,9 @@ void vertex() {
 	NORMAL = head(NORMAL, by, angle);
 	TANGENT = head(TANGENT, by, angle);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
+	if (reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) {
+		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
+	}
 	if (gait.x > 0.001) {
 		walk(VERTEX, NORMAL);
 	}

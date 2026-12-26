@@ -32,3 +32,17 @@ All three scenes are fictional. At Dera Sahib a volunteer helps the child find a
 ## Evidence still needed
 
 Obtain dated exterior and interior views, measured plans and street sheets for each precinct. Record collection, item ID, view direction, date and rights before tracing. Compare at least two fixed features per view against plans. Resolve the temple rebuild and mosque repairs by date. Check thresholds, stairs, women's and children's access and temporary closures against local testimony. No archival photograph, measured interior plan or period access register has yet been authenticated here. Modern coordinates are search aids only.
+
+## Photographic comparisons and first study
+
+The following Commons reproductions were inspected directly. Dates and attributions come from their catalogue labels. Original negatives, location identifications and continuity through August 1947 remain UNVERIFIED. No photograph is bundled as game art.
+
+* [Badshahi, attributed to 1870](https://commons.wikimedia.org/wiki/File:Badshahi_Mosque_taken_by_Unknown_Photographer_in_1870.jpg). Looking across the court, the tall central recessed arch interrupts two runs of smaller openings. Five openings can be counted on the right. The central dome rises higher than its neighbours. Match the parapet and portal edges before comparing dome heights, since the photograph is oblique. The dark screen within the portal cannot yet be dated to the game year.
+* [Dera Sahib, circa 1909](https://commons.wikimedia.org/wiki/File:Photograph_of_Gurdwara_Dera_Sahib_in_Lahore,_India_(now_Pakistan),_circa_1909.jpg). The foreground wall hides the base. Three lower openings line up beneath a smaller three-opening upper pavilion. A tall finial extends well above the dome. Do not use the foreground wall as the plinth datum.
+* [Dera Sahib, colour view labelled 1914](https://commons.wikimedia.org/wiki/File:True-colour_photograph_-_Lahore,_India_(now_Pakistan)._Sikh_Temple_in_1914_(Gurdwara_Dera_Sahib_in_Lahore).jpg). The corner angle reveals a deep projecting cornice, a pierced parapet, small open corner pavilions, panel borders and trees within the enclosure. The sky and dome lose detail in the highlights. Gold colour cannot be sampled reliably. The side is partly obscured.
+
+[Eight-second study](dera-study.mp4) • [model](../scripts/world/landmarks/dera_sahib.gd) • [camera](../tests/landmark_camera.gd)
+
+The model tests those two photographic silhouettes at child height. The square plan, four identical fronts, 13 m base, seven cusps, palette, upper chamber and clear interior floor are working hypotheses. The roof is closed. The surrounding precinct, interior fittings, murals and sacred objects are outstanding. This isolated scene stays outside the story until access and location are established. The clip uses an automated camera with a neutral background. It does not test player movement.
+
+Run `godot --headless --script tests/dera_study.gd` to probe the three openings and two wall panels on each face at 1.4 m. Run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/dera 96` for a PNG sequence at 12 frames per second playback.

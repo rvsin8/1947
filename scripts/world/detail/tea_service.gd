@@ -80,7 +80,7 @@ func _kettle() -> Node3D:
 func _hand() -> Node3D:
 	var k := Craft.new(678)
 	k.steady = true
-	k.lump("palm",Vector3(0.022,-0.003,0.002),Vector3(0.022,0.035,0.021),Offer.SKIN,20)
+	k.lump("palm",Vector3(0.022,-0.003,0.002),Vector3(0.035,0.062,0.034),Offer.SKIN,20)
 	for i in 4:
 		var y := 0.019-i*0.013
 		var pad := 0.0074-i*0.0004
@@ -111,7 +111,7 @@ func _hand() -> Node3D:
 func _sleeve(side: String) -> Node3D:
 	var k := Craft.new(16)
 	k.steady = true
-	k.lump("cloth",Vector3.ZERO,Vector3.ONE*0.046,Offer.INDIGO,18)
+	k.lump("cloth",Vector3.ZERO,Vector3.ONE*0.091,Offer.INDIGO,18)
 	k.pole("cloth",[Vector3.ZERO,Vector3.BACK*0.06,Vector3(0,-0.011,0.11),
 			Vector3(0,-0.018,0.17),Vector3(0,-0.021,0.19),Vector3(0,-0.022,0.21),
 			Vector3(0,-0.019,0.23),Vector3(0,-0.010,0.31),Vector3.BACK*0.40],

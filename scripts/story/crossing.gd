@@ -11,6 +11,7 @@ const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Book := preload("res://scripts/ui/shop_book.gd")
 const Tea := preload("res://scripts/story/tea.gd")
+const Shopkeeper := preload("res://scripts/world/detail/shopkeeper.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 
@@ -23,7 +24,7 @@ const WITH_US := {
 const FAMILY := {
 	"father":["father",Vector3(3.84,0,6.62),-13.0,Vector3(3.28,0,-26.17),-119.0],
 	"mother":["mother",Vector3(2.7,0,6.04),-12.0,Vector3(8.41,0,-29.96),-67.0],
-	"sister":["girl_up",Vector3(1.76,0,5.72),13.0,Vector3(5.89,0,-29.035),7.0],
+	"sister":["girl_up",Vector3(1.76,0,5.72),13.0,Vector3(5.798,0.014,-29.054),4.0],
 	"grandfather":["elder_up",Vector3(4.55,0,5.72),-46.0,Vector3(8.79,0.433,-25.62),-113.0],
 }
 const PUBLIC := {
@@ -44,6 +45,7 @@ var _held: Offer
 var _extend := 0.0
 var _carry := 0.0
 var _time_cue := ""
+var _keeper: Shopkeeper
 
 
 func _init(teller: Node) -> void:
@@ -595,6 +597,10 @@ func _at_home(later: bool) -> void:
 	story.person("mother").gaze = p
 	story.person("father").gaze = East.ORIGIN+Vector3(2.53,0.91,-25.66)
 	story.person("sister").gaze = story.player
+	_keeper = Shopkeeper.new()
+	if not _keeper.fit(story.person("sister")._holder):
+		_keeper.free()
+		_keeper = null
 	story.person("grandfather").gaze = story.person("sister")
 	for role: String in PUBLIC:
 		story.voices[role].be(false)
@@ -711,6 +717,7 @@ func _close() -> void:
 	var tea := east.service
 	var sister: Person = story.person("sister")
 	tea.take(story.player.camera)
+	sister.turn_to(tea.to_global(TeaService.OFFERED))
 	sister.gaze = tea.glass
 	var elapsed := 0.0
 	var poured := false
@@ -723,11 +730,25 @@ func _close() -> void:
 		elapsed += await story.ticked
 	tea.set_down()
 	story.sounds.play("cup",tea.glass.global_position,-11.0)
+	await story.wait(0.24)
+	if _keeper != null:
+		elapsed = 0.0
+		while elapsed<1.28:
+			_keeper.contact = clampf(elapsed/0.90,0.0,1.0)
+			var lift := smoothstep(0.88,1.23,elapsed)
+			tea.glass.position = TeaService.OFFERED+Vector3(0.013,0.052,-0.044)*lift
+			_keeper.socket = _keeper.to_local(tea.glass.global_position)
+			elapsed += await story.ticked
 	sister.gaze = story.player
-	await story.wait(0.68)
+	await story.wait(0.35)
 	await story.say(Words.SEND)
-	await Tea.taps(story,story.doings.tap if story.doings.tap!="" else j.answer)
+	await Tea.taps(story,story.doings.tap if story.doings.tap!="" else j.answer,_tap_back)
 	story.hud.lids.move_to(1.0,2.65)
 	await story.wait(2.75)
 	story.player.can_look = false
 	_next("done")
+
+
+func _tap_back() -> void:
+	if is_instance_valid(_keeper):
+		_keeper.knocks = 1.0

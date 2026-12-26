@@ -181,10 +181,12 @@ static func tumbler(parent: Node3D, i: int) -> Node3D:
 	return kit.hang(parent, "BrassCup")
 
 
-static func taps(s: Node, code: String) -> void:
+static func taps(s: Node, code: String, on_tap := Callable()) -> void:
 	var n: int = CODE.get(code, 2)
 	s.hud.say("", ["", "( One tap )", "( Two taps )", "( Three taps )"][n], 1.3)
 	for i in n:
+		if on_tap.is_valid():
+			on_tap.call()
 		s.sounds.play("cup")
 		await s.wait(0.17 if n == 3 else 0.32)
 	await s.wait(0.8)

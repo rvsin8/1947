@@ -2089,6 +2089,16 @@ func ledger() -> void:
 	t.check(main.story.journey.entry=="name" and not main.story.person("grandfather").visible,"a missing person is still missing")
 	if not await robot.use("pour"):
 		return
+	await robot.rest(5.75)
+	var child: Node3D = main.story.crossing._keeper
+	if t.check(is_instance_valid(child),"the younger child can take the cup"):
+		t.check(child.contact==1.0 and child.peak_stretch<1.01,"she reaches without extending her bones")
+		t.check(east.service.glass.global_position.distance_to(child.to_global(child.socket))<0.001,"her hands follow the brass")
+		t.check(east.service.glass.position.y>0.047,"the glass comes off the table")
+		var centre: Vector3 = east.service.glass.global_position + Vector3.UP*0.057
+		for i in 2:
+			var knuckle: Vector3 = child.hands[i].to_global(Vector3((1-2*i)*0.007,0,0.049))
+			t.check(absf(centre.distance_to(knuckle)-0.043)<0.004,"the fingers meet the rim on side %d" % i)
 	await plays.until_reading()
 	t.check("tea" in main.sounds.played and main.story.journey.entry=="name","the pour completes this choice")
 	t.check(main.story._ending.open_pages.words.text.contains("Billo"),"the last pages agree")

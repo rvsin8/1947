@@ -68,9 +68,9 @@ static func _stool(k: Craft) -> void:
 	for i in 7:
 		var theta := TAU*i/7.0
 		var pos := Vector3(5.252+sin(theta)*0.151,0.727+k.rng.randf()*0.046,-31.21+cos(theta)*0.161)
-		k.lump("yarn",pos,Vector3(0.058,0.062,0.064),[LEAF,TURMERIC,ROSE,INDIGO][i%4],14)
+		k.lump("yarn",pos,Vector3(0.111,0.12,0.115),[LEAF,TURMERIC,ROSE,INDIGO][i%4],14)
 	var ball := Vector3(4.87,0.631,-31.07)
-	k.lump("yarn",ball,Vector3.ONE*0.066,RED,14)
+	k.lump("yarn",ball,Vector3.ONE*0.126,RED,14)
 	k.wire("yarn",[ball,ball+Vector3(-0.07,-0.058,0.02),Vector3(4.71,0.579,-30.77),
 			Vector3(4.73,0.404,-30.76),Vector3(4.75,0.301,-30.771)],0.003,RED)
 	k.set_at(Craft.place(5.92,0.012,-31.245),func() -> void: Things.basket(k,0.28,0.368))

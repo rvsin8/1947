@@ -64,6 +64,14 @@ static func of(kind: String) -> Material:
 				m.set_shader_parameter("flies", 1.0 if kind == "wings" else 0.0)
 			"tufts":
 				m = _with(TuftShader, {"tufts_tex": DETAIL + "tufts.webp"})
+			"dotted":
+				m = _with(SurfaceShader, {"albedo_tex":"res://assets/textures/people/dots.webp",
+						"normal_tex":"res://assets/textures/people/cotton_normal.webp"})
+				m.set_shader_parameter("tile",Vector2.ONE*0.079)
+				m.set_shader_parameter("grit",0.08)
+				m.set_shader_parameter("relief",0.24)
+				m.set_shader_parameter("roughness",0.91)
+				m.set_shader_parameter("shine",0.12)
 			"phulkari":
 				m = _with(Embroidery, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":

@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
 const Punjabi := preload("res://scripts/language/punjabi.gd")
@@ -45,6 +46,7 @@ var runner_copy: Node3D
 var cup_on_step: Node3D
 var ledger: Node3D
 var written: Node3D
+var service: TeaService
 var _street_gate: StaticBody3D
 var _rear_gate: StaticBody3D
 var _home_gate: StaticBody3D
@@ -422,7 +424,6 @@ func _yard() -> void:
 		k.set_at(Craft.place(2.8+i*1.55,3.02-0.26*sin(i*PI*0.25),-30.7),func() -> void: Things.on_peg(k,[MOSS,MILK,HONEY,BLUE,FIRE][i],1.97,1.64))
 	k.set_at(Craft.place(5.55,0.002,-28.18),func() -> void: Things.rug(k,Vector2(4.0,3.06),[FIRE,BLUE,FIRE,MILK]))
 	_table(k,COUNTER,2.00,0.81,0.72)
-	k.set_at(Craft.place(6.62,0.725,-28.45),func() -> void: Things.pot(k,1.0))
 	k.set_at(Craft.place(5.46,0.727,-28.45),func() -> void: Things.plate(k,0.18))
 	k.set_at(Craft.place(3.02,0.01,-27.33),func() -> void: Things.stove(k,true))
 	k.set_at(Craft.place(2.56,0,-25.54,Vector3(0,68,0)),func() -> void: Things.bicycle(k))
@@ -504,7 +505,11 @@ func reflect(j: Journey, snap := false) -> void:
 	runner_copy.visible = j.copied == ""
 	cup.visible = j.step != "cup" and not j.reached("home")
 	cup.position = PUMP+Vector3(-0.46,0.195,0.22) if j.step == "pump" else Vector3(-5.3,0.018,-0.87)
-	cup_on_step.visible = not j.reached("tap")
+	if j.reached("tap") and service == null:
+		service = TeaService.new()
+		add_child(service)
+		service.position = COUNTER+Vector3.UP*0.72
+		service.build(cup_on_step)
 	var side := j.claim in ["back","muslim","quiet"] or j.overheard
 	var front := j.reached("door") and not side
 	var rear := j.reached("door") and side
@@ -527,15 +532,6 @@ func advance(j: Journey) -> void:
 	if train != null and train.visible:
 		var seconds := maxf(j.elapsed-Journey.TRAIN_MOVES,0.0)
 		train.stand_at(Train.LEAVES + seconds/Train.SECONDS)
-
-
-func serve() -> void:
-	cup_on_step.visible = true
-	cup_on_step.position = COUNTER+Vector3(-0.54,0.74,-0.05)
-	var tea := Craft.new(112)
-	tea.turned("gloss",Transform3D.IDENTITY,[[0.0,0.0],[0.031,0.0],[0.032,0.002],[0.0,0.002]],18,Color(0.39,0.16,0.048))
-	var milk := tea.hang(cup_on_step,"Tea")
-	milk.create_tween().tween_property(milk,"position:y",0.104,1.13)
 
 
 func close_yard() -> void:

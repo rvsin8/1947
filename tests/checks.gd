@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
@@ -34,7 +35,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2092,6 +2093,65 @@ func ledger() -> void:
 	t.check("tea" in main.sounds.played and main.story.journey.entry=="name","the pour completes this choice")
 	t.check(main.story._ending.open_pages.words.text.contains("Billo"),"the last pages agree")
 	await plays.last_pages()
+
+
+## The tea falls into an upright cup whatever the camera does. Quitting
+## while hearing the chosen knock preserves the answer.
+func service() -> void:
+	var steady := Settings.steady_view
+	for test: Array in [[1.4,55.0,0.42,false],[0.90,85.0,-0.72,true],[1.4,62.0,-0.24,true]]:
+		Settings.steady_view = test[3]
+		var trial := Node3D.new()
+		t.root.add_child(trial)
+		var camera := Camera3D.new()
+		trial.add_child(camera)
+		camera.position = Vector3(425.85,test[0],13.16)
+		camera.rotation = Vector3(test[2],0.38,0)
+		camera.fov = test[1]
+		var service_scene := TeaService.new()
+		trial.add_child(service_scene)
+		service_scene.position = Vector3(426,0.72,11.80)
+		var glass := Node3D.new()
+		trial.add_child(glass)
+		service_scene.build(glass)
+		service_scene.take(camera)
+		var valid := true
+		var last := 0.0
+		var drops := 0
+		for frame in 233:
+			camera.rotation.x = sin(frame*0.15)
+			camera.rotation.y += 0.03
+			service_scene.show_pour(frame/60.0)
+			var stream := service_scene.stream
+			var level := service_scene.surface.position.y
+			valid = valid and level>=last and level<=0.108 and glass.global_position.y>=0.72
+			last = level
+			if stream.visible:
+				drops += 1
+				var lip := service_scene.kettle.global_transform*TeaService.LIP
+				var landed := glass.to_local(stream.global_transform*Vector3(-0.022,-0.15,0))
+				valid = valid and lip.distance_to(stream.global_position)<0.001 and glass.global_basis.y.dot(Vector3.UP)>0.999
+				valid = valid and Vector2(landed.x,landed.z).length()<0.030 and landed.y>=level-0.002
+		t.check(drops>70 and valid,"tea flows from the lip into the glass at %s degrees" % test[1])
+		service_scene.set_down()
+		t.check(not service_scene.held and glass.position.is_equal_approx(TeaService.OFFERED)
+				and service_scene.kettle.position.is_equal_approx(TeaService.REST) and last>0.103,"a filled cup within reach")
+		trial.queue_free()
+		await t.process_frame
+	Settings.steady_view = steady
+	var kept := arrival("five")
+	kept.journey.merge({"step":"tap","elapsed":159.0,"copied":"first","claim":"quiet"},true)
+	await _continue(kept)
+	if not await plays.offer("secret") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("secret"):
+		return
+	await plays.answer("one")
+	await robot.rest(0.11)
+	var heard := SaveGame.read()
+	t.check(heard.journey.answer=="one" and heard.journey.step=="tap","the first tap survives a cut")
+	await _continue(heard)
+	if not await plays.offer("book",101.0):
+		return
+	t.check(main.story.journey.answer=="one" and main.story.doings.tap=="three","the two rhythms remain distinct")
 
 
 func east() -> void:

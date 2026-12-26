@@ -17,7 +17,7 @@ var _tilt := 0.0
 var _swing := 0.0
 
 
-func _init() -> void:
+func _init(wear_kara := true) -> void:
 	name = "AnEmptyCup"
 	var kit := Craft.new(25)
 	kit.steady = true
@@ -44,7 +44,7 @@ func _init() -> void:
 	kit.set_at(Craft.place(0.008,0.0718,0.051,Vector3(-14,-5,-18)),
 		func() -> void: kit.lump("palm",Vector3.ZERO,Vector3(0.012,0.0102,0.0024),NAIL,16))
 	kit.wire("palm",[Vector3(0.020,0.064,0.053),Vector3(0.022,0.067,0.053),Vector3(0.024,0.070,0.051)],0.00038,SKIN * 0.65)
-	_sleeve(kit)
+	_sleeve(kit, wear_kara)
 	kit.hang(self,"Hand",0.0,false)
 	visible = false
 
@@ -62,7 +62,7 @@ static func _digit(kit: Craft, i: int) -> void:
 	kit.pole("palm",around,radii,16,SKIN)
 
 
-static func _sleeve(kit: Craft) -> void:
+static func _sleeve(kit: Craft, wear_kara: bool) -> void:
 	var axis := Vector3(0.46,-0.59,0.82).normalized()
 	var start := Vector3(0.089,0.014,0.064)
 	var path := []
@@ -72,7 +72,8 @@ static func _sleeve(kit: Craft) -> void:
 	for j in 3:
 		kit.ring("cloth",start + axis * (0.006 + 0.006 * j),axis,0.0293,0.0017 if j == 1 else 0.00084, ROSE if j == 1 else YARN,32)
 	# A plain steel kara resting at the wrist.
-	kit.ring("metal",start - axis * 0.011,axis,0.024,0.0023,Color(0.31,0.32,0.30),40,10)
+	if wear_kara:
+		kit.ring("metal",start - axis * 0.011,axis,0.024,0.0023,Color(0.31,0.32,0.30),40,10)
 
 
 func fill() -> void:

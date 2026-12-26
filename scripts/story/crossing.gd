@@ -11,6 +11,7 @@ const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Book := preload("res://scripts/ui/shop_book.gd")
 const Tea := preload("res://scripts/story/tea.gd")
+const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 
 const WITH_US := {
@@ -632,17 +633,19 @@ func _home() -> void:
 
 
 func _sisters() -> void:
-	story.hud.aim("My sister has opened our shop again. Answer her cup with mine.")
-	_spot("secret","answer my sister",story.person("sister"),3.26)
-	_spot("spoon","tap my cup",East.COUNTER+Vector3(-0.49,0.87,0),2.14)
-	await _act()
 	var old: String = story.doings.tap
-	if old == "":
-		await story.say([["sister","You tap the cup and I'll answer. Then I'll always know it's you."]])
-	else:
-		await story.say([["sister","Billo! Have you forgotten how to get in?"]])
-	j.answer = await story.ask(Tea.REPLY)
-	checkpoint()
+	if j.answer == "":
+		story.hud.aim("My sister has opened our shop again. Answer her cup with mine.")
+		_spot("secret","answer my sister",story.person("sister"),3.26)
+		_spot("spoon","tap my cup",East.COUNTER+Vector3(-0.49,0.87,0),2.14)
+		await _act()
+		if old == "":
+			await story.say([["sister","You tap the cup and I'll answer. Then I'll always know it's you."]])
+		else:
+			await story.say([["sister","Billo! Have you forgotten how to get in?"]])
+		j.answer = await story.ask(Tea.REPLY)
+		checkpoint()
+	story.hud.aim("")
 	await Tea.taps(story,j.answer)
 	if old != "" and old != j.answer:
 		await story.say([["sister","That's somebody else's knock. Ours goes like this."]])
@@ -695,12 +698,27 @@ func _keep_entry(value: String) -> void:
 func _close() -> void:
 	story.hud.aim("Pour the first cup.")
 	_spot("pour","pour tea for my sister",story.person("sister"),2.88,0.83)
+	_spot("kettle","pick up the kettle",east.service.kettle,2.02,0.83)
 	await _act()
 	story.hud.aim("")
 	story.player.can_move = false
-	story.sounds.play("tea",East.ORIGIN+East.COUNTER,-6.0)
-	east.serve()
-	await story.wait(1.25)
+	var tea := east.service
+	var sister: Person = story.person("sister")
+	tea.take(story.player.camera)
+	sister.gaze = tea.glass
+	var elapsed := 0.0
+	var poured := false
+	while elapsed < TeaService.DURATION:
+		tea.show_pour(elapsed)
+		if not poured and elapsed>=TeaService.FIRST_DROP:
+			poured = true
+			story.sounds.play("tea")
+			story.hud.say("","( Tea pours into the brass cup. )",1.7)
+		elapsed += await story.ticked
+	tea.set_down()
+	story.sounds.play("cup",tea.glass.global_position,-11.0)
+	sister.gaze = story.player
+	await story.wait(0.68)
 	await story.say(Words.SEND)
 	await Tea.taps(story,story.doings.tap if story.doings.tap!="" else j.answer)
 	story.hud.lids.move_to(1.0,2.65)

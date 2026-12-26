@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1345,6 +1345,17 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	t.check(card._card.get_global_rect().end.y <= reply._box.get_global_rect().position.y, "the card %s lies above the answers %s, %s" % [card._card.get_global_rect(), reply._box.get_global_rect(), name])
 	reply.free()
 	card.free()
+	var scrap := Story.ShopHour.Print.new()
+	scrap.fold = "read"
+	main.add_child(scrap)
+	await robot.rest(.39)
+	_all_inside("the newspaper, "+name)
+	var last_x := -1.0
+	for b: Button in scrap._buttons:
+		var face := b.get_global_rect()
+		t.check(b.get_minimum_size().x<=b.size.x and face.size.y>24 and face.position.x>=last_x,"separate marks on newsprint, "+name)
+		last_x = face.end.x
+	scrap.free()
 	var returned := Returned.new()
 	returned.d = Doings.new()
 	returned.d.from_save({"card":{"what":"gate","how":"seen","when":"before"},"claimed":true,"reading":"pencil"})
@@ -3391,3 +3402,98 @@ func paper_hands() -> void:
 	t.check(sampled>400 and error<.00002 and arm_length<.00002,"both arms over the walk "+str([sampled,error,arm_length]))
 	t.check(lost<.025 and smallest<.22 and smallest>.13,"pinch both edges as he folds "+str([lost,smallest]))
 	t.check(most<.052 and maxf(l.y,r.y)<1.0,"his hands come away gradually "+str([most,l.y,r.y]))
+
+
+## The same paper can be read at the shelter, interrupted there and
+## found again in its next owner's door. Time passes while it is open.
+func small_type() -> void:
+	await _continue(_at_six(158.0,Vector3(-7.45,-.1,-1.82)))
+	await robot.use("print")
+	if not t.check(main.story.reply is Story.ShopHour.Print,"he holds out last week's paper"):
+		return
+	await robot.rest(.53)
+	var page: Story.ShopHour.Print = main.story.reply
+	t.check(page.fold=="seen" and page.lines.size()==2,"seeing the title isn't reading the qualification")
+	await robot.touch(page._lower.get_global_transform()*Vector2(343,92))
+	await robot.rest(1.43)
+	t.check(main.story.doings.fold=="read","touch opens the fold")
+	t.check(page.gone and page.lines==[["away","Look up"]],"the report can still be read, the paper has moved on")
+	main.story.checkpoint()
+	var half := SaveGame.read()
+	t.check(half.shops.held_at=="shelter","the eye remembers")
+	await _continue(half)
+	await robot.rest(.55)
+	page = main.story.reply
+	if not t.check(page!=null and page.gone and page.fold=="read","no second chance to write on a memory"):
+		return
+	await robot.tap(KEY_E)
+	await robot.rest(9.0)
+	await robot.go([Vector2(-6.32,-1.32),Vector2(-6.32,3.1),Vector2(-6.8,4.61)])
+	await robot.use("print_door")
+	await robot.rest(.49)
+	page = main.story.reply
+	if not t.check(page!=null and page.at_door and page.lines.size()==3,"find the sheet at the door"):
+		return
+	await robot.touch(page._top.get_global_transform()*Vector2(355,280))
+	await robot.rest(.8)
+	t.check(main.story.doings.fold=="lahore" and page.lines.size()==1,"put a ring round the place on the printed sheet")
+	await _continue(SaveGame.read())
+	await robot.rest(.6)
+	page = main.story.reply
+	if not t.check(page!=null and page.at_door and page.fold=="lahore" and page.lines.size()==1,"stop even as the pencil is going round"):
+		return
+	await robot.button(JOY_BUTTON_X)
+	await robot.rest(.4)
+	t.check(main.story.reply==null and main.story.shops.held_at=="" and not "pencil" in main.sounds.played,"lay down the sheet with a pad")
+	await _continue(_at_six(124.0,Vector3(-7.45,-.1,-1.82)))
+	await robot.use("print")
+	await plays.answer("open")
+	await robot.rest(.75)
+	await plays.answer("until")
+	await robot.rest(.58)
+	await plays.answer("away")
+	t.check(main.story.doings.fold=="until" and main.sounds.played.count("pencil")==1,"a single red line in the crease")
+	t.check(not main.story.knots.knows("line_known",Facts.Part.WHAT),"reading the Act never plants a rumour")
+	t.check("school" in "\n".join(Aftermath.shops(main.story.doings)),"the word turns up in Amritsar")
+
+
+func in_margin() -> void:
+	var kept := night_with(["line_known"],{"fold":"read"})
+	kept.beat = "tell"
+	await _continue(kept)
+	await robot.rest(.5)
+	main.story.kerchief._marks[0].grab_focus()
+	await robot.tap(KEY_E)
+	await plays.beat("bundle",47.)
+	var kitchen := "\n".join(robot.heard)
+	t.check(main.story.told=="line_known" and "In the crease." in kitchen and not Text.TOLD.line_known[0][1] in kitchen,"Father gets both accounts")
+	kept = night_with([],{"fold":"lahore"})
+	kept.beat = "bundle"
+	await _continue(kept)
+	await plays.three_things(["key","seeds","doll"])
+	await robot.go(Plays.OUT_ON_SUNDAY)
+	await robot.go(Plays.TO_NEIGHBOUR)
+	await plays.tell("neighbour","nothing")
+	t.check("width of a tonga" in "\n".join(robot.heard),"the neighbour sees a fence round Lahore")
+	t.same(main.story.knots.parts("quiet_door"),Facts.Part.WHAT|Facts.Part.CAUSE,"she explains the knock, without supplying a date")
+	await robot.go(Plays.TO_READER)
+	await plays.tell("reader","quiet_door")
+	t.check(main.story.doings.outcome("reader")=="door","something learned in return can still help somebody else")
+
+
+func half_told() -> void:
+	for case: Array in [["line_known","read"],["line_known","seen"],["station_road",""]]:
+		var kept := night_with([case[0]],{"fold":case[1]})
+		kept.beat = "tell"
+		kept.knots.heard[case[0]].parts = Facts.Part.CAUSE
+		await _continue(kept)
+		await robot.rest(.51)
+		main.story.kerchief._marks[0].grab_focus()
+		await robot.tap(KEY_E)
+		await plays.beat("bundle",47)
+		var said := "\n".join(robot.heard)
+		t.check(not Text.TOLD[case[0]][0][1] in said and not Text.SCENES.tell_paper[0][1] in said,"no invented report for "+str(case))
+		if case[1]=="read":
+			t.check("I read it myself" in said and main.story.told=="line_known","a first-hand reading is still available")
+		else:
+			t.check("the end of something" in said and main.story.told=="","Father cannot act on a road he never heard about")

@@ -223,6 +223,13 @@ func _meet(who: String) -> void:
 		await story.say([[who, about["after"]]])
 		story.look_ahead()
 		return
+	if who=="neighbour" and who not in _asked and doings.fold in ["until","lahore"]:
+		await story.say(Text.IN_THE_MARGIN[doings.fold],true)
+		# A child who didn't hear the women in July can learn the knock
+		# directly. She still hasn't heard when the hinge was oiled.
+		if not story.knots.knows("quiet_door",Facts.Part.WHAT | Facts.Part.CAUSE):
+			await story.say(Text.IN_THE_MARGIN.secret,true)
+			story._on_learned("quiet_door",Facts.Part.WHAT | Facts.Part.CAUSE)
 	await story.say(about["asks"] if not (who in _asked) else about["asks"].slice(1), true)
 	if not (who in _asked):
 		_asked.append(who)

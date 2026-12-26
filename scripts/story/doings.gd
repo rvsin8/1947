@@ -21,6 +21,8 @@ var told: Dictionary = {}
 var coin := ""
 ## Bought in time, borrowed next door, or back with both coins.
 var errand := ""
+## The report as Kiran last saw it. A pencilled circle is permanent.
+var fold := ""
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -68,10 +70,14 @@ func first_of(things: Array[String]) -> String:
 	return ""
 
 
+func past_the_fold() -> bool:
+	return fold in ["read","until","lahore"]
+
+
 func to_save() -> Dictionary:
 	return {
 		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
-		"errand":errand, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"errand":errand, "fold":fold, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
 		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
 
@@ -84,6 +90,7 @@ func from_save(data: Variant) -> void:
 	told.clear()
 	coin = ""
 	errand = ""
+	fold = ""
 	missed = ""
 	answer = ""
 	held_hand = false
@@ -116,6 +123,8 @@ func from_save(data: Variant) -> void:
 				tell(person, fact, whole is bool and whole)
 	if data.get("errand") in ["bought","shut","borrowed","empty"]:
 		errand = data.errand
+	if data.get("fold") in ["seen","read","until","lahore"]:
+		fold = data.fold
 	var left: Variant = data.get("coin", "")
 	if left is String and left in ["chickpeas", "coin"] and errand in ["","bought"]:
 		coin = left

@@ -395,6 +395,18 @@ const SCENES := {
 	"deliver_coin": [
 		["mother", "And a coin. You could have kept quiet about it."],
 	],
+	"tell_paper": [
+		["child", "The man said the line was decided."],
+		["child", "It did say Lahore. But there was an ‘until’."],
+		["father", "Where?"],
+		["child", "In the crease."],
+		["father", "I read that sheet at breakfast. I never opened it."],
+	],
+	"old_paper": [
+		["child", "He left out a word. Until. Until they decide."],
+		["father", "Yes. I went to look at the list again."],
+		["father", "I put my finger on our name. As if I could hold it there."],
+	],
 	"tell_nothing": [
 		["father", "Nothing. That is also an answer."],
 	],
@@ -767,6 +779,28 @@ const SISTER := {
 
 ## People in the lane on 10 August: what they ask, what they say to the blankets, what they make of
 ## something that the child knows only by half, and what they say afterwards.
+const IN_THE_MARGIN := {
+	"until": [
+		["neighbour","Was that your red pencil round ‘until’?"],
+		["child","I borrowed it."],
+		["neighbour","I've a whole shelf of those. Until it rains. Until your uncle comes back."],
+		["neighbour","Until we need the good flour."],
+		["child","And when is that?"],
+		["neighbour","Today. Come over when you smell it."],
+	],
+	"lahore": [
+		["neighbour","Somebody put a little red fence round Lahore."],
+		["child","It was me."],
+		["neighbour","Where have you put the gate? My sister has to come in from Amritsar."],
+		["child","Give it back. I'll rub a bit out."],
+		["neighbour","Just the width of a tonga. She brings a great deal of luggage."],
+	],
+	"secret": [
+		["neighbour","Come the way your mother does. Knock low, twice."],
+		["neighbour","I oiled that hinge myself. You won't hear a sound."],
+	],
+}
+
 const GOODBYES := {
 	"carter": {
 		"asks": [

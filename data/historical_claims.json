@@ -1017,6 +1017,46 @@
       "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, https://archive.org/details/in.gov.ignca.30664, ch. IV B, p. 187 and ch. VI C, p. 382. Gazetteer of the Amritsar District, 1892–93, revised edition, https://archive.org/details/gazetteer-amritsar-1893, ch. III, p. 39.",
       "status": "SOURCED",
       "needs_review": true
+    },
+    {
+      "id": "small_type",
+      "claim": "The five Lahore Division districts provisionally listed for West Punjab were Gujranwala, Gurdaspur, Lahore, Sheikhupura and Sialkot. The boundary award could alter the list.",
+      "date": "1947-07-18",
+      "used_in": [
+        "scripts/ui/small_type.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "The headline, advertisement, drawing, readers and note are fictional. Check the district lettering and period plausibility of a shared report dated 19 July.",
+      "source": "Section 4(2) and Second Schedule, Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "small_hearings",
+      "claim": "Public sittings in Lahore ran 21–31 July, except Sunday 27 July. Counsel for Congress, the Muslim League and Sikh members of the Punjab Legislative Assembly presented the main arguments. Other parties also appeared.",
+      "date": "1947-07-25",
+      "used_in": [
+        "scripts/ui/small_type.gd",
+        "scripts/story/shop_hour.gd"
+      ],
+      "to_check": "The invented pencil note gives a partial account. No particular appearance or submission on 25 July is asserted.",
+      "source": "Paragraph 5, pp. 10–11, Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "small_errand",
+      "claim": "The closing hour, the paper on the door and a debt of one onion belong to this invented household and lane.",
+      "date": "1947-07-25",
+      "used_in": [
+        "scripts/story/shop_hour.gd",
+        "scripts/story/story.gd",
+        "scripts/story/script_text.gd"
+      ],
+      "to_check": "Review the domestic details with families familiar with the city. No market-wide closing hour is implied.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

@@ -461,7 +461,7 @@ func _physics_process(delta: float) -> void:
 	if shops.live:
 		shops.advance(self,delta)
 	_since_knock += delta
-	var listens := _use_down and not speaking and kerchief == null and _held_on == null
+	var listens := _use_down and not speaking and not choosing() and _held_on == null
 	var closest := 1.0 if absorbed else 0.0
 	for t in talks:
 		t.advance(delta, player, listens)
@@ -1126,8 +1126,18 @@ func _tell() -> String:
 	told = id
 	if id == "":
 		await say(Text.SCENES["tell_nothing"], true)
+	elif id=="line_known" and doings.past_the_fold():
+		var report: Array = Text.SCENES.tell_paper.duplicate()
+		if not knots.knows(id,Facts.Part.WHAT):
+			report[0] = ["child","I couldn't hear him. So I read it myself."]
+		await say(report,true)
+	elif not knots.knows(id,Facts.Part.WHAT):
+		# A source or a date alone cannot put the missing claim in
+		# Father's mouth on the night of 14 August.
+		told = ""
+		await say(Text.SHOWN.no_what,true)
 	else:
-		await say([["child", Facts.words(id, Facts.Part.WHAT, month) if knots.knows(id, Facts.Part.WHAT) else Text.SHOWN["no_what"][0][1]]], true)
+		await say([["child", Facts.words(id, Facts.Part.WHAT, month)]], true)
 		await say(Text.TOLD[id], true)
 	hud.aim("")
 	spots.clear()
@@ -1438,6 +1448,10 @@ func _weigh(id: String) -> void:
 				_open_way("gate", id)
 			else:
 				await say(Text.ANSWERS[id + "_alone"], true)
+		"line_known":
+			await say(Text.SCENES.old_paper if doings.past_the_fold() else Text.ANSWERS.line_known,true)
+			_undo(id)
+			_answered.append(id)
 		"he_stays":
 			await say(Text.ANSWERS["he_stays"], true)
 			_answered.append(id)

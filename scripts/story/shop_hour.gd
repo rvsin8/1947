@@ -1,6 +1,7 @@
 extends RefCounted
 ## Friday, 25 July. A paper makes its fifth visit, the lampman
 ## sets off, and a shutter comes down at half past six.
+const Print := preload("res://scripts/ui/small_type.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Person := preload("res://scripts/world/person.gd")
@@ -30,6 +31,8 @@ var elapsed := 0.0
 var sale := ""
 var live := false
 var child: Array = []
+var held_at := ""
+var _page: Print
 var heard := {}
 var _saved := 0.0
 var _return_for := 0.0
@@ -69,6 +72,8 @@ func read(data: Variant) -> void:
 	elapsed = clampf(data.get("elapsed"), 0.0, SHUT) if _number(data.get("elapsed")) else 0.0
 	if data.get("sale") in ["serve","change","leave"]:
 		sale = data.sale
+	if data.get("held_at") in ["door","shelter"] and sale=="":
+		held_at = data.held_at
 	var at: Variant = data.get("child")
 	if at is Array and at.size()==6 and at.slice(0,5).all(_number) and absf(at[0]) <= 12.0 and at[2]>=-14.16 and at[2]<=9.75 and absf(at[1])<.65 and absf(at[3])<3600 and absf(at[4])<=90:
 		child = at.duplicate()
@@ -85,7 +90,7 @@ func record(s: Node) -> Dictionary:
 		for talk in s.talks:
 			heard[talk.title] = talk.snapshot()
 		_saved = elapsed
-	return {"elapsed":elapsed, "sale":sale, "child":child.duplicate(), "talks":heard.duplicate(true)}
+	return {"elapsed":elapsed, "sale":sale, "held_at":held_at, "child":child.duplicate(), "talks":heard.duplicate(true)}
 
 
 func begin(s: Node) -> void:
@@ -117,6 +122,14 @@ func begin(s: Node) -> void:
 	if not continued:
 		_on_the_road(s,-0.01)
 	_fifth_house(s)
+	if sale=="":
+		if paper_is_out():
+			s.add_spot("print","read past his thumb",s.person("reader"),_open.bind(s,"shelter")).reaching(1.83).only(
+				func() -> bool: return paper_is_out() and not s.player.crouching)
+		s.add_spot("print_door","look at the folded paper",lane.folded_paper.global_position+Vector3.UP*.17,_open.bind(s,"door")).reaching(1.88).only(
+			func() -> bool: return elapsed>TURN and lane.folded_paper.visible and not s.player.crouching and not s._borrowing)
+		if held_at!="":
+			_open(s, held_at)
 
 
 func _show_day(s: Node) -> void:
@@ -197,6 +210,9 @@ func advance(s: Node, dt: float) -> void:
 	_show_day(s)
 	var important := false
 	if before < FOLD and elapsed >= FOLD:
+		if is_instance_valid(_page):
+			_page.gone = true
+		s.drop_spot("print")
 		s.stop_talk("shelter")
 		s.sounds.play("paper",s.person("reader").position)
 		important = true
@@ -238,3 +254,40 @@ func finish(s: Node) -> void:
 			p.halt()
 			p.walk(_paths[run[1]],run[3])
 	_paths.clear()
+
+
+func _changed(sound: String, s: Node) -> void:
+	if sound!="":
+		s.sounds.play(sound,null,-6.)
+	s.doings.fold = _page.fold
+	s._keep()
+
+
+func _open(s: Node, where: String) -> void:
+	if _page!=null:
+		return
+	var was: String = s.doings.fold
+	if was=="":
+		s.doings.fold = "seen"
+	held_at = where
+	_page = Print.new()
+	_page.fold = s.doings.fold
+	_page.at_door = where=="door"
+	_page.gone = not paper_is_out() and not _page.at_door
+	_page.handled.connect(_changed.bind(s))
+	s.sounds.play("paper",null,-7.0)
+	s._keep()
+	s.doings.fold = await s.ask([],_page)
+	held_at = ""
+	_page = null
+	s._keep()
+	s.sounds.play("paper",null,-9.0)
+	if where=="shelter" and not paper_is_out():
+		s.think("The paper was halfway down the lane." if elapsed<SLIP else "I could see it sticking out of her door.")
+	elif was!=s.doings.fold and s.doings.fold in ["until","lahore"]:
+		if where=="door":
+			s.think("I put it back with my circle on the outside.")
+		else:
+			s.think("He lent me his pencil. It had been sharpened at both ends.")
+	elif was in ["","seen"] and s.doings.fold=="read":
+		s.think("Until. That word had been under his thumb.")

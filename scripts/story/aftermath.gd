@@ -33,6 +33,13 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 
 static func shops(doings: Doings) -> Array[String]:
 	var out: Array[String] = []
+	match doings.fold:
+		"until":
+			out.append("I put a ring round ‘until’. At school in Amritsar I found the same word in the first line of a sum. I drew the ring again.")
+		"lahore":
+			out.append("For years, whenever I wrote Lahore, I drew a little red circle round it. The name fitted exactly.")
+		"read":
+			out.append("It was a long time before I could fold a newspaper without first reading all the words along the crease.")
 	if doings.errand=="borrowed":
 		out.append("In July we owed the woman across the lane a purple onion. We used to send things over in the morning and get them back by supper.")
 	elif doings.errand=="empty":

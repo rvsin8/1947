@@ -62,6 +62,8 @@ var _by_day := true
 var told := ""
 ## What the child has carried, passed on and answered.
 var doings := Doings.new()
+var _post := {}
+var _sunday: Seventeenth
 ## The ways through the night that the family has agreed to.
 var ways := {"door": false, "gate": false, "stay": false}
 ## Endings already seen, in any run, and ways in which the morning of the train has gone.
@@ -145,13 +147,16 @@ func _keep() -> void:
 		"august":
 			_night = data.duplicate(true)
 		"line":
-			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
+			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night,
+					"post": _sunday.record() if is_instance_valid(_sunday) else _post})
 		"passage", "crossing", "after":
 			data.merge({"way":way,"answered":_answered.duplicate(),"journey":journey.to_save()})
 	SaveGame.write(data)
 
 
 func checkpoint() -> void:
+	if beat == "line" and is_instance_valid(_sunday):
+		_keep()
 	if beat == "train" and morning != null:
 		morning.checkpoint()
 	if beat == "passage" and passage != null:
@@ -172,6 +177,7 @@ func restore(data: Dictionary) -> bool:
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))
 	beat = at
+	_post = data.post.duplicate(true) if beat=="line" and data.get("post") is Dictionary else {}
 	if beat == "train":
 		var first: Variant = data.get("dawn", {})
 		_dawn = first if first is Dictionary else {}
@@ -1209,10 +1215,10 @@ func _line() -> String:
 	await wait(0.8)
 	hud.lids.move_to(0.0, 2.6)
 	await wait(2.2)
-	var day := Seventeenth.new(self)
-	day.name = "Seventeenth"
-	add_child(day)
-	await day.play()
+	_sunday = Seventeenth.new(self)
+	_sunday.name = "Seventeenth"
+	add_child(_sunday)
+	await _sunday.play(_post)
 	hud.drop_hint()
 	spots.clear()
 	player.can_move = false
@@ -1223,7 +1229,9 @@ func _line() -> String:
 	await wait(3.0)
 	await say(Text.SCENES["line_end_carts" if way == "gate" else "line_end_home"])
 	await wait(0.8)
-	day.queue_free()
+	_sunday.queue_free()
+	_sunday = null
+	_post.clear()
 	journey.route = way
 	arrange("passage")
 	return "passage"

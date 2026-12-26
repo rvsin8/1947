@@ -38,7 +38,7 @@ const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -2947,3 +2947,67 @@ func leather() -> void:
 	var save: Dictionary = m.home.to_save()
 	save.people.grandfather.figure = "elder"
 	t.check(m.home.from_save(save) and not g.seated and g.wearing_shoes(),"a saved game with the old seated pose recovers")
+
+## Close the game between sentences, including a line deliberately
+## left unwritten. Once in the lampman's hands the card is out of mine.
+func card_dry() -> void:
+	var night := night_with(["quiet_door", "dyers_gate"])
+	var data := night.duplicate(true)
+	data.merge({"beat":"line","way":"door","night":night,"seen":["door"]},true)
+	await _continue(data)
+	await plays.look_round()
+	if not await robot.go([Vector2(0.05,2.75),Vector2(-1.9,3.3),Vector2(-3.4,3.05),Vector2(-5.5,3.0),Vector2(-6.7,4.0),Vector2(-7.2,4.4)]):
+		return
+	if not await robot.use("look_door"):
+		return
+	await _hears("moves under one finger")
+	var at: Vector3 = robot.at()
+	main._pause()
+	var save := SaveGame.read()
+	main._resume()
+	t.check(save.post.stage=="look" and save.post.looked==["door"],"the door we tried")
+	await _continue(save)
+	await plays.look_round()
+	t.check(robot.at().distance_to(at)<0.081 and "door" in main.story._sunday.looked,"still by that door")
+	if not await robot.go([Vector2(-6.7,4.0),Vector2(-5.5,3.0),Vector2(-3.4,3.05),Vector2(-1.9,3.3),Vector2(0.05,2.75),Vector2(2.2,0.8),Vector2(2.9,-0.2)]):
+		return
+	if not await robot.use("write"):
+		return
+	await plays.answer("door")
+	for row in ["how","when"]:
+		if not await robot.until(func() -> bool: return main.story.reply!=null,10,"room for "+row):
+			return
+		main._pause()
+		save = SaveGame.read()
+		main._resume()
+		t.check(save.post.stage=="write" and save.post.writing.what=="door" and not save.post.writing.has(row),"the line in ink, up to "+row)
+		await _continue(save)
+		if not await robot.until(func() -> bool: return main.story.reply!=null,18,"back at "+row):
+			return
+		var page: Node = main.story._sunday._view
+		t.check(page._rows[0].text==Text.CARD.what.door and page._rows[0].visible_ratio==1,"the ink was dry")
+		t.check(not main.story.hud.aim_text.contains("Look round"),"no second look once we have written")
+		await plays.answer("none" if row=="how" else "thursday")
+	if not await plays.offer("give_card",42):
+		return
+	await robot.rest(0.76)
+	main._pause()
+	save = SaveGame.read()
+	main._resume()
+	var here: Vector3 = main.story.person("lampman").position
+	t.check(save.post.stage=="give" and save.post.lamp>0.68 and save.post.lamp<3.4,"lampman on his way")
+	await _continue(save)
+	if not await plays.offer("give_card",12):
+		return
+	t.check(main.story.person("lampman").position.distance_to(here)<0.33,"no return to the far end of the lane")
+	t.check(main.story.doings.card=={"what":"door","how":"","when":"thursday"} and main.story.doings.card_worth()=="bare","we chose to leave a line empty")
+	await plays.give_card()
+	if not await _hears("For the other side?",12):
+		return
+	main._pause()
+	save = SaveGame.read()
+	main._resume()
+	t.same(save.post.stage,"sent","the card has left our hands")
+	await _continue(save)
+	if await _hears("For the other side?",15):
+		t.check(main.story.reply==null and not main.story.hud.aim_text.contains("to the lampman"),"no second delivery")

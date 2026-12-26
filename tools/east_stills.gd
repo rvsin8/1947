@@ -39,10 +39,7 @@ func _run() -> void:
 	await view("tree",Vector3(4,1.32,-16.52),Vector3(6,2.1,-22))
 	game.stage.season.change("sunday")
 	await view("teashop",Vector3(6,1.32,-23.1),Vector3(6,1.42,-28.5))
-	game.queue_free()
-	await process_frame
-	Save.erase()
-	quit()
+	await close_still(true)
 
 func view(id: String, at: Vector3, target: Vector3) -> void:
 	await super.view(id,at+East.ORIGIN,target+East.ORIGIN)

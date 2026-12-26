@@ -48,7 +48,4 @@ func _run() -> void:
 			person._show_pose()
 			await shot(role + "_" + direction)
 		person.free()
-	game.queue_free()
-	await process_frame
-	await create_timer(0.15).timeout
-	quit()
+	await close_still()

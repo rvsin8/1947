@@ -67,10 +67,7 @@ func _run() -> void:
 	morning.train.stand_at(498.0)
 	await view("forecourt", Vector3(-6.5,1.3,26.5), Vector3(-8,4,43))
 	await view("platform", Vector3(-23,2.15,48), Vector3(0,3,54))
-	game.queue_free()
-	await process_frame
-	Save.erase()
-	quit()
+	await close_still(true)
 
 func view(id: String, at: Vector3, target: Vector3) -> void:
 	camera.global_position = at
@@ -86,3 +83,15 @@ func shot(id: String) -> void:
 	print(id, " draw calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " primitives ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	var pixels := root.get_texture().get_image()
 	print(id, " ", pixels.save_png(folder.path_join(id + ".png")))
+
+
+## Engine physics time runs faster than the output device in fixed-fps
+## captures. Let the real mixer release its playback on the way out.
+func close_still(erase_test_save := false) -> void:
+	game.queue_free()
+	await process_frame
+	if erase_test_save:
+		Save.erase()
+	OS.delay_msec(160)
+	await process_frame
+	quit()

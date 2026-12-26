@@ -18,7 +18,4 @@ func _run() -> void:
 			im.save_png(folder.path_join("start%d.png" % stage))
 		stage += 1
 	await shot("menu_now")
-	game.queue_free()
-	await process_frame
-	await create_timer(0.2).timeout
-	quit()
+	await close_still()

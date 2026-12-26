@@ -47,7 +47,4 @@ func _run() -> void:
 	await view("bowls",Vector3(188.1,2.24,53.7),Vector3(189.95,3.05,55.56))
 	await view("doorway",Vector3(194,2.4,53.65),Vector3(194,1.69,52.1))
 	await view("railroad",Vector3(226,4.21,34),Vector3(196,1.6,53))
-	game.queue_free()
-	await process_frame
-	Save.erase()
-	quit()
+	await close_still(true)

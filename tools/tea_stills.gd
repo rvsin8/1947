@@ -52,8 +52,4 @@ func _run() -> void:
 	tea._hand.fill()
 	tea._hand.carry(camera,0.0,0.0,0.0,1.0 / 60.0)
 	await shot("water")
-	game.queue_free()
-	await process_frame
-	await process_frame
-	await create_timer(0.15).timeout
-	quit()
+	await close_still()

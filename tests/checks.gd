@@ -33,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -118,6 +118,47 @@ func night_with(ids: Array, done := {}, told := "") -> Dictionary:
 
 
 # ---------------------------------------------------------------- words and data
+
+func practice() -> void:
+	var direction := Person.Face.new()
+	direction.for_role("Little sister")
+	for figure: String in Person.Face.LANDMARKS:
+		var mark: Array = Person.Face.LANDMARKS[figure]
+		var right: Vector3 = mark[1]
+		var front: Vector3 = mark[2]
+		t.check(right.is_normalized() and front.is_normalized() and absf(right.dot(front)) < 0.00001, figure + " has an orthogonal face frame")
+		t.check(mark[3] > 0.024 and mark[3] < 0.031, figure + " has plausible eye separation")
+	direction.say("Billo, come here!", 2.1)
+	var parted := false
+	var blinked := false
+	for i in 360:
+		direction.advance(1.0 / 60.0)
+		parted = parted or direction.expression.y > 0.48
+		blinked = blinked or direction.expression.x > 0.95
+		if i == 39:
+			t.check(direction.expression.z > 0.80, "she opens the game with a smile")
+	t.check(parted and blinked, "the shopkeeper talks and blinks")
+	t.check(direction.expression.y == 0.0 and absf(direction.expression.z) < 0.01, "she listens again")
+	direction.say("Who's this? Which community?", 3.9)
+	direction.advance(0.5)
+	t.check(direction.expression.w < -0.6, "an insistent question furrows the brow")
+	direction.release()
+	direction.advance(0.04)
+	t.check(direction.expression.y == 0.0, "skipping stops the mouth movement")
+	var father := Person.new("Father","father")
+	t.root.add_child(father)
+	father.stand(Vector3.ZERO, 0.0)
+	father.gaze = Vector3(0.0,father.eye,2.0)
+	father._process(2.0)
+	var p := father._parts[0]
+	var facing := father.facing()
+	var pose: Vector2 = p.get_instance_shader_parameter(&"look")
+	t.check(pose.y < -0.40 and facing.is_equal_approx(Vector3.BACK), "the eyes come up without moving the cone of sight")
+	father.speak_pose("I left my purse in my other shirt.", 3.2)
+	father._process(0.41)
+	t.check(father.facing().is_equal_approx(facing), "a change of expression has no gameplay effect")
+	father.free()
+
 
 func words() -> void:
 	_ledger()

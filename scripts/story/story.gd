@@ -597,12 +597,16 @@ func _say_one(line: Array) -> void:
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
 	var speaker: Node3D = people.get(line[0], voices.get(line[0]))
+	if speaker is Person:
+		(speaker as Person).speak_pose(line[1], seconds, beat == "radio" and doings.tap.is_empty())
 	if speaker != null:
 		sounds.speak(line[0], speaker, seconds, 1.0)
 	var left := seconds + 0.2
 	while left > 0.0:
 		left -= await ticked
 		if _use_now and left < seconds - 0.15:
+			if speaker is Person:
+				(speaker as Person).fall_quiet()
 			break
 
 
@@ -705,6 +709,7 @@ func stop_talk(id: String) -> void:
 
 
 func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
+	person(who).speak_pose(text, seconds)
 	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
 	if speaking or choosing():
 		return

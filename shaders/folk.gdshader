@@ -28,6 +28,73 @@ vec3 turned(vec3 p, vec2 by) {
 	return p;
 }
 
+
+// A frame fitted separately to each head, measured between the irises.
+// The eye and lid are separate surfaces. Move the lid across the sphere,
+// and keep the shape of the iris when a glance runs ahead of the head.
+uniform mat3 face_basis = mat3(1.0);
+uniform vec3 eye_mid;
+uniform vec2 features;
+uniform int anatomy = 0;
+uniform int weave = 0;
+uniform bool seam = false;
+instance uniform vec4 thread = vec4(0.0,0.0,0.0,1.0);
+instance uniform vec3 dye_body = vec3(1.0);
+instance uniform vec3 dye_trim = vec3(1.0);
+instance uniform vec4 proportions = vec4(0.0, 0.0, 1.0, 0.0);
+instance uniform vec4 expression = vec4(0.0); // Blink, open, corners, brows.
+instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
+
+varying vec3 local_face;
+
+void act(inout vec3 p, vec3 q) {
+	if (q.z <= -0.036 || abs(q.x) > 0.09 || q.y < -0.135 || q.y > 0.065) {
+		return;
+	}
+	vec3 d = vec3(0.0);
+	float x = abs(q.x);
+	float e = x - features.x;
+	float blink = expression.x;
+	float smile = expression.z;
+	if (anatomy == 2) {
+		// Eye centres, accounting for the asymmetry of the two spheres.
+		vec3 about = vec3(sign(q.x)*features.x, 0.0, -0.0063);
+		d += turned(q - about, gesture.zw) - (q - about);
+		d.z -= 0.0028 * smoothstep(0.4, 1.0, blink);
+	} else {
+		float soft = smoothstep(-0.036, -0.012, q.z);
+		float jaw = smoothstep(0.008, 0.069, -q.y) * (1.0 - smoothstep(0.085, 0.135, -q.y));
+		float cheek = 1.0 - smoothstep(0.0, 0.049, length(q.xy * vec2(sign(q.x),1.0) - vec2(0.038,-0.022)));
+		float bridge = 1.0 - smoothstep(0.0, 0.023, length(vec2(x, (q.y + 0.019) * 0.55)));
+		d.x += q.x * (proportions.x * jaw + proportions.y * cheek);
+		d.z += 0.005 * proportions.w * bridge + 0.03 * proportions.y * cheek;
+		float rim = (1.0 - smoothstep(0.0065, 0.0155, abs(q.y))) * (1.0 - smoothstep(0.010, 0.016, abs(e)));
+		float close = mix(0.052 + max(smile,0.0) * 0.085, 1.0, blink);
+		d.y -= (q.y + 0.0013 - e * e * 9.0) * close * rim;
+		d.z += 0.0015 * close * rim;
+		float brow = (1.0 - smoothstep(0.003, 0.017, abs(q.y - 0.018))) * (1.0 - smoothstep(0.016, 0.024, abs(e)));
+		d.y += expression.w * (0.004 - 0.11 * e) * brow;
+		float lip = q.y + features.y;
+		float lower = 1.0 - smoothstep(-0.0011, 0.0011, lip);
+		float edge = 1.0 - smoothstep(0.001,features.x * 0.89,x);
+		float mouthing = (expression.y * 0.0046 - 0.0005) * edge * (1.0 - smoothstep(0.026,0.061,-lip));
+		d.y -= mouthing * lower;
+		float extent = x / features.x;
+		float corner = min(1.0, extent * extent * 1.45) * (1.0 - smoothstep(0.78,1.55,extent)) * (1.0 - smoothstep(0.006,0.027,abs(lip)));
+		d.y += smile * (0.0054 * corner + 0.0019 * cheek);
+		d.x += sign(q.x) * (0.0037 * smile - 0.0008 * expression.y) * corner;
+		d.z += 0.0018 * cheek * smile - 0.22 * mouthing * lower;
+		d *= soft;
+	}
+	p += face_basis * d;
+}
+
+vec3 head(vec3 p, vec2 by, float angle) {
+	p.xy = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle))) * p.xy;
+	return turned(p, by);
+}
+
+
 // Legs swing from the hip and bend at the knee; whatever hangs over them goes along.
 void walk(inout vec3 p, inout vec3 n) {
 	float hip = neck.y * 0.62;
@@ -55,24 +122,90 @@ void walk(inout vec3 p, inout vec3 n) {
 void vertex() {
 	low = VERTEX.y;
 	dye = vec3(1.0) + INSTANCE_CUSTOM.rgb * dyed;
+	if (weave == 1) {
+		dye *= OUTPUT_IS_SRGB ? dye_body : pow(dye_body, vec3(2.2));
+	} else if (weave == 2) {
+		dye *= OUTPUT_IS_SRGB ? dye_trim : pow(dye_trim, vec3(2.2));
+	}
+	local_face = vec3(0.0, -1.0, 0.0);
+	if (anatomy > 0 && VERTEX.y > neck.y - 0.08) {
+		local_face = transpose(face_basis) * (VERTEX - eye_mid);
+		act(VERTEX, local_face);
+	}
 	float t = TIME * pace + INSTANCE_CUSTOM.a * 40.0;
 	// Small slow turns of a listening head, never the same twice.
 	vec2 by = vec2(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.3), 0.7 * sin(t * 0.47 + 0.6) + 0.35 * sin(t * 1.7)) * vec2(0.030, 0.016) * UV2.x;
 	by += look * UV2.x;
-	VERTEX = neck + turned(VERTEX - neck, by);
-	NORMAL = turned(NORMAL, by);
-	TANGENT = turned(TANGENT, by);
+	float angle = gesture.x * UV2.x;
+	VERTEX = neck + head(VERTEX - neck, by, angle);
+	float hip = neck.y * 0.62;
+	float incline = gesture.y * smoothstep(hip - 0.08, hip + 0.15, VERTEX.y);
+	VERTEX.y -= VERTEX.z * incline;
+	VERTEX.z += (VERTEX.y - hip) * incline;
+	by.y += incline;
+	NORMAL = head(NORMAL, by, angle);
+	TANGENT = head(TANGENT, by, angle);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
 	if (gait.x > 0.001) {
 		walk(VERTEX, NORMAL);
 	}
 }
 
+// The cloth is already mapped in metres. A pair of running stitches
+// frames small stepped lozenges along its edge, folded with the scarf.
+float stitches(vec2 cloth) {
+	float width = max(fwidth(cloth.y), fwidth(cloth.x));
+	float fine = 1.0 - smoothstep(0.0015,0.007,width);
+	vec2 uv = vec2(cloth.x, min(cloth.y, 1.02 - cloth.y));
+	vec2 p = vec2(fract(uv.x / 0.042 + 0.5) - 0.5, (uv.y - 0.026) / 0.042);
+	float aa = clamp(width / 0.042,0.021,0.15);
+	vec2 q = abs(p);
+	float diamond = q.x + q.y;
+	float border = 1.0 - smoothstep(0.036,0.036 + aa,abs(diamond - 0.265));
+	float grain = 1.0 - smoothstep(0.052,0.052 + aa,max(q.x,q.y));
+	float guard = (1.0 - smoothstep(0.019,0.019 + aa,abs(q.y - 0.398))) * step(0.16,fract(p.x * 6.0));
+	float chain = 1.0 - smoothstep(0.064,0.064 + aa,abs(q.x - 0.5) + q.y);
+	if (thread.a < 0.60) {
+		// Alternating flower and seed on the narrow border.
+		vec2 petal = abs(q - vec2(0.147));
+		border = 1.0 - smoothstep(0.088,0.088 + aa,petal.x + petal.y);
+		chain = 1.0 - smoothstep(0.021,0.021 + aa,abs(q.x - 0.5) + abs(q.y - 0.113));
+	} else if (thread.b > 0.50) {
+		// Two sets of open chevrons on the blue.
+		border = 1.0 - smoothstep(0.033,0.033 + aa,abs(q.y - 0.14 - 0.12 * (2.0 * q.x - 0.5)));
+		chain = 1.0 - smoothstep(0.066,0.066 + aa,abs(q.x - 0.5) + q.y);
+	}
+	return fine * max(max(border,guard),max(grain,chain));
+}
+
 void fragment() {
 	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * dye * COLOR.r;
+	if (seam && thread.r > 0.0) {
+		vec3 floss = OUTPUT_IS_SRGB ? thread.rgb : pow(thread.rgb, vec3(2.2));
+		c = mix(c, floss * COLOR.r, 0.85 * stitches(UV));
+	} else if (anatomy == 3) {
+		c *= OUTPUT_IS_SRGB ? thread.a : pow(thread.a,2.2);
+	}
 	c = mix(c, vec3(0.45, 0.33, 0.21) * (0.5 + 0.5 * COLOR.r), dust * smoothstep(0.42, 0.02, low));
 	// Deep folds are lit by the earth and walls around, so they turn warm rather than grey.
 	ALBEDO = c * mix(vec3(0.62, 0.49, 0.38), vec3(1.0), smoothstep(0.0, 0.9, COLOR.g));
+	if (anatomy == 1) {
+		float part = smoothstep(0.048,0.072,local_face.y) * (1.0 - smoothstep(0.004,0.014,abs(local_face.x)));
+		ALBEDO *= mix(1.0, thread.a, part);
+		float x = abs(local_face.x);
+		float cheek = 1.0 - smoothstep(0.001,0.028,length(vec2(x - 0.041, local_face.y + 0.022)));
+		float e = (x - features.x) / 0.019;
+		float brow = (1.0 - smoothstep(0.6,1.12,abs(e))) * (1.0 - smoothstep(0.0004,0.0033,abs(local_face.y - 0.018 + 0.005 * e * e)));
+		float light = smoothstep(-0.026,0.005,local_face.z) * (1.0 - smoothstep(0.07,0.12,abs(local_face.y)));
+		ALBEDO *= proportions.z * mix(vec3(1.0),vec3(1.055,0.966,0.965),light * cheek) * (1.0 - light * brow * 0.55);
+		float lash = (1.0 - smoothstep(0.49,0.79,abs(e))) * (1.0 - smoothstep(0.002,0.009,abs(local_face.y - 0.0045 + 0.0078 * e * e)));
+		ALBEDO *= 1.0 - 0.62 * light * lash;
+		EMISSION = ALBEDO * (light * 0.10);
+	} else if (anatomy == 2) {
+		vec2 s = local_face.xy - vec2(sign(local_face.x) * features.x,0.0);
+		float catchlight = 1.0 - smoothstep(0.00052,0.00180,length(s - vec2(-0.0026,0.0023)));
+		EMISSION = vec3(0.82,0.75,0.59) * catchlight * (1.0 - expression.x);
+	}
 	AO = COLOR.g;
 	AO_LIGHT_AFFECT = 0.25;
 	NORMAL_MAP = texture(normal_tex, UV / tile).xyz;

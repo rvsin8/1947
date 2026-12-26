@@ -3,6 +3,7 @@ extends Node3D
 ## child. What a person looks like comes from AssetFactory; what they say comes from the story.
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const Face := preload("res://scripts/core/face.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 signal arrived
@@ -29,6 +30,9 @@ var _holder: Node3D
 var _size := 1.0
 var _parts: Array[MeshInstance3D] = []
 var _collider: StaticBody3D
+var _face := Face.new()
+var _following := 0.0
+var _rest := Vector2.ZERO
 var _look := Vector2.ZERO
 var _path: Array[Vector3] = []
 var _speed := 1.1
@@ -45,6 +49,7 @@ var _aside := 0.0
 
 func _init(who: String = "", asset: String = "") -> void:
 	role = who
+	_face.for_role(who)
 	name = who.replace(" ", "")
 	_collider = Solid.post(self, Vector3.ZERO, 0.24, 1.6, Solid.Layer.PEOPLE)
 	if asset != "":
@@ -56,6 +61,7 @@ func wear(asset: String) -> void:
 	if asset == figure:
 		return
 	figure = asset
+	_rest = Face.resting(asset)
 	if _holder != null:
 		_holder.queue_free()
 	for thing: Node3D in _carried.values():
@@ -68,6 +74,7 @@ func wear(asset: String) -> void:
 	_parts.clear()
 	for part: MeshInstance3D in _holder.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(part)
+		_face.dress(part, role)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
 	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
@@ -222,6 +229,14 @@ func can_see(point: Vector3, low: bool) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+func speak_pose(words: String, seconds: float, playing := false) -> void:
+	_face.say(words, seconds, playing)
+
+
+func fall_quiet() -> void:
+	_face.release()
+
+
 func _process(delta: float) -> void:
 	if walking:
 		_walk_on(delta)
@@ -234,6 +249,7 @@ func _process(delta: float) -> void:
 			_turn_to = null
 	_gait = move_toward(_gait, 1.0 if walking else clampf(_pace / 1.1, 0.0, 1.0), delta * 3.5)
 	var want := Vector2.ZERO
+	var following := 0.0
 	var at: Variant = gaze
 	if at is Node3D and is_instance_valid(at):
 		at = (at as Node3D).call("eyes") if (at as Node3D).has_method("eyes") else (at as Node3D).global_position
@@ -241,7 +257,12 @@ func _process(delta: float) -> void:
 		var way: Vector3 = (at as Vector3) - eyes()
 		var side := wrapf(atan2(way.x, way.z) - global_rotation.y, -PI, PI)
 		if absf(side) < 2.3:
+			following = 1.0
 			want = Vector2(clampf(side, -0.95, 0.95), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -0.35, 0.45))
+	_following = lerpf(_following, following, 1.0 - exp(-delta * 4.0))
+	if not visible:
+		return
+	_face.advance(delta)
 	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
 	_show_pose()
 
@@ -285,8 +306,13 @@ func _keep_up(delta: float) -> void:
 
 
 func _show_pose() -> void:
+	# A sight test still uses the unmodified head turn in facing().
+	var turn := _look - _rest * _following
+	turn.y = clampf(turn.y, -0.63, 0.52)
 	for part in _parts:
-		part.set_instance_shader_parameter(&"look", _look)
+		part.set_instance_shader_parameter(&"look", turn)
+		part.set_instance_shader_parameter(&"expression", _face.expression)
+		part.set_instance_shader_parameter(&"gesture", _face.gesture)
 		part.set_instance_shader_parameter(&"gait", Vector2(_gait, _stride))
 	for thing: Node3D in _carried.values():
 		if thing.name == "lantern":

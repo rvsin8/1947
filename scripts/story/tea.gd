@@ -62,6 +62,10 @@ var _served := ""
 
 func play(s: Node) -> void:
 	story = s
+	# She turns away from the radio and makes a shop of the open yard.
+	s.person("sister").turn_to(TRAY)
+	s.person("sister").gaze = s.player
+	s.person("father").turn_to(TRAY)
 	var d: RefCounted = s.doings
 	var kit := Craft.new(27)
 	Things.plate(kit, 0.20)
@@ -88,6 +92,7 @@ func play(s: Node) -> void:
 			if who in d.tea:
 				continue
 			customers.append(FAMILY[who])
+			s.person(who).gaze = s.player
 			s.add_spot("serve_" + who, "pour tea for " + FAMILY[who], s.person(who), _serve.bind(who)).reaching(2.25).holding(0.5)
 		s.hud.aim("Who pays for the tea? Serve someone first." if d.tea.is_empty() else "Tea for " + " and ".join(customers) + ".")
 		await s.until(func() -> bool: return _served != "")
@@ -109,6 +114,8 @@ func play(s: Node) -> void:
 	await taps(s, d.tap)
 	await s.say([["sister", "Now even if it's dark I'll know it's you."]])
 	s.look_ahead()
+	s.person("father").turn_to(Vector3(4.7, 0, -0.34))
+	s.person("sister").turn_to(Vector3(4.7, 0, -0.34))
 
 
 func _serve(who: String) -> void:

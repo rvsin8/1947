@@ -375,6 +375,8 @@ func _say_aloud(delta: float) -> void:
 	_aloud_left = seconds + 0.25
 	if who != null:
 		story._attend_to(role)
+		if who is Person:
+			(who as Person).speak_pose(line[1], seconds)
 		story.sounds.speak(role, who, seconds, 1.0)
 	if line.size() > 4:
 		story._on_learned(line[3], line[4])

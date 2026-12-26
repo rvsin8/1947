@@ -10,6 +10,7 @@ const LaneShapes := preload("res://scripts/core/lane_shapes.gd")
 const WallShader: Shader = preload("res://shaders/earth_wall.gdshader")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const LeavesShader: Shader = preload("res://shaders/leaves.gdshader")
+const Face := preload("res://scripts/core/face.gd")
 const FolkShader: Shader = preload("res://shaders/folk.gdshader")
 const MESH_DIR := "res://assets/meshes/"
 const TEXTURES := "res://assets/textures/materials/"
@@ -196,13 +197,13 @@ static func _dress(holder: Node3D, asset_name: String) -> void:
 			if plain == null:
 				continue
 			if FOLK.has(plain.resource_name):
-				part.set_surface_override_material(i, _folk_material(plain, who, neck.position if neck != null else Vector3(0, 1.4, 0)))
+				part.set_surface_override_material(i, _folk_material(plain, who, asset_name, neck.position if neck != null else Vector3(0, 1.4, 0)))
 			elif SURFACES.has(plain.resource_name):
 				part.set_surface_override_material(i, material(plain.resource_name + "!"))
 
 
-static func _folk_material(plain: BaseMaterial3D, who: String, neck: Vector3) -> ShaderMaterial:
-	var key := who + plain.resource_name + str(plain.albedo_color) + str(neck)
+static func _folk_material(plain: BaseMaterial3D, who: String, asset: String, neck: Vector3) -> ShaderMaterial:
+	var key := asset + plain.resource_name + str(plain.albedo_color) + str(neck)
 	if _materials.has(key):
 		return _materials[key]
 	var spec: Array = FOLK[plain.resource_name]
@@ -216,6 +217,7 @@ static func _folk_material(plain: BaseMaterial3D, who: String, neck: Vector3) ->
 	m.set_shader_parameter("tint", plain.albedo_color)
 	m.set_shader_parameter("neck", neck)
 	m.set_shader_parameter("pace", 0.85 + 0.3 * absf(sin(hash(who) * 0.001)))
+	Face.fit(m, asset, plain.resource_name, plain.albedo_color)
 	for setting: String in spec[3]:
 		m.set_shader_parameter(setting, spec[3][setting])
 	_materials[key] = m

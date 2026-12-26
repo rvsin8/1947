@@ -37,7 +37,9 @@ static func east(j: RefCounted) -> Dictionary:
 		"blank":"I never appeared on the list. My aunt wrote the date I came on the back of a flour bill.",
 	}
 	var paper: String = list.get(j.copied,list.blank)
-	if j.copied != j.board:
+	if j.copied_early:
+		paper = "I came to the board after the boy had made his copy. On that first sheet I wasn't there."
+	elif j.copied != j.board:
 		paper = "I had changed the chalk. The words on the boy's paper stayed as they were."
 	var blue := "I never learned whether the two sisters found one another."
 	if j.copied_address:

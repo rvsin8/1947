@@ -3,6 +3,7 @@ extends RefCounted
 ## can change that sheet. Erasing the board will still protect the next reader.
 const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
+const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 
@@ -22,6 +23,10 @@ var train_notes: Array[String] = []
 var lost := 0
 var step := "arrive"
 var elapsed := 0.0
+## -1 for plays which began directly in town on a previous version.
+var arrival := -1.0
+var opened_at := -1.0
+var copied_early := false
 var board := ""
 var copied := ""
 var first_board := ""
@@ -47,14 +52,44 @@ func reached(what: String) -> bool:
 	return STEPS.find(step) >= STEPS.find(what)
 
 
+## On the road the station clock starts with the first arrival, even
+## if the child is still out among the fields. Preserve an older save
+## that began with all the family already at the awning.
+func enter_town() -> void:
+	if arrival >= 0.0:
+		return
+	arrival = road.time
+	if not by_rail():
+		advance(maxf(0.0,arrival-PassageTime.ARRIVE_WALKING))
+
+
+func company_time() -> float:
+	if arrival < 0.0:
+		return Company.BOARD_AT
+	return minf(arrival,PassageTime.ARRIVE_WALKING) + elapsed
+
+
+func early() -> bool:
+	return not by_rail() and company_time() < Company.BOARD_AT-4.6
+
+
+func party_at_board() -> float:
+	if arrival < 0.0:
+		return 0.0
+	if by_rail():
+		return 18.0
+	return maxf(0.0,Company.BOARD_AT - minf(arrival,PassageTime.ARRIVE_WALKING))
+
+
 ## The clock is in real playing seconds. Nothing happening while the game is
 ## paused or closed is charged to the child.
 func advance(seconds: float) -> bool:
-	if step in ["arrive", "notice"] or reached("tap"):
+	if reached("tap"):
 		return false
 	elapsed = minf(MAX_TIME, elapsed + maxf(seconds, 0.0))
 	if copied == "" and elapsed >= COPY_AT:
-		copied = board
+		copied_early = board.is_empty()
+		copied = "blank" if copied_early else board
 		copied_address = address
 		return true
 	return false
@@ -63,12 +98,15 @@ func advance(seconds: float) -> bool:
 ## A neighbour can point out a contradiction only if she actually knows
 ## the name. None of these statements changes the child's family or faith.
 func name_known() -> bool:
-	return copied == "full" or board == "full" or road.offer == "known"
+	return copied == "full" or board == "full" or (by_rail() and road.offer == "known")
 
 
 func record_claim(what: String) -> void:
 	claim = what
-	public_question = copied != ""
+	opened_at = elapsed
+	if early() and not "separated" in talked:
+		talked.append("separated")
+	public_question = what != "back"
 	overheard = name_known() and what in ["muslim", "hindu"]
 
 
@@ -80,7 +118,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 func to_save() -> Dictionary:
 	var data: Dictionary = {"road":road.to_save()}
-	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "board", "first_board", "copied", "copied_address",
+	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "position", "talked"]:
 		data[field] = get(field)
 	return data.duplicate(true)
@@ -118,22 +156,26 @@ func from_save(value: Variant) -> bool:
 	lost = clampi(int(data.lost), 0, 100) if _number(data.get("lost")) else 0
 	step = _choice(data, "step", STEPS, "arrive")
 	elapsed = clampf(float(data.elapsed), 0.0, MAX_TIME) if _number(data.get("elapsed")) else 0.0
+	arrival = clampf(float(data.arrival),-1.0,3600.0) if _number(data.get("arrival")) else -1.0
+	opened_at = clampf(float(data.opened_at),-1.0,elapsed) if _number(data.get("opened_at")) else -1.0
 	board = _choice(data, "board", BOARD, "blank" if reached("pump") else "")
 	first_board = _choice(data, "first_board", BOARD, board)
 	copied = _choice(data, "copied", BOARD)
 	if copied != "":
 		elapsed = maxf(COPY_AT, elapsed)
 	elif elapsed >= COPY_AT:
-		copied = board
+		copied = "blank" if board == "" else board
+	copied_early = copied == "blank" and (data.get("copied_early") == true or board == "")
 	for field: String in ["water", "address", "copied_address", "overheard", "public_question"]:
 		if data.get(field) is bool:
 			set(field, data[field])
 	message = _choice(data, "message", ["stitch", "private", "refuse", "corner"])
 	claim = _choice(data, "claim", ARCH)
+	public_question = claim != "" and claim != "back"
 	doors = _array(data, "doors", HOME)
 	answer = _choice(data, "answer", Tea.CODE.keys())
 	entry = _choice(data, "entry", BOOK)
-	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story"])
+	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated"])
 	position = []
 	var pt: Variant = data.get("position")
 	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:

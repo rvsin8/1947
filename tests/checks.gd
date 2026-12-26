@@ -33,7 +33,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2025,7 +2025,7 @@ func book() -> void:
 		t.check(saved.from_save(JSON.parse_string(JSON.stringify(page.to_save()))) and saved.copied == line and saved.copied_address and not saved.address,"paper and chalk persist separately")
 		for claim: String in Journey.ARCH:
 			page.record_claim(claim)
-			t.check(page.route == "alone" and page.claim == claim and page.overheard == (line=="full" and claim in ["muslim","hindu"]),"a question only draws attention when a name is already known")
+			t.check(page.route == "alone" and page.claim == claim and page.public_question==(claim!="back") and page.overheard == (line=="full" and claim in ["muslim","hindu"]),"a question only draws attention when a name is already known")
 	var broken := Journey.new()
 	t.check(not broken.from_save([]) and not broken.from_save({"route":"ghost"}),"refuse a missing journey")
 	t.check(broken.from_save({"route":"five","step":12,"position":[true,1,32,89],"board":5,"elapsed":"many","claim":"other","train_notes":["junk",4],"doors":[9]})
@@ -2101,6 +2101,82 @@ func east_reload() -> void:
 	if not await plays.find_home() or not await plays.tea_again("empty","one"):
 		return
 	await plays.last_pages()
+
+
+## Two clocks continue through the join between the fields and the city.
+func company() -> void:
+	var road := Journey.new()
+	road.route = "door"
+	road.road.time = 113.0
+	road.road.offer = "known"
+	road.road.scrap = "kept"
+	road.enter_town()
+	t.check(road.early() and road.elapsed==0.0 and road.company_time()==113.0,"a hurrying child has not taken the family along")
+	t.check(not road.name_known(),"a name given to someone heading west has not reached the eastern gate on its own")
+	road.record_claim("hindu")
+	t.check("separated" in road.talked and not road.overheard,"she has chosen an answer before her family reached her")
+	const c := Journey.Company
+	for role: String in Story.Crossing.FAMILY:
+		var end: Vector3 = Story.Crossing.FAMILY[role][1]
+		var prev := c.on_road(role,221.0,end)
+		var biggest := 0.0
+		for i in 1200:
+			var there := c.on_road(role,221.0+(i+1)/60.0,end)
+			biggest = maxf(biggest,prev.distance_to(there))
+			prev = there
+		t.check(biggest<0.034 and prev.is_equal_approx(c.EAST+end),role+" walks through the join without a sudden move")
+		for rear in [true,false]:
+			var at := c.through(role,0,end,rear)
+			var gate := false
+			for i in 192:
+				var next := c.through(role,(i+1)*0.25,end,rear)
+				if at.z > c.EAST.z-8.37 and next.z <= c.EAST.z-8.37:
+					gate = absf(at.x-c.EAST.x+(10.0 if rear else 0.0)) < 0.7
+				at = next
+			t.check(gate and at.z<c.EAST.z-16,role+" can follow through the chosen opening")
+	var late := Journey.new()
+	late.route = "dawn"
+	late.road.time = 352.0
+	late.enter_town()
+	t.check(late.copied_early and late.copied=="blank" and late.copied_address,"the boy has already left if the family arrived two minutes before Kiran")
+	late.board = "full"
+	late.step = "pump"
+	var back := Journey.new()
+	t.check(back.from_save(late.to_save()) and back.copied_early and back.copied=="blank" and back.board=="full","a late name stays on the slate, without travelling back in time")
+	var still := Journey.new()
+	still.route = "five"
+	still.step = "notice"
+	still.advance(121.0)
+	t.check(still.copied_early and still.copied=="blank","the runner does not wait for Kiran to approach the slate")
+	var data := arrival("gate")
+	var first := Journey.new()
+	first.route = "gate"
+	first.road.time = 117.0
+	first.position = [-11.06,6.11,0.0,0.0]
+	first.enter_town()
+	data.journey = first.to_save()
+	await _continue(data)
+	if not await plays.offer("wait_family"):
+		return
+	t.check(not main.story.person("father").visible,"after reloading he is still out on the road")
+	if not await robot.use("wait_family") or not await plays.offer("names"):
+		return
+	var page: Journey = main.story.journey
+	t.check("waited" in page.talked and page.company_time()>=235 and main.story.person("father").visible,"waiting under the sign has a visible cost and brings Father into view")
+	await robot.rest(6.0)
+	t.check(page.copied_early and page.copied_address,"waiting consumed the same two minutes as the boy with the book")
+	main._pause()
+	var saved := SaveGame.read()
+	main._resume()
+	await _continue(saved)
+	if not await plays.arrive_east("pet"):
+		return
+	page = main.story.journey
+	t.check("waited" in page.talked and page.board=="pet" and page.copied=="blank" and page.copied_early,"after a reload the private visit can continue, the copy has still gone")
+	if not await plays.fill_cup() or not await plays.drink("private") or not await plays.pass_arch("aunt"):
+		return
+	await robot.rest(24.0)
+	t.check(main.story.person("mother").position.z<c.EAST.z-13.0,"Mother has walked through the gate on her own time")
 
 
 func passage_clock() -> void:

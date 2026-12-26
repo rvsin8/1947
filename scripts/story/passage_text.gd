@@ -34,6 +34,11 @@ const ANS := {
 	"private":[["naseem","Don't say hers out loud either. The one with the white stitches on her blue shawl."]],
 	"declined":[["naseem","Of course you have."],["narrator","She tucked the corner into her shawl and began to look for somebody else."]],
 }
+const ECHO := [
+	["runner_far","Kiran Kaur? Shall I tell them at the other end?"],
+	["child","Only if my people ask."],
+	["narrator","I tried to see who had repeated my name. There were three faces in the window."],
+]
 const TELL := [
 	["child","A woman asked me to bring you this."],
 	["sakina","My mother's stitches. She turns every fourth one backwards."],

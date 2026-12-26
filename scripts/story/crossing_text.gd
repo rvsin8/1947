@@ -124,6 +124,11 @@ const BOOK := [
 	["child","Which people I belonged to."],
 	["sister","And which ones do you want me to write?"],
 ]
+const BOOK_QUIET := [
+	["sister","When you came in by the washing, did anyone ask your name?"],
+	["child","Even my shoes kept quiet."],
+	["sister","Then you can tell me. Who do you belong to?"],
+]
 const LAST := [
 	["human","Human."],
 	["sikh","Sikh. Like Bapu."],
@@ -141,4 +146,36 @@ const ANSWER := {
 const SEND := [
 	["sister","Is the shop open?"],
 	["child","It is now."],
+]
+
+const FIRST_HERE := [
+	["child","I got here first."],
+	["narrator","I could wait under the station sign. Or I could find out where the others should come."],
+	["leela","Come to the red awning. When that bell rings twice the boy takes his copy."],
+]
+const WAIT := [
+	["father","Have you been waiting long?"],
+	["child","The man under the sign has tied his shoe four times."],
+	["father","I've forgotten how often I stopped to look for you."],
+]
+const BEHIND := [
+	["father","I was going to walk all the way back."],
+	["child","Who stopped you?"],
+	["father","A woman with a piece of chalk. She said you might come to her first."],
+]
+const SLATE_LATE := [
+	["leela","The boy has gone round with the list."],
+	["child","What about me?"],
+	["leela","I can write your name for whoever comes here. Anyone walking past can see it."],
+	["narrator","At school I wrote Kiran Kaur. At home my sister had given me a name of her own."],
+]
+const LEFT_WORD := [
+	["child","If my father comes, the woman with the chalk knows I'm here."],
+	["aunty","Then we'll send someone to her."],
+]
+const LEFT_NO_WORD := [
+	["child","My father doesn't know which door."],
+	["aunty","Did you leave word?"],
+	["child","No."],
+	["aunty","Get me my shoes."],
 ]

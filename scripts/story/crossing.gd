@@ -1,6 +1,7 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Company := preload("res://scripts/story/company.gd")
 const Country := preload("res://scripts/world/country.gd")
 const PassageWords := preload("res://scripts/story/passage_text.gd")
 const East := preload("res://scripts/world/east.gd")
@@ -96,9 +97,7 @@ func play() -> void:
 		story.look_ahead()
 		_doing = ""
 		match j.step:
-			"arrive":
-				await story.say(Words.ARRIVAL[j.route])
-				_next("notice")
+			"arrive": await _arrive()
 			"notice": await _notice()
 			"pump": await _pump()
 			"cup": await _cup()
@@ -145,10 +144,90 @@ func _cast() -> void:
 	for role: String in WITH_US[j.route]:
 		var actor: Array = FAMILY[role]
 		story._bring({role:[actor[0],East.ORIGIN+actor[1],actor[2]]})
+	_company(0.0)
 	if j.reached("home"):
 		_at_home(j.reached("tap"))
 		if j.reached("tap"):
 			east.close_yard()
+
+
+## Leave only as much space at a carriage door as a person can use.
+## Farther west the road is already drawn during a continuous crossing.
+## A saved game that resumes in the square draws walkers at its edge.
+func _company(delta: float) -> void:
+	if j.reached("tap"):
+		return
+	var taking_lane := j.reached("door") and j.opened_at >= 0.0
+	var rear := j.claim in ["back","muslim","quiet"] or j.overheard
+	var delay := 3.8 if not "separated" in j.talked else 14.0
+	var walking := j.elapsed - maxf(j.opened_at + delay,j.party_at_board())
+	for role: String in WITH_US[j.route]:
+		var p: Person = story.person(role)
+		var stop: Vector3 = FAMILY[role][1]
+		var target := East.ORIGIN + stop
+		var at := target
+		var shown := true
+		if taking_lane and walking > 0.0:
+			at = Company.through(role,walking,stop,rear)
+		elif j.arrival >= 0.0 and j.by_rail():
+			at = Company.from_train(role,j.elapsed,stop)
+			shown = j.elapsed >= Company.ORDER[role]*1.08
+		elif j.arrival >= 0.0:
+			at = Company.on_road(role,j.company_time(),stop)
+			shown = at.x > East.ORIGIN.x - 15.92 or story.land != null
+		if not shown:
+			p.be(false)
+			continue
+		if at.is_equal_approx(target):
+			if not p.position.is_equal_approx(at) or not p.visible or delta <= 0.0:
+				var angle := deg_to_rad(float(FAMILY[role][2]))
+				var settle := delta > 0.0 and p.visible and p.position.distance_to(at)<0.5
+				p.stand(at,rad_to_deg(p.rotation.y) if settle else float(FAMILY[role][2]))
+				if settle:
+					p.turn_to(at+Vector3(sin(angle),0,cos(angle)))
+				p.be(true)
+			else:
+				p.halt()
+			if p.gaze == null and not story.speaking:
+				p.gaze = story.player if p.global_position.distance_to(story.player.global_position)<6.0 else East.ORIGIN+East.SLATE
+			continue
+		if not p.visible or delta <= 0.0:
+			p.stand(at,152.0 if j.by_rail() else 90.0)
+			p.be(true)
+		Country.walk_to(p,at,delta)
+		p.give_way(story.player.global_position,delta)
+
+
+func _arrive() -> void:
+	if j.early():
+		var opener: Array = Words.ARRIVAL[j.route]
+		if opener[0][0]=="narrator":
+			await story.say([opener[0]])
+		await story.say(Words.FIRST_HERE)
+	elif j.copied_early:
+		await story.say(Words.BEHIND)
+	else:
+		await story.say(Words.ARRIVAL[j.route])
+	_next("notice")
+
+
+func _stay() -> void:
+	# Waiting advances the same clock, including runner, bells and address.
+	var held: bool = story.player.can_move
+	story.player.can_move = false
+	story.hud.aim("")
+	story.hud.lids.move_to(1.0,0.44)
+	await story.wait(0.53)
+	var remaining := maxf(0.0,j.party_at_board()-j.elapsed-9.0)
+	if remaining>0.0:
+		_tick(remaining)
+		_company(0.0)
+	j.talked.append("waited")
+	checkpoint()
+	story.hud.lids.move_to(0.0,0.80)
+	await story.wait(1.25)
+	await story.say(Words.WAIT)
+	story.player.can_move = held
 
 
 func _place() -> void:
@@ -213,7 +292,11 @@ func _tick(delta: float) -> void:
 		return
 	_since_save += delta
 	var before := j.elapsed
+	var ahead := j.early()
 	var took_copy := j.advance(delta)
+	if ahead and not j.early() and j.step == "notice" and story.player.can_move:
+		story.hud.aim("Ask about my family at the board under the red awning.")
+	_company(delta)
 	east.advance(j)
 	if story.ambience != null and j.by_rail():
 		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))
@@ -273,12 +356,21 @@ func _hold_cup() -> void:
 
 
 func _notice() -> void:
-	story.hud.aim("Ask about my family at the board under the red awning.")
+	if j.early() and not "waited" in j.talked:
+		story.hud.aim("Ask at the red awning, or wait for my family by the station sign. The clock keeps going.")
+		story.add_spot("wait_family","wait for my family here",East.ORIGIN+Company.SIGN,func() -> void: _doing = "wait_family").reaching(3.4).holding(0.85).only(j.early)
+	else:
+		story.hud.aim("Ask about my family at the board under the red awning.")
 	_spot("names","ask who can see the names",East.SLATE,2.85)
 	_spot("leela","speak to the woman keeping the list",story.voices.leela,2.15)
-	await _act()
-	await story.say(Words.SLATE,true)
+	if await _act()=="wait_family":
+		await _stay()
+		return
+	var gone := j.copied_early
+	await story.say(Words.SLATE_LATE if gone else Words.SLATE,true)
 	j.board = await story.ask(Words.NAME)
+	if not gone and j.copied_early:
+		await story.say([["leela","There goes the boy. I can still write it here."]])
 	j.first_board = j.board
 	story.sounds.play("cloth")
 	_next("pump")
@@ -395,7 +487,7 @@ func _pass() -> void:
 			await _change()
 			return
 		"dawdle":
-			j.elapsed = maxf(j.elapsed,Journey.COPY_AT-0.18)
+			_tick(maxf(0.0,Journey.COPY_AT-0.18-j.elapsed))
 			await story.wait(0.82)
 			return
 		"whisper":
@@ -456,6 +548,8 @@ func _choose_door() -> void:
 
 
 func _threshold() -> void:
+	if "separated" in j.talked:
+		await story.say(Words.LEFT_WORD if j.board!="blank" or j.copied not in ["","blank"] else Words.LEFT_NO_WORD,true)
 	var ready := (j.copied == "full" and j.elapsed > Journey.COPY_AT+16) or (j.copied=="pet" and j.route in ["two","found"])
 	if ready:
 		await story.say([["aunty","Billo?" if j.copied=="pet" else "Kiran Kaur?"],["child","You knew?"],["aunty","A boy read me your name. I've been telling the kettle to wait."]],true)
@@ -516,6 +610,8 @@ func _home() -> void:
 		await story.say([["narrator","In September, one night, three taps on the gate. By the time I reached the yard Mother had got through it."],["narrator","My sister was asleep in Father's arms. Her feet were sticking out of the end of his shawl."]])
 	else:
 		await story.say([["narrator","I thought we'd be going back after the rains. Then it was October."]])
+	if "separated" in j.talked:
+		await story.say([["narrator","Father came after dark. He'd been looking for me at the pump." if j.board=="blank" and j.copied in ["","blank"] else "Leela sent Father to us with my name written on a scrap. He kept it in his wallet."]])
 	if j.copied_address:
 		await story.say([["narrator","Leela walked the uncle to the carts. When she came back she had his house key sewn into her sleeve."]])
 	elif j.message == "stitch" or "runner" in j.talked or "blue" in j.talked:
@@ -574,7 +670,7 @@ func _write() -> void:
 	story.hud.aim("Write in our shop book. My sister is keeping accounts.")
 	_spot("book","open the red book",east.ledger,2.36,0.52)
 	await _act()
-	await story.say(Words.BOOK,true)
+	await story.say(Words.BOOK if j.public_question else Words.BOOK.slice(0,3)+Words.BOOK_QUIET,true)
 	j.entry = await story.ask(Words.LAST)
 	_next("leave")
 	story.sounds.play("cloth")

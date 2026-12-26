@@ -16,7 +16,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 const Station := preload("res://scripts/world/rail/station.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Words := preload("res://scripts/story/passage_text.gd")
-const WALKERS := {"father":[5.0,0.98],"mother":[3.0,0.35],"sister":[2.25,-0.62],"grandfather":[0.2,1.04]}
+const Company := preload("res://scripts/story/company.gd")
 const AISLE := Rect2(-23.53,-1.08,10.72,0.88)
 
 var story: Node
@@ -125,6 +125,7 @@ func play() -> void:
 		_carry.queue_free()
 	story.stage.lane.field_edge.collision_layer = Solid.Layer.EDGE
 	east.street_edge.collision_layer = Solid.Layer.EDGE
+	j.enter_town()
 	var at := child.position - East.ORIGIN
 	j.position = [at.x,at.z,rad_to_deg(child.yaw),rad_to_deg(child.pitch)]
 	for role: String in Crossing.WITH_US[j.route]:
@@ -274,12 +275,8 @@ func _tick(delta: float) -> void:
 
 func _family(delta: float) -> void:
 	for role: String in Crossing.WITH_US[j.route]:
-		var track: Array = WALKERS[role]
-		var life := road.time
-		life -= minf(14.0,maxf(life-94.0,0))
-		var x: float = minf(412.8+track[0],26.7+track[0]+life*1.78)
 		var p: Person = story.person(role)
-		Country.walk_to(p,Fields.path(x,track[1]),delta)
+		Country.walk_to(p,Company.on_road(role,road.time,Crossing.FAMILY[role][1]),delta)
 		p.give_way(child.global_position,delta)
 
 
@@ -371,6 +368,8 @@ func _naseem() -> void:
 		story.sounds.play("cloth")
 	checkpoint()
 	await story.say(Words.ANS[road.offer])
+	if j.by_rail() and road.offer=="known":
+		await story.say(Words.ECHO)
 	story.look_ahead()
 	_busy = false
 	_directions()

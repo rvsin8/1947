@@ -844,6 +844,34 @@
       "source": "Fictional family of the game.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "detail_kara",
+      "claim": "A steel bracelet called a kara is among the five Ks of the Khalsa. Kaur is a traditional name borne by Sikh women.",
+      "date": "",
+      "used_in": [
+        "scripts/story/tea.gd",
+        "scripts/world/detail/offer.gd",
+        "scripts/story/crossing_text.gd"
+      ],
+      "to_check": "Review the fit of the kara and the language of kinship. A name or a bracelet does not identify a stranger’s beliefs. The family is not said to have undergone a particular initiation.",
+      "source": "Encyclopaedia Britannica, Khalsa, sections on formation and the Five Ks, https://www.britannica.com/topic/Khalsa",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_cuff",
+      "claim": "Kiran wears the kara Mother wore as a child. Baldev may catch sight of it on the way from the pump. His brother gave them away to children in his neighbourhood.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/crossing_text.gd",
+        "scripts/story/tea.gd",
+        "scripts/story/crossing.gd"
+      ],
+      "to_check": "Seek a Sikh reader’s assessment of this particular family memory and the different ways a girl could choose privacy. This is neither a historical incident nor a rule for interpreting religious affiliation.",
+      "source": "Fictional characters and events.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

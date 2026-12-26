@@ -519,7 +519,7 @@ func reflect(j: Journey, snap := false) -> void:
 		add_child(service)
 		service.position = COUNTER+Vector3.UP*0.72
 		service.build(cup_on_step)
-	var side := j.claim in ["back","muslim","quiet"] or j.overheard
+	var side := j.by_washing()
 	var front := j.reached("door") and not side
 	var rear := j.reached("door") and side
 	var home := j.step == "home"

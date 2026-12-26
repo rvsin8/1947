@@ -7,6 +7,7 @@ const PassageWords := preload("res://scripts/story/passage_text.gd")
 const East := preload("res://scripts/world/east.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Words := preload("res://scripts/story/crossing_text.gd")
+const Solid := preload("res://scripts/world/solid.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Sewing := preload("res://scripts/ui/sewing.gd")
@@ -45,6 +46,7 @@ var _since_save := 0.0
 var _held: Offer
 var _extend := 0.0
 var _carry := 0.0
+var _glance := 0.0
 var _time_cue := ""
 var _keeper: Shopkeeper
 
@@ -163,7 +165,7 @@ func _company(delta: float) -> void:
 	if j.reached("tap"):
 		return
 	var taking_lane := j.reached("door") and j.opened_at >= 0.0
-	var rear := j.claim in ["back","muslim","quiet"] or j.overheard
+	var rear := j.by_washing()
 	var delay := 3.8 if not "separated" in j.talked else 14.0
 	var walking := j.elapsed - maxf(j.opened_at + delay,j.party_at_board())
 	for role: String in WITH_US[j.route]:
@@ -293,6 +295,7 @@ func _tick(delta: float) -> void:
 		var step: float = story.player.velocity.length()
 		_carry += delta*(3.2+step)
 		_held.carry(story.player.camera,step,_carry,_extend,delta)
+		_seen_from_the_arch(delta)
 	if j.reached("tap"):
 		return
 	_since_save += delta
@@ -357,7 +360,36 @@ func _hold_cup() -> void:
 	add_child(_held)
 	Tea._held(Tea.tumbler(_held,1),true)
 	_held.fill()
+	_held.wear_low(j.cuff=="down",true)
 	_held.carry(story.player.camera,0.0,0.0,0.0,0.0)
+
+
+## The child crossing in front of the red awning cannot be seen through
+## the slate. Only an uninterrupted look in reach of Baldev counts.
+func _seen_from_the_arch(delta: float) -> void:
+	if j.wrist_seen or j.step!="cup" or _extend>0.0:
+		return
+	if _held.covered:
+		_glance = 0.0
+		return
+	var watcher: Person = story.voices.baldev
+	var near := _held.to_global(Offer.WRIST)
+	var way := near-watcher.eyes()
+	if way.length_squared()>5.9*5.9 or watcher.facing().dot(way.normalized())<0.57:
+		_glance = 0.0
+		return
+	var query := PhysicsRayQueryParameters3D.create(watcher.eyes(),near,Solid.SIGHT)
+	if not watcher.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		_glance = 0.0
+		return
+	_glance += minf(0.1,delta)
+	if _glance<0.36:
+		return
+	j.wrist_seen = true
+	watcher.gaze = story.player
+	watcher.turn_to(near)
+	story.hud.say("","( The man at the arch looks down at my wrist. )",3.2)
+	checkpoint()
 
 
 func _notice() -> void:
@@ -420,8 +452,20 @@ func _show_token() -> void:
 
 func _cup() -> void:
 	story.hud.aim("Take the water to the woman under the blue awning.")
+	if j.cuff=="":
+		story.hud.hint("Look down at my wrist. I can pull my sleeve over the steel kara.",8.0)
 	_spot("drink","give Sakina the water",story.voices.sakina,2.50,0.47)
-	await _act()
+	var adjust := "push my cuff back up" if _held.covered else "pull my sleeve over my kara"
+	story.add_spot("sleeve",adjust,_held,func() -> void: _doing="sleeve").reaching(0.80).holding(0.34).only(func() -> bool: return story.player.pitch<-0.58)
+	var how := await _act()
+	story.hud.drop_hint()
+	if how=="sleeve":
+		j.cuff = "up" if _held.covered else "down"
+		_held.wear_low(j.cuff=="down")
+		story.sounds.play("cloth")
+		checkpoint()
+		await story.wait(0.45)
+		return
 	story.voices.sakina.gaze = _held
 	while _extend < 1.0:
 		_extend = minf(1.0,_extend + (await story.ticked) / 0.59)
@@ -521,6 +565,10 @@ func _pass() -> void:
 			await story.say(Words.AT_GATE[j.claim],true)
 			if j.overheard:
 				await story.say(Words.CONTRADICTION,true)
+			elif j.wrist_seen and j.claim=="hindu":
+				await story.say(Words.WATCHED,true)
+			elif j.wrist_seen and j.claim in ["aunt","sikh"]:
+				await story.say(Words.SAW_STEEL,true)
 	story.sounds.play("bar")
 	if "road" in j.talked:
 		await story.say([["narrator","The two openings led into the very same lane."]])
@@ -528,7 +576,7 @@ func _pass() -> void:
 
 
 func _choose_door() -> void:
-	var side := j.claim in ["back","muslim","quiet"] or j.overheard
+	var side := j.by_washing()
 	var place := "Go through the little arch by the washing." if side else "Go through the wide striped arch."
 	var knows: bool = story.knots.is_tied("aunt_house") or "road" in j.talked
 	var which := "Third door. A tree in the wall." if knows else "Find my aunt among the quilt-makers."
@@ -719,6 +767,11 @@ func _sisters() -> void:
 		await Tea.taps(story,j.answer)
 		await story.say([["sister","Even with my eyes shut."]])
 	var d: RefCounted = story.doings
+	if j.cuff!="":
+		await story.say(Words.CUFF if j.cuff=="down" else Words.LOOSE)
+		story.sounds.play("kara")
+		await story.wait(0.64)
+		await story.say(Words.AS_SMALL)
 	if d.answer != "":
 		if d.held_hand:
 			await story.say([["sister","Your hand isn't cold today."],["child","I'm holding the cup."]])

@@ -483,7 +483,7 @@ func pass_arch(claim := "aunt") -> bool:
 		await answer(claim,75.0)
 	if not await offer("third"):
 		return false
-	if claim in ["back","muslim","quiet"] or main.story.journey.overheard:
+	if main.story.journey.by_washing():
 		if claim!="back" and not await east_walk([Vector2(-3.4,-5.60),Vector2(-9.9,-5.7)]):
 			return false
 		return await east_walk([Vector2(-10,-7.6),Vector2(-10,-10.3),Vector2(-2,-12.7),Vector2(0,-15)])

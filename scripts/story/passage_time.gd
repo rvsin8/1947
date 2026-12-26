@@ -64,7 +64,7 @@ static func _number(n: Variant) -> bool:
 func restore(d: Variant, rail: bool) -> void:
 	if not d is Dictionary:
 		return
-	apart = d.get("apart")==true
+	apart = is_same(d.get("apart"),true)
 	if _number(d.get("time")):
 		time = clampf(d.time, 0, 3600)
 	if d.get("offer") in ["invited","known","called","private","declined"]:

@@ -32,6 +32,10 @@ var board := ""
 var copied := ""
 var first_board := ""
 var water := false
+## The child can pull her cuff down and up again. What Baldev saw while
+## the cup passed through the open space is a separate, unalterable fact.
+var cuff := ""
+var wrist_seen := false
 var address := true
 var copied_address := false
 var message := ""
@@ -104,6 +108,11 @@ func name_known() -> bool:
 	return copied == "full" or board == "full" or (by_rail() and road.offer == "known")
 
 
+## These are Baldev's decisions about safety, never a verdict on faith.
+func by_washing() -> bool:
+	return claim in ["back","muslim","quiet"] or overheard or (wrist_seen and claim=="hindu")
+
+
 func aunt_heard() -> bool:
 	if elapsed<COPY_AT_LANE:
 		return false
@@ -129,7 +138,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 func to_save() -> Dictionary:
 	var data: Dictionary = {"road":road.to_save()}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "copied_early", "board", "first_board", "copied", "copied_address",
-			"water", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "position", "talked"]:
+			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "position", "talked"]:
 		data[field] = get(field)
 	return data.duplicate(true)
 
@@ -175,10 +184,12 @@ func from_save(value: Variant) -> bool:
 		elapsed = maxf(COPY_AT, elapsed)
 	elif elapsed >= COPY_AT:
 		copied = "blank" if board == "" else board
-	copied_early = copied == "blank" and (data.get("copied_early") == true or board == "")
+	copied_early = copied == "blank" and (is_same(data.get("copied_early"),true) or board == "")
 	for field: String in ["water", "address", "copied_address", "overheard", "public_question"]:
 		if data.get(field) is bool:
 			set(field, data[field])
+	cuff = _choice(data, "cuff", ["up","down"])
+	wrist_seen = is_same(data.get("wrist_seen"),true) and reached("cup")
 	message = _choice(data, "message", ["stitch", "private", "refuse", "corner"])
 	claim = _choice(data, "claim", ARCH)
 	public_question = claim != "" and claim != "back"

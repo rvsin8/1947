@@ -49,6 +49,13 @@ const OPEN := [
 	["child", "And no tea."],
 	["sister", "Shh. The first customer pays for everybody."],
 ]
+const RATTLE := [
+	["sister", "There's a little noise when you do it."],
+	["child", "My kara. Mother wore it when she was my size."],
+	["sister", "She wasn't."],
+	["child", "Wasn't what?"],
+	["sister", "Your size."],
+]
 const CLOSE := [
 	["child", "And if they forget to pay?"],
 	["sister", "I'll tap the cup. You answer."],
@@ -150,6 +157,10 @@ func play(s: Node) -> void:
 		await _give(cup, _served)
 		d.tea.append(_served)
 		s._keep()
+		if d.tea.size()==2:
+			await s.wait(0.12)
+			s.sounds.play("kara")
+			await s.say(RATTLE)
 		await s.say(FIRST[_served] if d.tea.size() == 1 else NEXT[_served])
 		s.look_ahead()
 	s.hud.aim("")

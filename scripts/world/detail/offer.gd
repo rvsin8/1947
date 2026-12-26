@@ -12,7 +12,13 @@ const ROSE := Color(0.51,0.074,0.049)
 const YARN := Color(0.82,0.43,0.075)
 
 
+const AXIS := Vector3(0.46,-0.59,0.82)
+const WRIST := Vector3(0.089,0.014,0.064)
+const DROP := 0.023
 var water: Node3D
+var cuff: Node3D
+var covered := false
+var _slide := 0.0
 var _tilt := 0.0
 var _swing := 0.0
 
@@ -44,8 +50,14 @@ func _init(wear_kara := true) -> void:
 	kit.set_at(Craft.place(0.008,0.0718,0.051,Vector3(-14,-5,-18)),
 		func() -> void: kit.lump("palm",Vector3.ZERO,Vector3(0.012,0.0102,0.0024),NAIL,16))
 	kit.wire("palm",[Vector3(0.020,0.064,0.053),Vector3(0.022,0.067,0.053),Vector3(0.024,0.070,0.051)],0.00038,SKIN * 0.65)
-	_sleeve(kit, wear_kara)
+	if wear_kara:
+		# A plain kara, turned in steel. It never leaves the wrist.
+		var axis := AXIS.normalized()
+		var at := WRIST-axis*0.011
+		kit.ring("metal",at,axis,0.024,0.00265,Color(0.47,0.48,0.47),48,12)
+		kit.ring("metal",at-axis*0.0016,axis,0.0258,0.00042,Color(0.81,0.83,0.87),48,8)
 	kit.hang(self,"Hand",0.0,false)
+	_sleeve()
 	visible = false
 
 
@@ -62,18 +74,33 @@ static func _digit(kit: Craft, i: int) -> void:
 	kit.pole("palm",around,radii,16,SKIN)
 
 
-static func _sleeve(kit: Craft, wear_kara: bool) -> void:
-	var axis := Vector3(0.46,-0.59,0.82).normalized()
-	var start := Vector3(0.089,0.014,0.064)
+func _sleeve() -> void:
+	var kit := Craft.new(238)
+	kit.steady = true
+	var axis := AXIS.normalized()
+	var start := WRIST
 	var path := []
 	for length: float in [-0.002,0.0,0.002,0.012,0.038,0.043,0.050,0.062,0.085,0.155,0.20]:
 		path.append(start + axis * length)
 	kit.pole("cloth", path, [0.023,0.028,0.029,0.029,0.030,0.028,0.034,0.038,0.036,0.044,0.045],32,INDIGO)
 	for j in 3:
 		kit.ring("cloth",start + axis * (0.006 + 0.006 * j),axis,0.0293,0.0017 if j == 1 else 0.00084, ROSE if j == 1 else YARN,32)
-	# A plain steel kara resting at the wrist.
-	if wear_kara:
-		kit.ring("metal",start - axis * 0.011,axis,0.024,0.0023,Color(0.31,0.32,0.30),40,10)
+	cuff = kit.hang(self,"Sleeve",0.0,false)
+
+
+func wear_low(low: bool, snap := false) -> void:
+	covered = low
+	if snap:
+		_slide = 1.0 if low else 0.0
+		cuff.position = -AXIS.normalized()*DROP*_slide
+
+
+func _adjust(delta: float) -> void:
+	var to := 1.0 if covered else 0.0
+	if _slide==to:
+		return
+	_slide = move_toward(_slide,to,delta/0.44)
+	cuff.position = -AXIS.normalized()*DROP*smoothstep(0.0,1.0,_slide)
 
 
 func fill() -> void:
@@ -89,12 +116,24 @@ func carry(camera: Camera3D, speed: float, elapsed: float, giving: float, delta:
 	present(camera,1.0,giving)
 	if water == null:
 		return
+	_adjust(delta)
+	# Looking down brings the child's wrist into view. The tumbler stays
+	# upright in the room throughout the movement, even in a steep glance.
+	var inspect := smoothstep(0.19,0.81,-camera.rotation.x)*(1.0-smoothstep(0.0,0.72,giving))
+	var gaze := smoothstep(0.22,0.83,absf(camera.rotation.x))*(1.0-smoothstep(0.0,0.75,giving))
+	if inspect>0.0:
+		var near := Vector3(-0.052,-0.055,-0.335)
+		near.y *= tan(deg_to_rad(camera.fov*0.5))/tan(deg_to_rad(31.0))
+		global_position = global_position.lerp(camera.to_global(near),inspect)
 	# A little inertia, with a spring back to level when the child stops.
 	var step := 0.0 if Settings.steady_view else minf(1.0,speed / 2.4)
 	var lift := 0.007 * sin(elapsed * 2.0) * step
 	global_position += camera.global_basis.y * lift
 	var target := clampf(-camera.rotation.x,-0.19,0.24) + sin(elapsed) * step * 0.028
 	rotate_object_local(Vector3.RIGHT,target + 0.078)
+	if gaze>0.0:
+		var upright := Basis(Vector3.UP,camera.rotation.y-0.18)*Basis(Vector3.BACK,0.041)
+		global_basis = global_basis.slerp(upright,gaze)
 	var slope := -clampf(global_rotation.x,-0.136,0.136)
 	_swing += (slope - _tilt) * minf(0.04,delta) * 210.0
 	_swing *= exp(-6.0 * delta)

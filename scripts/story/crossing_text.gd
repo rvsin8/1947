@@ -100,6 +100,16 @@ const AT_GATE := {
 	"aunt": [["baldev","Half this street makes quilts."],["child","Then I haven't far to go."]],
 	"quiet": [["leela","She heard you. Leave a little room."],["baldev","There's another door behind the washing."]],
 }
+const WATCHED := [
+	["baldev","When you carried the water I saw the steel on your wrist. I thought I knew."],
+	["leela","You thought you knew about me too."],
+	["baldev","Other eyes than mine. Go round by the washing. I'll stand here."],
+]
+const SAW_STEEL := [
+	["baldev","I saw your kara when you carried the water."],
+	["child","Then why ask me?"],
+	["baldev","My brother gave one to every child in the lane."],
+]
 const CONTRADICTION := [
 	["runner_far","Kiran Kaur? Somebody's asking for Kiran Kaur."],
 	["child","Don't call out."],
@@ -135,6 +145,21 @@ const STITCHED := [
 	["child","Leave it."],
 	["aunty","Even if I can do it neater?"],
 	["child","Especially then."],
+]
+const CUFF := [
+	["sister","I couldn't hear your kara."],
+	["child","I pulled my sleeve over it. Like this."],
+	["mother","I used to do that in school."],
+]
+const LOOSE := [
+	["sister","I can hear your kara again."],
+	["child","I had my sleeve over it for a bit."],
+	["mother","So did I. At school."],
+]
+const AS_SMALL := [
+	["mother","Otherwise the teacher could hear me turning the page."],
+	["sister","Were you really that small?"],
+	["mother","Smaller."],
 ]
 const MEMORY := {
 	"mother": [["sister","Mother owes us the story of her plait."],["mother","Your aunt cut it. I paid her a whole mango."],["sister","That's a much better ending."]],

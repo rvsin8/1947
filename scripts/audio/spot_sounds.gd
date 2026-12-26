@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara"]
 const VOICES := {
 	"naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
@@ -167,6 +167,11 @@ func _make_all() -> void:
 	_made["paper"] = _join([_scrape(rng,0.21,0.20,0.69),_scrape(rng,0.17,0.12,0.57),_thud(rng,0.19,157.0,0.12,0.05)])
 	_made["tea"] = _tea(rng)
 	_made["thread"] = _join([_thud(rng,0.047,580.0,0.14,0.075),_scrape(rng,0.253,0.13,0.62),_thud(rng,0.10,174.0,0.082,0.032)])
+	# The flat edge of Mother's kara just brushes a brass rim. The
+	# second contact is lighter, damped by the child's wrist.
+	_made["kara"] = _join([
+		_bell(rng,0.084,[[1327.0,0.34,33.0],[2933.0,0.39,38.0],[5209.0,0.12,58.0]],0.33),
+		_bell(rng,0.29,[[781.0,0.14,17.0],[1359.0,0.42,25.0],[3070.0,0.26,39.0]],0.26)])
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.
@@ -314,8 +319,9 @@ func _bell(rng: RandomNumberGenerator, seconds: float, tones: Array, loud: float
 		var t := float(i) / RATE
 		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.5
 		out[i] = out[i] * minf(t * 900.0, 1.0) + low * exp(-t * 90.0) * 0.18
-	for i in range(n - int(0.25 * RATE), n):
-		out[i] *= float(n - i) / (0.25 * RATE)
+	var tail := mini(int(0.25 * RATE),n)
+	for i in range(n-tail,n):
+		out[i] *= float(n-i)/tail
 	return out
 
 

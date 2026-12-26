@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2294,6 +2294,73 @@ func finale() -> void:
 		var finished := SaveGame.read()
 		t.check(finished.beat=="after" and finished.journey.entry==id,"the record keeps "+id)
 		await end_game()
+
+
+## Looking at the hand while carrying water is an ordinary world
+## interaction. No one behind the slate knows which way the cuff went.
+func wrist() -> void:
+	var kept := arrival("five")
+	kept.journey.merge({"step":"cup","elapsed":39.1,"board":"blank","position":[5.43,0.36,90.0,0.0]},true)
+	await _continue(kept)
+	if not await plays.offer("drink"):
+		return
+	await robot.rest(0.8)
+	t.check(not main.story.journey.wrist_seen,"at the pump I am beyond his reach")
+	await _pull_cuff()
+	t.check(main.story.journey.cuff=="down" and main.story.crossing._held.covered,"I can cover the steel while still holding water")
+	main._pause()
+	var carrying := SaveGame.read()
+	main._resume()
+	await _continue(carrying)
+	if not await plays.offer("drink"):
+		return
+	var glass: Node3D = main.story.crossing._held
+	var j: Journey = main.story.journey
+	t.check(glass.covered and glass.cuff.position.length()>0.02 and j.cuff=="down", "the sleeve stays where I left it")
+	if not await plays.east_walk([Vector2(3.32,0.01),Vector2(2.89,-1.77),Vector2(0.03,-2.73)]):
+		return
+	await robot.rest(1.8)
+	t.check(not j.wrist_seen, "cloth covers the steel, even in plain view")
+	# A cloth hung across his sight line hides the bare wrist as well.
+	var screen := Solid.box(main.story.crossing.east,Vector3(0,1.2,-4.88),Vector3(4.5,2.40,0.1),0.0,Solid.Layer.CLOTH)
+	await _pull_cuff()
+	await robot.rest(0.68)
+	t.check(not j.wrist_seen and not glass.covered,"a curtain between us is enough")
+	screen.queue_free()
+	await robot.rest(0.68)
+	t.check(j.wrist_seen and not glass.covered and j.cuff=="up","there is time for him to see the kara")
+	await _pull_cuff()
+	t.check(j.wrist_seen and glass.covered and glass.cuff.position.length()>0.02,"he cannot unsee it")
+	var again := Journey.new()
+	t.check(again.from_save(SaveGame.read().journey) and again.wrist_seen and again.cuff=="down","two separate facts survive a restart")
+	for claim: String in Journey.ARCH:
+		again.record_claim(claim)
+		t.check(again.by_washing()==(claim in ["muslim","quiet","hindu","back"]) and not again.overheard, "no name can have travelled")
+	var clean := Journey.new()
+	t.check(clean.from_save({"route":"five","wrist_seen":"yes","cuff":false}) and not clean.wrist_seen and clean.cuff=="","bad data cannot give the man a memory")
+	if not await plays.east_walk([Vector2(-2.92,-2.23),Vector2(-4.7,-0.69)]) or not await robot.use("drink"):
+		return
+	if not await plays.offer("blue") or not await plays.east_walk([Vector2(-4.8,3.78),Vector2(0.23,3.75),Vector2(0,2.68)]) or not await robot.use("blue"):
+		return
+	await plays.answer("refuse")
+	if not await plays.offer("arch") or not await plays.pass_arch("hindu"):
+		return
+	t.check(j.by_washing() and not j.overheard and j.board=="blank","only the passage through the square made a difference")
+	t.check("I thought I knew" in "\n".join(robot.heard) and not "Somebody's asking for" in "\n".join(robot.heard),"Baldev remembers without discovering a name")
+	if not await plays.find_home() or not await plays.tea_again("name","three"):
+		return
+	t.check("Were you really that small?" in "\n".join(robot.heard) and "kara" in main.sounds.played,"Mother and the youngest have their own knowledge of that wrist")
+	await plays.last_pages()
+
+
+func _pull_cuff() -> void:
+	main.story.player.pitch = -0.97
+	await robot.rest(0.32)
+	t.check(main.hud.prompt_text.contains("sleeve") or main.hud.prompt_text.contains("cuff"),"my eyes can find my hand")
+	robot.press(KEY_E)
+	await robot.rest(0.45)
+	robot.release(KEY_E)
+	await robot.rest(0.58)
 
 
 func east() -> void:

@@ -75,14 +75,27 @@ func _watch() -> void:
 	_report()
 
 
+## A dependency can fail to compile while Godot still returns a script
+## object for its caller. Never discard errors on the way into a group.
+func _engine_errors() -> bool:
+	var notes := complaints.take()
+	for words in notes:
+		check(false,"the engine reported: "+words)
+	return not notes.is_empty()
+
+
 func _run() -> void:
 	await process_frame
 	var script := load(CHECKS) as GDScript
-	if script == null or not script.can_instantiate():
+	if _engine_errors() or script == null or not script.can_instantiate():
 		check(false, "%s cannot be read by the engine" % CHECKS)
 		_report()
 		return
 	var checks: RefCounted = script.new(self)
+	if _engine_errors() or checks==null:
+		check(false,"could not initialise the test groups")
+		_report()
+		return
 	var wanted := OS.get_cmdline_user_args()
 	for name in wanted:
 		if not name in checks.GROUPS:
@@ -97,12 +110,13 @@ func _run() -> void:
 		complaints.broken = false
 		var began := Time.get_ticks_msec()
 		var before := failed.size()
-		complaints.take()
+		if _engine_errors():
+			_report()
+			return
 		print("== ", name)
 		await checks.call(name)
 		await checks.end_game()
-		for words in complaints.take():
-			check(false, "the engine reported: " + words)
+		_engine_errors()
 		print("   %s, %.1f s" % ["fine" if failed.size() == before else "%d FAILED" % (failed.size() - before), (Time.get_ticks_msec() - began) / 1000.0])
 	# AudioServer frees retired players after the next few real mix cycles.
 	# Fixed-fps tests may finish hundreds of frames in a single audio buffer.
@@ -113,6 +127,7 @@ func _run() -> void:
 
 
 func _report() -> void:
+	_engine_errors()
 	process_frame.disconnect(_watch)
 	print("\n%d checks passed, %d failed" % [passed, failed.size()])
 	for f in failed:

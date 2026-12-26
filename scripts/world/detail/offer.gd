@@ -161,3 +161,33 @@ func present(camera: Camera3D, lifted: float, giving: float) -> void:
 	var tip := 0.0 if Settings.steady_view else sin(giving * PI) * 0.16
 	var pose := Basis.from_euler(Vector3(0.082 + tip, -0.39, 0.055 - tip * 0.6))
 	global_transform = camera.global_transform * Transform3D(pose, anchor)
+
+
+static func sleeve(parent: Node,upper: bool) -> Node3D:
+	var k := Craft.new(527)
+	k.steady = true
+	var line := []
+	for t: float in [-.083,-.052,0.,.22,.47,.49,.53,.8,.97,1.02,1.07]:
+		line.append(Vector3.UP*t)
+	var radii := [.029,.041,.047,.048,.045,.052,.049,.052,.053,.041,.023] if upper else [.019,.032,.039,.041,.039,.041,.043,.041,.047,.04,.03]
+	k.pole("cloth",line,radii,18,INDIGO)
+	return k.hang(parent,"Indigo",.0,false)
+
+
+static func _join(part: Node3D, a: Vector3, b: Vector3) -> void:
+	var axis := b-a
+	var wide := axis.cross(Vector3.RIGHT).normalized()
+	if wide.length_squared()<.5:
+		wide = Vector3.FORWARD
+	part.global_transform = Transform3D(Basis(wide,axis,wide.cross(axis).normalized()),a)
+
+
+## The hinge bends out and down. The forearm goes a little way inside
+## the embroidered cuff, covering its cut even at full reach.
+func fit_arm(upper: Node3D, lower: Node3D, shoulder: Vector3, outward: Vector3) -> void:
+	var cuff := to_global(WRIST+AXIS.normalized()*.048)
+	var line := cuff-shoulder
+	var pole := outward.slide(line.normalized()).normalized()
+	var elbow := shoulder.lerp(cuff,.52)+pole*sqrt(maxf(.001,.247*.247-line.length_squared()*.25))
+	_join(lower,cuff,elbow)
+	_join(upper,elbow,shoulder)

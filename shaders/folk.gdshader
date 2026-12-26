@@ -46,6 +46,7 @@ instance uniform vec4 expression = vec4(0.0); // Blink, open, corners, brows.
 instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
+uniform bool child_arms = false;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
 instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
 instance uniform vec4 wrist_l = vec4(0.,0.,0.,1.);
@@ -64,6 +65,16 @@ void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
 	float w = anatomy==1 ? 1.0 : sleeve.x;
 	float joint_plane = p.z - hinge.z - .71*(p.y-hinge.y);
 	float take = anatomy==1 ? smoothstep(-.045,.078,joint_plane) : sleeve.y;
+	if (child_arms) {
+		// Both hands cross the midline in the original resting pose.
+		// The high bit identifies the sleeve attached to each hand.
+		float data = round(255.*(1.-sleeve.y));
+		r = step(128.,data);
+		w = sleeve.x;
+		take = (data - 128.*r)/127.;
+		shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
+		hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+	}
 	vec4 a = mix(arm_l,arm_r,r);
 	vec4 b = mix(wrist_l,wrist_r,r);
 	vec3 joint = shoulder+swung(a,hinge-shoulder);
@@ -235,7 +246,7 @@ void vertex() {
 	NORMAL = head(NORMAL, by, angle);
 	TANGENT = head(TANGENT, by, angle);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
-	if (reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) {
+	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || (child_arms && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
 	}
 	if (gait.x > 0.001) {

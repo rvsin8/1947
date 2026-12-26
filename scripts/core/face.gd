@@ -54,6 +54,7 @@ const WARDROBE := {
 	"Bashir":[Vector3(0.61,0.81,0.79),Vector3(0.89,1.47,1.42),Vector4(-0.038,0.042,1.02,0.74)],
 	"Runner":[Vector3(0.68,0.80,0.92),Vector3(1.27,0.79,0.76),Vector4(-0.026,-0.049,1.08,-0.63)],
 	"Neighbour":[Vector3(0.86,0.86,0.70),Vector3(0.58,1.1,0.63),Vector4(-0.036,0.058,0.92,0.35)],
+	"Noor":[Vector3(1.61,.85,.55),Vector3(1.39,.75,.43),Vector4(-.041,-.068,.94,.66)],
 	"Little sister":[Vector3(0.86,0.99,1.16),Vector3(1.1,0.95,1.0),Vector4(0.015,0.039,1.0,0.0)],
 }
 
@@ -61,6 +62,7 @@ const WARDROBE := {
 ## Each scarf has a different sewn border. Pigments are given as seen
 ## in daylight. The last number modulates the silver of the hair.
 const EDGES := {
+	"Noor":Vector4(.88,.39,.145,.16),
 	"Mother":Vector4(0.97,0.65,0.21,1.0),
 	"Sakina":Vector4(0.79,0.89,0.80,0.87),
 	"Naseem":Vector4(0.89,0.65,0.28,0.54),

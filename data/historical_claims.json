@@ -1070,6 +1070,34 @@
       "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, https://archive.org/details/in.gov.ignca.30664, ch. III, pp. 62–63.",
       "status": "SOURCED",
       "needs_review": true
+    },
+    {
+      "id": "string_telephone",
+      "claim": "A mechanical string telephone could carry speech between two open cylinders with diaphragms joined by thread well before 1947.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/string_phone.gd",
+        "scripts/story/operator.gd",
+        "scripts/audio/spot_sounds.gd"
+      ],
+      "to_check": "The book supports the operating principle. Thread length, construction with tins and matchsticks, and acoustic response are artistic choices. The game models slack and tension and does not simulate actual speech waves.",
+      "source": "E. J. Houston and A. E. Kennelly, The Electric Telephone (1902), pp. 21–24 and Fig. 1, https://archive.org/details/electrictelepho01kenngoog",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "noors_call",
+      "claim": "Noor plays telephone exchange with Kiran from a green window. The girls own two matching tins and can hear the other end rattle after supper.",
+      "date": "1947-07-25",
+      "used_in": [
+        "scripts/world/detail/string_phone.gd",
+        "scripts/story/operator.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "The family, balcony, toy and game are fictional. Check materials, domestic play and children’s familiarity with an exchange with Lahore families. The toy gives no information about actual telephone service.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

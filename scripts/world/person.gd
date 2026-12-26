@@ -140,6 +140,16 @@ func put_down(what: String) -> void:
 		_carried.erase(what)
 
 
+## Both hands around the tin. Its centre is measured in her own frame.
+func take_tin(at: Vector3, lift: float) -> void:
+	if figure!="girl_up":
+		return
+	if _arms==null:
+		_arms = Arms.new()
+		_arms.for_child()
+	_arms.clasp(at,lift)
+
+
 func stand(at: Vector3, turn_deg: float) -> void:
 	walking = false
 	_led = false
@@ -255,6 +265,10 @@ func can_see(point: Vector3, low: bool) -> bool:
 	var far := Vector2(way.x, way.z).length()
 	if far > SIGHT_FAR * (0.62 if low else 1.0):
 		return false
+	# Someone talking to a customer at street level cannot also be
+	# watching the parapets. A deliberate upward glance restores sight.
+	if way.y>1.80 and absf(atan2(way.y,far)+_look.y)>deg_to_rad(17.):
+		return false
 	var off := rad_to_deg(facing().angle_to(Vector3(way.x, 0, way.z))) if far > 0.05 else 0.0
 	if off > (SIGHT_WIDE if far < SIGHT_NEAR else SIGHT_NARROW):
 		return false
@@ -303,7 +317,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_face.advance(delta)
-	if _arms!=null:
+	if _arms!=null and paper_reader:
 		_arms.pose(held("newspaper"),_size,delta,_stride,_gait)
 	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
 	_show_pose()

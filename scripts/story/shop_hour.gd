@@ -81,6 +81,8 @@ func read(data: Variant) -> void:
 		child = at.duplicate()
 	if sale=="" and held_at=="":
 		roof.read(data.get("roof"))
+		if not roof.climbing:
+			roof.line.read(data.get("line"))
 	if data.get("talks") is Dictionary:
 		heard = data.talks.duplicate(true)
 	_saved = elapsed
@@ -94,7 +96,7 @@ func record(s: Node) -> Dictionary:
 		for talk in s.talks:
 			heard[talk.title] = talk.snapshot()
 		_saved = elapsed
-	return {"elapsed":elapsed, "sale":sale, "held_at":held_at, "child":child.duplicate(), "talks":heard.duplicate(true), "roof":roof.record()}
+	return {"elapsed":elapsed, "sale":sale, "held_at":held_at, "child":child.duplicate(), "talks":heard.duplicate(true), "roof":roof.record(),"line":roof.line.record()}
 
 
 func begin(s: Node) -> void:
@@ -253,6 +255,9 @@ func finish(s: Node) -> void:
 	if s.beat=="errand_out":
 		# The very same people are still in the street on the return walk.
 		return
+	if is_instance_valid(roof.line.toy):
+		s.voices.erase("noor")
+		roof.line.toy.queue_free()
 	_saved = 0.0
 	for run in ROUTES:
 		if _paths.has(run[1]):

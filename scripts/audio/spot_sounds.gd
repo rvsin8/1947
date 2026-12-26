@@ -7,9 +7,9 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire"]
 const VOICES := {
-	"dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
+	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
@@ -151,9 +151,18 @@ func speak(role: String, who: Node3D, seconds: float, clearness: float) -> void:
 	p.unit_size = 2.2
 	p.max_distance = 16.0
 	p.volume_db = lerpf(-20.0, -11.0, clearness)
-	p.position = Vector3(0, who.get("eye") - 0.10 if who.get("eye") != null else 1.4, 0.10)
-	who.add_child(p)
-	p.play(_rng.randf_range(0.0, 3.0))
+	if who.has_meta("earpiece"):
+		# Listen at the mouth of the tin, even while looking away.
+		var receiver: Node3D = who.get_meta("earpiece")
+		p.position = Vector3.UP*.10
+		p.unit_size = .31
+		p.max_distance = 2.1
+		p.volume_db = -10.5
+		receiver.add_child(p)
+	else:
+		p.position = Vector3(0, who.get("eye") - 0.10 if who.get("eye") != null else 1.4, 0.10)
+		who.add_child(p)
+	p.play(_rng.randf_range(0.0, minf(3.0,maxf(0.,5.96-seconds*p.pitch_scale))))
 	_mouths[role] = p
 	var fade := p.create_tween()
 	fade.tween_interval(maxf(seconds - 0.35, 0.1))
@@ -222,6 +231,18 @@ func _make_all() -> void:
 	# Dry tap under the ball of a bare foot and the occasional flex of the rail.
 	_made["rung"] = _join([_thud(rng,.049,121.,.22,.087),_knock_on_wood(rng,256.,.12)])
 	_made["flex"] = _creak(rng,.32,343.,216.,.16)
+	_made["tin"] = _bell(rng,.37,[[614.,.48,16.],[977.,.25,21.],[1703.,.30,18.],[3321.,.09,32.]],.43)
+	_made["twang"] = _bell(rng,.216,[[173.,.38,21.],[592.,.38,29.],[1282.,.26,24.]],.238)
+	# No recorded words. The murmur is transmitted through both
+	# diaphragms and takes on the boxy resonance of the small tin.
+	var wire := _murmur(rng,6.,232.,[620.,1720.,2460.])
+	var low := .0
+	var high := .0
+	for i in wire.size():
+		low += .078*(wire[i]-low)
+		high += .42*(wire[i]-high)
+		wire[i] = 1.27*(high-low)+(.23*wire[i-35] if i>=35 else .0)
+	_made["wire"] = wire
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.

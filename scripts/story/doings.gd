@@ -23,6 +23,8 @@ var coin := ""
 var errand := ""
 ## The report as Kiran last saw it. A pencilled circle is permanent.
 var fold := ""
+## The number requested of the operator in the green window.
+var number := ""
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -77,7 +79,7 @@ func past_the_fold() -> bool:
 func to_save() -> Dictionary:
 	return {
 		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
-		"errand":errand, "fold":fold, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"errand":errand, "fold":fold, "number":number, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
 		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
 
@@ -91,6 +93,7 @@ func from_save(data: Variant) -> void:
 	coin = ""
 	errand = ""
 	fold = ""
+	number = ""
 	missed = ""
 	answer = ""
 	held_hand = false
@@ -123,6 +126,8 @@ func from_save(data: Variant) -> void:
 				tell(person, fact, whole is bool and whole)
 	if data.get("errand") in ["bought","shut","borrowed","empty"]:
 		errand = data.errand
+	if data.get("number") in ["moon","masi","self","late"]:
+		number = data.number
 	if data.get("fold") in ["seen","read","until","lahore"]:
 		fold = data.fold
 	var left: Variant = data.get("coin", "")

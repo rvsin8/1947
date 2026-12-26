@@ -1,13 +1,11 @@
 extends Node3D
 ## The palms slide from one space between rungs to the next. Each
 ## arm has a free elbow. Mirror the bare hand, never the child's kara.
-const Craft := preload("res://scripts/world/detail/craft.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 const RAIL := 4.50
 const SLANT := -17.5
 const LEFT := -1.0
 const RIGHT := 1.0
-const LENGTH := .247
 const ROOT := Vector3(-.15,0.,-3.10)
 var palms: Array[Offer] = []
 var uppers: Array[Node3D] = []
@@ -21,28 +19,9 @@ func _init() -> void:
 		add_child(hand)
 		palms.append(hand)
 		hand.visible = true
-		uppers.append(_sleeve(true))
-		lowers.append(_sleeve(false))
+		uppers.append(Offer.sleeve(self,true))
+		lowers.append(Offer.sleeve(self,false))
 	visible = false
-
-
-func _sleeve(upper: bool) -> Node3D:
-	var k := Craft.new(527)
-	k.steady = true
-	var line := []
-	for t: float in [-.083,-.052,0.,.22,.47,.49,.53,.8,.97,1.02,1.07]:
-		line.append(Vector3.UP*t)
-	var radii := [.029,.041,.047,.048,.045,.052,.049,.052,.053,.041,.023] if upper else [.019,.032,.039,.041,.039,.041,.043,.041,.047,.04,.03]
-	k.pole("cloth",line,radii,18,Offer.INDIGO)
-	return k.hang(self,"Indigo",.0,false)
-
-
-static func _join(part: Node3D, a: Vector3, b: Vector3) -> void:
-	var axis := b-a
-	var wide := axis.cross(Vector3.RIGHT).normalized()
-	if wide.length_squared()<.5:
-		wide = Vector3.FORWARD
-	part.transform = Transform3D(Basis(wide,axis,wide.cross(axis).normalized()),a)
 
 
 func reach(feet: Vector3, step: float, on: float) -> void:
@@ -69,12 +48,5 @@ func reach(feet: Vector3, step: float, on: float) -> void:
 		if side==LEFT:
 			basis = basis*Basis.from_scale(Vector3(-1,1,1))
 		palm.transform = Transform3D(basis,down.lerp(wrist,hold)-basis.y*.044)
-		# The hinge bends out and down. The forearm goes a little way
-		# inside the embroidered cuff, covering its cut even at full reach.
-		var cuff := palm.transform*(Offer.WRIST+Offer.AXIS.normalized()*.048)
 		var shoulder := feet+Vector3(side*.155,1.194,.057)
-		var line := cuff-shoulder
-		var pole := Vector3(.52*side,-1.,.18).slide(line.normalized()).normalized()
-		var elbow := shoulder.lerp(cuff,.52)+pole*sqrt(maxf(.001,LENGTH*LENGTH-line.length_squared()*.25))
-		_join(lowers[i],cuff,elbow)
-		_join(uppers[i],elbow,shoulder)
+		palm.fit_arm(uppers[i],lowers[i],shoulder,Vector3(.52*side,-1.,.18))

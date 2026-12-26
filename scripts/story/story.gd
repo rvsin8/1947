@@ -530,6 +530,9 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if shops.live and shops.roof.line.phase=="hold" and not choosing():
+		shops.roof.line.offer(self)
+		return
 	if speaking or choosing() or not player.can_look:
 		hud.prompt("")
 		_held = 0.0
@@ -761,6 +764,8 @@ func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
 	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
 	if speaking or choosing():
 		return
+	if shops.live and player.position.y>2.8 and not clear:
+		return
 	if clear:
 		hud.say(Text.NAMES[who], text, seconds)
 	else:
@@ -776,7 +781,7 @@ func _on_learned(id: String, part: int) -> void:
 
 
 func _on_hushed(_by: String) -> void:
-	if beat != "errand_back":
+	if beat != "errand_back" and player.position.y<.8:
 		hint_once("stay_hidden")
 
 
@@ -798,6 +803,8 @@ func _called(role: String) -> String:
 
 func _chat(b: String, role: String) -> void:
 	var lines: Array = Text.CHATS[b][role]
+	if b in ["errand_out","errand_back","tell"] and role=="sister" and doings.number in ["masi","moon","self"]:
+		lines = ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."]
 	var key := b + role
 	var n: int = _chats.get(key, 0)
 	_chats[key] = n + 1
@@ -978,7 +985,7 @@ func _errand_out() -> String:
 		var near := player.global_position.distance_to(Vector3(7.3, player.global_position.y, -12.2))
 		if near < 2.4 and not player.crouching and is_instance_valid(shop) and shop.state == Conversation.TALKING:
 			shop.alarm = 1.0
-		if near < 6.0 and shops.lamp_at_counter():
+		if near < 6.0 and shops.lamp_at_counter() and absf(player.position.y)<.6:
 			hint_once("counter")
 		await ticked
 	spots.clear()

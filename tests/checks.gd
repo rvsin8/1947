@@ -37,7 +37,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -3578,3 +3578,127 @@ func last_rung() -> void:
 	Settings.steady_view = false
 	await robot.go([Vector2(-.60,1.64),Vector2(-.94,2.72)])
 	t.check(main.story.knots.is_tied("coins") and h.closed(),"the detour costs time, not the money")
+
+
+func _at_tin(when := 22.) -> void:
+	await _continue(_at_six(when,Vector3(2.11,3.345,-9.48)))
+	await robot.rest(.51)
+	await robot.use("tin")
+	await robot.rest(.45)
+
+
+func _thread_length(q: Node) -> float:
+	var d := 0.
+	for i in 72:
+		d += q.point(i/72.).distance_to(q.point((i+1)/72.))
+	return d
+
+
+func operator() -> void:
+	await _continue(_at_six(13.,Vector3(-.07,0,-2.37)))
+	await robot.use("up")
+	await robot.rest(7.5)
+	t.check(main.hud.hint_text.contains("blue tin"),"the taps can also be read")
+	await robot.go([Vector2(1.8,-5.64),Vector2(2.065,-7.82),Vector2(2.11,-9.49)])
+	await robot.rest(.44)
+	var l: RefCounted = main.story.shops.roof.line
+	var p: Node = l.toy
+	t.check(p.noor.visible and p.near_tin.visible,"somebody is waiting")
+	t.check(p.sag>1. and p.support>.0,"the thread lies on the coping")
+	t.near(_thread_length(p),p.LENGTH,.011,"use all of the thread at rest")
+	await robot.use("tin")
+	await robot.rest(.49)
+	t.check(l.phase=="hold" and main.player.can_move and main.hud.prompt_text.contains("wind"),"pull back or take in the slack")
+	t.check(p.sag>.9 and p.tension<.15,"sound cannot travel with the thread loose")
+	t.near(_thread_length(p),p.LENGTH,.01,"use the thread in the air")
+	robot.face(p.noor.eyes())
+	robot.press(KEY_S)
+	await robot.until(func() -> bool: return p.tension>.98,1.1,"step back for a taut thread")
+	await robot.rest(.65)
+	robot.release(KEY_S)
+	await robot.rest(.31)
+	t.check(main.player.reach>0. and p.span<=p.LENGTH+.0001 and robot.at().z< -8.36,"holding back cannot stretch the thread")
+	t.check(p.sag<.035 and l.active() and "twang" in main.sounds.played,"the thread rings when taut")
+	t.check(main.hud.prompt_text.contains("speak") and p.end_b.y>4.99,"Noor raises her tin")
+	robot.press(KEY_W)
+	await robot.rest(.22)
+	robot.release(KEY_W)
+	await robot.rest(.26)
+	t.check(p.sag>.6 and l.active() and not l.connected(),"stepping forward breaks the connection")
+	await robot.tap(KEY_CTRL)
+	await robot.rest(.63)
+	t.check(not l.active() and not main.story.speaking and not p.hand.visible and p.end_a==p.SILL,"can put the tin down at any time")
+	t.check(main.story.doings.number=="" and not str(robot.heard).contains("Shopkeeper"),"the shopkeeper cannot interrupt from the street")
+	await robot.use("tin")
+	await robot.rest(.44)
+	await robot.tap(KEY_E)
+	await robot.rest(.8)
+	t.check(l.assisted and l.active() and p.tension>.98,"one key takes in the slack")
+	await robot.tap(KEY_E)
+	await plays.answer("moon",22.)
+	await robot.until(func() -> bool: return not l.active(),52.,"the moon gets home")
+	t.check(main.story.doings.number=="moon" and "moon" in " ".join(Aftermath.shops(main.story.doings)),"a number to remember")
+	t.check(str(robot.heard).contains("shoes") and str(robot.heard).contains("sparrows") and l.toy.noor.visible,"a real answer on the other end")
+
+
+func exchange() -> void:
+	await _at_tin(130.)
+	await robot.tap(KEY_E)
+	await robot.rest(.87)
+	main.story.checkpoint()
+	var data := SaveGame.read()
+	t.check(data.shops.line.phase=="hold" and data.shops.line.wound,"save a raised tin and the shortened thread")
+	await _continue(data)
+	var l: RefCounted = main.story.shops.roof.line
+	await robot.rest(.84)
+	t.check(l.active() and l.toy.tension>.98,"still listening after Continue")
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return main.story.reply!=null,22.,"a question")
+	await robot.rest(2.)
+	t.check(l.toy.end_a.distance_to(main.player.eyes())<.47 and l.toy.tension>.96,"the arm cannot grow during a long call")
+	t.check(l.connected() and main.story.shops.elapsed>l.SUPPER and l.toy.noor.visible,"Noor gives a caller time to answer")
+	main.story.checkpoint()
+	await _continue(SaveGame.read())
+	l = main.story.shops.roof.line
+	t.check(main.story.reply!=null and l.toy.noor.visible,"an unfinished call still has an operator")
+	await plays.answer("masi")
+	await robot.rest(6.)
+	main.story.checkpoint()
+	data = SaveGame.read()
+	t.check(data.shops.line.phase=="answer" and data.shops.line.next>0,"the answer has begun")
+	await _continue(data)
+	l = main.story.shops.roof.line
+	t.check(l.connected() and main.story.doings.number=="masi","the same number resumes")
+	await robot.until(func() -> bool: return not l.active(),49.,"the aunt hangs up")
+	await robot.rest(3.)
+	t.check(str(robot.heard).contains("counts") and not str(robot.heard).contains("Lahore exchange"),"continue with the last words and no repeated choice")
+	t.check(not l.toy.noor.visible and main.story.shops.elapsed>160. and not main.story.shops.paper_is_out(),"the paper went on its way during the call")
+	t.check(main.player.can_move and main.player.can_look and main.player.reach==0.,"able to move again")
+
+
+func supper() -> void:
+	await _at_tin(134.)
+	var l: RefCounted = main.story.shops.roof.line
+	await robot.rest(4.1)
+	t.check(l.active() and not l.toy.noor.visible and l.toy.end_b==l.toy.RAIL,"the other tin stays behind after supper")
+	await robot.tap(KEY_E)
+	await robot.rest(.98)
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return not l.active(),14.,"listen to an empty window")
+	t.check(main.story.doings.number=="late" and str(robot.heard).contains("wood"),"hear the other end without inventing a reply")
+	await _at_tin(24.)
+	l = main.story.shops.roof.line
+	await robot.tap(KEY_E)
+	await robot.rest(.92)
+	await robot.tap(KEY_E)
+	await plays.answer("self")
+	await robot.until(func() -> bool: return not l.active(),50.,"Kiran finds her own roof")
+	t.check(main.story.doings.number=="self" and str(robot.heard).contains("Move over"),"a call to the roof")
+	await robot.rest(.67)
+	await robot.use("tin")
+	await robot.rest(.48)
+	await robot.tap(KEY_E)
+	await robot.rest(.87)
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return not l.active(),18.,"trade places with the operator")
+	t.check(main.story.doings.number=="self" and str(robot.heard).contains("kitchen"),"a second call trades places and preserves the first")

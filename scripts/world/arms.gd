@@ -47,6 +47,20 @@ var _l: Vector3
 var _r: Vector3
 
 
+## Her hands are clasped at rest, each already past the opposite cuff.
+## These pivots are shared with folk.gdshader (child_arms).
+func for_child() -> void:
+	left = Arm.new(Vector3(-.114,.899,.019),Vector3(-.106,.714,.070),Vector3(.022,.557,.141))
+	right = Arm.new(Vector3(.115,.898,.024),Vector3(.108,.716,.078),Vector3(-.017,.561,.138))
+	left.pole = Vector3(-.56,-1.,-.28)
+	right.pole = Vector3(.56,-1.,-.28)
+
+
+func clasp(at: Vector3, lift: float) -> void:
+	left.reach(left.grip.lerp(at+Vector3(-.035,-.006,.008),lift))
+	right.reach(right.grip.lerp(at+Vector3(.033,.005,-.003),lift))
+
+
 func pose(page: Node3D, size: float, dt: float, stride: float, walking: float) -> void:
 	if page!=null:
 		var bottom: Vector3 = page.get_meta("grip")

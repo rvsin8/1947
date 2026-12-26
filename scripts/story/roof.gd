@@ -1,6 +1,7 @@
 extends RefCounted
 ## Kiran crosses the south parapet of the north rooms on the courtyard
 ## ladder. The same action runs backwards coming home.
+const Exchange := preload("res://scripts/story/operator.gd")
 const Climbing := preload("res://scripts/world/detail/climbing.gd")
 const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Settings := preload("res://scripts/core/settings.gd")
@@ -18,6 +19,7 @@ const RISE := .34
 const INCLINE := 17.5
 const RUNGS := 13
 
+var line := Exchange.new()
 var climbing := false
 var up := false
 var time := 0.0
@@ -28,6 +30,7 @@ var hands: Climbing
 
 
 func begin(s: Node) -> void:
+	line.begin(s)
 	s.add_spot("up","climb to our roof",BELOW,_start.bind(s,true)).reaching(1.955).only(
 		func() -> bool: return _near(s.player.position,true))
 	s.add_spot("down","climb down to the courtyard",ABOVE,_start.bind(s,false)).reaching(1.79).only(
@@ -77,6 +80,7 @@ func _phase() -> float:
 
 
 func advance(s: Node, dt: float) -> void:
+	line.advance(s,dt)
 	if not climbing:
 		return
 	time += dt

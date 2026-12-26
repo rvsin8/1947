@@ -33,6 +33,15 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 
 static func shops(doings: Doings) -> Array[String]:
 	var out: Array[String] = []
+	match doings.number:
+		"masi":
+			out.append("At the shop in Amritsar I tried saying ‘It's me’ from behind the curtain. Masi knew which niece I was.")
+		"moon":
+			out.append("For a long time I thought the moon was the only number I could have given Noor that would still work.")
+		"self":
+			out.append("In Amritsar I taught my sister to be the telephone exchange. When I asked for our roof, she wanted to know which one.")
+		"late":
+			out.append("I could hear the empty tin knocking on the wood of Noor's window. The thread was still good.")
 	match doings.fold:
 		"until":
 			out.append("I put a ring round ‘until’. At school in Amritsar I found the same word in the first line of a sum. I drew the ring again.")

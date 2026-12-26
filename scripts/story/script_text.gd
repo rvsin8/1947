@@ -13,6 +13,7 @@ const NAMES := {
 	"mother": "Mother",
 	"father": "Father",
 	"sister": "Little sister",
+	"noor": "Noor",
 	"neighbour": "Neighbour",
 	"keeper": "Shopkeeper",
 	"lampman": "Lampman",
@@ -344,6 +345,7 @@ const SCENES := {
 	],
 	"give_after": [
 		["mother", "He shuts at half past six. Go on."],
+		["sister", "Noor's at her window. If you go up the ladder, tell her it's my turn."],
 	],
 	"buy": [
 		["keeper", "Salt. And matches."],

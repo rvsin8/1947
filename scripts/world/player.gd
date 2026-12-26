@@ -30,6 +30,10 @@ var seat_eye := 0.0
 var vehicle: Node3D
 var _on_board := Vector3.ZERO
 var aisle := Rect2()
+## A length of cotton checked by a hand. Only constrain a step away
+## from the far end. Movement along the arc still tests collisions.
+var tied_to := Vector2.ZERO
+var reach := .0
 var _previous_board := Vector3.ZERO
 ## 0..1: leaning in to listen narrows the view.
 var attention := 0.0
@@ -167,6 +171,14 @@ func _physics_process(delta: float) -> void:
 			position = vehicle.global_position + _on_board
 	else:
 		var from := position
+		if reach>.0 and delta>0.:
+			var along := Vector2(position.x,position.z)-tied_to
+			var wish_at := along+Vector2(velocity.x,velocity.z)*delta
+			var limit := maxf(reach,along.length())
+			if wish_at.length()>limit:
+				var stopped := (wish_at.limit_length(limit)-along)/delta
+				velocity.x = stopped.x
+				velocity.z = stopped.y
 		move_and_slide()
 		pace = Vector2(position.x - from.x, position.z - from.z).length() / delta
 	_step(delta)

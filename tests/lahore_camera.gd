@@ -5,6 +5,10 @@ const Review := preload("res://scripts/world/landmarks/review.gd")
 const KEYS := [
 	[0, 154, 340, -2.34, 0, 13],
 	[12, 154, 330, -2.34, 0, 7],
+	[15, 154, 324.24, -2.34, 0, 10],
+	[16, 156.7, 324.24, -2.34, 40, 12],
+	[18, 156.7, 318.24, -2.34, 5, 8],
+	[19, 154, 318.24, -2.34, 0, 4],
 	[22, 154, 311, -2.34, 0, 3],
 	[31, 154, 311, -2.34, 90, 4],
 	[53, 10, 311, -2.34, 90, 3],
@@ -25,6 +29,7 @@ func run() -> void:
 	var review := Review.new()
 	root.add_child(review)
 	review.child.process_mode = Node.PROCESS_MODE_DISABLED
+	review.set_physics_process(false)
 	review.caption.hide()
 	review.subtitle.hide()
 	var camera := review.child.camera

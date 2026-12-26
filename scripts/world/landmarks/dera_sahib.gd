@@ -20,7 +20,92 @@ func turn(at: Vector3, outline: Array, tint: Color, sides := 24) -> void:
 	kit.turned("plaster", Transform3D(Basis.IDENTITY, at), outline, sides, tint)
 
 
+# Latif (1892), p. 130 describes the materials. The plan and textile are studies.
+func interior() -> void:
+	var silk := Color("863b35")
+	var thread := Color("dab879")
+	var marble := Color("e0d6c2")
+	block(Vector3(0, 0.15, 0), Vector3(2.9, 0.30, 2.9), marble)
+	block(Vector3(0, 0.24, 0), Vector3(2.96, 0.06, 2.96), BLUE)
+	Solid.box(self, Vector3(0, 0.63, 0), Vector3(2.96, 1.26, 2.96))
+	# Shallow folds between the four ties.
+	for i in 4:
+		var face := Transform3D(Basis(Vector3.UP, i * PI / 2), Vector3.ZERO)
+		var corner := face * Vector3(1.35, 0, 1.35)
+		turn(corner, [[0.12, 0.3], [0.1, 1.05], [0.13, 1.11], [0.055, 1.24], [0, 1.31]], marble)
+		turn(corner, [[0.039, 1.13], [0.039, 3.3], [0.072, 3.36], [0, 3.51]], thread)
+		for j in range(-4, 5):
+			turn(
+				face * Vector3(j * 0.27, 0, 1.35),
+				[
+					[0.075, 0.3],
+					[0.075, 0.41],
+					[0.045, 0.49],
+					[0.07, 0.6],
+					[0.034, 0.78],
+					[0.063, 0.91],
+					[0.063, 0.98]
+				],
+				marble,
+				8
+			)
+		var rail := face * Vector3(0, 1.0, 1.35)
+		block(rail, (face.basis * Vector3(2.7, 0.115, 0.16)).abs(), marble)
+		var last := Vector3.ZERO
+		for j in 49:
+			var t := (j - 24) / 24.0
+			var wave := cos(12 * PI * t)
+			var p := Vector3(1.4 * t, 3.15 + 0.19 * t * t, 1.37 + 0.03 * wave)
+			if j:
+				var drop := Vector3.DOWN * 0.24
+				var hem := Vector3.DOWN * 0.038
+				kit.quad(
+					"plaster",
+					face,
+					[last, p, p + drop, last + drop],
+					silk.lightened((wave + 1) * 0.06)
+				)
+				kit.quad(
+					"plaster",
+					face,
+					[last + drop, p + drop, p + drop + hem, last + drop + hem],
+					thread
+				)
+				var centre := Vector3(0, 3, 0)
+				kit.quad(
+					"plaster", face, [last, p, p.lerp(centre, 0.98), last.lerp(centre, 0.98)], silk
+				)
+			last = p
+	block(Vector3(0, 3, 0), Vector3(0.08, 0.015, 0.08), thread)
+	# Stucco ceiling. Small alternating facets suggest the inlaid glass.
+	for x in [-3.45, 0, 3.45]:
+		for z in [-3.45, 0, 3.45]:
+			var centre := Vector3(x, 4.45, z)
+			turn(centre, [[0.18, 0], [0.11, -0.105], [0, -0.16]], OCHRE)
+			for i in 12:
+				var frame := Transform3D(Basis(Vector3.UP, i * TAU / 12), centre)
+				var a := Vector3(0, -0.035, 0.19)
+				var b := Vector3(0.19, -0.045, 0.79)
+				var c := Vector3(0, -0.05, 1.35)
+				var d := Vector3(-0.19, -0.045, 0.79)
+				kit.quad("plaster", frame, [a, b, c, d], BRICK)
+				kit.quad(
+					"plaster",
+					frame.translated_local(Vector3.DOWN * 0.01),
+					[a, b * 0.83, c * 0.87, d * 0.83],
+					LIME
+				)
+				var glass := Color("adc2bb") if i % 2 else Color("ece1bf")
+				kit.quad(
+					"plaster",
+					frame.translated_local(Vector3.DOWN * 0.04),
+					[a * 1.9, b * 0.60, c * 0.68, d * 0.60],
+					glass
+				)
+
+
 func _ready() -> void:
+	interior()
 	block(Vector3(0, -0.12, 0), Vector3(13, 0.24, 13), LIME, true)
 	for i in 4:
 		var face := Transform3D(Basis(Vector3.UP, i * PI / 2), Vector3.ZERO)

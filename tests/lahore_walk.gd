@@ -19,7 +19,10 @@ func begin() -> void:
 	var d := Lahore.locate(Lahore.DERA)
 	print("Dera ", d, " Pavilion ", Lahore.locate(Lahore.PAVILION))
 	points = [
-		Vector2(d.x, d.z),
+		Vector2(d.x, d.z + 3),
+		Vector2(d.x + 2.7, d.z + 3),
+		Vector2(d.x + 2.7, d.z - 3),
+		Vector2(d.x, d.z - 3),
 		Vector2(d.x, 311),
 		Vector2(0, 311),
 		Vector2(0, 295.5),

@@ -737,6 +737,18 @@
       "needs_review": true
     },
     {
+      "id": "landmark_dera_materials",
+      "claim": "Latif described silk, marble railings and mirror-inlaid stucco at Guru Arjan’s shrine in Lahore.",
+      "date": "1892",
+      "used_in": [
+        "scripts/world/landmarks/dera_sahib.gd"
+      ],
+      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout and ornament are reconstruction choices.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10 and plate of Guru Arjan’s shrine. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "landmark_badshahi",
       "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
       "date": "1947",

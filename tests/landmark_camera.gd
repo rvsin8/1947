@@ -44,8 +44,14 @@ func capture() -> void:
 		return
 	for i in frames:
 		var t := float(i) / (frames - 1)
-		camera.position = Vector3(9 * pow(maxf(0, 1 - 1.6 * t), 2), 1.4, 18 - 17 * t)
-		camera.look_at(Vector3(0, lerpf(7, 2, t), -5.5))
+		var entry := minf(t / 0.78, 1.0)
+		var angle := smoothstep(0.78, 1.0, t) * PI / 2
+		camera.position = Vector3(
+			9 * pow(maxf(0, 1 - 1.6 * entry), 2) + 3.65 * sin(angle),
+			1.4,
+			14.35 * (1 - entry) + 3.65 * cos(angle)
+		)
+		camera.look_at(Vector3(0, lerpf(7, 2.35, t), 0))
 		if mosque:
 			var approach := maxf(0, 1 - t / 0.62)
 			camera.position = Vector3(

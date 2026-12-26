@@ -66,3 +66,19 @@ The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axi
 [Camera pass](badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
 
 Run `godot --headless --fixed-fps 60 --script tests/badshahi_study.gd`. A 0.23 m radius capsule walks from the east apron over a continuous inclined collider beneath 22 treads, through the gate and across the court to 21 m inside the hall. Ten lateral openings receive eye-level ray checks only. Godot 4.7.2 reported a Jolt job pool warning during the accelerated run. No mobile timing is inferred.
+
+## Shri Durgiana Mandir bridge and island study
+
+The [Shri Durgiana Committee's account](https://www.durgianamandir.in/shri-durgiana-temple) independently gives the same tank dimensions as the district gazetteer, 541 × 432 ft. It describes a bridge to a central temple and places standing Lakshmi-Narayan in the central garbh grah, with Ram Darbar and Radha-Krishna with Giriraj Ji Maharaj to either side. This describes current arrangements. The account mentions both rebuilding in 1921 and a foundation ceremony in 1924. The construction sequence remains UNVERIFIED. Do not use either year as a completion caption.
+
+[Bridge view](https://commons.wikimedia.org/wiki/File:Bridge_to_the_Durgiana_Temple,_Amritsar.jpg) and [oblique view across the tank](https://commons.wikimedia.org/wiki/File:Durgiana_Temple,_Amritsar.jpg) were inspected as modern comparisons. The raised bank, axial crossing, two tiers of recessed bays and dome above the parapet guide the silhouette only. [Singh and Bassi, Hindustan Times, 7 October 2014](https://www.hindustantimes.com/punjab/durgiana-temple-renovation-work-gains-momentum/story-Y7H3sIE5s8UaHEFF620g1J.html) document planning for substantial changes around the precinct. Do not infer period approaches from the present plaza.
+
+[Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The adjacent buildings, bank gateway and station connection remain outstanding.
+
+Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
+
+## Walk the studies
+
+From the repository root run `godot scenes/landmark_review.tscn` on desktop. Press 1 for Dera Sahib, 2 for Badshahi or 3 for Durgiana. Walk with WASD, look with the mouse, use R to return to the approach and Esc to close. This scene uses the game's player and a neutral light setup. Switching replaces the model in memory and does not simulate travel. The review apron at Dera Sahib is temporary. Unfinished outer edges can drop away, with automatic return after a fall.
+
+Run `godot --headless --fixed-fps 60 --script tests/landmark_review.gd` for site switching and forward movement using the actual child controller. Tests passed with Godot 4.7.2. The Jolt job pool warning also appeared here and on the accelerated bridge test. No story state, mobile controls or production deployment is included in this scene.

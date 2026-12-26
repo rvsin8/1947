@@ -13,6 +13,10 @@ func capture() -> void:
 		if mosque
 		else preload("res://scripts/world/landmarks/dera_sahib.gd").new()
 	)
+	var mandir := "durgiana" in OS.get_cmdline_user_args()
+	if mandir:
+		study.free()
+		study = preload("res://scripts/world/landmarks/durgiana.gd").new()
 	root.add_child(study)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -25,6 +29,9 @@ func capture() -> void:
 	sun.rotation_degrees = Vector3(-36, -40, 0)
 	sun.light_color = Color("ffe0ae")
 	sun.shadow_enabled = true
+	if mandir:
+		sun.light_energy = 0.63
+		env.ambient_light_energy = 0.52
 	root.add_child(sun)
 	var camera := Camera3D.new()
 	root.add_child(camera)
@@ -51,6 +58,12 @@ func capture() -> void:
 					-24 + 10 * smoothstep(0.74, 1, t)
 				)
 			)
+		if mandir:
+			var u := maxf(0, 1 - t / 0.8)
+			camera.position = Vector3(
+				1.44 + 4.6 * smoothstep(0.79, 1, t), 1.4, 6.3 + 50 * u * u + 5 * u
+			)
+			camera.look_at(Vector3(0, 2.1 + 9 * u, -1))
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("%s%03d.png" % [args[0], i]) != OK:
 			quit(1)

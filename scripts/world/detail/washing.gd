@@ -35,7 +35,7 @@ static func hang_anew(world: Node3D) -> void:
 
 
 ## `c`: [dye, distance along the line, width, how far down the front].
-static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerator) -> ArrayMesh:
+static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerator, across := ACROSS, vertical := DOWN) -> ArrayMesh:
 	var long: float = p.get("long", 3.0)
 	var high: float = p.get("high", 2.05)
 	var slack: float = p.get("slack", 0.10)
@@ -53,14 +53,14 @@ static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerat
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var hangs := PackedVector2Array()
-	for j in DOWN * 2 + 1:
+	for j in vertical * 2 + 1:
 		# From the hem behind, up, over the rope and down to the hem in front; closer together at the top.
-		var v := j / float(DOWN) - 1.0
+		var v := j / float(vertical) - 1.0
 		var down := signf(v) * pow(absf(v), 1.35) * (front if v > 0.0 else back)
 		var side := clampf(down / 0.02, -1.0, 1.0)
 		var h := absf(down) / (front if v > 0.0 else back)
-		for i in ACROSS + 1:
-			var u := i / float(ACROSS) - 0.5
+		for i in across + 1:
+			var u := i / float(across) - 0.5
 			var narrow := 1.0 - 0.05 * h - 0.03 * sin(PI * h)
 			var x := middle + u * wide * narrow + skew * h
 			var along := clampf(x / long + 0.5, 0.0, 1.0)
@@ -75,9 +75,9 @@ static func _cloth(p: Dictionary, c: Array, dye: Color, rng: RandomNumberGenerat
 			uvs.append(Vector2(u * wide, down))
 			hangs.append(Vector2(h, absf(down)))
 	var indices := PackedInt32Array()
-	var row := ACROSS + 1
-	for j in DOWN * 2:
-		for i in ACROSS:
+	var row := across + 1
+	for j in vertical * 2:
+		for i in across:
 			var a := j * row + i
 			indices.append_array([a, a + 1, a + row, a + 1, a + row + 1, a + row])
 	var normals := PackedVector3Array()

@@ -872,6 +872,58 @@
       "source": "Fictional characters and events.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "detail_kucha",
+      "claim": "The 1892–93 district gazetteer describes Amritsar city lanes paved with brick on edge, with a small gutter down the middle.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/kucha.gd",
+        "shaders/paving.gdshader"
+      ],
+      "to_check": "This describes the city in the 1890s. Check its persistence in individual lanes by 1947. Brick size, colour and this lane’s particular pattern of wear are visual interpretations.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, revised edition, chapter VI, p. 148, https://archive.org/details/gazetteer-amritsar-1893",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_carving",
+      "claim": "Amritsar was home to architectural wood-carvers. Their carved doors were among those shown at the Punjab Exhibition of 1881–82.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/kucha.gd",
+        "scripts/world/detail/fronts.gd"
+      ],
+      "to_check": "The lintels, pierced wood and joinery at the three doors are original work inspired by the trade. They are not copies of exhibits.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, revised edition, chapter IV, p. 115, https://archive.org/details/gazetteer-amritsar-1893",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_hanks",
+      "claim": "The 1892–93 accounts of the Amritsar textile trades mention looms, embroidered cloth, scarlet, blue and green dyes and hand-woven carpets.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/kucha.gd"
+      ],
+      "to_check": "A local specialist should review the dyes, hanging yarn and relationship between neighbouring trades. No claim of a specific fibre or pigment for the quilts.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, revised edition, chapter IV, pp. 111–113, https://archive.org/details/gazetteer-amritsar-1893. See also District Amritsar, Culture & Heritage, https://amritsar.nic.in/culture-heritage/",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_quilt_street",
+      "claim": "Behind two arches is a lane of three houses. Quilts are hung across the lane and some hanks of yarn are still at the workbench.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/east.gd",
+        "scripts/world/detail/kucha.gd",
+        "shaders/cotton_quilt.gdshader"
+      ],
+      "to_check": "The layout, patchwork patterns, number and contents of the houses, upper storeys, adjoining trades and the short walk from the railway are inventions. Review the clotheslines and relations between the households with a Majha reader.",
+      "source": "A fictional lane constructed for this story.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

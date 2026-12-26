@@ -7,6 +7,8 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const TroddenShader: Shader = preload("res://shaders/trodden.gdshader")
 const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
+const Paving: Shader = preload("res://shaders/paving.gdshader")
+const Quilt: Shader = preload("res://shaders/cotton_quilt.gdshader")
 const Embroidery: Shader = preload("res://shaders/phulkari.gdshader")
 const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
@@ -72,6 +74,10 @@ static func of(kind: String) -> Material:
 				m.set_shader_parameter("relief",0.24)
 				m.set_shader_parameter("roughness",0.91)
 				m.set_shader_parameter("shine",0.12)
+			"paving":
+				m = _with(Paving,{"earth_tex":MATERIALS+"earth.webp","earth_normal":MATERIALS+"earth_normal.jpg"})
+			"quilted":
+				m = _with(Quilt,{"weave_tex":MATERIALS+"weave.webp","weave_normal":MATERIALS+"weave_normal.jpg","prints_tex":DETAIL+"prints.webp"})
 			"phulkari":
 				m = _with(Embroidery, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":

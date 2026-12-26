@@ -72,6 +72,11 @@ static func _doors(kit: Craft) -> void:
 
 ## Two leaves with raised panels in a carved frame. Stands on the ground in the middle of its opening.
 static func _panel_door(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
+	_frame(kit,size,paint,manner)
+	_leaves(kit,size,paint,manner)
+
+
+static func _frame(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
 	var half := size.x * 0.5
 	var frame := paint.lerp(BARE, 0.45) * 0.92
 	for s: float in [-1.0, 1.0]:
@@ -95,12 +100,15 @@ static func _panel_door(kit: Craft, size: Vector2, paint: Color, manner: String)
 	for i in 21:
 		kit.box("painted", Vector3((i - 10) * (size.x + 0.42) / 21.0, size.y + 0.196, 0.125), Vector3(0.036, 0.022, 0.030), frame * 1.15, Vector3.ZERO, 0.0)
 
-	var head := size.y - 0.04
 	if manner == "arch":
 		# A scalloped arch in front of the leaves.
 		_scallops(kit, Vector2(size.x - 0.07, 0.40), Vector3(0, size.y - 0.41, -0.012), frame * 1.05)
-		head = size.y - 0.05
-	var leaf := half - 0.055
+
+
+
+static func _leaves(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
+	var head := size.y - (0.05 if manner=="arch" else 0.04)
+	var leaf := size.x*0.5 - 0.055
 	for s: float in [-1.0, 1.0]:
 		var mid := s * (leaf * 0.5 + 0.006)
 		kit.box("painted", Vector3(mid, head * 0.5 + 0.045, -0.066), Vector3(leaf, head - 0.06, 0.030), paint * kit.rng.randf_range(0.92, 1.05), Vector3.ZERO, 0.004)

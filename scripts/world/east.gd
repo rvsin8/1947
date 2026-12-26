@@ -2,6 +2,7 @@ extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
 const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
+const Kucha := preload("res://scripts/world/detail/kucha.gd")
 const Workroom := preload("res://scripts/world/detail/workroom.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
@@ -100,6 +101,8 @@ func _rim() -> void:
 		var road := minf(x,minf(absf(p.y-5.2),absf(p.y+5.5)))
 		var traffic := 1.0-smoothstep(0.42,3.25,road)
 		var height := -0.012 + 0.008*sin(p.x*0.7)*cos(p.y*0.63)
+		if absf(p.x)<12.7 and p.y< -8.64 and p.y> -21.82:
+			height -= 0.056
 		if p.x>3.5 and p.y>0.0:
 			height -= 0.023*exp(-pow((absf(p.y-4.65)-0.7)/0.23,2))
 		return [height,Color(0.056+rain,traffic,0.36*(1.0-traffic),1.0)]
@@ -267,7 +270,7 @@ func _passages() -> void:
 	for measure: Array in [[-16,-11.1],[-8.9,-2],[2,16]]:
 		var mid: float = (measure[0]+measure[1])*0.5
 		var wide: float = measure[1]-measure[0]
-		Solid.box(self,Vector3(mid,2.24,-8.37),Vector3(wide,4.5,0.74))
+		Solid.masonry(self,Vector3(mid,2.24,-8.37),Vector3(wide,4.5,0.74))
 		k.box("painted",Vector3(mid,0.47,-7.993),Vector3(wide,0.94,0.026),Fronts.TEAL)
 		k.box("band",Vector3(mid,0.987,-7.98),Vector3(wide,0.074,0.042))
 	for arch: Array in [[-10,1.1,2.1,0.82],[0,2.0,2.45,1.68]]:
@@ -319,11 +322,11 @@ func _lane() -> void:
 	for s: float in [-1,1]:
 		var h := 6.5 if s<0 else 4.37
 		k.box("wall",Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
-		Solid.box(self,Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
+		Solid.masonry(self,Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
 		k.box("parapet",Vector3(s*15.7,h,-15.35),Vector3(7.5,0.16,13.8))
 		for j in 3:
 			var z := -11.4-4.3*j
-			k.set_at(Craft.place(s*12.19,1.79,z,Vector3(0,-s*90,0)),func() -> void:
+			k.set_at(Craft.place(s*12.00,1.79,z,Vector3(0,-s*90,0)),func() -> void:
 				Fronts._window(k,Vector2(1.52,1.26),[Fronts.OCHRE,Fronts.GREEN,Fronts.BLUE][j],"curtain",[40,75]))
 	for i in 3:
 		var x := (i-1)*6.0
@@ -333,25 +336,27 @@ func _lane() -> void:
 		for s: float in [-1,1]:
 			var mid := x+s*(1.5+shrink*0.5)
 			k.box("wall",Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68),[Color(0.84,0.81,0.70),Color(0.89,0.70,0.61),Color(0.77,0.91,0.95)][i])
-			Solid.box(self,Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68))
-			k.set_at(Craft.place(x+s*2.1,1.8,-21.89),func() -> void: Fronts._window(k,Vector2(1.05,1.12),tint,"screen",[66,15]))
+			Solid.masonry(self,Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68))
+			k.set_at(Craft.place(x+s*2.1,1.8,-21.815),func() -> void: Fronts._window(k,Vector2(1.05,1.12),tint,"screen",[66,15]))
 			k.box("beam",Vector3(x+s*2.1,1.18,-21.82),Vector3(1.43,0.09,0.48))
 		k.box("parapet",Vector3(x,tall,-22.19),Vector3(6.0,0.16,1.54))
-		k.box("wall",Vector3(x,tall*0.5+1.2,-22.34),Vector3(1.655,tall-2.40,0.68))
+		if i==2:
+			k.box("wall",Vector3(x,tall*0.5+1.2,-22.34),Vector3(1.655,tall-2.40,0.68))
 		k.box("band",Vector3(x,3.0,-21.94),Vector3(6.0,0.12,0.22))
 		if i<2:
-			k.set_at(Craft.place(x,0,-21.95),func() -> void: Fronts._panel_door(k,Vector2(1.46,2.22),tint,"arch"))
+			k.set_at(Craft.place(x,0,-21.855),func() -> void: Fronts._panel_door(k,Vector2(1.46,2.22),tint,"arch"))
 		else:
+			k.set_at(Craft.place(x,0,-21.85),func() -> void: Fronts._frame(k,Vector2(1.61,2.24),tint,"panels"))
 			var leaf := Craft.new(22)
-			leaf.set_at(Craft.place(0.82,0,0),func() -> void: Fronts._panel_door(leaf,Vector2(1.61,2.24),tint,"panels"))
+			leaf.set_at(Craft.place(0.82,0,0),func() -> void: Fronts._leaves(leaf,Vector2(1.61,2.24),tint,"panels"))
 			door = leaf.hang(self,"TheThirdDoor")
-			door.position = THIRD + Vector3(-0.82,0,0.02)
+			door.position = THIRD + Vector3(-0.82,0,0.15)
 			_home_gate = Solid.box(self,THIRD,Vector3(1.64,4.5,0.12))
 		if i == 1:
 			k.set_at(Craft.place(x,4.55,-21.94),func() -> void: Fronts._bay(k,Vector2(2.80,1.95),Fronts.OCHRE))
 	for s: float in [-1,1]:
 		k.box("wall",Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
-		Solid.box(self,Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
+		Solid.masonry(self,Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
 		k.set_at(Craft.place(s*10,0,-21.2),func() -> void: Things.quern(k))
 	var tree := _put("tree",THIRD + Vector3(1.06,2.13,0.28),-38,{"tall":6.45,"seed":67})
 	tree.scale = Vector3.ONE*0.58
@@ -360,48 +365,10 @@ func _lane() -> void:
 		var end := start+Vector3(0.17*i-0.24,-1.45+0.2*i,-0.09)
 		k.wire("bark",[start,start.lerp(end,0.5)+Vector3(0.09,0.05,0.07),end],0.009+0.002*i)
 	k.hang(self,"QuiltMakersLane")
-	for i in 3:
-		_quilts(-11.56,11.56,-11.9-3.87*i,3.68+0.24*i,i)
+	Kucha.build(self)
 	_put("trunk", Vector3(-3,0,-21.48),9)
 	_put("tree",Vector3(-10.86,0,-17.82),11,{"tall":7.48,"seed":98})
 	Solid.post(self,Vector3(-10.86,0,-17.82),0.34,3)
-
-
-## Square and diamond stitchwork is geometry. The quilt sags between
-## pegs and the bottom edge turns more than the top in the wind.
-func _quilts(left: float, right: float, z: float, y: float, index: int) -> void:
-	var k := Craft.new(473+index)
-	var span := right-left
-	var shades := [HONEY,BLUE,FIRE,MOSS,MILK]
-	k.slack("rope",Vector3(left,y,z),Vector3(right,y,z),0.53,0.011)
-	for j in 9:
-		# A break in the line of quilts frames the tree in the wall.
-		if j in [4,5,6] or (index==1 and j==1):
-			continue
-		var u := (j+0.5)*0.111111
-		var x := lerpf(left,right,u)
-		var edge: Color = shades[(j*3+index+4)%5]
-		var main: Color = shades[(j*3+index)%5]
-		var drop := k.rng.randf_range(1.18,1.97)
-		var top := y-2.12*u*(1.0-u)
-		var rows := []
-		for v in 9:
-			var row := []
-			for n in 17:
-				var a := n/16.0-0.5
-				var b := v/8.0
-				row.append(Vector3(x+2.07*a,top-b*drop-0.067*cos(a*PI),z+0.047*sin(a*22+b)+0.05*b*b))
-			rows.append(row)
-		k.sheet("quilt",rows,main,0.003)
-		for s: float in [-1,1]:
-			k.box("cloth",Vector3(x+s*0.96,top-drop*0.5,z+0.06),Vector3(0.106,drop,0.016),edge)
-		for n in 7:
-			var size := 0.165 if n%2==0 else 0.113
-			for v in 2:
-				var stitch := Vector3(x+(n-3)*0.24,top-0.28-v*(drop-0.53),z+0.108)
-				k.box("cloth",stitch,Vector3(size,size,0.011),edge,Vector3(0,0,45))
-				k.box("cloth",stitch+Vector3.BACK*0.009,Vector3(size*0.54,size*0.54,0.012),main,Vector3(0,0,45))
-	k.hang(self,"Quilts")
 
 
 func _yard() -> void:
@@ -409,13 +376,13 @@ func _yard() -> void:
 	for side: float in [-1,1]:
 		var x := 6+side*4.3
 		k.box("wall",Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
-		Solid.box(self,Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
+		Solid.masonry(self,Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
 		k.box("parapet",Vector3(x,4.62,-27.5),Vector3(1,0.19,10.3))
 		for i in 4:
 			k.box("timber",Vector3(x-0.28*side,3.15,-23.9-2.3*i),Vector3(1.2,0.17,0.16))
 		k.set_at(Craft.place(x-0.42*side,1.92,-26.7,Vector3(0,-90*side,0)),func() -> void: Fronts._window(k,Vector2(1.5,1.3),Fronts.GREEN,"blind",[42,99]))
 	k.box("limewash",Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
-	Solid.box(self,Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
+	Solid.masonry(self,Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
 	k.box("parapet",Vector3(6,4.71,-32.48),Vector3(8.6,0.16,1.31))
 	k.box("band",Vector3(6,0.28,-32.08),Vector3(8.15,0.55,0.13))
 	k.set_at(Craft.place(8.0,0,-31.95),func() -> void: Fronts._panel_door(k,Vector2(1.42,2.12),Fronts.TEAL,"arch"))

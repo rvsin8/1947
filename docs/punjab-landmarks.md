@@ -1,0 +1,34 @@
+# Three places of worship in August 1947
+Research register • preliminary • baseline d48d1bd
+
+## What the player can reach
+
+The two cities in [the painted intro](../scripts/intro/map_painting.gd) are longitude/latitude labels. The map's screen transform depends on zoom. [LahoreStage](../scripts/world/lahore_stage.gd) instead puts a fictional courtyard near the origin with north along −Z. [Ways](../scripts/world/ways.gd) connects the family door through the square or the dyers' lane to the station, ending at the train. There is no surveyed tie between the door and either city label. No route in this graph reaches Amritsar.
+
+Use the Hazuri Bagh area for two nearby Lahore destinations and the railway for the Amritsar chapter. Preserve the child's existing route to the platform. Do not imply that the 08:40 service stopped at a particular station without a timetable. At eight real seconds per story minute (TownClock), a 240 m walk at 2.4 m/s takes 12½ story minutes. A round trip could cost the family its train. Test departures during visits and keep exploration available independently of a timed ending.
+
+## Gurdwara Dera Sahib, Lahore
+
+[Tarunjit Singh Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13 and introductory fresco survey](https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf) records the commemoration of Guru Arjan, a building order in 1619, pre-Partition endowments and a well. The entry gives 31°35′23.3″ N, 74°18′42.5″ E. The survey places frescoes in the outside corridor and upper storey. It does not date each surviving painting.
+
+Reconstruct the approach facing the fort separately from the adjoining samadhi. Check any photograph labelled Ranjit Singh's tomb against both footprints before assigning a dome. [Secondary location and building history](https://en.wikipedia.org/wiki/Gurdwara_Dera_Sahib) associates the gilded dome with Ranjit Singh's reign. UNVERIFIED for 1947 are the extent of gilding, stair geometry, well access, floor patterns and location of the scripture. Exclude modern entry permits from period dialogue.
+
+## Badshahi Mosque, Lahore
+
+[Pakistan's submission to UNESCO, tentative list 1277, Description](https://whc.unesco.org/en/tentativelists/1277/) dates the gateway inscription to 1673–74. Approach from Hazuri Bagh going west. Count 22 steps to the raised platform. Preserve the two-storey carved gateway, four tall octagonal court minarets, four smaller prayer chamber minarets and three bulbous marble domes. Distinguish the gate's square corner turrets. White inlay on red sandstone and the chamber's raised interlace and floral tendrils need separate surface treatments.
+
+[Restoration chronology, secondary](https://en.wikipedia.org/wiki/Badshahi_Mosque) places 1947 within a 1939–60 campaign. UNVERIFIED are the specific bays under repair and the finish of the court. Exclude the 2000 inlay repairs and 2008 paving replacements as texture references. Do not infer scaffolding or unrestricted tower access from the restoration dates.
+
+## Shri Durgiana Mandir, Amritsar
+
+[Gazetteer of the Amritsar District, 1892–93, ch. VI, p. 162](https://archive.org/details/in.ernet.dli.2015.105589) ([searchable transcription](https://archive.org/download/in.ernet.dli.2015.105589/2015.105589.Gazetteer-Of-The-Amritsar-District_djvu.txt), search “Durgiana tank”) records Hindu visitors, surrounding shrines, proximity to Fort Govindgarh and a tank 541 × 432 ft (164.90 × 131.67 m). The east corner near the cremation ground is a useful comparison point for a period plan. These are water precinct dimensions, never the shrine footprint.
+
+[Secondary chronology and architecture](https://en.wikipedia.org/wiki/Durgiana_Temple) describes a 1921 rebuild, island shrine and bridge. The modern 160 × 130 m estimate differs from the earlier record. UNVERIFIED are the bridge axis and width in 1947, doors, marble facing, gilding and shrine arrangement. Omit electric colour lighting. Do not duplicate Harmandir Sahib on the basis of visual resemblance.
+
+## Access and story proposals
+
+All three scenes are fictional. At Dera Sahib a volunteer helps the child find a relative by the shoe stand. At Badshahi a water carrier offers shade while the courtyard empties. At Durgiana a family on the bank helps reunite travellers separated at the station. Let each offer respite without forcing worship or trading religious participation for information. Keep the clock running. Review head covering and shoe removal, ablution and prayer circulation, and darshan and sanctum limits respectively with local practitioners before scripting. These are review topics, not established site rules for August 1947.
+
+## Evidence still needed
+
+Obtain dated exterior and interior views, measured plans and street sheets for each precinct. Record collection, item ID, view direction, date and rights before tracing. Compare at least two fixed features per view against plans. Resolve the temple rebuild and mosque repairs by date. Check thresholds, stairs, women's and children's access and temporary closures against local testimony. No archival photograph, measured interior plan or period access register has yet been authenticated here. Modern coordinates are search aids only.

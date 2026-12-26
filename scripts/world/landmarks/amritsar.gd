@@ -7,6 +7,67 @@ const Things := preload("res://scripts/world/detail/things.gd")
 const MOUTH := -21.0
 const HALF := 6.0
 
+# Macfarquhar, Amritsar District, p. 243 attests municipal lighting.
+# Positions and fittings on this compressed street are interpretive.
+var lamps: Array[OmniLight3D] = []
+var glass := StandardMaterial3D.new()
+
+
+func _street_lights(street: Craft) -> void:
+	glass.albedo_color = Color("e0ceb1")
+	glass.emission = Color("ffce82")
+	var last := Vector3.ZERO
+	for z in [77, 96, 115]:
+		var foot := Vector3(-25.85, 0, z)
+		var head := foot + Vector3.UP * 5.6
+		street.pole("beam", [foot, head], [0.105, 0.069], 10, Color("ad9072"))
+		Solid.post(self, foot, 0.12, 5.6)
+		street.rod("rust", head - Vector3.RIGHT * 0.46, head + Vector3.RIGHT * 0.46, 0.034)
+		for side in [-1, 1]:
+			var pin := Vector3(side * 0.34, 0.08, 0)
+			street.lump("matt", head + pin, Vector3(0.12, 0.16, 0.12), Color("dfd8bf"))
+			if last != Vector3.ZERO:
+				street.slack("matt", last + pin, head + pin, 0.55, 0.012, Color("39322f"))
+		last = head
+		var arm := head - Vector3.UP * 0.84
+		var hood := arm + Vector3.RIGHT * 1.48
+		street.rod("rust", arm, hood, 0.038)
+		street.rod("rust", arm - Vector3.UP * 0.63, hood - Vector3.RIGHT * 0.3, 0.022)
+		street.pole(
+			"rust",
+			[hood, hood - Vector3.UP * 0.18, hood - Vector3.UP * 0.33],
+			[0.046, 0.085, 0.33],
+			16,
+			Color("4c544c")
+		)
+		var bulb := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.105
+		sphere.height = 0.27
+		sphere.radial_segments = 12
+		sphere.rings = 6
+		bulb.mesh = sphere
+		bulb.material_override = glass
+		bulb.position = hood - Vector3.UP * 0.36
+		add_child(bulb)
+		var lamp := OmniLight3D.new()
+		lamp.position = bulb.position - Vector3.UP * 0.18
+		lamp.light_color = Color("ffcb86")
+		lamp.omni_range = 8.8
+		lamp.light_size = 0.12
+		lamp.shadow_enabled = false
+		lamps.append(lamp)
+		add_child(lamp)
+	light_street(0)
+
+
+func light_street(amount: float) -> void:
+	glass.emission_enabled = amount > 0
+	glass.emission_energy_multiplier = amount * 3.0
+	for lamp in lamps:
+		lamp.visible = amount > 0
+		lamp.light_energy = amount * 4.0
+
 
 func _ready() -> void:
 	super()
@@ -50,6 +111,7 @@ func _ready() -> void:
 	Solid.box(self, Vector3(-16, 0.6, 103), Vector3(1.7, 1.2, 0.5))
 	street.box("wall", Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
 	Solid.box(self, Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
+	_street_lights(street)
 	street.hang(self, "StationRoad")
 
 

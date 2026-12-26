@@ -725,6 +725,18 @@
       "needs_review": true
     },
     {
+      "id": "landmark_amritsar_streetlights",
+      "claim": "Macfarquhar reported more than 6,500 electric streetlights in Amritsar.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/amritsar.gd"
+      ],
+      "to_check": "The July 1947 preface dates the account to wartime settlement conditions. Pole locations, fixture design and service in August remain unverified.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, p. 243. https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "landmark_dera",
       "claim": "Gurdwara Dera Sahib stood near the fort in Lahore before Partition.",
       "date": "1947",

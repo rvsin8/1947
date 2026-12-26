@@ -166,6 +166,7 @@ func _travel(delta: float) -> void:
 	journey.advance(delta)
 	var wanted := departure_minute + Passage.MINUTES * journey.elapsed / Passage.TIME
 	encounter.advance(maxf(0, wanted - encounter.clock.minute) * TownClock.PACE)
+	_light_visit()
 	var minute := int(encounter.clock.minute)
 	caption.text = (
 		("Lahore → Amritsar" if journey.eastbound else "Amritsar → Lahore")
@@ -292,21 +293,8 @@ func _physics_process(delta: float) -> void:
 		current = 0 if child.position.x > 62 and child.position.z > 195 else 1
 		encounter = visits[current]
 	encounter.advance(delta)
-	# Approximate summer sun, with local +Z facing east for the mosque.
+	_light_visit()
 	var minute := int(encounter.clock.minute)
-	var hour_angle := deg_to_rad((encounter.clock.minute / 60.0 - 12) * 15)
-	var lat := deg_to_rad(31.6)
-	var dec := deg_to_rad(15.0)
-	var to_sun := Vector3(
-		sin(dec) * cos(lat) - cos(dec) * sin(lat) * cos(hour_angle),
-		sin(dec) * sin(lat) + cos(dec) * cos(lat) * cos(hour_angle),
-		-cos(dec) * sin(hour_angle)
-	)
-	if current != 2:
-		var offset := Lahore.metres(Lahore.PAVILION)
-		to_sun = to_sun.rotated(Vector3.UP, -atan2(offset.x, offset.y))
-	sun.look_at(sun.global_position - to_sun)
-	sun.light_energy = 0.7 * smoothstep(-0.05, 0.22, to_sun.y)
 	caption.text = (
 		("Lahore  ·  Hazuri Bagh" if _on_walk() else NAMES[current])
 		+ "  ·  %02d:%02d" % [minute / 60 % 24, minute % 60]
@@ -353,3 +341,29 @@ func _physics_process(delta: float) -> void:
 	subtitle.visible = subtitle.text != ""
 	if child.position.y < -6:
 		child.place(starts[current], 0, 6)
+
+
+func _light_visit() -> void:
+	# Approximate summer sun, with local +Z facing east for the mosque.
+	var hour_angle := deg_to_rad((encounter.clock.minute / 60.0 - 12) * 15)
+	var lat := deg_to_rad(31.6)
+	var dec := deg_to_rad(15.0)
+	var to_sun := Vector3(
+		sin(dec) * cos(lat) - cos(dec) * sin(lat) * cos(hour_angle),
+		sin(dec) * sin(lat) + cos(dec) * cos(lat) * cos(hour_angle),
+		-cos(dec) * sin(hour_angle)
+	)
+	if current != 2:
+		var offset := Lahore.metres(Lahore.PAVILION)
+		to_sun = to_sun.rotated(Vector3.UP, -atan2(offset.x, offset.y))
+	sun.look_at(sun.global_position - to_sun)
+	sun.light_energy = 0.7 * smoothstep(-0.05, 0.22, to_sun.y)
+	var day := smoothstep(-0.14, 0.16, to_sun.y)
+	var warmth := smoothstep(0.0, 0.38, to_sun.y)
+	var env := get_world_3d().environment
+	env.background_color = Color("28354f").lerp(Color("e49262").lerp(Color("f4d9b7"), warmth), day)
+	env.ambient_light_color = Color("889cc7").lerp(Color("aeb1d2"), day)
+	env.ambient_light_energy = lerpf(0.28, 0.6, day)
+	sun.light_color = Color("ff9c63").lerp(Color("ffe2ba"), warmth)
+	if site is Mandir:
+		site.light_street(1.0 - smoothstep(-0.045, 0.025, to_sun.y))

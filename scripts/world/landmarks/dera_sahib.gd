@@ -4,9 +4,9 @@ extends Node3D
 const Kit := preload("res://scripts/core/mesh_kit.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const LIME := Color("f2dfbc")
-const BRICK := Color("bb7656")
+const BRICK := Color("b18a73")
 const BLUE := Color("516776")
-const OCHRE := Color("da9c42")
+const OCHRE := Color("bf9753")
 var kit := Kit.new(1909)
 
 
@@ -26,13 +26,14 @@ func _ready() -> void:
 		var face := Transform3D(Basis(Vector3.UP, i * PI / 2), Vector3.ZERO)
 		facade(face, 1.0, 0.0)
 		facade(face, 0.56, 5.25)
+		crown(face)
 		pavilion(face * Vector3(5.4, 6.38, 5.4))
 	for course in [
 		[4.56, 11.86, 0.2, BRICK],
 		[4.74, 12.32, 0.16, BLUE],
 		[4.95, 12.7, 0.26, LIME],
 		[5.16, 12.1, 0.18, BRICK],
-		[7.88, 6.96, 0.3, LIME]
+		[7.88, 6.42, 0.3, LIME]
 	]:
 		block(Vector3(0, course[0], 0), Vector3(course[1], course[2], course[1]), course[3])
 	turn(
@@ -64,7 +65,9 @@ func _ready() -> void:
 			[0.1, 0.73],
 			[0.19, 0.86],
 			[0.07, 1.06],
-			[0, 1.65]
+			[0.13, 1.5],
+			[0.05, 1.72],
+			[0, 2.23]
 		],
 		OCHRE
 	)
@@ -86,6 +89,87 @@ func _ready() -> void:
 	kit = null
 
 
+# Front elevation in the 1914 corner photograph. The wall behind each shallow
+# recess stays intact. No mural or inscription is extrapolated from the print.
+func relief(frame: Transform3D, width: float, height: float, tint: Color) -> void:
+	var last := Vector3.ZERO
+	for i in 13:
+		var a := PI * i / 12
+		var p := Vector3(-width * cos(a), height + width * 0.76 * sin(a), 0)
+		if i:
+			kit.quad("plaster", frame, [Vector3(last.x, 0, 0), Vector3(p.x, 0, 0), p, last], tint)
+			var band := Vector3.UP * 0.048
+			kit.quad("plaster", frame, [last, p, p + band, last + band], LIME)
+		last = p
+
+
+func crown(face: Transform3D) -> void:
+	var last := Vector3.ZERO
+	for i in 73:
+		var t := (i - 36) / 36.0
+		var p := Vector3(
+			t * 2.33, 7.95 + 0.86 * (1 - t * t) + 0.087 * absf(sin(4.5 * PI * (t + 1))), 3.24
+		)
+		if i:
+			var depth := Vector3.BACK * 0.49
+			var lip := Vector3.UP * 0.075
+			kit.quad(
+				"plaster",
+				face,
+				[Vector3(last.x, 7.79, 3.24), Vector3(p.x, 7.79, 3.24), p, last],
+				BRICK
+			)
+			kit.quad("plaster", face, [last, p, p + depth, last + depth], BLUE)
+			kit.quad(
+				"plaster",
+				face,
+				[last + depth, p + depth, p + depth + lip, last + depth + lip],
+				LIME
+			)
+			kit.quad(
+				"plaster", face, [last + lip, p + lip, p + depth + lip, last + depth + lip], LIME
+			)
+		last = p
+	for x in [-1.39, -0.28, 0.0, 0.28, 1.39]:
+		relief(face.translated_local(Vector3(x, 7.58, 3.26)), 0.093, 0.22, BLUE)
+	for x in [-1.12, 0, 1.12]:
+		kit.soft_box(
+			"plaster",
+			face.translated_local(Vector3(x, 7.42, 3.26)),
+			Vector3(1.09, 0.055, 0.08),
+			{"color": LIME, "edge": 0}
+		)
+
+
+func parapet(face: Transform3D) -> void:
+	for i in range(-7, 8):
+		var x := i * 0.75
+		var foot := face * Vector3(x, 5.25, 5.4)
+		turn(foot, [[0.14, 0], [0.105, 0.42], [0.16, 0.62], [0.16, 0.79]], BLUE, 8)
+		turn(foot, [[0.09, 0.78], [0.18, 0.91], [0.16, 1.0], [0, 1.14]], BLUE, 8)
+		if i == 7:
+			continue
+		var frame := face.translated_local(Vector3(x + 0.375, 5.25, 5.4))
+		var prev := Vector3.ZERO
+		for j in 9:
+			var a := PI * j / 8
+			var p := Vector3(-0.285 * cos(a), 0.43 + 0.21 * sin(a), 0)
+			if j:
+				var d := Vector3.BACK * 0.12
+				kit.quad("plaster", frame, [prev - d, p - d, p + d, prev + d], BLUE)
+				for side in [-d, d]:
+					kit.quad(
+						"plaster",
+						frame.translated_local(side),
+						[prev, p, Vector3(p.x, 0.73, 0), Vector3(prev.x, 0.73, 0)],
+						BLUE
+					)
+			prev = p
+	for i in range(-12, 13):
+		var frame := face.translated_local(Vector3(i * 0.46, 4.39, 5.96))
+		kit.soft_box("plaster", frame, Vector3(0.16, 0.27, 0.46), {"color": BLUE, "edge": 0.03})
+
+
 func facade(face: Transform3D, scale_factor: float, floor_y: float) -> void:
 	var frame := Transform3D(face.basis.scaled(Vector3.ONE * scale_factor), Vector3.UP * floor_y)
 	for sign_x in [-1, 1]:
@@ -94,6 +178,14 @@ func facade(face: Transform3D, scale_factor: float, floor_y: float) -> void:
 		kit.soft_box("plaster", frame.translated_local(center), size, {"color": BRICK})
 		if floor_y == 0:
 			Solid.box(self, frame * center, (face.basis * size).abs())
+		if floor_y == 0:
+			relief(
+				frame.translated_local(Vector3(sign_x * 4.35, 0.41, 5.79)),
+				0.88,
+				2.08,
+				Color("926b5a")
+			)
+			relief(frame.translated_local(Vector3(sign_x * 4.35, 0.45, 5.8)), 0.76, 1.96, BRICK)
 		for x in [3.24, 5.43]:
 			kit.soft_box(
 				"plaster",
@@ -124,9 +216,7 @@ func facade(face: Transform3D, scale_factor: float, floor_y: float) -> void:
 		arch(frame.translated_local(Vector3(x, 0, 5.55)))
 	if floor_y != 0:
 		return
-	for i in range(-7, 8):
-		var foot := face * Vector3(i * 0.75, 5.25, 5.4)
-		turn(foot, [[0.14, 0], [0.08, 0.42], [0.16, 0.62], [0.16, 0.79], [0, 1.13]], LIME, 8)
+	parapet(face)
 	kit.soft_box(
 		"plaster",
 		face.translated_local(Vector3(0, 6, 5.4)),

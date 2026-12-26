@@ -48,7 +48,7 @@ static func resting(asset: String) -> Vector2:
 const WARDROBE := {
 	"Naseem":[Vector3(0.40,0.69,0.67),Vector3(1.26,1.08,0.84),Vector4(0.052,-0.03,0.99,-0.15)],
 	"Leela":[Vector3(0.90,0.69,0.36),Vector3(2.28,0.53,0.37),Vector4(-0.052,0.046,1.07,0.91)],
-	"Masi":[Vector3(0.90,0.80,1.17),Vector3(0.76,1.32,1.21),Vector4(0.022,0.08,0.88,-0.86)],
+	"Masi":[Vector3(0.44,0.56,0.71),Vector3(2.4,1.24,0.71),Vector4(0.022,0.08,0.88,-0.86)],
 	"Sakina":[Vector3(0.41,0.62,0.92),Vector3(0.51,1.61,2.84),Vector4(0.058,0.068,0.94,-0.61)],
 	"Baldev":[Vector3(0.63,0.52,0.33),Vector3(0.69,1.06,0.86),Vector4(-0.06,-0.03,0.87,0.85)],
 	"Runner":[Vector3(0.68,0.80,0.92),Vector3(1.27,0.79,0.76),Vector4(-0.026,-0.049,1.08,-0.63)],
@@ -64,7 +64,7 @@ const EDGES := {
 	"Sakina":Vector4(0.79,0.89,0.80,0.87),
 	"Naseem":Vector4(0.89,0.65,0.28,0.54),
 	"Leela":Vector4(0.99,0.82,0.52,0.29),
-	"Masi":Vector4(0.60,0.17,0.25,0.40),
+	"Masi":Vector4(0.95,0.64,0.23,0.40),
 	"Neighbour":Vector4(0.17,0.38,0.28,0.85),
 }
 
@@ -104,6 +104,21 @@ const NOTES := {
 	"No. My name goes far enough as it is.":"still",
 	"Behind the washing, quick. I'll speak to them.":"insist",
 	"I can't.":"ache",
+	"Billo! Have you forgotten how to get in?":"tease",
+	"That's somebody else's knock. Ours goes like this.":"insist",
+	"Only if you never forget mine again.":"play",
+	"Even with my eyes shut.":"welcome",
+	"Mother owes us the story of her plait.":"remember",
+	"Your aunt cut it. I paid her a whole mango.":"play",
+	"That's a much better ending.":"tease",
+	"Till you tell me to let go.":"remember",
+	"You don't get off that easily.":"tease",
+	"What do I put down for Grandfather?":"still",
+	"Do I cross it out?":"ache",
+	"You left out Kaur.":"insist",
+	"That was my idea.":"play",
+	"I'll save you a whole page.":"welcome",
+	"Is the shop open?":"confide",
 }
 
 

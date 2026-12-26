@@ -39,6 +39,13 @@ const LOOKS := {
 		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0,
 		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.08), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
+	# The yard in Amritsar in October. Sun across the left of the shawl.
+	"october": {
+		"sun": Vector2(39.0, -33.0), "light": Color(1.0, 0.853, 0.664), "strength": 1.62,
+		"above": Color(0.719, 0.761, 0.869), "level": Color(0.93, 0.814, 0.757), "below": Color(0.86, 0.68, 0.53), "shade": 0.595,
+		"air": Color(0.807, 0.66, 0.535), "from": 6.5, "to": 107.0,
+		"tint": Color(1.0, 0.956, 0.913), "veil": Color(0.84, 0.667, 0.488, 0.17), "glow": Color(1.0, 0.81, 0.56), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
 	# 13 August, seven in the morning: the sun has just come over the roofs in the east.
 	"morning": {
 		"sun": Vector2(19.0, 98.0), "light": Color(1.0, 0.86, 0.69), "strength": 1.12,

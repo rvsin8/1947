@@ -818,6 +818,32 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "detail_phulkari",
+      "claim": "In Punjab before Partition, women embroidered geometric and botanical patterns in silk on handspun cotton. Narrow widths of khaddar were joined. Red cotton and yellow, orange and pink threads were common.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/workroom.gd",
+        "shaders/phulkari.gdshader"
+      ],
+      "to_check": "Confirm the way the shawl hangs and the fall of the floss with an embroiderer. The pattern, palette and division of stitches between the sisters are original. The garment is distinct from the blue quilt.",
+      "source": "Impart, Phulkari, https://imp-art.org/articles/phulkari/ and Philadelphia Museum of Art, Phulkari, 23 January 2017, https://press.philamuseum.org/phulkari-the-embroidered-textiles-of-punjab-from-the-jill-and-sheldon-bonovitz-collection/",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_fourth_stitch",
+      "claim": "Naseem turns every fourth stitch backwards. Her daughter Sakina recognises the pattern.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/passage_text.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "The stitch is this family’s private sign. Avoid suggesting it is a custom of a community or a documented family history.",
+      "source": "Fictional family of the game.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

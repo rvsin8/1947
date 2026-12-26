@@ -7,6 +7,7 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const TroddenShader: Shader = preload("res://shaders/trodden.gdshader")
 const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
+const Embroidery: Shader = preload("res://shaders/phulkari.gdshader")
 const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
 const TuftShader: Shader = preload("res://shaders/tuft.gdshader")
@@ -63,6 +64,8 @@ static func of(kind: String) -> Material:
 				m.set_shader_parameter("flies", 1.0 if kind == "wings" else 0.0)
 			"tufts":
 				m = _with(TuftShader, {"tufts_tex": DETAIL + "tufts.webp"})
+			"phulkari":
+				m = _with(Embroidery, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":
 				m = _with(ClothShader, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg", "prints_tex": DETAIL + "prints.webp"})
 				if kind == "awning":

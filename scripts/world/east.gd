@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const Workroom := preload("res://scripts/world/detail/workroom.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
@@ -419,10 +420,11 @@ func _yard() -> void:
 	k.box("band",Vector3(6,0.28,-32.08),Vector3(8.15,0.55,0.13))
 	k.set_at(Craft.place(8.0,0,-31.95),func() -> void: Fronts._panel_door(k,Vector2(1.42,2.12),Fronts.TEAL,"arch"))
 	k.set_at(Craft.place(4.56,2.0,-31.95),func() -> void: Fronts._window(k,Vector2(1.82,1.46),Fronts.OCHRE,"curtain",[22,74]))
-	k.slack("rope",Vector3(2,3.1,-30.7),Vector3(10,3.1,-30.7),0.34,0.016)
-	for i in 5:
-		k.set_at(Craft.place(2.8+i*1.55,3.02-0.26*sin(i*PI*0.25),-30.7),func() -> void: Things.on_peg(k,[MOSS,MILK,HONEY,BLUE,FIRE][i],1.97,1.64))
-	k.set_at(Craft.place(5.55,0.002,-28.18),func() -> void: Things.rug(k,Vector2(4.0,3.06),[FIRE,BLUE,FIRE,MILK]))
+	Workroom.furnish(k)
+	Solid.box(self,Vector3(4.73,0.27,-31.16),Vector3(1.88,0.565,0.743))
+	_put("manji",Workroom.COT,90.0,{"spread":true})
+	Solid.box(self,Workroom.COT+Vector3.UP*0.21,Vector3(1.095,0.46,2.04))
+	k.set_at(Craft.place(5.76,0.002,-28.18),func() -> void: Things.rug(k,Vector2(3.45,2.68),[BLUE,BLUE*1.3,BLUE,MILK,BLUE,BLUE,FIRE,HONEY,BLUE,BLUE,BLUE*1.2,MILK]))
 	_table(k,COUNTER,2.00,0.81,0.72)
 	k.set_at(Craft.place(5.46,0.727,-28.45),func() -> void: Things.plate(k,0.18))
 	k.set_at(Craft.place(3.02,0.01,-27.33),func() -> void: Things.stove(k,true))

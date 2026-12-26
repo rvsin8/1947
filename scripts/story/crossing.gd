@@ -21,10 +21,10 @@ const WITH_US := {
 	"dawn":["mother","sister","father","grandfather"]
 }
 const FAMILY := {
-	"father":["father",Vector3(3.84,0,6.62),-13.0,Vector3(3.85,0,-27.61),105.0],
-	"mother":["mother",Vector3(2.7,0,6.04),-12.0,Vector3(7.59,0,-28.9),-41.0],
-	"sister":["girl_up",Vector3(1.76,0,5.72),13.0,Vector3(5.94,0,-29.18),0.0],
-	"grandfather":["elder_up",Vector3(4.55,0,5.72),-46.0,Vector3(8.48,0,-27.48),-72.0],
+	"father":["father",Vector3(3.84,0,6.62),-13.0,Vector3(3.28,0,-26.17),-119.0],
+	"mother":["mother",Vector3(2.7,0,6.04),-12.0,Vector3(8.41,0,-29.96),-67.0],
+	"sister":["girl_up",Vector3(1.76,0,5.72),13.0,Vector3(5.89,0,-29.035),7.0],
+	"grandfather":["elder_up",Vector3(4.55,0,5.72),-46.0,Vector3(8.79,0.433,-25.62),-113.0],
 }
 const PUBLIC := {
 	"leela":["aunt",Vector3(1.99,0,1.32),-25],
@@ -84,7 +84,7 @@ func play() -> void:
 		_show_token()
 	if east.train != null:
 		east.train.puffed.connect(func(at: Vector3,_speed: float) -> void: story.sounds.play("chuff",at,-6.0,62.0))
-	story.stage.season.change("sunday" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
+	story.stage.season.change("october" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
 	story.get_viewport().disable_3d = false
 	story.ticked.connect(_tick)
 	_live = true
@@ -579,7 +579,7 @@ func _at_home(later: bool) -> void:
 		east.add_child(aunt)
 		story.voices.aunty = aunt
 	var p: Person = story.voices.aunty
-	p.stand(Vector3(4.49,0,-29.01) if later else Vector3(6.94,0,-24.08),-36 if not later else 26)
+	p.stand(Vector3(4.287,0,-30.124) if later else Vector3(6.94,0,-24.08),-36 if not later else 93)
 	p.be(true)
 	p.gaze = story.player
 	if not later:
@@ -589,7 +589,13 @@ func _at_home(later: bool) -> void:
 		if role == "grandfather" and role not in WITH_US[j.route]:
 			continue
 		var spec: Array = FAMILY[role]
-		story._bring({role:[spec[0],East.ORIGIN+spec[3],spec[4]]})
+		story._bring({role:["elder" if role=="grandfather" else spec[0],East.ORIGIN+spec[3],spec[4]]})
+		story.person(role).put_down("bundle")
+	p.gaze = story.person("mother")
+	story.person("mother").gaze = p
+	story.person("father").gaze = East.ORIGIN+Vector3(2.53,0.91,-25.66)
+	story.person("sister").gaze = story.player
+	story.person("grandfather").gaze = story.person("sister")
 	for role: String in PUBLIC:
 		story.voices[role].be(false)
 	if east.train != null:
@@ -625,7 +631,7 @@ func _home() -> void:
 	_at_home(true)
 	# The cut is forward in time. The part of the lane we knew has moved on.
 	east.close_yard()
-	story.stage.season.change("sunday")
+	story.stage.season.change("october")
 	_plate()
 	story.hud.lids.move_to(0.0,1.7)
 	await story.wait(1.6)

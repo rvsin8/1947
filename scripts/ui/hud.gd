@@ -68,10 +68,12 @@ func _ready() -> void:
 	_dot = Panel.new()
 	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var round_dot := StyleBoxFlat.new()
-	round_dot.bg_color = Color(Lettering.CREAM, 0.75)
+	round_dot.bg_color = Color(0.1,0.045,0.013,0.17)
+	round_dot.border_color = Color(Lettering.CREAM, 0.78)
+	round_dot.set_border_width_all(1)
 	round_dot.set_corner_radius_all(4)
 	_dot.add_theme_stylebox_override("panel", round_dot)
-	_dot.custom_minimum_size = Vector2(5, 5)
+	_dot.custom_minimum_size = Vector2(8, 8)
 	_dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_screen.add_child(_dot)
 
@@ -262,7 +264,7 @@ func _process(delta: float) -> void:
 
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible
-	_centre(_prompt, _screen.size.y * 0.5 + 60.0)
+	_centre(_prompt, _screen.size.y * 0.65)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)

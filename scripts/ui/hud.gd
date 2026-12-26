@@ -227,7 +227,8 @@ func plate(text: String) -> void:
 	for old in _plate_home.get_children():
 		old.queue_free()
 	_plate = Lettering.plate(text)
-	_plate.position = Vector2(-600, 62.0 * Lettering.grow)
+	_plate.position = Vector2(0, 62.0 * Lettering.grow)
+	_plate.modulate.a = 0.0
 	_plate_home.add_child(_plate)
 	_plate_age = 0.0
 
@@ -275,7 +276,8 @@ func _process(delta: float) -> void:
 	if _plate_age >= 0.0 and is_instance_valid(_plate):
 		_plate_age += delta
 		var out := smoothstep(0.0, 0.8, _plate_age) * (1.0 - smoothstep(6.0, 6.8, _plate_age))
-		_plate.position.x = (out - 1.0) * (_plate.size.x + 8.0)
+		_plate.modulate.a = out
+		_plate.position.y = maxf(62.0 * Lettering.grow, _aim_box.position.y + _aim_box.size.y + 8.0 if _aim_box.visible else 0.0)
 		if _plate_age > 7.0:
 			_plate_age = -1.0
 			_plate.queue_free()

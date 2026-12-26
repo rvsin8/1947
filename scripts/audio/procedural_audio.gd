@@ -79,6 +79,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	quiet()
+
+
+func quiet() -> void:
+	set_process(false)
+	for layer in _loops.values():
+		if is_instance_valid(layer):
+			layer.stop()
 	if is_instance_valid(_player):
 		_player.stop()
 		_player.stream = null

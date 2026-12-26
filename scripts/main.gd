@@ -43,12 +43,15 @@ var _mouse_held := false
 var _mouse_missing := 0.0
 var _hint_before := ""
 var _corner_seen := 0.0
+var _closing := false
 
 
 func _ready() -> void:
 	# This node goes on while the tree is paused, so that Esc also ends a pause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Controls.register()
+	if not Controls.in_browser:
+		get_tree().auto_accept_quit = false
 	if Controls.hand_held():
 		Controls.pad = Controls.TOUCH
 	Settings.load_all()
@@ -86,7 +89,7 @@ func _show_cover() -> void:
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
 	cover.continued.connect(_go_on)
-	cover.quitted.connect(func() -> void: get_tree().quit())
+	cover.quitted.connect(_close_game)
 	_cover_layer.add_child(cover)
 
 
@@ -298,9 +301,33 @@ func _on_settings() -> void:
 	ink.visible = Settings.ink
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and story != null:
+## The mixer retains playbacks for one more audio buffer when they cease.
+## Close the save first, stop mixing and let that buffer finish.
+func _close_game() -> void:
+	if _closing:
+		return
+	_closing = true
+	if at == PLAY and story != null:
 		story.checkpoint()
+	get_tree().paused = true
+	Controls.hold_mouse(false)
+	if is_instance_valid(audio):
+		audio.quiet()
+	if is_instance_valid(sounds):
+		for sound in sounds.get_children():
+			if sound is AudioStreamPlayer or sound is AudioStreamPlayer3D:
+				sound.stop()
+	await get_tree().create_timer(0.14,true,false,true).timeout
+	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if not Controls.in_browser:
+			_close_game()
+		elif story != null and at == PLAY:
+			story.checkpoint()
+		return
 	# Whoever looks at another window should not find the story further on afterwards.
 	var left := what == NOTIFICATION_APPLICATION_FOCUS_OUT or (Controls.in_browser and what == NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	if left and at == PLAY and DisplayServer.get_name() != "headless":
@@ -323,9 +350,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Settings.ink = not Settings.ink
 		Settings.save_all()
 		ink.visible = Settings.ink
-	elif event.is_action_pressed("month") and pause == null:
+	elif OS.is_debug_build() and event.is_action_pressed("month") and pause == null:
 		story.preview_other_month()
-	elif event.is_action_pressed("debug"):
+	elif OS.is_debug_build() and event.is_action_pressed("debug"):
 		if debug != null:
 			debug.queue_free()
 			debug = null

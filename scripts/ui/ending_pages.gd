@@ -143,7 +143,7 @@ func _beliefs(list: VBoxContainer) -> void:
 	table.name = "Beliefs"
 	table.columns = 3
 	table.add_theme_constant_override("h_separation", 26)
-	table.add_theme_constant_override("v_separation", 9)
+	table.add_theme_constant_override("v_separation", 5 if size <= 12 else 9)
 	list.add_child(table)
 	for row in rows.size():
 		for column in 3:
@@ -164,7 +164,7 @@ func _height(rows: Array[PackedStringArray], wide: Array[float], size: int) -> f
 		var high := 0.0
 		for column in 3:
 			high = maxf(high, face.get_multiline_string_size(row[column], HORIZONTAL_ALIGNMENT_LEFT, wide[column], Lettering.grown(size)).y)
-		sum += high * 1.12 + 9.0
+		sum += high * 1.12 + (5.0 if size <= 12 else 9.0)
 	return sum
 
 

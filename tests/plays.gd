@@ -533,6 +533,9 @@ func last_pages() -> void:
 	if main.story.beat != "after" and not await journey():
 		return
 	await until_reading()
-	for i in 5:
+	# Turn over every leaf, including continuations in large print.
+	for i in 48:
+		if main.at!=PLAY or not main.story.reading():
+			break
 		await turn_page()
 	await r.until(func() -> bool: return main.at == COVER,12.0,"the cover after the shop book")

@@ -36,7 +36,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1249,8 +1249,23 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	main.add_child(pages)
 	for number in EndingPages.PAGES:
 		pages._show(number)
-		await robot.rest(0.1)
-		_all_inside("the last pages, %d, %s" % [number, name])
+		for sub in pages.spread_count:
+			if sub!=0:
+				pages._show(number,sub)
+			if number==0:
+				pages.coda.take(true)
+			await robot.rest(0.1)
+			var title := "the last pages, %d / %d, %s" % [number,sub,name]
+			_all_inside(title)
+			var boundary := Rect2(Vector2.ZERO,EndingPages.AREA)
+			var placed: Array[Rect2] = []
+			for l: Label in pages._leaf.find_children("*","Label",true,false):
+				var here := l.get_rect()
+				t.check(boundary.encloses(here),title+" on paper "+l.text.left(35))
+				for prior in placed:
+					if here.intersects(prior):
+						t.check(false,title+" overlaps "+l.text.left(35))
+				placed.append(here)
 	pages.free()
 	await end_game()
 	Controls.pad = ""
@@ -2233,6 +2248,41 @@ func handwork() -> void:
 	if not await robot.until(func() -> bool: return main.story.reply is ShopBook,55.0,"writing the account"):
 		return
 	t.same(main.story.reply.hem,"lllr","the same rhythm in ink")
+
+
+## The last word is shared, not a test of which answer the child gave
+## at the arch or in her private book. Lifting the cup never changes it.
+func finale() -> void:
+	for id: String in Journey.BOOK:
+		var kept := arrival("four")
+		kept.journey.merge({"step":"book","elapsed":180.0,"board":"pet","copied":"full",
+				"answer":"three","hem":"lrrl","claim":"sikh","opened_at":103.0},true)
+		await _continue(kept)
+		if not await plays.offer("book") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
+			return
+		await plays.answer(id,56.0)
+		if not await plays.offer("pour") or not await robot.use("pour"):
+			return
+		await plays.until_reading()
+		var pages: EndingPages = main.story._ending.open_pages
+		t.check(pages.page==0 and pages.coda!=null and not pages.uncovered,"the last cup for "+id)
+		t.check(pages.memory.entry==id and pages.memory.hem=="lrrl" and pages.memory.rhythm==3,"the private page and stitches for "+id)
+		await plays.turn_page()
+		await robot.rest(0.8)
+		t.check(pages.coda.over and pages.uncovered and pages.coda._words.visible,"the cup is lifted for "+id)
+		var lines := pages.coda._words.get_children().map(func(l: Label) -> String: return l.text)
+		t.check(lines==["ਇਨਸਾਨ","انسان","Human"],"the same three readings for "+id)
+		t.check(main.story.journey.entry==id and SaveGame.read().journey.board=="pet" and SaveGame.read().journey.copied=="full","the words never leak")
+		await plays.turn_page()
+		await robot.rest(0.52)
+		t.same(pages.page,1,"reading the account")
+		await robot.tap(KEY_LEFT)
+		await robot.rest(1.0)
+		t.check(pages.page==0 and pages.coda.over,"coming back does not replace the cup")
+		await plays.last_pages()
+		var finished := SaveGame.read()
+		t.check(finished.beat=="after" and finished.journey.entry==id,"the record keeps "+id)
+		await end_game()
 
 
 func east() -> void:

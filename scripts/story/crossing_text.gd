@@ -162,6 +162,8 @@ const ANSWER := {
 const SEND := [
 	["sister","Is the shop open?"],
 	["child","It is now."],
+	["sister","What about the ones who didn't tell us their names?"],
+	["child","Put them on my line."],
 ]
 
 const FIRST_HERE := [

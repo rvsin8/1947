@@ -1031,18 +1031,19 @@ const ENDINGS := {
 }
 const LAST_WORDS := "The Punjab boundary was published on 17 August 1947. Lahore was in Pakistan. Amritsar was in India. Millions crossed in both directions."
 
-const OTHER_WAYS := "The lane, the people and the two registers are fictional. The names on them belong to this story."
+const CROSSINGS := "Muslim families travelled west from East Punjab. Hindu and Sikh families travelled east from West Punjab. People were driven out of homes on both sides. Some of their neighbours helped them leave safely. Others took part in the violence."
+const OTHER_WAYS := "The family, the two neighbourhoods and their registers are fictional. The times and distances of the journey are compressed. These are imagined memories."
 
 const CREDITS: Array[String] = [
-	"A story about what people know, how they know it, and when. The family, the neighbours and the lane are invented.",
+	"For the people who left, the people who stayed, and the people who kept their stories.",
 	"The train timetable and individual journeys are fictional. Historical notes accompany the game.",
 	"",
 	"Cover illustration made with OpenAI image generation for this edition",
 	"Background reading includes the Partition Museum, Amritsar and Delhi",
-	"Bodies: MakeHuman base mesh, shapes and skeleton (CC0). Clothes, turbans, hair and fabrics made for this game",
-	"Map data: Natural Earth (public domain); Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA, U.S. Geological Survey)",
-	"Lettering: Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License)",
-	"All sounds are generated while you play. Made with the Godot Engine",
+	"The figures use MakeHuman meshes, shapes and skeleton (CC0). The clothing, hair and fabrics were made for this game.",
+	"The map uses Natural Earth data and Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA and U.S. Geological Survey).",
+	"Set in Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License).",
+	"The soundscape was composed procedurally. Built in the Godot Engine.",
 ]
 
 ## Hints about the controls, shown when they are first needed.

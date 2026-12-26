@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+uniform bool loose_leaf = false;
+
 // A sheet in the sisters' ledger. Fibres follow the fold, not the window.
 float grain(vec2 cell) {
 	vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -17,7 +19,7 @@ float wash(vec2 at) {
 
 void fragment() {
 	vec2 p = UV*vec2(1032.,570.);
-	float fold = abs(p.x-516. + 0.55*sin(p.y*0.016));
+	float fold = abs(p.x-(loose_leaf ? 5. : 516.) + 0.55*sin(p.y*0.016));
 	float shore = min(min(p.y,570.-p.y),min(p.x,1032.-p.x));
 	float salt = grain(floor(p*1.34))-.5;
 	float stock = wash(p*vec2(0.036, 0.043));

@@ -13,6 +13,7 @@ const Lane := preload("res://scripts/world/lane.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Procession := preload("res://scripts/story/procession.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## What the hands reach for in the dark, and what is only felt through the cloth: the first of each that
@@ -508,6 +509,11 @@ func pages_of_morning(how: String) -> void:
 func journal(j: Journey) -> void:
 	open_pages = EndingPages.new()
 	open_pages.words = Aftermath.east(j)
+	var served: Array = story.doings.tea
+	var reply: String = story.doings.tap if story.doings.tap!="" else j.answer
+	open_pages.memory = {"first":served[0] if not served.is_empty() else "", "rhythm":Tea.CODE.get(reply,0),
+			"route":j.route,"entry":j.entry,"hem":j.hem}
+	open_pages.rustle.connect(func(id: String) -> void: story.sounds.play(id,null,-8.0))
 	if j.route in Text.ENDINGS:
 		open_pages.after = Aftermath.lines(j.route,story.doings,story.knots,story.grandfather_settled())
 	else:

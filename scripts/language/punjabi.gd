@@ -11,6 +11,16 @@ const SIGNS := {
 	"looking":["ਤਲਾਸ਼", "تلاش", "Talaash"],
 }
 
+## One private line on the right of the tea account, in the order of
+## Settings.punjabi after its English reading.
+const IN_BOOK := {
+	"human":["Human","ਇਨਸਾਨ","انسان","Insaan"],
+	"sikh":["Sikh","ਸਿੱਖ","سِکھ","Sikh"],
+	"place":["Lahore","ਲਾਹੌਰ","لاہور","Lahore"],
+	"name":["Billo","ਬਿੱਲੋ","بلّو","Billo"],
+	"empty":["","","",""],
+}
+
 const LINES := {
 	"Billo, come here!": ["ਬਿੱਲੋ, ਐਧਰ ਆ!", "بلّو، ایدھر آ!", "Billo, aidhar aa!"],
 	"Who told you my name was Billo?": ["ਤੈਨੂੰ ਕਿਹਨੇ ਆਖਿਆ ਮੇਰਾ ਨਾਂ ਬਿੱਲੋ ਏ?", "تینوں کِہنے آکھیا میرا ناں بلّو اے؟", "Tainu kihne aakhia mera naa Billo ae?"],

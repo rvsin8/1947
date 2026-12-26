@@ -9,6 +9,7 @@ const Journey := preload("res://scripts/story/journey.gd")
 const Words := preload("res://scripts/story/crossing_text.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
+const Book := preload("res://scripts/ui/shop_book.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 
@@ -671,12 +672,24 @@ func _write() -> void:
 	_spot("book","open the red book",east.ledger,2.36,0.52)
 	await _act()
 	await story.say(Words.BOOK if j.public_question else Words.BOOK.slice(0,3)+Words.BOOK_QUIET,true)
-	j.entry = await story.ask(Words.LAST)
-	_next("leave")
-	story.sounds.play("cloth")
+	var spread := Book.new()
+	spread.customer = story.doings.tea[0] if not story.doings.tea.is_empty() else ""
+	spread.rhythm = Tea.CODE.get(story.doings.tap, 0)
+	spread.inscribed.connect(_keep_entry)
+	story.sounds.play("paper")
+	story.hud.aim("")
+	await story.ask(Words.LAST, spread)
 	await story.say(Words.ANSWER[j.entry],true)
 	if j.entry == "human":
 		await story.say([["sister","You left out Kaur."],["child","I've written it up here. See? Both of them fit."]])
+
+
+## Put the decision in the save at once, even if the eyes are still on
+## the pencil. A name in this book is never sent to the public board.
+func _keep_entry(value: String) -> void:
+	j.entry = value
+	_next("leave")
+	story.sounds.play("paper" if value == "empty" else "pencil")
 
 
 func _close() -> void:
@@ -685,7 +698,7 @@ func _close() -> void:
 	await _act()
 	story.hud.aim("")
 	story.player.can_move = false
-	story.sounds.play("pump",East.ORIGIN+East.COUNTER,-9.0)
+	story.sounds.play("tea",East.ORIGIN+East.COUNTER,-6.0)
 	east.serve()
 	await story.wait(1.25)
 	await story.say(Words.SEND)

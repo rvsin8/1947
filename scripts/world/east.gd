@@ -44,6 +44,7 @@ var water: Node3D
 var runner_copy: Node3D
 var cup_on_step: Node3D
 var ledger: Node3D
+var written: Node3D
 var _street_gate: StaticBody3D
 var _rear_gate: StaticBody3D
 var _home_gate: StaticBody3D
@@ -440,6 +441,44 @@ func _yard() -> void:
 	Solid.post(self,Vector3(3.36,0,-30.1),0.33,3)
 
 
+## The same ledger on the low table after the child has made a mark.
+## Build it once. A checkpoint can put the player straight back here.
+func _opened_book(entry: String) -> void:
+	if written != null or entry not in Punjabi.IN_BOOK:
+		return
+	ledger.visible = false
+	var k := Craft.new(4918)
+	k.steady = true
+	k.box("cloth",Vector3(0,0.004,0),Vector3(0.49,0.008,0.468),Color(0.38,0.033,0.018))
+	var rule := Color(0.36,0.13,0.09)
+	for side: float in [-1,1]:
+		var x := side*0.116
+		k.box("matt",Vector3(x,0.013,0),Vector3(0.229,0.014,0.448),Color(0.88,0.73,0.48))
+		k.box("matt",Vector3(x,0.021,0),Vector3(0.227,0.002,0.443),Color(0.75,0.60,0.41))
+		for i in 13:
+			k.box("matt",Vector3(x,0.0226,-0.163+i*0.028),Vector3(0.217,0.0006,0.0021),rule if i==0 else Color(0.55,0.46,0.37))
+		k.box("matt",Vector3(x-0.085,0.023,0),Vector3(0.0013,0.0006,0.439),rule)
+	k.wire("rope",[Vector3(0,0.024,-0.21),Vector3(-0.001,0.024,0.22),Vector3(0.025,0.002,0.27)],0.002,Color(0.64,0.14,0.08))
+	for i in 3:
+		var x := -0.163+0.057*i
+		k.wire("matt",[Vector3(x-0.016,0.024,0.084),Vector3(x-0.013,0.024,0.132),Vector3(x+0.012,0.024,0.132),Vector3(x+0.018,0.024,0.084),Vector3(x-0.016,0.024,0.084)],0.001,Color("20293c"))
+	if entry=="empty":
+		k.ring("matt",Vector3(0.135,0.024,0.044),Vector3.UP,0.039,0.0017,Color(0.49,0.22,0.09),44)
+	k.rod("matt",Vector3(0.24,0.014,-0.155),Vector3(0.305,0.010,0.106),0.006,Color(0.49,0.21,0.035))
+	k.rod("matt",Vector3(0.305,0.010,0.106),Vector3(0.31,0.007,0.123),0.0037,Color(0.75,0.57,0.26))
+	k.rod("matt",Vector3(0.31,0.007,0.123),Vector3(0.312,0.005,0.128),0.002,Color("1c1d26"))
+	written = k.hang(self,"OurAccount")
+	written.position = ledger.position
+	written.rotation_degrees.y = -6
+	for label: Array in [["Lahore",-0.105,-0.188],["Amritsar",0.123,-0.188],["Kiran Kaur",0.123,-0.122],[Punjabi.IN_BOOK[entry][0],0.123,-0.038]]:
+		if label[0]=="":
+			continue
+		var words := Rail.letters(label[0],0.022 if label[2]!=-0.038 else 0.031,Color("222736"))
+		written.add_child(words)
+		words.rotation_degrees.x = -90
+		words.position = Vector3(label[1],0.025,label[2])
+
+
 func _people() -> void:
 	var k := Craft.new(252)
 	var queue := []
@@ -458,6 +497,8 @@ func _people() -> void:
 
 
 func reflect(j: Journey, snap := false) -> void:
+	if j.reached("leave"):
+		_opened_book(j.entry)
 	name_line.text = ON_BOARD[j.board]
 	blue_line.text = "Sakina    /    Blue courtyard" if j.address else ("The blue quilt is finished" if j.message == "stitch" else "")
 	runner_copy.visible = j.copied == ""

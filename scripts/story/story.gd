@@ -613,11 +613,11 @@ func _say_one(line: Array) -> void:
 
 ## The child is asked something. `lines` are the answers it could give, each [name, words]. Returns the
 ## name of the one that was given.
-func ask(lines: Array) -> String:
+func ask(lines: Array, on_page: ReplyView = null) -> String:
 	var could := [player.can_move, player.can_look]
 	player.can_move = false
 	player.can_look = false
-	reply = ReplyView.new()
+	reply = ReplyView.new() if on_page == null else on_page
 	reply.lines = lines
 	reply.said.connect(func(id: String) -> void: happened.emit("said", id))
 	add_child(reply)

@@ -22,6 +22,7 @@ const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
 const Plays := preload("res://tests/plays.gd")
+const ShopBook := preload("res://scripts/ui/shop_book.gd")
 const ReplyView := preload("res://scripts/ui/reply_view.gd")
 const Robot := preload("res://tests/robot.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
@@ -33,7 +34,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","words", "knots", "keeping", "book", "ledger", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "knock", "asked_gate", "hand", "card", "card_carts", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1216,6 +1217,16 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	t.check(card._card.get_global_rect().end.y <= reply._box.get_global_rect().position.y, "the card %s lies above the answers %s, %s" % [card._card.get_global_rect(), reply._box.get_global_rect(), name])
 	reply.free()
 	card.free()
+	var ledger_view := ShopBook.new()
+	ledger_view.lines = preload("res://scripts/story/crossing_text.gd").LAST
+	ledger_view.customer = "mother"
+	ledger_view.rhythm = 1
+	main.add_child(ledger_view)
+	await robot.rest(0.4)
+	_all_inside("the private ledger, "+name)
+	for answer: Button in ledger_view._buttons:
+		t.check(answer.get_minimum_size().x<=answer.size.x and answer.size.y>=48, "answers fit the book, "+name)
+	ledger_view.free()
 	var pages := EndingPages.new()
 	pages.knots = main.story.knots
 	var done := Doings.new()
@@ -2034,6 +2045,53 @@ func book() -> void:
 	t.check(not broken.from_save([]) and not broken.from_save({"route":"ghost"}),"refuse a missing journey")
 	t.check(broken.from_save({"route":"five","step":12,"position":[true,1,32,89],"board":5,"elapsed":"many","claim":"other","train_notes":["junk",4],"doors":[9]})
 			and broken.position.is_empty() and broken.claim=="" and broken.train_notes.is_empty() and broken.step=="arrive","drop malformed choices")
+
+
+## The final entry becomes part of the private book as soon as the pencil
+## touches paper. The runner's list cannot acquire that answer.
+func ledger() -> void:
+	var kept := arrival("four")
+	kept.journey.merge({"step":"book", "elapsed":149.0, "board":"first", "copied":"full",
+			"claim":"aunt", "opened_at":75.0, "answer":"two","address":false},true)
+	await _continue(kept)
+	if not await plays.offer("book") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
+		return
+	if not await robot.until(func() -> bool: return main.story.reply is ShopBook, 55.0, "the sisters' book is open"):
+		return
+	await robot.rest(0.6)
+	var spread: ShopBook = main.story.reply
+	t.same(spread.customer,"father","the first cup was Father's")
+	t.same(spread.rhythm,3,"the left leaf remembers the old code")
+	t.check(main.story.journey.answer=="two","the new code has its own place")
+	t.check(spread._buttons.size()==5 and _marked()=="Say_human","all five answers are available")
+	for i in 3:
+		await robot.tap(KEY_DOWN)
+	t.same(_marked(),"Say_name","choosing with the arrow keys")
+	await robot.tap(KEY_ESCAPE)
+	await robot.rest(0.5)
+	await robot.tap(KEY_ESCAPE)
+	await robot.rest(0.4)
+	t.same(_marked(),"Say_name","unpausing keeps the pencil where it was")
+	await robot.tap(KEY_E)
+	await robot.rest(0.6)
+	t.check(spread._done and spread.entry=="name" and spread.writing<2.0, "the line is being written")
+	var written := SaveGame.read()
+	t.check(written.journey.entry=="name" and written.journey.step=="leave","the first stroke commits the choice")
+	t.check(written.journey.board=="first" and written.journey.copied=="full","the answer belongs only in the private ledger")
+	t.check("paper" in main.sounds.played and "pencil" in main.sounds.played,"the leaf and pencil make distinct sounds")
+	await _continue(written)
+	if not await plays.offer("pour"):
+		return
+	var east: Node = main.story.crossing.east
+	t.check(east.written.visible and not east.ledger.visible and main.story.reply==null, "the table remembers the open ledger")
+	t.check(east.written.find_children("*","Label3D",true,false).any(func(l: Label3D)->bool: return l.text=="Billo"),"the chosen name is in the room")
+	t.check(main.story.journey.entry=="name" and not main.story.person("grandfather").visible,"a missing person is still missing")
+	if not await robot.use("pour"):
+		return
+	await plays.until_reading()
+	t.check("tea" in main.sounds.played and main.story.journey.entry=="name","the pour completes this choice")
+	t.check(main.story._ending.open_pages.words.text.contains("Billo"),"the last pages agree")
+	await plays.last_pages()
 
 
 func east() -> void:

@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea"]
 const VOICES := {
 	"naseem":["high",0.86], "seller":["low",1.03],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
@@ -163,6 +163,44 @@ func _make_all() -> void:
 	_made["hiss"] = _hiss(rng, 1.9)
 	_made["low"] = _murmur(rng, 6.0, 112.0, [480.0, 1050.0, 2300.0])
 	_made["high"] = _murmur(rng, 6.0, 205.0, [560.0, 1350.0, 2700.0])
+	_made["pencil"] = _graphite(rng)
+	_made["paper"] = _join([_scrape(rng,0.21,0.20,0.69),_scrape(rng,0.17,0.12,0.57),_thud(rng,0.19,157.0,0.12,0.05)])
+	_made["tea"] = _tea(rng)
+
+
+## The point travels, lifts for a letter and returns with a harder edge.
+func _graphite(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(roundi(1.26 * RATE))
+	for gesture: Array in [[0.04,0.08],[0.14,0.09],[0.25,0.18],[0.46,0.12],[0.65,0.08],[0.76,0.11],[0.92,0.29]]:
+		var start := roundi(gesture[0]*RATE)
+		var size := roundi(gesture[1]*RATE)
+		var low := 0.0
+		var mid := 0.0
+		var level := rng.randf_range(0.14,0.26)
+		for i in size:
+			var u := float(i)/size
+			var grit := rng.randf_range(-1.0,1.0)
+			low += 0.23*(grit-low)
+			mid += 0.75*(grit-mid)
+			out[start+i] = (mid-low)*level*(0.76+0.24*sin(u*7.0))*minf(u*24.0,1.0)*minf((1.0-u)*12.0,1.0)
+	return out
+
+
+## A narrower stream and the rising, hollow resonance of a brass cup.
+func _tea(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var pour := _pour(rng)
+	var phase := 0.0
+	var wobble := 0.0
+	for i in pour.size():
+		var t := float(i)/RATE
+		wobble += (rng.randf_range(-1.0,1.0)-wobble)*0.015
+		var fill := smoothstep(0.03,1.13,t)
+		phase += TAU*(350.0+441.0*fill+118.0*wobble)/RATE
+		var breath := sin(phase)*0.068 + sin(phase*2.08)*0.023
+		pour[i] = pour[i]*0.41 + breath*(0.52+1.8*wobble)*sin(t*PI/1.28)
+	var lip := _bell(rng,0.57,[[785.0,0.35,9.0],[1686.0,0.43,7.0],[2790.0,0.24,10.4]],0.21)
+	return _join([pour,lip])
 
 
 func _join(pieces: Array) -> PackedFloat32Array:

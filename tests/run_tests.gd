@@ -21,6 +21,8 @@ var complaints := Complaints.new()
 var _group := ""
 var _steps := 0
 var _steps_since_error := 0
+var _last_frame := 0
+var _headless := false
 
 
 ## Listens to the engine's errors, script errors included. Warnings are left out.
@@ -46,6 +48,7 @@ class Complaints extends Logger:
 
 
 func _initialize() -> void:
+	_headless = DisplayServer.get_name()=="headless"
 	OS.add_logger(complaints)
 	process_frame.connect(_watch)
 	_run()
@@ -53,6 +56,15 @@ func _initialize() -> void:
 
 ## A script error can cut a test short without a word. Then the run ends here instead of waiting forever.
 func _watch() -> void:
+	# With rendering disabled the main thread can advance thousands of
+	# physics frames a second, filling Jolt's worker queue even with a
+	# single body. Allow workers to return jobs between those bursts.
+	# This neither changes the fixed timestep nor delays the shipped game.
+	if _headless:
+		var left := 760-(Time.get_ticks_usec()-_last_frame)
+		if left>0:
+			OS.delay_usec(left)
+		_last_frame = Time.get_ticks_usec()
 	_steps += 1
 	_steps_since_error = _steps_since_error + 1 if complaints.broken else 0
 	if _steps < TOO_LONG and _steps_since_error < AFTER_ERROR:

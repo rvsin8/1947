@@ -5,6 +5,7 @@ extends Control
 
 signal begun
 signal morning
+signal places
 signal continued
 signal quitted
 
@@ -96,6 +97,7 @@ func _build_menu() -> void:
 	list.add_child(_morning)
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	list.add_child(MenuKit.button("Credits", _open_credits))
+	list.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
 	if not Controls.in_browser:
 		list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
 	_menu.resized.connect(_place_menu)

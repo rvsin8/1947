@@ -43,7 +43,7 @@ The following Commons reproductions were inspected directly. Dates and attributi
 
 [Eight-second study](dera-study.mp4) • [model](../scripts/world/landmarks/dera_sahib.gd) • [camera](../tests/landmark_camera.gd)
 
-The model tests those two photographic silhouettes at child height. The square plan, four identical fronts, 13 m base, seven cusps, palette, upper chamber and clear interior floor are working hypotheses. The roof is closed. The surrounding precinct, interior fittings, murals and sacred objects are outstanding. This isolated scene stays outside the story until access and location are established. The clip uses an automated camera with a neutral background. It does not test player movement.
+The model tests those two photographic silhouettes at child height. The square plan, four identical fronts, 13 m base, seven cusps, palette, upper chamber and clear interior floor are working hypotheses. The roof is closed. The surrounding precinct, interior fittings, murals and sacred objects are outstanding. The study is available in an optional visit outside the family campaign. The clip uses an automated camera with a neutral background. It does not test player movement.
 
 Run `godot --headless --script tests/dera_study.gd` to probe the three openings and two wall panels on each face at 1.4 m. Run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/dera 96` for a PNG sequence at 12 frames per second playback.
 
@@ -77,8 +77,29 @@ The [Shri Durgiana Committee's account](https://www.durgianamandir.in/shri-durgi
 
 Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
 
-## Walk the studies
+## Places of refuge
 
-From the repository root run `godot scenes/landmark_review.tscn` on desktop. Press 1 for Dera Sahib, 2 for Badshahi or 3 for Durgiana. Walk with WASD, look with the mouse, use R to return to the approach and Esc to close. This scene uses the game's player and a neutral light setup. Switching replaces the model in memory and does not simulate travel. The review apron at Dera Sahib is temporary. Unfinished outer edges can drop away, with automatic return after a fall.
+![Three approach encounters and the visit menu](landmark-encounters.jpg)
 
-Run `godot --headless --fixed-fps 60 --script tests/landmark_review.gd` for site switching and forward movement using the actual child controller. Tests passed with Godot 4.7.2. The Jolt job pool warning also appeared here and on the accelerated bridge test. No story state, mobile controls or production deployment is included in this scene.
+Choose **Places of refuge** on the cover. Each location opens on a separate fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
+
+Each visit begins at 08:00 with its own TownClock at eight seconds per minute. Speak before or after 08:05 for distinct greetings. Deliver a message, follow the recipient back and join the pair. There is an optional five-minute rest after the reunion. Opening the menu suspends the visit. Switching locations preserves the conversation and time in memory, but returning to the cover discards them. The campaign save and train clock are independent. Site selection replaces the visible model and implies no journey or historical timetable.
+
+| Approach | Fictional encounter | Physical details |
+| --- | --- | --- |
+| Dera Sahib | A sister minds her brother’s shoes and asks the child to call him back. | The shoes change position after the siblings reunite. |
+| Badshahi | A water carrier needs help distributing water. | A neighbour brings a tray of cups to the pot. |
+| Durgiana | Two sisters looking for transport have lost sight of each other. | A basket of folded cloth marks their meeting point by the bridge. |
+
+The water pots, screen, characters, conversation, timing and props are interpretive. Existing character models stand in for the neighbours. Clothing, sacred boundaries, gestures and access still require review. No act of worship is required. Sun direction uses a fixed approximate summer declination and local solar time. Only the mosque has an assigned easterly entrance. This lighting is illustrative. The review apron at Dera Sahib is temporary. Unfinished outer edges can drop away, with automatic return after a fall.
+
+### Checks
+
+Run `godot --headless --fixed-fps 60 --script tests/NAME.gd` with each name below after importing assets.
+
+* `landmark_review` switches locations and walks with the child controller.
+* `landmark_encounters` checks early and late dialogue, movement, pause, reunion, one-time rest and persistence across visits.
+* `landmark_cover` enters from the cover, returns and checks Continue and the digest of a temporary save.
+* `landmark_touch` sends simulated taps at 750 × 331 and checks action availability, pause and menu bounds.
+
+Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity, continuous travel and production deployment remain unverified.

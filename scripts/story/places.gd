@@ -115,7 +115,7 @@ const LAMPMAN_AT_GATE: Array = ["lampman", Vector3(-0.42, LANE, -13.30), -20.0]
 
 ## Where the child stands: position, yaw, pitch.
 const CHILD := {
-	"radio": [Vector3(1.0, 0.0, 1.8), -54.5, 0.0],
+	"radio": [Vector3(1.0, 0.0, 1.8), -54.5, -11.0],
 	"whisper": [Vector3(1.0, 0.0, 1.0), 60.0, 0.0],
 	"handkerchief": [Vector3(0.35, 0.0, 2.15), 102.0, 0.0],
 	"errand_out": [Vector3(-3.3, 0.0, 2.95), 90.0, 0.0],

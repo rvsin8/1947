@@ -2084,8 +2084,12 @@ func east_reload() -> void:
 	if not await plays.offer("drink"):
 		return
 	t.check(place.distance_to(robot.at())<0.2 and is_instance_valid(main.story.crossing._held),"the cup and the carrying position survive a pause and restart")
+	var hand: Node3D = main.story.crossing._held
+	t.check(hand.visible and hand.has_node("Water") and hand.has_node("Hand") and hand.has_node("BrassCup"),"a full cup is held in the hand after reloading")
+	t.check(hand.global_position.distance_to(main.player.camera.global_position) < 0.61, "the cup follows the player")
 	if not await plays.drink("private") or not await plays.pass_arch("muslim"):
 		return
+	t.check(main.story.crossing._held == null and not is_instance_valid(hand),"the hand and cup are put away once Sakina has them")
 	await robot.rest(123)
 	main._pause()
 	var arch: Dictionary = SaveGame.read()

@@ -605,6 +605,7 @@ func _say_one(line: Array) -> void:
 	while left > 0.0:
 		left -= await ticked
 		if _use_now and left < seconds - 0.15:
+			sounds.hush(line[0])
 			if speaker is Person:
 				(speaker as Person).fall_quiet()
 			break

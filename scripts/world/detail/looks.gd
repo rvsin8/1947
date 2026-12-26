@@ -17,6 +17,7 @@ const DETAIL := "res://assets/textures/detail/"
 
 # [texture, metres per repeat, tint, extra settings of surface.gdshader], as in AssetFactory.SURFACES.
 const SURFACES := {
+	"palm": ["", Vector2.ONE, Color.WHITE, {"grit": 0.048, "shine": 0.24, "roughness": 0.72}],
 	"matt": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.30, "shine": 0.08}],
 	"gloss": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.10, "roughness": 0.32, "shine": 0.5}],
 	"metal": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.35, "roughness": 0.42, "shine": 0.6, "metal": 0.7}],

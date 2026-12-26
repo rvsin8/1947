@@ -9,7 +9,7 @@ const Words := preload("res://scripts/story/crossing_text.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Tea := preload("res://scripts/story/tea.gd")
-const Settings := preload("res://scripts/core/settings.gd")
+const Offer := preload("res://scripts/world/detail/offer.gd")
 
 const WITH_US := {
 	"five":["mother","sister","father","grandfather"], "four":["mother","sister","father"],
@@ -37,7 +37,8 @@ var j: Journey
 var _doing := ""
 var _live := false
 var _since_save := 0.0
-var _held: Node3D
+var _held: Offer
+var _extend := 0.0
 var _carry := 0.0
 var _time_cue := ""
 
@@ -207,7 +208,7 @@ func _tick(delta: float) -> void:
 	if is_instance_valid(_held):
 		var step: float = story.player.velocity.length()
 		_carry += delta*(3.2+step)
-		_held.position.y = -0.259 if Settings.steady_view else -0.259+0.004*sin(_carry*2)*minf(3,step)
+		_held.carry(story.player.camera,step,_carry,_extend,delta)
 	if j.reached("tap"):
 		return
 	_since_save += delta
@@ -264,9 +265,11 @@ func _move_runner(delta: float) -> void:
 func _hold_cup() -> void:
 	if is_instance_valid(_held):
 		return
-	_held = Tea.tumbler(story.player.camera,1)
-	_held.position = Vector3(0.205,-0.259,-0.40)
-	_held.rotation_degrees.z = -5.0
+	_held = Offer.new()
+	add_child(_held)
+	Tea._held(Tea.tumbler(_held,1),true)
+	_held.fill()
+	_held.carry(story.player.camera,0.0,0.0,0.0,0.0)
 
 
 func _notice() -> void:
@@ -322,6 +325,9 @@ func _cup() -> void:
 	story.hud.aim("Take the water to the woman under the blue awning.")
 	_spot("drink","give Sakina the water",story.voices.sakina,2.50,0.47)
 	await _act()
+	story.voices.sakina.gaze = _held
+	while _extend < 1.0:
+		_extend = minf(1.0,_extend + (await story.ticked) / 0.59)
 	j.water = true
 	_held.queue_free()
 	_held = null
@@ -332,7 +338,7 @@ func _cup() -> void:
 		_show_token()
 	_next("entrust")
 	if carrying:
-		await story.say(Words.BLUE.slice(0,3)+PassageWords.TELL+Words.BLUE.slice(7),true)
+		await story.say(Words.BLUE.slice(0,3)+PassageWords.TELL+Words.BLUE.slice(6),true)
 	else:
 		await story.say(Words.BLUE,true)
 

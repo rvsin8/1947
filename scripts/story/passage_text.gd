@@ -31,7 +31,7 @@ const NAME := [
 const ANS := {
 	"known":[["naseem","Kiran Kaur. If we see your people looking I'll tell them where you went."]],
 	"called":[["naseem","Billo. What shall I call you if you grow up before I see you again?"],["child","Billo will do."]],
-	"private":[["naseem","Don't say hers out loud either. The one with a row of buttons on her sleeve."]],
+	"private":[["naseem","Don't say hers out loud either. The one with the white stitches on her blue shawl."]],
 	"declined":[["naseem","Of course you have."],["narrator","She tucked the corner into her shawl and began to look for somebody else."]],
 }
 const TELL := [

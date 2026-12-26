@@ -1,6 +1,7 @@
 extends Node3D
 ## Two sisters' make-believe tea stall. The order of service matters. The first
 ## customer pays with a promise, and the youngest insists on keeping the account.
+const Offer := preload("res://scripts/world/detail/offer.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const TRAY := Vector3(2.71, 0.014, 0.86)
@@ -58,6 +59,52 @@ const CODE := {"one": 1, "two": 2, "three": 3}
 var story: Node
 var cups: Array[Node3D] = []
 var _served := ""
+var _hand: Offer
+var _up := 0.0
+var _out := 0.0
+var _active := false
+
+
+func _process(_delta: float) -> void:
+	if _active:
+		_hand.present(story.player.camera, _up, _out)
+
+
+# The hand is composed relative to the camera. A cast shadow should
+# only appear once the cup is standing in the room.
+static func _held(cup: Node3D, taken: bool) -> void:
+	for mesh: MeshInstance3D in cup.get_children():
+		if taken and mesh.is_in_group(Craft.SMALL):
+			mesh.remove_from_group(Craft.SMALL)
+		elif not taken and not mesh.is_in_group(Craft.SMALL):
+			mesh.add_to_group(Craft.SMALL)
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if taken else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _take(cup: Node3D) -> void:
+	if _hand == null:
+		_hand = Offer.new()
+		add_child(_hand)
+	_held(cup, true)
+	cup.reparent(_hand, false)
+	cup.transform = Transform3D.IDENTITY
+	_up = 0.0
+	_out = 0.0
+	_active = true
+	while _up < 1.0:
+		_up = minf(1.0, _up + (await story.ticked) / 0.46)
+
+
+func _give(cup: Node3D, to: String) -> void:
+	story.person(to).gaze = cup
+	while _out < 1.0:
+		_out = minf(1.0, _out + (await story.ticked) / 0.61)
+	_active = false
+	_hand.visible = false
+	cup.reparent(self, false)
+	cup.position = PLACES[to]
+	_held(cup, false)
+	story.sounds.play("cup", cup.position)
 
 
 func play(s: Node) -> void:
@@ -88,6 +135,8 @@ func play(s: Node) -> void:
 	while d.tea.size() < 3:
 		var customers := []
 		_served = ""
+		var cup := cups[d.tea.size()]
+		await _take(cup)
 		for who: String in CUSTOMERS:
 			if who in d.tea:
 				continue
@@ -98,9 +147,7 @@ func play(s: Node) -> void:
 		await s.until(func() -> bool: return _served != "")
 		for who: String in CUSTOMERS:
 			s.drop_spot("serve_" + who)
-		var cup := cups[d.tea.size()]
-		cup.position = PLACES[_served]
-		s.sounds.play("cup", cup.position)
+		await _give(cup, _served)
 		d.tea.append(_served)
 		s._keep()
 		await s.say(FIRST[_served] if d.tea.size() == 1 else NEXT[_served])
@@ -124,9 +171,13 @@ func _serve(who: String) -> void:
 
 static func tumbler(parent: Node3D, i: int) -> Node3D:
 	var kit := Craft.new(41 + i)
+	kit.steady = true
 	Things.tumbler(kit)
+	kit.ring("brassware", Vector3(0,0.116,0), Vector3.UP,0.0384,0.0019,Color(1.44,1.47,1.33),36)
+	kit.ring("brassware", Vector3(0,0.006,0), Vector3.UP,0.028,0.001,Color(1.22,1.21,1.25),32)
+	kit.ring("rust", Vector3(0,0.099,0), Vector3.UP,0.0359,0.00044,Color(0.53,0.39,0.23),32)
 	for j in i + 1:
-		kit.ring("rust", Vector3(0, 0.09 - 0.006 * j, 0), Vector3.UP, 0.036 - 0.0005 * j, 0.0015, Color(0.26,0.15,0.08))
+		kit.ring("rust", Vector3(0, 0.09 - 0.006 * j, 0), Vector3.UP, 0.0354 - 0.0005 * j, 0.0012, Color(0.22,0.11,0.040))
 	return kit.hang(parent, "BrassCup")
 
 

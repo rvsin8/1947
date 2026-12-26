@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Cover -> train at 424.062500000052 minutes
+Board at 427.697916666765 feet (-6.0947, 0.780942, 43.3494)
+Platform at 428.304166666772 feet (-13.05594, 0.780902, 49.35632)
+Waiting at 493.170833334265 feet (-16.25632, 0.780902, 48.97077) roles { "father": "ties", "mother": "packs", "sister": "plays", "grandfather": "sits", "lampman": "gone" }
+Before departure: { "father": "ties", "mother": "calls", "sister": "plays", "grandfather": "sits", "lampman": "gone" } feet (-16.43476, 0.780942, 48.94498)
+RESULT missed at 520.125000001053 riders=[] feet=(-16.43476, 0.780942, 48.94498) frames=0
+
+4 checks passed, 0 failed

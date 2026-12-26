@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Cover -> train at 424.062500000052 minutes
+Board at 427.697916666765 feet (-6.0947, 0.780942, 43.3494)
+Told Father at 435.412500000196
+Platform at 438.447916666902 feet (-13.05651, 0.780902, 49.35653)
+Waiting at 493.231250000932 feet (-13.17537, 1.000902, 53.50854) roles { "father": "holds", "mother": "goes", "sister": "goes", "grandfather": "sits", "lampman": "gone" }
+Before departure: { "father": "holds", "mother": "aboard", "sister": "aboard", "grandfather": "sits", "lampman": "gone" } feet (-13.1749, 1.000942, 53.68883)
+RESULT four at 520.125000001053 riders=["father", "mother", "sister"] feet=(-13.04875, 1.0, 53.68883) frames=0
+
+7 checks passed, 0 failed
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

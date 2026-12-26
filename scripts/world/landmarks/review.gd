@@ -8,7 +8,13 @@ const Controls := preload("res://scripts/core/controls.gd")
 const Child := preload("res://scripts/world/player.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Lahore := preload("lahore.gd")
-const Mandir := preload("durgiana.gd")
+const Mandir := preload("amritsar.gd")
+const Passage := preload("passage.gd")
+const TownClock := preload("res://scripts/world/town_clock.gd")
+var journey: Passage
+var confirmed := false
+var departures: Array[Button] = []
+var departure_minute := 0.0
 const NAMES := ["Gurdwara Dera Sahib", "Badshahi Mosque", "Shri Durgiana Mandir"]
 var starts := [
 	Lahore.locate(Lahore.DERA) + Vector3(0, 0.02, 18),
@@ -70,12 +76,14 @@ func _ready() -> void:
 	var list := Menu.column(2)
 	panel.add_child(list)
 	list.add_child(Menu.text("Places of refuge  ·  Summer 1947", 22))
-	var note := "Fictional encounters in architectural studies.\nWalk between the Lahore sites via Hazuri Bagh."
+	var note := "Architectural studies with fictional encounters.\nWalk via Hazuri Bagh or take a cart to the railway."
 	list.add_child(Menu.text(note, 16))
 	resume = Menu.button("Resume", set_menu.bind(false))
 	list.add_child(resume)
 	for i in NAMES.size():
-		list.add_child(Menu.button(NAMES[i], visit.bind(i)))
+		var button := Menu.button(NAMES[i], visit.bind(i))
+		list.add_child(button)
+		departures.append(button)
 	list.add_child(Menu.button("Return to the cover", leave))
 	menu.hide()
 	touch.game = self
@@ -84,6 +92,9 @@ func _ready() -> void:
 
 
 func visit(index: int) -> void:
+	if journey:
+		return
+	confirmed = false
 	if not site or (index == 2) != (current == 2):
 		if site:
 			for item: Encounter in visits.values():
@@ -93,18 +104,62 @@ func visit(index: int) -> void:
 			site.queue_free()
 		site = Mandir.new() if index == 2 else Lahore.new()
 		add_child(site)
+		Passage.stand(site, index == 2)
 		for i in [2] if index == 2 else [0, 1]:
 			if not visits.has(i):
 				visits[i] = Encounter.new(i)
 				if i == 0:
 					visits[i].position = Lahore.locate(Lahore.DERA)
-				elif i == 1:
+				elif visits.has(0):
 					visits[i].clock = visits[0].clock
 			site.add_child(visits[i])
 	current = index
 	encounter = visits[index]
 	child.place(starts[index], 0, 6)
 	set_menu(false)
+
+
+func _near_cart() -> bool:
+	return child.position.distance_to(Passage.rank(current == 2)) < 3.2
+
+
+func _board() -> void:
+	confirmed = false
+	departure_minute = encounter.clock.minute
+	journey = Passage.new(current != 2)
+	add_child(journey)
+	site.hide()
+	site.process_mode = Node.PROCESS_MODE_DISABLED
+	# The coach rides on a separate strip of track. Disable city collisions while seated.
+	child.collision_mask = 0
+	child.can_move = false
+	child.place(journey.coach.position + Vector3(-0.59, 0.86, -0.93), 0)
+	child.ride(journey.coach)
+	for button in departures:
+		button.hide()
+
+
+func _travel(delta: float) -> void:
+	journey.advance(delta)
+	var wanted := departure_minute + Passage.MINUTES * journey.elapsed / Passage.TIME
+	encounter.advance(maxf(0, wanted - encounter.clock.minute) * TownClock.PACE)
+	var minute := int(encounter.clock.minute)
+	caption.text = (
+		("Lahore → Amritsar" if journey.eastbound else "Amritsar → Lahore")
+		+ "  ·  %02d:%02d" % [minute / 60 % 24, minute % 60]
+	)
+	subtitle.text = journey.description() + "\n" + Controls.words("E   Skip the ride")
+	if journey.elapsed < Passage.TIME:
+		return
+	var target := 2 if journey.eastbound else 1
+	child.collision_mask = Solid.WALKER
+	journey.queue_free()
+	journey = null
+	for button in departures:
+		button.show()
+	visit(target)
+	var stop := Passage.rank(target == 2)
+	child.place(stop + Vector3(3.55, 0.03, 0), 0 if target == 2 else -90, 0)
 
 
 func _on_walk() -> bool:
@@ -126,7 +181,9 @@ func set_menu(open: bool) -> void:
 	child.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
 	child.can_move = not open
 	child.can_look = not open
-	site.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
+	site.process_mode = Node.PROCESS_MODE_DISABLED if open or journey else Node.PROCESS_MODE_INHERIT
+	if journey:
+		child.can_move = false
 	subtitle.visible = not open
 	Controls.hold_mouse(not open)
 	if open:
@@ -152,7 +209,11 @@ func touch_active() -> bool:
 
 
 func touch_prompt() -> bool:
-	return encounter != null and encounter.prompt(child.position) != ""
+	return (
+		journey != null
+		or _near_cart()
+		or (encounter != null and encounter.prompt(child.position) != "")
+	)
 
 
 func touch_cloth() -> bool:
@@ -172,7 +233,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif menu.visible:
 		return
 	elif event.is_action_pressed("use"):
-		encounter.use(child.position)
+		if journey:
+			_travel(Passage.TIME)
+		elif _near_cart():
+			if confirmed:
+				_board()
+			else:
+				confirmed = true
+		else:
+			encounter.use(child.position)
+	elif journey:
+		return
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_1, KEY_2, KEY_3:
@@ -188,6 +259,9 @@ func _notification(what: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	if menu.visible:
+		return
+	if journey:
+		_travel(delta)
 		return
 	if current != 2:
 		current = 0 if child.position.x > 62 and child.position.z > 195 else 1
@@ -225,5 +299,31 @@ func _physics_process(delta: float) -> void:
 		)
 	if action != "":
 		subtitle.text += "\n" + Controls.words(action)
+	if _near_cart():
+		var destination := "Lahore" if current == 2 else "Amritsar"
+		subtitle.text = Controls.words("E   Ask about the train to " + destination)
+		if confirmed:
+			subtitle.text = (
+				"Cart and train to "
+				+ destination
+				+ "  ·  90 minutes in the story\n"
+				+ Controls.words("E   Travel     Walk away to stay")
+			)
+	else:
+		confirmed = false
+		if current == 2 and child.position.z > 74:
+			subtitle.text = "The temple bank is at one end of the street. The cart for the station waits at the other."
+		elif current == 2 and child.position.z > 66 and child.position.x < -7:
+			subtitle.text = "Take the street opposite the bank to the station cart."
+		elif (
+			current == 2
+			and child.position.z > 66
+			and action == ""
+			and encounter.line == ""
+			and encounter.phase == Encounter.INTRO
+		):
+			subtitle.text += "\nThe station road is to the left as you face the bridge."
+		elif _on_walk() and child.position.x < 42:
+			subtitle.text += "\nThe station cart waits south of the pavilion."
 	if child.position.y < -6:
 		child.place(starts[current], 0, 6)

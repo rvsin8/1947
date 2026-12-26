@@ -723,6 +723,66 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "landmark_dera",
+      "claim": "Gurdwara Dera Sahib stood near the fort in Lahore before Partition.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/dera_sahib.gd"
+      ],
+      "to_check": "Confirm the depicted building against a dated plan and distinguish it from the adjacent samadhi.",
+      "source": "T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_badshahi",
+      "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/badshahi.gd"
+      ],
+      "to_check": "Check the restoration stage in summer 1947, particularly the paving and finishes.",
+      "source": "Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_durgiana",
+      "claim": "Hindu pilgrims visited the Durgiana tank near Fort Gobindgarh in Amritsar before Partition.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/durgiana.gd"
+      ],
+      "to_check": "Confirm the post-rebuild island, bridge and peripheral shrines with dated photographs.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, chapter VI, p. 162. https://archive.org/details/in.ernet.dli.2015.105589",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_garden",
+      "claim": "Hazuri Bagh stood between Badshahi Mosque and Lahore Fort.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/lahore.gd"
+      ],
+      "to_check": "Verify the open pathways, the condition of the pavilion after 1932 and the lane to Dera Sahib.",
+      "source": "Pakistan, UNESCO tentative list entry 1277 and the photograph catalogued as The Hazuri Bagh Pavilion (1870). https://commons.wikimedia.org/wiki/File:The_Hazuri_Bagh_Pavilion_(1870).jpg",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "landmark_rail",
+      "claim": "The railway connected Lahore and Amritsar before Partition.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/landmarks/passage.gd"
+      ],
+      "to_check": "Verify summer service and travel conditions against a period timetable. The game duration and cart connections are fictional.",
+      "source": "Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

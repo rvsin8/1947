@@ -34,13 +34,7 @@ func tank() -> void:
 			0,
 			Solid.Layer.EDGE
 		)
-		Solid.box(
-			self,
-			Vector3(0, 0.6, side * (BANK + 8)),
-			Vector3(WIDTH + 16, 1.2, 0.2),
-			0,
-			Solid.Layer.EDGE
-		)
+		bank_edge(side)
 	block(Vector3(0, -0.73, 0), Vector3(WIDTH, 0.1, LENGTH), Color("497776"))
 	# Narrow strokes of skylight on the water.
 	for i in 840:
@@ -232,3 +226,9 @@ func _ready() -> void:
 	model.material_override = finish
 	add_child(model)
 	kit = null
+
+
+func bank_edge(side: int) -> void:
+	Solid.box(
+		self, Vector3(0, 0.6, side * (BANK + 8)), Vector3(WIDTH + 16, 1.2, 0.2), 0, Solid.Layer.EDGE
+	)

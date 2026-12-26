@@ -51,5 +51,32 @@ func run() -> void:
 				push_error("Off screen: " + button.name)
 				quit(1)
 				return
-	print("Use, Pause and menu bounds passed for all visits at 750 x 331.")
+	review.set_menu(false)
+	review.child.place(review.Passage.AMRITSAR + Vector3(2.5, 0.02, 0), 90)
+	for i in 4:
+		await physics_frame
+	await tap(0)
+	if not review.confirmed or review.journey:
+		push_error("First tap must leave the child at the cart")
+		quit(1)
+		return
+	await tap(0)
+	if not review.journey or not review.touch.is_lit("use"):
+		push_error("Second tap must start the journey")
+		quit(1)
+		return
+	await tap(3)
+	if not review.menu.visible or review.departures[0].visible:
+		push_error("Transit pause should hide destination shortcuts")
+		quit(1)
+		return
+	review.set_menu(false)
+	for i in 4:
+		await process_frame
+	await tap(0)
+	if review.journey or review.current != 1 or not review.child.can_move:
+		push_error("Skip did not disembark in Lahore")
+		quit(1)
+		return
+	print("Use, Pause, menu bounds and train controls passed at 750 x 331.")
 	quit()

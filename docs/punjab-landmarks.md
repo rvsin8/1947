@@ -73,7 +73,7 @@ The [Shri Durgiana Committee's account](https://www.durgianamandir.in/shri-durgi
 
 [Bridge view](https://commons.wikimedia.org/wiki/File:Bridge_to_the_Durgiana_Temple,_Amritsar.jpg) and [oblique view across the tank](https://commons.wikimedia.org/wiki/File:Durgiana_Temple,_Amritsar.jpg) were inspected as modern comparisons. The raised bank, axial crossing, two tiers of recessed bays and dome above the parapet guide the silhouette only. [Singh and Bassi, Hindustan Times, 7 October 2014](https://www.hindustantimes.com/punjab/durgiana-temple-renovation-work-gains-momentum/story-Y7H3sIE5s8UaHEFF620g1J.html) document planning for substantial changes around the precinct. Do not infer period approaches from the present plaza.
 
-[Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The adjacent buildings, bank gateway and station connection remain outstanding.
+[Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The bank gateway and historical alignment of the station approach remain outstanding. The street in the connected scene is conjectural.
 
 Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
 
@@ -81,9 +81,9 @@ Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the c
 
 ![Three approach encounters and the visit menu](landmark-encounters.jpg)
 
-Choose **Places of refuge** on the cover. Lahore and Amritsar each open on a fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
+Choose **Places of refuge** on the cover. The visits begin on a fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
 
-Each city begins at 08:00 with its own TownClock at eight seconds per minute. Speak before or after 08:05 for distinct greetings. Deliver a message, follow the recipient back and join the pair. There is an optional five-minute rest after the reunion. Opening the menu suspends the visit. Switching locations preserves the conversation and time in memory, but returning to the cover discards them. The campaign save and train clock are independent. Both Lahore sites remain loaded together. Selecting a city replaces the visible scene and implies no intercity journey or historical timetable.
+Both cities share a TownClock starting at 08:00 and ordinarily running at eight seconds per minute. Speak before or after 08:05 for distinct greetings. Deliver a message, follow the recipient back and join the pair. There is an optional five-minute rest after the reunion. Opening the menu suspends the visit. Switching locations preserves the conversation and time in memory, but returning to the cover discards them. The campaign save and train clock are independent. Both Lahore sites remain loaded together. Menu shortcuts change the site immediately. The in-world journey below takes story time.
 
 | Approach | Fictional encounter | Physical details |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Run `godot --headless --fixed-fps 60 --script tests/NAME.gd` with each name belo
 * `landmark_cover` enters from the cover, returns and checks Continue and the digest of a temporary save.
 * `landmark_touch` sends simulated taps at 750 × 331 and checks action availability, pause and menu bounds.
 
-Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity, intercity travel and production deployment remain unverified.
+Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times, final fidelity and production deployment remain unverified.
 
 ## Walking from Dera Sahib to Badshahi Mosque
 
@@ -123,3 +123,21 @@ The model assumes the Badshahi map pin (31.58806° N, 74.30944° E) lies 68 m ea
 The planted beds, lane width, open thresholds and boundary walls are a navigation hypothesis. The fort gate is a closed silhouette. The samadhi and Roshnai Gate are missing. Do not use this route as evidence for a right of passage in August 1947. The planar projection does not establish a tie to the fictional family courtyard.
 
 Run `godot --headless --fixed-fps 60 --script tests/lahore_walk.gd` to walk both ways with the actual child controller. This exercises both staircases, both halls, the shared clock and scene continuity. The initial return test caught a projecting collision ramp at the mosque gate. After adjustment the round trip from 08:00 ended at about 08:51. The film uses a separate camera with the HUD hidden and accelerated motion. Recreate its 120 frames with `godot --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 12 --script tests/lahore_camera.gd -- /tmp/route` and play at 12 fps.
+
+## Railway passage between the two cities
+
+[Review film](rail-passage.mp4) · [Carriage and track](../scripts/world/landmarks/passage.gd) · [Amritsar approach](../scripts/world/landmarks/amritsar.gd)
+
+From the mosque steps face the fort, walk to the white pavilion and turn right. The cart waits under a tree south of the pavilion. At the temple, face the bridge from the bank, turn left and follow the street away from the water. Approach the two-wheeled cart and press E or Use. Press again to accept, or walk away to cancel. During the ride look around, pause, or press Use to skip to arrival. At Amritsar head toward the water, turn right along the bank and cross the bridge. In Lahore walk straight from the cart toward the pavilion.
+
+### What the records establish
+
+The [Amritsar District Gazetteer, chapter IV B, p. 123, Railways](https://archive.org/details/in.ernet.dli.2015.105589) describes the North-Western State Railway approaching Amritsar from Lahore. The [OCR transcription](https://archive.org/download/in.ernet.dli.2015.105589/2015.105589.Gazetteer-Of-The-Amritsar-District_djvu.txt) is particularly poor in this paragraph. It establishes a pre-Partition connection. No inference about the precise opening year or an August 1947 departure is made from this text.
+
+Modern [Lahore Junction](https://en.wikipedia.org/wiki/Lahore_Junction_railway_station) and [Amritsar Junction](https://en.wikipedia.org/wiki/Amritsar_Junction_railway_station) coordinates give about 51 km straight-line distance. The [committee’s account](https://www.durgianamandir.in/shri-durgiana-temple) places the shrine half a kilometre from the station. With Amritsar Junction at 31.63278° N, 74.86722° E, the [rounded map pin](https://en.wikipedia.org/wiki/Durgiana_Temple) at 31.64° N, 74.86° E falls about 1,055 m away. [Wikidata Q5316436, P625](https://www.wikidata.org/wiki/Q5316436#P625) gives 31.62723° N, 74.86741° E, about 617 m away. That statement has no supporting reference and coarse precision. Neither point establishes the orientation of the 1947 bridge. The short street is an interpretive approach and does not fix the station at the edge of the tank.
+
+### Reconstruction and testing
+
+Players see the cart stands and the view from a third-class carriage. The ride compresses the stations, fields and villages into 240 model metres. The carts’ journeys and boarding are elided. The city scene is hidden while the coach runs and replaced on arrival. This is a transition between local scenes, without an intercity loading screen. The 24-second ride advances 90 fictional minutes including transfers, even when skipped. No service number or historical timetable is implied. The two platform views are representative, with English labels for navigation. The route is separate from the family’s train and does not describe safe travel on any particular day during Partition.
+
+Run `godot --headless --fixed-fps 60 --script tests/landmark_rail.gd` to test walking to the stand, cancelling, travelling, pausing, disembarking, following the new street to the island and back, and skipping the return ride. The film samples the ride at six frames per story-sequence second and plays it back at twelve frames per second. It ends with an accelerated camera move down the approach. Run `godot --rendering-method gl_compatibility --resolution 768x432 --fixed-fps 12 --script tests/rail_camera.gd -- /tmp/ride` to recreate the frames.

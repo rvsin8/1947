@@ -12,6 +12,7 @@ const Ground := preload("res://scripts/world/detail/ground.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
+const Slate := preload("res://scripts/world/rail/slate.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
@@ -34,6 +35,10 @@ const UNDER_CLOCK := Vector3(-8.0, STREET, 36.7)
 const BOARD := Vector3(-6.1, 2.42, 45.42)
 ## Everything of the far town that stands in here makes room.
 const ROOM := Rect2(-56.0, 19.0, 104.0, 51.0)
+## Further along both tracks. Otherwise the town's distant houses are
+## close enough to come through the windows as the carriage leaves.
+const RIGHT_OF_WAY := Rect2(-174.0, 43.8, 348.0, 23.0)
+const TERRACE := Rect2(40.0, 31.0, 42.0, 13.0)
 const EDGE_LAYER := Solid.Layer.EDGE
 const INK := Color(0.045, 0.040, 0.036)
 
@@ -114,6 +119,10 @@ func clear() -> void:
 ## Turns the hands of the clocks. They move on once a minute.
 func show_time(minute: float) -> void:
 	var m := floorf(minute)
+	# Continue can bring up the station after the handbell. The minute
+	# that released the line won't be struck again on that morning.
+	if m >= Train.LEAVES - 5 and train.standing and is_zero_approx(signal_arm.rotation.z):
+		free_line(true)
 	for pair: Array in _hands:
 		(pair[0] as Node3D).rotation.z = -TAU * m / 720.0
 		(pair[1] as Node3D).rotation.z = -TAU * fposmod(m, 60.0) / 60.0
@@ -130,7 +139,8 @@ func _make_room(stage: Node3D) -> void:
 		var mesh := many.multimesh
 		for i in mesh.instance_count:
 			var at := mesh.get_instance_transform(i)
-			if ROOM.has_point(Vector2(at.origin.x, at.origin.z)):
+			var place := Vector2(at.origin.x, at.origin.z)
+			if ROOM.has_point(place) or RIGHT_OF_WAY.has_point(place) or TERRACE.has_point(place):
 				_hidden.append([mesh, i, at])
 				mesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), at.origin - Vector3(0, 40, 0)))
 
@@ -266,9 +276,14 @@ func _build_front() -> void:
 	for s: float in [-1.0, 1.0]:
 		kit.box(Shapes.BRICK, Vector3(MIDDLE + s * 4.32, 0.34, FRONT - 1.05), Vector3(0.44, 0.92, 2.2), Color.WHITE, Vector3.ZERO, 0.02)
 		kit.box("stone", Vector3(MIDDLE + s * 4.32, 0.84, FRONT - 1.05), Vector3(0.56, 0.11, 2.3), Color.WHITE, Vector3.ZERO, 0.014)
+	kit.box("gloss", Vector3(MIDDLE, 5.297, FRONT - 0.08), Vector3(2.23, 0.485, 0.068), Shapes.IRON)
+	kit.box("matt", Vector3(MIDDLE, 5.297, FRONT - 0.123), Vector3(2.15, 0.421, 0.032), Color(0.940, 0.821, 0.595))
+	for s: float in [-1.0, 1.0]:
+		kit.box("gloss", Vector3(MIDDLE + s * 2.33, 5.31, FRONT - 0.035), Vector3(2.35, 0.032, 0.062), Shapes.IRON)
+		kit.box("gloss", Vector3(MIDDLE + s * 3.28, 5.30, FRONT - 0.057), Vector3(0.128, 0.128, 0.074), Shapes.IRON, Vector3(0, 0, 45))
 	kit.hang(self, "StationFront")
-	var name_plate := Shapes.letters("LAHORE", 0.32, INK)
-	name_plate.position = Vector3(MIDDLE, 5.31, FRONT - 0.03)
+	var name_plate := Shapes.letters("LAHORE", 0.295, INK)
+	name_plate.position = Vector3(MIDDLE, 5.304, FRONT - 0.145)
 	name_plate.rotation_degrees.y = 180.0
 	add_child(name_plate)
 	_hang_clock(Transform3D(Basis(Vector3.UP, PI), CLOCK), 1.02)
@@ -344,33 +359,33 @@ func _build_hall() -> void:
 	kit.box("timber", Vector3(MIDDLE, 5.02, 43.1), Vector3(12.0, 0.05, 5.6), Color(0.85, 0.82, 0.78))
 	kit.set_at(Craft.place(MIDDLE - 5.79, FLOOR, 43.7, Vector3(0, 90, 0)), func() -> void: Shapes.ticket_window(kit))
 	# The board with the trains, between two of the ways through.
-	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, Vector2(2.30, 1.36)))
+	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, Slate.SIZE))
 	for x: float in [MIDDLE + 4.2]:
 		kit.set_at(Craft.place(x + 1.2, FLOOR, 43.0, Vector3(0, -90, 0)), func() -> void: Shapes.bench(kit, 2.2))
 	kit.hang(self, "Hall")
 	_write_board()
 
 
-## What stands on the board, in chalk: [words, how tall, where on it, how white].
+## The clerk's fictional slate. Distances in millimetres from the top left,
+## then width, height, chalk, pressure and fall per letter.
 const TRAINS: Array = [
-	["WEDNESDAY 13", 0.085, Vector2(0.0, 0.55), 0.66],
-	["AMRITSAR", 0.125, Vector2(-0.50, 0.29), 0.96], ["8.40", 0.155, Vector2(0.62, 0.29), 1.0],
-	["KASUR\nRAWALPINDI\nMULTAN", 0.082, Vector2(-0.50, -0.26), 0.58], ["NOT RUNNING\nLATE\n11.15", 0.082, Vector2(0.62, -0.26), 0.58],
+	["WEDNESDAY 13", 673, 51, 956, 92, "#ac0000", 2.16, -0.7],
+	["AMRITSAR", 113, 294, 1110, 195, "#f80000", 2.45, -1.4],
+	["8.40", 1414, 223, 753, 229, "#ff0000", 2.76, 0.4],
+	["KASUR", 147, 711, 454, 104, "#a40000", 2.21, 0.7],
+	["RAWALPINDI", 144, 911, 920, 106, "#9f0000", 2.0, -1.8],
+	["MULTAN", 142, 1095, 582, 107, "#9d0000", 2.1, -1.1],
+	["NOT RUNNING", 1426, 706, 756, 100, "#a30000", 2.40, -0.3],
+	["LATE", 1421, 905, 339, 103, "#a30000", 2.1, -1.5],
+	["11.15", 1426, 1085, 385, 109, "#a80000", 2.3, 0.7]
 ]
 
 
 func _write_board() -> void:
-	var board := Node3D.new()
-	board.name = "Chalk"
-	board.position = BOARD + Vector3(0, 0, -0.024)
+	var board := Slate.writing(TRAINS)
+	board.position = BOARD + Vector3(0, 0, -0.017)
 	board.rotation_degrees.y = 180.0
 	add_child(board)
-	for line: Array in TRAINS:
-		var words := Shapes.letters(line[0], line[1], Shapes.SLATE.lerp(Shapes.CHALK, line[3]))
-		words.position = Vector3(line[2].x, line[2].y, 0.0)
-		words.rotation_degrees.z = 0.8 if line[2].x < 0.0 else -0.6
-		words.line_spacing = 14.0
-		board.add_child(words)
 
 
 # ---------------------------------------------------------------- the platform and the line
@@ -382,7 +397,7 @@ func _build_platform() -> void:
 	# Slabs, worn paler where people walk, and the ramp down to the yard.
 	for i in 48:
 		for k in 5:
-			var pale := 0.92 if k in [2, 3] else 0.80
+			var pale := Color(0.80, 0.91, 1.02) if k in [2, 3] else Color(0.56, 0.693, 0.774)
 			kit.box("stone", Vector3(PLATFORM_WEST + (i + 0.5) * long / 48.0, FLOOR - 0.05, BACK + (k + 0.5) * 1.26), Vector3(long / 48.0 - 0.008, 0.10, 1.252),
 					kit.vary(0.09) * pale, Vector3.ZERO, 0.005)
 	for k in 5:
@@ -394,6 +409,13 @@ func _build_platform() -> void:
 		kit.box("stone", Vector3(x, FLOOR - 0.07, EDGE - 0.29), Vector3(long / blocks - 0.012, 0.20, 0.58), kit.vary(0.07) * 1.12, Vector3.ZERO, 0.016)
 	kit.box(Shapes.BRICK, Vector3(PLATFORM_WEST + long * 0.5, 0.26, EDGE - 0.20), Vector3(long, 0.80, 0.34), Color(0.75, 0.72, 0.70))
 	# The iron roof on its posts.
+	Shapes.dado(kit, FLOOR, BACK)
+	# A reader in one of the carriages has only a moment to catch it.
+	var enamel := Vector3(-14.78, 3.20, BACK)
+	kit.set_at(Transform3D(Basis.IDENTITY, enamel), func() -> void: Shapes.wall_plate(kit))
+	var plate := Shapes.letters("LAHORE", 0.238, Color(0.974, 0.89, 0.665), false)
+	plate.position = enamel + Vector3(0, 0.005, 0.076)
+	add_child(plate)
 	Shapes.iron_roof(kit, -38.0, 14.0, Vector2(BACK + 0.05, 5.02), Vector2(51.6, 4.42))
 	for i in 9:
 		kit.set_at(Craft.place(-36.6 + i * 6.1, FLOOR, 50.55, Vector3(0, 180, 0)), func() -> void: Shapes.post(kit, 3.62))
@@ -409,7 +431,12 @@ func _build_platform() -> void:
 		for z: float in [46.5, 46.94]:
 			kit.box("timber", Vector3(x, FLOOR + 0.21, z), Vector3(0.07, 0.42, 0.07), Color(0.85, 0.8, 0.75))
 	kit.set_at(Craft.place(-4.70, FLOOR + 0.47, 46.72), func() -> void: Things.tumbler(kit))
-	kit.hang(self, "PlatformThings")
+	var things := kit.hang(self, "PlatformThings")
+	# The canopy is architecture. Keep its shadow on the lightest preset
+	# without drawing the hundreds of separate paving faces a second time.
+	things.get_node("rust").remove_from_group(Craft.SMALL)
+	things.get_node("glass").remove_from_group(Craft.SMALL)
+	things.get_node("glass").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for j: Array in [[-5.72, "round"], [-5.18, "jar"]]:
 		_put(ground, "ghara", Vector3(j[0], FLOOR + 0.47, 46.72), 30.0, {"shape": j[1], "scale": 0.72})
 	for s: float in [-1.0, 1.0]:
@@ -432,8 +459,13 @@ func _build_line() -> void:
 		kit.set_at(Craft.place(0, STREET + 0.004, z), func() -> void: Shapes.track(kit, -150.0, 140.0))
 	kit.hang(self, "Rails", 0.0, false)
 	var yard := _kit(1865)
+	# Leave the centre of the siding clear. This way the last carriage
+	# uncovers a platform rather than another wall of rolling stock.
+	_across_the_line(yard)
+	_beyond_the_platform(yard)
 	for i in 6:
-		yard.set_at(Craft.place(-43.0 + i * 9.4, STREET + 0.02, 59.5), func() -> void:
+		var x := -48.0 + i * 9.4 if i < 3 else 14.8 + (i - 3) * 9.4
+		yard.set_at(Craft.place(x, STREET + 0.02, 59.5), func() -> void:
 			Shapes.wagon(yard, 8.3, [Color(0.13, 0.050, 0.034), Color(0.115, 0.105, 0.095), Color(0.15, 0.060, 0.035), Color(0.10, 0.098, 0.092)][i % 4]))
 	yard.set_at(Craft.place(34.6, STREET, 52.0), func() -> void: Shapes.signal_post(yard))
 	yard.hang(self, "Yard")
@@ -442,6 +474,81 @@ func _build_line() -> void:
 	signal_arm = arm.hang(self, "SignalArm")
 	signal_arm.position = Vector3(34.6, STREET + 5.55, 51.86)
 	signal_arm.rotation_degrees.y = 90.0
+
+
+## Across both tracks, behind the rail the child cannot cross. No crowd
+## here. A porter has put a trolley aside, and the bench is empty.
+func _across_the_line(kit: Craft) -> void:
+	var far := _group("Across")
+	kit.box(Shapes.BRICK, Vector3(-10, 0.22, 62.65), Vector3(43.6, 0.73, 2.38), Color(0.78, 0.72, 0.68))
+	for i in 32:
+		var x := -31.7 + i * 1.36 + 0.68
+		kit.box("stone", Vector3(x, FLOOR - 0.10, 62.60), Vector3(1.35, 0.20, 2.55), kit.vary(0.095), Vector3.ZERO, 0.012)
+		kit.box("stone", Vector3(x, FLOOR - 0.042, 61.29), Vector3(1.35, 0.112, 0.14), kit.vary(0.055) * 1.32, Vector3.ZERO, 0.008)
+	kit.set_at(Craft.place(-12.12, FLOOR, 63.07), func() -> void: Shapes.name_board(kit, 3.46))
+	var name_board := Shapes.letters("LAHORE", 0.389, INK)
+	name_board.position = Vector3(-12.12, FLOOR + 1.95, 63.033)
+	name_board.rotation_degrees.y = 180.0
+	add_child(name_board)
+	for x: float in [-8.38, -20.8]:
+		kit.set_at(Craft.place(x, FLOOR, 63.10, Vector3(0, 180, 0)), func() -> void: Shapes.bench(kit, 2.28))
+	kit.set_at(Craft.place(-16.4, FLOOR, 62.36, Vector3(0, -11.0, 0)), func() -> void:
+		Shapes.trolley(kit)
+		kit.set_at(Craft.place(-0.18, 0.566, 0), func() -> void:
+			Things.folded(kit, [Color(0.046, 0.095, 0.144), Shapes.CREAM, Color(0.035, 0.076, 0.121)], Vector2(0.76, 0.49))))
+	for x: float in [-4.12, -4.64]:
+		_put(far, "ghara", Vector3(x, FLOOR, 62.93), x * 21.0, {"shape": "round" if x < -4.5 else "jar", "scale": 0.91})
+	_put(far, "tree", Vector3(-2.46, STREET, 65.48), 105.0, {"tall": 9.4, "spread": 4.72, "seed": 1, "sprays": 66, "spray_size": 0.81}, true)
+	_put(far, "tree", Vector3(-20.8, STREET, 65.93), 30.0, {"tall": 6.1, "spread": 3.49, "seed": 2, "sprays": 56, "spray_size": 0.77}, true)
+	Shapes.telegraph(kit, 63.52, -23.2, 4, 13.3)
+
+
+## First the signal, then the wires beside the line, then the trees
+## behind the brick boundary. All stay in town when the train leaves.
+func _beyond_the_platform(kit: Craft) -> void:
+	# Keep this row in a separate batch. The station and the far end of
+	# the ride are rarely in the same view.
+	var row := Node3D.new()
+	row.name = "AlongTheLine"
+	add_child(row)
+	var fronts := _kit(1940)
+	_terrace(row, fronts)
+	fronts.hang(row, "Shutters", 0.0, false)
+	Gather.join(row, [row], [], row.name)
+	Shapes.telegraph(kit, 50.36, 41.0, 7, 14.2, STREET)
+	for bank: Array in [[32, 52, 47.2, 1.16], [52, 61, 47.2, 0.67], [61, 92, 47.2, 1.72],
+			[92, 126, 47.2, 1.13], [52, 134, 63.9, 1.90]]:
+		Shapes.boundary(kit, bank[0], bank[1], bank[2], bank[3])
+	var spots: Array[Transform3D] = []
+	for t: Array in [[44.1, 45.11, 1.02], [48.5, 45.67, 0.81], [63.8, 45.22, 1.12],
+			[79.6, 45.38, 0.84], [84.6, 45.09, 1.04], [94.5, 45.46, 0.92]]:
+		spots.append(Craft.place(t[0], STREET, t[1], Vector3(0, t[0] * 9, 0), t[2]))
+	row.add_child(AssetFactory.create_grove({"tall": 7.8, "spread": 3.47, "seed": 1, "sprays": 54, "spray_size": 0.82}, spots))
+
+
+## The last few homes pass the windows much closer than the far town.
+## Leave a glimpse down the street between two of the roofs.
+func _terrace(row: Node3D, kit: Craft) -> void:
+	for house: Array in [[46.0, 38.0, 4.86, Fronts.OCHRE], [52.64, 38.0, 3.12, Fronts.BLUE],
+			[59.28, 38.0, 3.76, Fronts.GREEN], [69.6, 39.46, 5.38, Fronts.TEAL], [76.24, 39.46, 3.2, Fronts.OXBLOOD]]:
+		var size := Vector3(6.60, house[2], 5.82)
+		var at := Vector3(house[0], STREET, house[1])
+		var windows := [["door", -1.75], ["window", 0.30], ["window", 1.61]]
+		if size.y > 4.5:
+			windows.append_array([["window", -1.75, 3.04], ["window", 1.61, 3.04]])
+		_put(row, "house", at, 0, {"size": size, "openings": {MeshKit.FRONT: windows}, "eave": size.y < 4, "parapet": 0.48}, true)
+		var front := at + Vector3.BACK * size.z * 0.5
+		for opening: Array in windows:
+			var r := AssetFactory._opening_rect(opening, size.y)
+			var sill := front + Vector3(r.get_center().x, r.position.y + size.y * 0.5, 0)
+			kit.set_at(Transform3D(Basis.IDENTITY, sill), func() -> void:
+				if opening[0] == "door":
+					Fronts._panel_door(kit, r.size, house[3], "panels")
+				else:
+					_shutters(kit, r.size, house[3]))
+	_put(row, "cloth_line", Vector3(52.64, STREET + 3.12, 39.45), -8.0,
+			{"long": 4.7, "high": 1.85, "posts": true, "slack": 0.14,
+			"cloths": [["indigo", 1.0, 1.4, 1.0], ["quilt", 2.53, 1.27, 0.93], ["madder", 3.96, 0.91, 0.72]]}, true)
 
 
 ## The signal's arm lies level until the line is free, then it drops.
@@ -514,7 +621,7 @@ const WAITING: Array = [
 	["keeper", 5.6, 50.2, 60.0, EARTHY], ["aunt", 7.4, 50.3, -70.0, YELLOWISH], ["lampman", 5.4, 51.5, 20.0, GREYED], ["girl_up", 6.9, 51.6, -170.0, REDDISH],
 	["aunt", -24.7, 50.0, 40.0, BLUISH], ["elder_up", -26.9, 51.3, 110.0, GREYED], ["reader", -25.6, 51.7, 10.0, UNDYED], ["keeper", -24.0, 51.4, -80.0, GREENISH],
 	["lampman", -34.4, 50.4, 90.0, GREYED], ["aunt", -36.0, 51.2, 70.0, REDDISH], ["reader", -20.6, 47.4, 10.0, EARTHY], ["elder_up", 10.6, 47.4, 20.0, EARTHY],
-	["keeper", 16.0, 50.6, 40.0, UNDYED], ["lampman", -12.6, 46.9, 0.0, GREENISH],
+	["keeper", 16.0, 50.6, 40.0, UNDYED], ["lampman", -12.6, 46.9, 0.0, Color(-0.18, -0.07, -0.29)],
 	["lampman", 14.4, 51.75, 80.0, EARTHY],
 ]
 ## Who of them is who, counted from 0.

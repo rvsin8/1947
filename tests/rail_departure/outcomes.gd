@@ -159,11 +159,17 @@ func _simulate(day: Morning, which: String) -> void:
 	_to(day, EIGHT + 30.5)
 	if which == "four":
 		day = await _resume_at_station(day)
+		near(day.station.signal_arm.rotation_degrees.z, 0.0, 0.01, "Continue before handbell keeps signal at stop")
 	_to(day, EIGHT + 34.9)
 	game.sounds.played.clear()
 	_to(day, EIGHT + 35.1)
 	check("handbell" in game.sounds.played, "08:35 handbell")
 	near(day.station.signal_arm.rotation_degrees.z, -42.0, 0.01, "signal lowered")
+	if which == "four":
+		game.sounds.played.clear()
+		day = await _resume_at_station(day)
+		near(day.station.signal_arm.rotation_degrees.z, -42.0, 0.01, "Continue restores cleared signal after handbell")
+		check("handbell" not in game.sounds.played, "Continue does not replay the handbell")
 	_to(day, EIGHT + 38.9)
 	game.sounds.played.clear()
 	_to(day, EIGHT + 39.1)

@@ -1,0 +1,3 @@
+# Godot's own cache, and exported builds.
+.godot/
+/build/

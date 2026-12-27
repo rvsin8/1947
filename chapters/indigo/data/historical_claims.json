@@ -1,0 +1,798 @@
+{
+  "about": "Every historical claim the game makes, listed so a person can check it. An entry stays UNVERIFIED with needs_review true until someone supplies a real source; never invent one. Captions are copied exactly. Dates are ISO (YYYY, YYYY-MM or YYYY-MM-DD), or empty when a claim has none.",
+  "claims": [
+    {
+      "id": "caption_british_rule_ending",
+      "claim": "1947. British rule in India is ending.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Section 1 sets the date for the two new dominions.",
+      "source": "Indian Independence Act 1947, sections 1 and 4 and Second Schedule. https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_june_3_plan",
+      "claim": "June 3. Britain announces a plan that could divide British India.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "The announcement allowed for one or two successors and provincial votes. It did not settle the border.",
+      "source": "House of Commons, India (Transfer of Power), 3 June 1947, statement by the Prime Minister. https://api.parliament.uk/historic-hansard/commons/1947/jun/03/india-transfer-of-power",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_punjab_split",
+      "claim": "Punjab will be divided. The final boundary is still undecided.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd", "scripts/story/facts.gd", "scripts/intro/cover_screen.gd"],
+      "to_check": "Section 4 creates two provinces. Districts in the Second Schedule, including Lahore, formed a provisional allocation pending a boundary award. The July caption refers to the final line.",
+      "source": "Indian Independence Act 1947, sections 1 and 4 and Second Schedule. https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_mountbatten_partition",
+      "claim": "On All India Radio, Mountbatten announces the plan. Nehru and Jinnah also speak.",
+      "date": "1947-06",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "The museum gives conflicting June dates in its overview and Punjab section. The studio plate names the month. See Hansard separately for the June 3 parliamentary statement.",
+      "source": "The Partition Museum, The Partition of India. https://www.partitionmuseum.org/partition-of-india/",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_migration_begins",
+      "claim": "Across Punjab, families flee in both directions. Many leave before the border is public.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "The Punjab section describes flight during the uncertainty preceding the award.",
+      "source": "The Partition Museum, The Partition of India. https://www.partitionmuseum.org/partition-of-india/",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_refugee_trains",
+      "claim": "Families crowd onto trains. Some of those trains come under attack.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "The Punjab section documents attacks on passengers. The cup of water is an imagined incident.",
+      "source": "The Partition Museum, The Partition of India. https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_refugee_convoys",
+      "claim": "Others walk for days, carrying what they can or loading it onto bullock carts.",
+      "date": "1947",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "Check the duration and transport against first-person accounts of kafilas.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "caption_spring_violence",
+      "claim": "Since spring, violence has torn through neighborhoods.",
+      "date": "1947",
+      "used_in": ["scripts/intro/cover_screen.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "The museum dates violence in Lahore and Amritsar to 4 March 1947.",
+      "source": "The Partition Museum, The Partition of India, Punjab. https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "caption_july_lahore",
+      "claim": "Here in Lahore, it is still July. The final line has yet to be announced.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/intro_director.gd"],
+      "to_check": "The public announcement was on 17 August. This caption returns the player to July.",
+      "source": "The Partition Museum, The Partition of India. https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "map_outline",
+      "claim": "The map shows British India's outer borders and provinces as they were in 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/subcontinent.webp"],
+      "to_check": "Outer borders and province shapes are drawn from today's boundaries as stand-ins. Check them against a period map, and whether the label BRITISH INDIA should set the princely states apart, since they are drawn inside it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_rivers",
+      "claim": "The Indus and the five rivers of Punjab run as drawn, with Lahore on the Ravi.",
+      "date": "",
+      "used_in": ["scripts/intro/map_painting.gd", "assets/textures/map/subcontinent.webp", "assets/textures/map/punjab.webp"],
+      "to_check": "The courses come from present-day data. Check how far they had moved since 1947, and that no lake made by a later dam is still shown.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "map_undecided_line",
+      "claim": "The final Punjab boundary was not public in July. The brush marks are illustrative.",
+      "date": "1947-07",
+      "used_in": ["scripts/intro/map_painting.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "Confirm when the boundary was made public.",
+      "source": "The Partition Museum, The Partition of India, Punjab. https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "cover_picture",
+      "claim": "The cover imagines two siblings looking out over Lahore in 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/cover_screen.gd", "assets/cover/cover.webp"],
+      "to_check": "Review the clothing, architecture and steam engine for period fit. The view is fictional.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_june_3_studio",
+      "claim": "A radio studio in New Delhi stands for the announcement of 3 June 1947.",
+      "date": "1947-06-03",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/broadcast.webp"],
+      "to_check": "Review the microphone and headphones against period studio equipment. This imagined desk does not identify a specific broadcasting room.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_punjab_road",
+      "claim": "Families load bedding and belongings onto a cart in a Punjab village in August 1947.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/broadcast.webp"],
+      "to_check": "Review the clothing, vessels and means of transport against accounts of departure.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_refugee_train",
+      "claim": "Passengers travel on the roof of a crowded train. A man offers a cup of water through a carriage window.",
+      "date": "1947-08",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/crossing.webp"],
+      "to_check": "Check the carriage design and accounts of water distribution. The exchange is imagined.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "scene_foot_convoy",
+      "claim": "Families on foot and bullock carts cross Punjab in a long convoy, a kafila, in 1947.",
+      "date": "1947",
+      "used_in": ["scripts/intro/story_frames.gd", "assets/textures/story/crossing.webp"],
+      "to_check": "Review the depiction of the cart and the scale of migration. See data/language_review.md for the term kafila.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_rooftops",
+      "claim": "Lahore houses had flat, walled roofs with stair-head rooms, round beam ends, thin-brick courses and mud-plastered walls with brick showing through.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/world/lahore_stage.gd", "scripts/intro/rooftops_view.gd", "scripts/intro/intro_director.gd"],
+      "to_check": "The city is an imagined composite. Review building heights, roof construction and washing on the roof against period views of Lahore.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard",
+      "claim": "A family home could have an enclosed courtyard about 9 m square, with mud-plastered brick walls, a trodden-earth floor and plank doors.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/world/lahore_stage.gd"],
+      "to_check": "Confirm the size, plaster, floor and doors are plausible for this family, and for the city of Lahore rather than a village.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_radio",
+      "claim": "The family owns a wooden table radio with a lit dial, kept in a limewashed wall niche.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/world/lahore_stage.gd"],
+      "to_check": "Confirm a set like this was plausible in a Lahore home, including how it was powered.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_courtyard_objects",
+      "claim": "Rope-strung beds, clay water pots, a brass pot, a tin trunk with folded bedding, a checked cotton spread, a ladder, firewood, cloths hung over walls and sprinkled ground belong in and around a summer courtyard.",
+      "date": "1947",
+      "used_in": ["scripts/core/asset_factory.gd", "scripts/world/lahore_stage.gd"],
+      "to_check": "Confirm the objects and the custom of sprinkling the ground. The checked cloth follows photographs of refugee families, not of Lahore homes. The names are tracked in data/language_review.md.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_smoke",
+      "claim": "A distant plume of smoke rises behind the Lahore rooftops in July 1947.",
+      "date": "1947-07",
+      "used_in": ["scripts/world/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
+      "to_check": "Check the timeline of fires. The smoke is illustrative and does not identify a specific event.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "stage_skyline",
+      "claim": "A mosque with domes and minarets is visible over the city.",
+      "date": "1947",
+      "used_in": ["scripts/world/lahore_stage.gd", "scripts/intro/rooftops_view.gd"],
+      "to_check": "The skyline evokes the Badshahi Mosque. Review the architecture and sight lines. No exact viewing location is claimed.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_opening_time",
+      "claim": "The story opens in Lahore in July 1947 at 5:45 PM, with the sun still well up.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/season.gd"],
+      "to_check": "Which standard time did Lahore keep that summer, and how high was the sun at that hour? The game puts it 36 degrees up.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_day_named",
+      "claim": "In July 1947 the day of independence had been named, but the line through Punjab had not.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Father says so by the radio. Confirm when the date became public and how far the boundary commission had got.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_rumour",
+      "claim": "In July 1947 newspapers and people passed on the rumour that the line was already decided.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "The game treats this belief as false for July. Confirm that nothing was settled then, and that such reports did appear.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_line_shown",
+      "claim": "The Punjab boundary was made public on 17 August 1947. Gurdaspur district, provisionally listed in West Punjab, was split. Three tehsils went to India and Shakargarh to Pakistan.",
+      "date": "1947-08-17",
+      "used_in": ["scripts/intro/cover_screen.gd", "scripts/intro/phone_call.gd", "scripts/story/script_text.gd", "scripts/story/facts.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Date of public announcement of the award, distinct from independence.",
+      "source": "Indian Independence Act 1947, sections 1 and 4 and Second Schedule. https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted The Partition Museum, The Partition of India, Punjab. https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "story_line_heard",
+      "claim": "On 17 August 1947 the line was read out on the radio, with names of rivers, districts and villages, and was passed on by mouth where there was no radio.",
+      "date": "1947-08-17",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm how and at what hour the line became known in Lahore, whether the radio read out names that day, and in which language. The game describes the broadcast and does not quote it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_post_across",
+      "claim": "In late August 1947 a card from Lahore could still reach the other side of the line, and twelve days would have been quick.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm whether post crossed in these weeks, by what way, and how long it took. If it did not, the card has to go by hand.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_trains_across",
+      "claim": "A relative on the other side of the line lived one train ride from Lahore, and people still set out by train in the weeks after 17 August 1947.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm which trains still ran, and what the journey was like. The story only says that the road and the station were at times shut; ask a historian whether that is too gentle.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_gates_nailed",
+      "claim": "In August 1947 people in lanes like this one shut their gates for good, by nailing boards across them.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm gates and barriers in lanes, who put them up, and whether they were nailed or locked.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_road_by_day",
+      "claim": "In the days after 14 August 1947 the road to Lahore's station was open by day and shut when it got dark.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm the hours of the curfew in these days, and whether it held for this road.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_waiting_at_carts",
+      "claim": "Families who had left their lanes waited for some days by the carts on open ground before they went on.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "Confirm that people gathered like this inside or beside the city, for how long, and who looked after them.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_millions_both_ways",
+      "claim": "Millions of people crossed the new line, in both directions.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm the scale and the wording. The game gives no figure on purpose.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_four_rulers",
+      "claim": "Somebody of Grandfather's age had seen four rulers' faces on the rupee.",
+      "date": "",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Meant are Victoria, Edward VII, George V and George VI. Confirm that all four were on money in daily use in Punjab in one lifetime.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_march_nights",
+      "claim": "In March 1947 families in Lahore sat through nights of disturbance with the lamp out and the door barred.",
+      "date": "1947-03",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm that there were such nights in the lanes of the city in March 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_shut_roads",
+      "claim": "In the summer of 1947 roads in Lahore, the station road among them, were at times guarded by soldiers and at times shut.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm closures, curfews and patrols, and whether people on foot were stopped.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_last_night",
+      "claim": "At dusk on 14 August 1947 the roads in Lahore were shut, fires stood over the city and crowds moved through its lanes.",
+      "date": "1947-08-14",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/endings.gd", "scripts/world/season.gd", "scripts/world/lahore_stage.gd"],
+      "to_check": "Confirm the state of the city that evening. The game shows nobody being hurt and lets the danger be heard, not seen.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_no_current",
+      "claim": "On the evening of 14 August 1947 this part of Lahore was without electricity.",
+      "date": "1947-08-14",
+      "used_in": ["scripts/world/lahore_stage.gd"],
+      "to_check": "The radio stands dark that night. Invented for the scene; confirm that it is plausible.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_first_light",
+      "claim": "By first light on 15 August 1947 families with bundles and bullock carts waited on open ground at the edge of the city.",
+      "date": "1947-08-15",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/places.gd", "scripts/world/lane.gd"],
+      "to_check": "Confirm that people gathered like this so early. The place is invented.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_july_weather",
+      "claim": "In Lahore in July mangoes are ripe, the days are hot and people wait for the rain.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Confirm the season of the fruit and when the rains came in 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_corner_shop",
+      "claim": "A corner shop in a Lahore lane sold loose salt and matches for coins, over a counter, and put up its shutter before dark.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the goods, whether either was rationed or short, and how such a shop looked. No price is named.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_slow_post",
+      "claim": "A letter could take twelve days within Punjab in the summer of 1947.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "Confirm that the post was that slow.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_lampman",
+      "claim": "Men who tended the lamps of the railway in Lahore walked home at night with a hand lantern of their own.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the job, its usual name and the lantern. His word for himself is not given in the game.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_dyers_lane",
+      "claim": "Dyers worked together in a lane of their own, with clay vats, and hung the dyed cloth across it.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm for Lahore, and that indigo was among the dyes: the little sister says that it smells of blue.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_barred_gates",
+      "claim": "Lanes in Lahore had wooden gates that could be barred.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/world/lane.gd"],
+      "to_check": "Confirm, and whether gates were put up or barred because of the unrest of 1947.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_knotted_corner",
+      "claim": "Women tied coins, and things to be remembered, into the corners of a handkerchief.",
+      "date": "",
+      "used_in": ["scripts/story/script_text.gd", "assets/handkerchief/flat.webp", "assets/handkerchief/tied.webp"],
+      "to_check": "Confirm the custom and the look of the cloth. The game's main device rests on it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_sunday",
+      "claim": "10 August and 17 August 1947 were Sundays and 14 August a Thursday.",
+      "date": "1947-08-10",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/story/seventeenth.gd"],
+      "to_check": "The days follow from the calendar. Confirm that a Sunday was a free day for this family and this lane, or drop the name of the day.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_packing",
+      "claim": "In the days before 14 August 1947 families in Lahore packed in secret and gave other reasons when neighbours asked.",
+      "date": "1947-08",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd"],
+      "to_check": "The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_house_key",
+      "claim": "Families who left in 1947 took the keys of their houses with them and kept them.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/core/keepsake_shapes.gd"],
+      "to_check": "Often told of those who left. Find a source for Punjab, and check the look of the key and whether such a door had a lock.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_house_papers",
+      "claim": "Families took title deeds and letters with them and had to show papers to officials afterwards.",
+      "date": "1947",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/packing.gd", "scripts/core/keepsake_shapes.gd"],
+      "to_check": "Confirm what a family in a Lahore lane would have had in writing about its house, and what offices asked for later.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_turned_back",
+      "claim": "In July and August 1947 people on foot and with carts were turned back at night on the way to the station in Lahore.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/facts.gd"],
+      "to_check": "The lampman and the carter say so. Confirm that roads were shut to people on foot, by whom, and at what hours. See also story_shut_roads.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_chickpeas",
+      "claim": "A corner shop in Lahore sold roasted chickpeas for a small coin.",
+      "date": "1947-07",
+      "used_in": ["scripts/story/script_text.gd"],
+      "to_check": "Confirm the snack, and that it was not rationed that summer. No price is named, and the coin has no name either.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_carts_for_people",
+      "claim": "Carters waited at the edge of the city on the night of 14 August 1947 and took people who came on foot.",
+      "date": "1947-08-14",
+      "used_in": ["scripts/story/script_text.gd", "scripts/story/endings.gd"],
+      "to_check": "Invented for the story. Confirm that it is plausible, and whether carters were paid for it.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "people_clothing",
+      "claim": "People in a Lahore lane wore long loose shirts, wrapped or gathered lower garments, shawls over the head and wound turbans, and often went barefoot.",
+      "date": "1947",
+      "used_in": ["assets/meshes/father.glb", "assets/meshes/mother.glb", "assets/meshes/elder_up.glb", "assets/meshes/keeper.glb", "assets/meshes/lampman.glb", "assets/meshes/carter.glb", "assets/meshes/reader.glb", "assets/meshes/aunt.glb", "assets/meshes/girl_up.glb", "scripts/core/asset_factory.gd"],
+      "to_check": "The clothes follow photographs of refugee families supplied for their look. Confirm cut, cloth, colours and ways of winding a turban for this lane, and that nothing marks anyone's religion: the story leaves it open on purpose.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "people_carts",
+      "claim": "Bullock carts with two spoked wheels and slatted sides were in use around Lahore.",
+      "date": "1947",
+      "used_in": ["scripts/world/lane.gd", "scripts/core/lane_shapes.gd"],
+      "to_check": "Confirm the build of the cart against period photographs.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_house_fronts",
+      "claim": "Houses in the lanes of Lahore had carved double doors in oil paint, slatted shutters, barred windows, lamp niches and here and there a wooden bay window above the lane.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/fronts.gd"
+      ],
+      "to_check": "Check doors, colours and bay windows against period photographs of ordinary lanes, not only of grand houses.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_electric_wires",
+      "claim": "Wooden poles with electric wires stood in some lanes of Lahore before Partition, while many homes still burned lamps.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/fronts.gd"
+      ],
+      "to_check": "Confirm that such a lane would have had wires, and what the poles looked like.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_hand_pump",
+      "claim": "Some courtyards had a cast-iron hand pump, also where there was a well.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Confirm the type of pump and whether a home like this would have had one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_bicycle",
+      "claim": "Roadster bicycles with rod brakes were common in Lahore.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Confirm that a household like the neighbour's could own one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_household",
+      "claim": "A courtyard kitchen had a clay stove for wood and dung cakes, a hand mill, a griddle, brass vessels, a spinning wheel and a winnowing tray.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Check shapes and materials against museum pieces and photographs.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_shop_goods",
+      "claim": "A corner shop sold spices from open bowls, sweets from glass jars, strings of chillies and garlic, and oil in tins, and weighed with iron weights on hanging scales.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Check the goods, the jars and the form of the weights.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_dyed_cloth",
+      "claim": "Dyers in Lahore hung plain and block-printed cotton in indigo, madder and turmeric yellow across the lane.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/washing.gd",
+        "scripts/world/detail/furnish.gd"
+      ],
+      "to_check": "Check the dyes in use in 1947, when chemical dyes were common, and the patterns.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_animals",
+      "claim": "Humped bullocks drew the carts, and goats, hens and street dogs lived in the lanes; black kites, house crows, pigeons and sparrows were common over the city.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/animals.gd"
+      ],
+      "to_check": "Confirm the breeds and whether goats and hens stood in lanes like this one.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "detail_ash",
+      "claim": "Ash from fires in the city drifted down over the lanes on the evening of 14 August.",
+      "date": "1947-08-14",
+      "used_in": [
+        "scripts/world/detail/air.gd"
+      ],
+      "to_check": "Confirm from accounts that ash and smoke reached streets that were not burning themselves.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "morning_service_and_halt",
+      "claim": "The story depicts a morning passenger service from Lahore towards Amritsar on 13 August, with side doors and barred windows.",
+      "date": "1947-08-13",
+      "used_in": ["scripts/story/morning.gd", "scripts/world/rail/train.gd", "scripts/world/rail/train_shapes.gd"],
+      "to_check": "Check actual services and rolling stock with a railway historian. The two departure times, unscheduled stop and encounter are fictional.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cart_road_court",
+      "claim": "A small fruit market in a walled court near the railway has a hand pump, reed stalls, a spinning wheel and an accessible flat roof.",
+      "date": "1947-08-13",
+      "used_in": ["scripts/world/rail/station.gd", "scripts/story/morning.gd"],
+      "to_check": "The location, sellers and cart schedule are fictional. Check market layout, roof access, guava season and transport practices against Lahore accounts.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "history_objects",
+      "claim": "Sudershana Kumari kept a tin box for future dolls. Leelavati fled with her book on 14 August 1947. A friend brought Kamal Bammi’s family dishes from Lahore in 1949.",
+      "date": "",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "Each page paraphrases a separate family account.",
+      "source": "The Partition Museum, Refugee Artefacts, Tin Box, Muraqqa-e-Chughtai, Thali, Katori and Lassi Glass. https://www.partitionmuseum.org/museum/refugee-artefacts",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_language",
+      "claim": "Sikh leaders including Tara Singh and Sant Fateh Singh campaigned for a Punjabi-speaking state within India. On 1 November 1966, India redrew Punjab’s boundaries along language lines. Haryana became a state. Northern districts joined Himachal Pradesh. Punjab and Haryana shared a capital, Chandigarh.",
+      "date": "1966-11-01",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "A state within India. Do not conflate this campaign with separatism.",
+      "source": "Encyclopaedia Britannica, Punjab, History. https://www.britannica.com/place/Punjab-state-India/History",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_autonomy",
+      "claim": "The new map left disputes over Chandigarh and river water unresolved. Sikhs held different views about Punjab’s future. Some sought greater powers for the state within India. Others wanted an independent country called Khalistan.",
+      "date": "",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "These were contested political positions, not a consensus.",
+      "source": "Minority Rights Group, Sikhs in India. https://minorityrights.org/communities/sikhs/ Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2, 10–11. https://www.hrw.org/reports/2007/india1007/india1007web.pdf",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_harmandir",
+      "claim": "The Indian Army entered the Harmandir Sahib complex, also known as the Golden Temple, where Sikh militants had taken up positions. Sikh pilgrims died alongside militants and soldiers. The damage to the shrine angered many Sikhs, including people who opposed the campaign for Khalistan.",
+      "date": "1984-06",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "No casualty estimate is given for the complex.",
+      "source": "Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2, 10–11. https://www.hrw.org/reports/2007/india1007/india1007web.pdf Encyclopaedia Britannica, Punjab, History. https://www.britannica.com/place/Punjab-state-India/History",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_delhi",
+      "claim": "On 31 October, two Sikh bodyguards assassinated Prime Minister Indira Gandhi. In the days that followed, mobs attacked Sikhs in Delhi and other cities. Ensaaf and Human Rights Watch report that senior politicians and police officers helped organise the attacks. At least 2,733 Sikhs were killed in Delhi alone.",
+      "date": "1984-10-31",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "Date of assassination. The Delhi toll covers the following attacks, not just that day.",
+      "source": "Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2, 10–11. https://www.hrw.org/reports/2007/india1007/india1007web.pdf",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_punjab_disappearances",
+      "claim": "Sikh militants killed Hindu and Sikh civilians. During the counterinsurgency, police took young Sikh men away and denied holding them. When families asked where the missing had gone, government officials often said they had moved abroad.",
+      "date": "",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "The family in the call is fictional. The report describes a pattern of official denials.",
+      "source": "Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2, 10–11. https://www.hrw.org/reports/2007/india1007/india1007web.pdf",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_registers",
+      "claim": "In 1994 and 1995, Jaswant Singh Khalra and Jaspal Singh Dhillon used government records to expose secret police cremations. Punjab police officers killed Khalra in 1995. A decade later, a court convicted his killers. The Indian government acknowledged 2,097 illegal cremations in Amritsar.",
+      "date": "1995",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "The government figure concerns cremations, distinct from convictions for the murder of Khalra.",
+      "source": "Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2, 10–11. https://www.hrw.org/reports/2007/india1007/india1007web.pdf",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "history_punjabi_canada",
+      "claim": "In 2021 about 520,000 people spoke predominantly Punjabi at home in Canada.",
+      "date": "2021",
+      "used_in": ["scripts/intro/cover_screen.gd"],
+      "to_check": "This measures language use at home. It does not establish reasons for migration.",
+      "source": "Statistics Canada, The Daily, 17 August 2022. https://www150.statcan.gc.ca/n1/daily-quotidien/220817/dq220817a-eng.htm",
+      "status": "VERIFIED",
+      "needs_review": false
+    },
+    {
+      "id": "story_amritsar_register",
+      "claim": "A clerk on the Amritsar platform takes messages for separated families in a book.",
+      "date": "1947-08-13",
+      "used_in": ["scripts/world/rail/arrival.gd", "scripts/story/morning.gd"],
+      "to_check": "Fictional encounter. Check the station layout, passenger services and relief arrangements on this date before treating any detail as historical practice.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_phone_call",
+      "claim": "In a fictional family conversation a neighbour recalls a young man taken by police in Amritsar in 1992 and a denial of custody.",
+      "date": "1992",
+      "used_in": ["scripts/intro/phone_call.gd"],
+      "to_check": "Invented characters and events. The report documents patterns of disappearance and denial of custody. It does not substantiate this fictional incident. Seek review from Punjabi historians and relatives of the disappeared.",
+      "source": "Ensaaf and Human Rights Watch, Protecting the Killers, October 2007, pp. 1–2. https://www.hrw.org/reports/2007/india1007/india1007web.pdf",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    }
+  ]
+}

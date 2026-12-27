@@ -4,6 +4,7 @@ extends RefCounted
 
 const Facts := preload("res://scripts/story/facts.gd")
 const Robot := preload("res://tests/robot.gd")
+const Ways := preload("res://scripts/world/ways.gd")
 
 const COVER := 0
 const PLAY := 2
@@ -361,3 +362,71 @@ func last_pages() -> void:
 		await r.tap(KEY_E)
 		await r.rest(0.7)
 	await r.until(func() -> bool: return main.at == COVER, 12.0, "the cover after the last page")
+
+
+# ---------------------------------------------------------------- 13 August
+
+## Goes somewhere by the ways through the quarter: the name of a point, or a place.
+func walk_to(to: Variant, hurry := false) -> bool:
+	var net := Ways.new()
+	var place: Vector3 = Ways.at(to) if to is String else to
+	var way := net.way(main.player.position, place).map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))
+	if hurry:
+		r.press(KEY_SHIFT)
+	var came: bool = await r.go(way, 0.35)
+	if hurry:
+		r.release(KEY_SHIFT)
+	return came
+
+
+## The minute by the station clock.
+func minute() -> float:
+	return main.story.morning.clock.minute if main.story != null and main.story.morning != null else 1e9
+
+
+func wait_for(when: float) -> void:
+	await r.until(func() -> bool: return minute() >= when, 900.0, "%d minutes past seven" % int(when - 420.0))
+
+
+## Nobody is talking to the child, and nobody waits for an answer.
+func quiet(limit := 60.0) -> void:
+	await r.rest(0.2)
+	await r.until(func() -> bool: return main.story == null or not (main.story.speaking or main.story.choosing()), limit, "the end of a talk")
+	await r.rest(0.1)
+
+
+func get_up() -> void:
+	await r.until(func() -> bool: return main.story.morning != null and main.story.morning.home != null and main.player.can_move, 90.0, "getting up on Wednesday")
+
+
+## Mother's two things. `keep` ties the house into the handkerchief.
+func two_things(keep := false) -> void:
+	await r.go([Vector2(0.1, 0.4), Vector2(0.3, -1.6)])
+	for i in 2:
+		await r.use("mother")
+		await quiet()
+	if keep:
+		await tie("aunt_house")
+
+
+## Listens at the counter until it knows about the train what there is to know: that, how, and since when.
+func hear_lampman() -> void:
+	await walk_to(Vector3(4.6, -0.1, -12.0), true)
+	r.face(main.story.person("lampman").eyes())
+	await r.until(func() -> bool: return main.story.knots.parts("train_lamp") == Facts.ALL, 90.0, "all three things about the train")
+
+
+## Back home to Father, who believes it now.
+func tell_father(with := "father") -> void:
+	await walk_to(Vector3(0.5, 0, 2.2), true)
+	await r.use("father")
+	await answer("train")
+	if minute() < 8 * 60 + 12:
+		await answer(with)
+	await quiet()
+
+
+## Up the steps and onto the train, by the door where the family stands.
+func get_in() -> void:
+	await walk_to("our_door", true)
+	await r.go([Vector2(-13.18, 52.7), Vector2(-13.18, 53.9)], 0.3)

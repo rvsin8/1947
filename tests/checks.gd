@@ -364,6 +364,8 @@ func keeping() -> void:
 		"no version": "{\"beat\": \"august\"}", "a number as part": "{\"version\": 1, \"beat\": 7}", "noise": "\u0001\u0002{{{{",
 	}
 	for what: String in broken:
+		# Isolate malformed primary records from valid recovery copies.
+		SaveGame.erase()
 		var f := FileAccess.open(SaveGame.path, FileAccess.WRITE)
 		f.store_string(broken[what])
 		f.close()
@@ -374,6 +376,7 @@ func keeping() -> void:
 	t.check(SaveGame.exists() and SaveGame.read()["beat"] == "august", "a story whose file was being exchanged is not lost")
 	SaveGame.erase()
 	t.check(not SaveGame.exists(), "erased is erased")
+	_save_crash_states()
 	t.check(not k.from_save("nonsense") and not k.from_save({"corners": 3, "heard": []}), "knots that make no sense are refused")
 	k.from_save({"corners": ["coins", "coins", "quiet_door", "ghost", "lamp_man"], "heard": {"quiet_door": {"parts": 255, "month": "never"}, "ghost": {"parts": 7}, "lamp_man": "?"}, "ever": {"quiet_door": "x", "ghost": 7}})
 	t.same(k.corners, ["coins", "", "quiet_door", ""] as Array[String], "corners after reading a half-broken file")
@@ -411,6 +414,77 @@ func keeping() -> void:
 	Settings.text_size = 1.0
 	Settings.view_angle = 62.0
 	_lighter()
+
+
+## Explicit cleanup keeps fixtures independent even on a baseline that does not know recovery files.
+func _clear_save_fixture() -> void:
+	for suffix: String in ["", ".new", ".previous", ".writing"]:
+		if FileAccess.file_exists(SaveGame.path + suffix):
+			DirAccess.remove_absolute(SaveGame.path + suffix)
+
+
+func _save_record(suffix: String, marker: String, version: Variant = 1, beat: String = "august") -> void:
+	var raw := "{" if marker == "corrupt" else JSON.stringify({"version": version, "beat": beat, "marker": marker})
+	var f := FileAccess.open(SaveGame.path + suffix, FileAccess.WRITE)
+	f.store_string(raw)
+	f.close()
+
+
+func _save_crash_states() -> void:
+	# Exhaust all missing/corrupt/valid combinations of the published records.
+	# A complete staging record is still uncommitted, so it must never win.
+	for fresh: int in range(3):
+		for primary: int in range(3):
+			for previous: int in range(3):
+				_clear_save_fixture()
+				for pair: Array in [[fresh, ".new", "fresh"], [primary, "", "primary"], [previous, ".previous", "previous"]]:
+					if pair[0] != 0:
+						_save_record(pair[1], "corrupt" if pair[0] == 1 else pair[2])
+				_save_record(".writing", "unpublished")
+				var expected := "fresh" if fresh == 2 else ("primary" if primary == 2 else ("previous" if previous == 2 else ""))
+				t.same(SaveGame.read().get("marker", ""), expected, "crash recovery: new=%d primary=%d previous=%d" % [fresh, primary, previous])
+	_clear_save_fixture()
+	_save_record("", "old")
+	_save_record(".new", "rescued")
+	t.check(SaveGame.write({"beat": "august", "marker": "next"}), "write after recovering completed .new")
+	t.same(SaveGame.read().get("marker", ""), "next", "new checkpoint is current")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "rescued", "newest recovered record remains as backup")
+	t.check(SaveGame.write({"beat": "august", "marker": "after"}), "can write after corrupt primary")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "rescued", "corrupt primary did not overwrite readable backup")
+	_clear_save_fixture()
+	_save_record("", "prior")
+	# Fail the exchange after .new is published: a reader must recover the new
+	# checkpoint, and the next write must preserve it before recycling .new.
+	t.check(DirAccess.make_dir_absolute(SaveGame.path + ".previous") == OK, "block backup rotation")
+	t.check(not SaveGame.write({"beat": "august", "marker": "interrupted"}), "failed backup rotation is reported")
+	t.same(SaveGame.read().get("marker", ""), "interrupted", "published checkpoint survives failed rotation")
+	DirAccess.remove_absolute(SaveGame.path + ".previous")
+	t.check(SaveGame.write({"beat": "august", "marker": "last"}), "exchange can resume after rotation failure")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "interrupted", "resumed exchange protects interrupted record")
+	_clear_save_fixture()
+	_save_record("", "valid")
+	_save_record(".new", "wrong_version", 1.5)
+	t.same(SaveGame.read().get("marker", ""), "valid", "fractional version is rejected")
+	_save_record(".new", "empty_beat", 1, "")
+	t.same(SaveGame.read().get("marker", ""), "valid", "empty beat is rejected")
+	_save_record(".new", "unknown_beat", 1, "nowhere")
+	t.same(SaveGame.read().get("marker", ""), "valid", "unplayable chapter does not hide a valid checkpoint")
+	t.check(not SaveGame.write({"beat": ""}), "invalid write is rejected")
+	t.same(SaveGame.read().get("marker", ""), "valid", "invalid write preserves current checkpoint")
+	# Force staging open to fail without touching existing records.
+	t.check(DirAccess.make_dir_absolute(SaveGame.path + ".writing") == OK, "block staging path")
+	t.check(not SaveGame.write({"beat": "august", "marker": "not_written"}), "failed staging write is reported")
+	t.same(SaveGame.read().get("marker", ""), "valid", "failed staging preserves current checkpoint")
+	DirAccess.remove_absolute(SaveGame.path + ".writing")
+	_save_record(".previous", "backup")
+	_save_record(".writing", "unpublished")
+	SaveGame.erase()
+	for suffix: String in ["", ".new", ".previous", ".writing"]:
+		t.check(not FileAccess.file_exists(SaveGame.path + suffix), "erase removes checkpoint recovery file " + suffix)
+	_clear_save_fixture()
 
 
 ## A slow computer gets a lighter picture, but not at the first hitch, and not against the player's will.

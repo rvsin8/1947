@@ -478,6 +478,8 @@ func _mother_goes() -> void:
 ## Nobody has told them better: they set out for a train at twenty past nine.
 func _all_set_out() -> void:
 	said.emit("father", "sets_out")
+	if not near("mother", 12.0):
+		said.emit("mother", "ran_ahead")
 	if doing["grandfather"] == "sits":
 		said.emit("grandfather", "behind")
 	for role: String in ["father", "mother"]:

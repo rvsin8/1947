@@ -93,7 +93,18 @@ static func tower(kit: Craft, x: float, wide: float, deep: float, tall: float) -
 	for s: float in [-1.0, 1.0]:
 		for k in int(tall / 0.62):
 			kit.box(TRIM, Vector3(x + s * (wide * 0.5 - 0.10), 0.72 + k * 0.62, -0.02), Vector3(0.24 if k % 2 == 0 else 0.34, 0.27, 0.09), kit.vary(0.10), Vector3.ZERO, 0.010)
-	kit.box("dark", Vector3(x, tall * 0.40, -0.02), Vector3(0.42, 1.30, 0.06), Color.WHITE)
+	for side: float in [-1, 1]:
+		var opening := Vector3(x + side * 0.396, tall - 2.36, 0.035)
+		kit.box("gloss", opening, Vector3(0.347, 1.361, 0.07), Color(0.013, 0.017, 0.020))
+		for i in 7:
+			kit.box("timber", opening + Vector3(0, i * 0.18 - 0.56, 0.044), Vector3(0.326, 0.079, 0.048), Color(0.44, 0.45, 0.46), Vector3(18, 0, 0), 0)
+		kit.box(TRIM, opening + Vector3(0, -0.693, 0.036), Vector3(0.46, 0.111, 0.142), Color.WHITE)
+		kit.box(TRIM, opening + Vector3(0, 0.665, 0.036), Vector3(0.465, 0.16, 0.12), Color.WHITE)
+	var slit := Vector3(x, tall * 0.40, 0.02)
+	kit.box("gloss", slit, Vector3(0.42, 1.30, 0.053), Color(0.018, 0.020, 0.023))
+	for i in 8:
+		kit.box("timber", slit + Vector3(0, i * 0.16 - 0.55, 0.035), Vector3(0.398, 0.09, 0.06), Color(0.51, 0.58, 0.64), Vector3(24, 0, 0), 0)
+	kit.box(TRIM, slit + Vector3(0, 0.708, 0.041), Vector3(0.62, 0.156, 0.16), Color.WHITE, Vector3.ZERO, 0.010)
 	kit.box(TRIM, Vector3(x, tall * 0.40 - 0.72, 0.03), Vector3(0.66, 0.11, 0.14), Color.WHITE, Vector3.ZERO, 0.010)
 	for side: Transform3D in [Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)), Transform3D(Basis(Vector3.UP, PI), Vector3(x, 0, -deep)),
 			Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x + wide * 0.5, 0, -deep * 0.5)), Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(x - wide * 0.5, 0, -deep * 0.5))]:
@@ -120,10 +131,14 @@ static func clock_face(kit: Craft, r: float) -> void:
 				Color(0.030, 0.027, 0.024), Vector3(0, 0, -rad_to_deg(turn)), 0.0)
 
 
-## One hand of a clock, pointing up from its axle.
+## Slender counterweight and brass pivot. Both hands are still driven
+## by the town clock at their existing pivot and angle.
 static func clock_hand(kit: Craft, long: float, wide: float) -> void:
-	kit.box("matt", Vector3(0, long * 0.42, 0), Vector3(wide, long * 1.16, 0.008), Color(0.022, 0.020, 0.018), Vector3.ZERO, 0.002)
-	kit.turned("matt", kit.place(0, 0, -0.006, Vector3(90, 0, 0)), [[wide * 1.4, 0.0], [wide * 1.3, 0.010], [0.0, 0.012]], 12, Color(0.022, 0.020, 0.018))
+	var iron := Color(0.010, 0.013, 0.017)
+	kit.box("matt", Vector3(0, long * 0.42, 0), Vector3(wide * 0.86, long * 1.16, 0.008), iron, Vector3.ZERO, 0.002)
+	kit.box("matt", Vector3(0, long * 0.77, 0.004), Vector3(wide * 1.17, wide * 1.17, 0.007), iron, Vector3(0, 0, 45), 0)
+	kit.turned("matt", kit.place(0, 0, -0.006, Vector3(90, 0, 0)), [[wide * 1.4, 0.0], [wide * 1.3, 0.010], [0.0, 0.012]], 12, iron)
+	kit.rod("gloss", Vector3(0, 0, 0.006), Vector3(0, 0, 0.013), wide * 0.55, Color(0.77, 0.47, 0.19), 10)
 
 
 ## Painted or chalked words, their capitals `tall` high, the middle of the line at the origin, facing +z.
@@ -241,6 +256,33 @@ static func bench(kit: Craft, long: float) -> void:
 		kit.box("painted", Vector3(0, 0.58 + i * 0.125, -0.205 - i * 0.018), Vector3(long, 0.095, 0.028), TEAK * kit.rng.randf_range(1.1, 1.5), Vector3(-9, 0, 0), 0.006)
 
 
+## Pale lime over the lower bricks behind the waiting bench. Stop short
+## of every opening, so neither the door routes nor sightlines change.
+static func dado(k: Craft, y: float, z: float) -> void:
+	for run: Array in [[-27.0, -18.4], [-16.79, -12.61], [-10.59, -9.62], [-7.58, -4.62], [-2.56, 0.42], [1.98, 12.0]]:
+		var width: float = run[1] - run[0]
+		var mid: float = (run[0] + run[1]) * 0.5
+		var high := 0.778 if mid < -18.0 or mid > 2.0 else 1.018
+		k.box("stone", Vector3(mid, y + high * 0.5, z + 0.019), Vector3(width, high, 0.052), Color(0.63, 0.82, 0.85), Vector3.ZERO, 0.003)
+		k.box("gloss", Vector3(mid, y + high, z + 0.044), Vector3(width, 0.046, 0.051), Color(0.037, 0.096, 0.083))
+		k.box("gloss", Vector3(mid, y + high - 0.061, z + 0.047), Vector3(width, 0.012, 0.016), Color(0.21, 0.133, 0.077))
+		k.box("stone", Vector3(mid, y + 0.091, z + 0.057), Vector3(width, 0.182, 0.074), Color(0.235, 0.248, 0.289))
+	for x: float in [-18.49, -16.71, -12.77, -10.43, -9.78, -7.42, -4.76, -2.44, 0.29, 2.12]:
+		k.box(TRIM, Vector3(x, 1.973, z + 0.031), Vector3(0.206, 2.383, 0.134), Color(0.87, 0.89, 0.81))
+		k.box(TRIM, Vector3(x, 0.911, z + 0.052), Vector3(0.305, 0.263, 0.168), Color(0.56, 0.55, 0.5))
+		k.box(TRIM, Vector3(x, 2.917, z + 0.056), Vector3(0.297, 0.123, 0.169), Color.WHITE)
+
+
+## Dark green enamel fixed against the brick, with chipped cream lining.
+static func wall_plate(kit: Craft) -> void:
+	kit.box("gloss", Vector3(0, 0, 0.034), Vector3(1.83, 0.51, 0.068), Color(0.016, 0.063, 0.067), Vector3.ZERO, 0.012)
+	for s: float in [-1.0, 1.0]:
+		kit.box("matt", Vector3(0, s * 0.221, 0.069), Vector3(1.762, 0.012, 0.005), CREAM * 0.85, Vector3.ZERO, 0)
+		kit.box("matt", Vector3(s * 0.876, 0, 0.069), Vector3(0.012, 0.44, 0.005), CREAM * 0.75, Vector3.ZERO, 0)
+		var bolt := Vector3(s * 0.817, 0, 0.068)
+		kit.rod("metal", bolt, bolt + Vector3.BACK * 0.015, 0.019, CREAM, 6)
+
+
 ## The board with the station's name between two posts. The letters are laid on by the station.
 static func name_board(kit: Craft, wide: float) -> void:
 	for s: float in [-1.0, 1.0]:
@@ -277,10 +319,44 @@ static func signal_arm(kit: Craft) -> void:
 
 # ---------------------------------------------------------------- the line
 
+## Wooden trolley with an iron drawbar, low on four wheels.
+static func trolley(kit: Craft) -> void:
+	for s: float in [-1.0, 1.0]:
+		kit.box("painted", Vector3(0, 0.47, 0.362 * s), Vector3(1.8, 0.112, 0.074), IRON)
+		for end: float in [-1.0, 1.0]:
+			var hub := Vector3(end * 0.612, 0.214, s * 0.394)
+			kit.rod("iron", hub, hub + Vector3.UP * 0.227, 0.047)
+			kit.ring("gloss", hub, Vector3.BACK, 0.182, 0.032, IRON, 14, 4)
+			for i in 4:
+				var by := Vector3(cos(i * PI / 4.0), sin(i * PI / 4.0), 0) * 0.168
+				kit.rod("iron", hub - by, hub + by, 0.013, IRON, 4)
+		kit.rod("iron", Vector3(0.884, 0.46, s * 0.31), Vector3(1.46, 1.0, s * 0.17), 0.024)
+	kit.rod("timber", Vector3(1.46, 1.0, -0.26), Vector3(1.46, 1.0, 0.26), 0.036)
+	for i in 9:
+		kit.box("timber", Vector3((i - 4) * 0.2, 0.542, 0), Vector3(0.196, 0.047, 0.81), kit.vary(0.11))
+
+
+## Telegraph wires behind the far platform. Each span hangs a little
+## differently, but both wires on a crossbar bear the same weight.
+static func telegraph(kit: Craft, z: float, first: float, count: int, span: float, foot := 0.75) -> void:
+	for i in count:
+		var x := first + i * span
+		kit.rod("timber", Vector3(x, foot, z), Vector3(x, 5.91, z), 0.073, TEAK * 1.45)
+		for side: float in [-1.0, 1.0]:
+			var height := 5.41 + side * 0.213
+			kit.box("timber", Vector3(x, height, z), Vector3(0.082, 0.079, 0.93), TEAK * 1.84)
+			var tip := Vector3(x, height + 0.134, z + side * 0.36)
+			kit.rod("matt", tip - Vector3.UP * 0.117, tip, 0.054, CREAM)
+			if i > 0:
+				kit.slack("iron", tip - Vector3.RIGHT * span, tip, 0.43 + 0.085 * (i % 2), 0.014, IRON, 12)
+
+
 ## Two rails on their sleepers, from x `from` to `to`, the middle of the track at z 0.
 static func track(kit: Craft, from: float, to: float) -> void:
 	var middle := (from + to) * 0.5
-	kit.soft_box("heap", kit.place(middle, 0.0, 0), Vector3(to - from, 0.18, 3.3), {"edge": 0.0, "color": Color(0.42, 0.40, 0.39), "skip": [Craft.BOTTOM, Craft.LEFT, Craft.RIGHT]})
+	kit.soft_box("heap", kit.place(middle, 0.0, 0), Vector3(to - from, 0.18, 3.3), {"edge": 0.0, "color": Color(0.137, 0.136, 0.146), "skip": [Craft.BOTTOM, Craft.LEFT, Craft.RIGHT]})
+	for s: float in [-1, 1]:
+		kit.box("heap", Vector3(middle, 0.036, s * 1.847), Vector3(to - from, 0.032, 0.49), Color(0.121, 0.108, 0.102), Vector3(s * 8, 0, 0), 0)
 	for s: float in [-1.0, 1.0]:
 		kit.box("metal", Vector3(middle, 0.185, s * 0.838), Vector3(to - from, 0.13, 0.068), Color(0.19, 0.145, 0.115), Vector3.ZERO, 0.0)
 		kit.box("metal", Vector3(middle, 0.252, s * 0.838), Vector3(to - from, 0.008, 0.050), Color(0.55, 0.53, 0.50), Vector3.ZERO, 0.0)
@@ -289,6 +365,9 @@ static func track(kit: Craft, from: float, to: float) -> void:
 		var x := from + (i + 0.5) * (to - from) / count
 		if kit.coarse and absf(x) > 62.0:
 			continue
+		if x > -32.0 and x < 27.0:
+			for s: float in [-1, 1]:
+				kit.box("metal", Vector3(x, 0.155, s * 0.838), Vector3(0.181, 0.038, 0.254), Color(0.067, 0.046, 0.038), Vector3.ZERO, 0)
 		kit.box("timber", Vector3(x, 0.075, kit.rng.randf_range(-0.03, 0.03)), Vector3(0.25, 0.13, 2.62), Color(0.62, 0.55, 0.50) * kit.rng.randf_range(0.8, 1.15), Vector3(0, kit.rng.randf_range(-1.0, 1.0), 0), 0.0)
 
 

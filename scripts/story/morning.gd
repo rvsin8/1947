@@ -30,7 +30,7 @@ const LEAVES := Train.LEAVES
 ## How far a word carries that is not meant for the child alone, in metres.
 const CARRIES := {
 	"look_out": 32.0, "time": 34.0, "time_again": 34.0, "calls_child": 30.0, "hurry": 28.0, "found": 22.0, "stay_in": 16.0,
-	"no_room": 12.0, "waits_for_him": 16.0, "sets_out": 12.0, "hears_it_go": 12.0, "father_in": 6.0, "mother_in": 6.5, "grandfather_in": 6.5,
+	"no_room": 12.0, "waits_for_him": 16.0, "sets_out": 12.0, "ran_ahead": 16.0, "hears_it_go": 12.0, "father_in": 6.0, "mother_in": 6.5, "grandfather_in": 6.5,
 }
 const VOICE := 9.0
 const BELL := 260.0

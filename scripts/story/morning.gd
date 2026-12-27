@@ -26,6 +26,7 @@ const C := Facts.Part.CAUSE
 const T := Facts.Part.TIME
 const SEVEN := 7 * 60
 const LEAVES := Train.LEAVES
+const CLEAR_LINE := LEAVES - 5
 
 ## How far a word carries that is not meant for the child alone, in metres.
 const CARRIES := {
@@ -242,7 +243,7 @@ func _on_minute(minute: int) -> void:
 		8 * 60 + 8:
 			story.sounds.play("hiss", train.global_position + Vector3(Train.FRONT - 1, 1, 0), 2.0, 90.0)
 			station.free_line(false)
-		8 * 60 + 35:
+		CLEAR_LINE:
 			story.sounds.play("handbell", Vector3(-8.6, 2.2, 49.0), 2.0, 170.0)
 			station.free_line(true)
 			_hear("handbell")
@@ -1271,6 +1272,8 @@ func _take_up(kept: Dictionary) -> bool:
 		train.stand_at(SEVEN)
 		story.arrange("train")
 		return false
+	# Continue restores the signal without replaying the handbell or its dialogue.
+	station.free_line(clock.minute >= CLEAR_LINE and train.standing)
 	for id: Variant in kept.get("from_mother", []):
 		if id is String and id in ["meeting", "aunt_house"]:
 			from_mother.append(id)

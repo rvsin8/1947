@@ -7,7 +7,7 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire", "block_red", "block_blue"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire", "block_red", "block_blue", "step_span", "step_paving"]
 const VOICES := {
 	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
 	"shanti":["high",.895], "farida":["high",1.02],
@@ -136,8 +136,9 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.play()
 
 
-func step(at: Vector3, hurrying: bool) -> void:
-	play("step_%d" % _rng.randi_range(1, 4), at + Vector3(0, 0.05, 0), -9.0 if hurrying else -16.0)
+func step(at: Vector3, hurrying: bool, surface := "") -> void:
+	var sound := "step_%d" % _rng.randi_range(1, 4) if surface=="" else "step_"+surface
+	play(sound, at + Vector3(0, 0.05, 0), -9.0 if hurrying else -16.0)
 
 
 ## A murmur from somebody's mouth for as long as their line lasts.
@@ -246,6 +247,35 @@ func _make_all() -> void:
 	_made["wire"] = wire
 	_made["block_red"] = _print_block(rng,171.,.044)
 	_made["block_blue"] = _print_block(rng,213.,.056)
+	_made["step_span"] = _sole(rng,true)
+	_made["step_paving"] = _sole(rng,false)
+
+
+## One impact. The timber flexes against the bolt. On the paving only
+## the edge of the shoe and the short return from the wall carry.
+func _sole(rng: RandomNumberGenerator, timber: bool) -> PackedFloat32Array:
+	var heel := _thud(rng,.42,112. if timber else 146.,.285,.09)
+	var wood := _knock_on_wood(rng,188.,.31)
+	var low := .0
+	var last := .0
+	for i in heel.size():
+		var t := i/float(RATE)
+		var toe := maxf(t-.049,.0)
+		var noise := rng.randf_range(-1.,1.)
+		low += .38*(noise-low)
+		var grain := (noise-low)*.26+low*.65
+		var slip := grain*exp(-toe*37.)*smoothstep(.0,.006,toe)
+		heel[i] += slip*(.091 if timber else .211)
+		if timber:
+			if i<wood.size():
+				heel[i] += wood[i]
+			heel[i] += (.072*sin(TAU*357.*t)+.028*sin(TAU*1195.*t))*exp(-t*14.)*minf(t*217.,1.)
+		else:
+			heel[i] += .187*(low-last)*exp(-t*84.)*minf(t*675.,1.)
+			if i>=531:
+				heel[i] += heel[i-531]*.135
+		last = low
+	return heel
 
 
 ## The plate on the pad, the heavier palm settling it, a short

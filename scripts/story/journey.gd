@@ -3,6 +3,7 @@ extends RefCounted
 ## can change that sheet. Erasing the board will still protect the next reader.
 const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
+const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
 const Homecoming := preload("res://scripts/story/homecoming.gd")
@@ -250,6 +251,9 @@ func from_save(value: Variant) -> bool:
 		step = "home"
 	position = []
 	var pt: Variant = data.get("position")
-	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:
-		position = pt.duplicate()
+	if pt is Array and pt.size()==4 and pt.all(_number):
+		var old: bool = absf(pt[0])<17 and pt[1]>=-32 and pt[1]<=11
+		var south := not reached("home") and Footbridge.contains(Vector2(pt[0],pt[1]))
+		if old or south:
+			position = pt.duplicate()
 	return true

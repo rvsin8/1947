@@ -62,6 +62,7 @@ var _lower := -1.0
 var _under := false
 var _left_stall := false
 var _time_cue := ""
+var _last_turn := ""
 var _keeper: Shopkeeper
 var _night: September
 var _tin: Node3D
@@ -278,7 +279,9 @@ func _place() -> void:
 		yaw = 0.0
 		pitch = -4.0
 	if not j.position.is_empty():
-		pos = Vector3(j.position[0],0.018,j.position[1])
+		var flat := Vector2(j.position[0],j.position[1])
+		pos = Vector3(flat.x,.018+East.Footbridge.ground_at(flat),flat.y)
+		east.south.approach(pos)
 		yaw = wrapf(j.position[2],-180,180)
 		pitch = clampf(j.position[3],-79,79)
 	story.player.place(East.ORIGIN+pos,yaw,pitch)
@@ -320,9 +323,35 @@ func _act() -> String:
 	return was
 
 
+func underfoot() -> String:
+	var p: Vector3 = story.player.global_position-East.ORIGIN
+	if p.y>.036 and p.x>=East.Footbridge.FLIGHT.x and p.z<East.Footbridge.FOOT:
+		return "span"
+	if p.z>=East.Footbridge.STREET+50.:
+		return "paving"
+	return ""
+
+
+func _turn(at: Vector3) -> void:
+	if story.reading() or story.choosing() or not story.player.can_move or _time_cue!="":
+		return
+	var note := ""
+	if at.z>112. and at.z<116. and at.x>14.:
+		note = "Durgiana Mandir. The crossing is at the other end of this bank."
+	elif at.z>37. and at.z<48.:
+		note = "The market. Back up the steps for the station."
+	elif at.x>14.3 and at.z<10. and at.z>5.7 and at.x<17.:
+		note = "Over the railway to the market and Durgiana Mandir."
+	if note!="" and note!=_last_turn:
+		story.hud.hint(note,5.0)
+		_last_turn = note
+
+
 func _tick(delta: float) -> void:
 	if not _live:
 		return
+	var here: Vector3 = story.player.global_position-East.ORIGIN
+	east.south.approach(here)
 	if is_instance_valid(_held):
 		var step: float = story.player.velocity.length()
 		_carry += delta*(3.2+step)
@@ -354,7 +383,8 @@ func _tick(delta: float) -> void:
 	if before<Dyer.at_bar(j)+0.68 and Dyer.unbarred(j):
 		if east.back.lift<0.1:
 			story.sounds.play("bar",East.ORIGIN+East.BACK)
-			_time_cue = "( The bar behind the washing goes up. )"
+			if here.distance_to(East.BACK)<32.:
+				_time_cue = "( The bar behind the washing goes up. )"
 		east.reflect(j)
 		checkpoint()
 	if _under and Dyer.unbarred(j) and story.player.global_position.z<East.ORIGIN.z-8.47 and _doing=="":
@@ -363,20 +393,24 @@ func _tick(delta: float) -> void:
 		_lane_aim()
 	east.advance(j)
 	if story.ambience != null and j.by_rail():
-		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))
+		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))*(1.-smoothstep(17.,55.,here.z))
 	if before < Journey.TRAIN_MOVES and j.elapsed >= Journey.TRAIN_MOVES and j.by_rail():
 		story.sounds.play("whistle",East.ORIGIN+Vector3(3,2,14),-8.0,48.0)
-		_time_cue = "( The engine whistles. The carriages move away. )"
+		if here.distance_to(Vector3(3,2,14))<48.:
+			_time_cue = "( The engine whistles. The carriages move away. )"
 	if before < Journey.COPY_AT*0.5 and j.elapsed >= Journey.COPY_AT*0.5:
 		story.sounds.play("handbell",East.ORIGIN+East.SLATE,-1.0,50.0)
-		_time_cue = "( First bell. At the next one he'll copy the board. )"
+		if here.distance_to(East.SLATE)<50.:
+			_time_cue = "( First bell. At the next one he'll copy the board. )"
 	if took_copy:
 		east.reflect(j)
 		_send_copy()
 		story.sounds.play("handbell",East.ORIGIN+East.SLATE,1.0,65.0)
-		_time_cue = "( Second bell. The runner has taken his copy. )"
+		if here.distance_to(East.SLATE)<65.:
+			_time_cue = "( Second bell. The runner has taken his copy. )"
 	if j.copied != "":
 		_move_runner(delta)
+	_turn(here)
 	if _time_cue != "" and not story.choosing() and not story.reading():
 		story.hud.hint(_time_cue,5.0)
 		_time_cue = ""

@@ -1254,6 +1254,22 @@
       "source": "Original fictional scene and vector designs. The separate entry lahore_cotton_prints describes the historical background.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "crossing_at_amritsar",
+      "claim": "The footbridge, line of houses, rooflines, lamps, water supply and route from the fictional Amritsar platform to Durgiana tank are conjectural. The signal, bells, passers-by and train follow an invented timetable.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/east.gd",
+        "scripts/world/landmarks/footbridge.gd",
+        "scripts/world/landmarks/rail_approach.gd",
+        "scripts/world/landmarks/tank_rim.gd",
+        "scripts/story/crossing.gd"
+      ],
+      "to_check": "Verify access, orientation and the street plan in August and September with a local architectural historian. No claim about a particular pedestrian crossing, ceremony or day of safe passage.",
+      "source": "Fictional staging. See landmark_durgiana and the separate site notes for documentary evidence on the tank.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

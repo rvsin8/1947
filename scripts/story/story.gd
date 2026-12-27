@@ -1594,4 +1594,4 @@ func _talk_at_home() -> void:
 # ---------------------------------------------------------------- small things
 
 func _on_step(hurrying: bool) -> void:
-	sounds.step(player.global_position, hurrying)
+	sounds.step(player.global_position, hurrying, crossing.underfoot() if is_instance_valid(crossing) else "")

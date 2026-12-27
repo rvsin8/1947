@@ -1,6 +1,8 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const Approach := preload("res://scripts/world/landmarks/rail_approach.gd")
+const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Doorstep := preload("res://scripts/world/detail/doorstep.gd")
 const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
 const Kucha := preload("res://scripts/world/detail/kucha.gd")
@@ -36,6 +38,8 @@ const MOSS := Color(0.15, 0.23, 0.14)
 const CHALK := Color("f6e6ba")
 const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran", "pet":"Billo", "blank":"", "":""}
 
+var south := Footbridge.new()
+var outer := Approach.new()
 var train: Train
 var street_edge: StaticBody3D
 var name_line: Label3D
@@ -64,6 +68,11 @@ func build(rail: bool) -> void:
 	position = ORIGIN
 	_rim()
 	_sidings(rail)
+	add_child(south)
+	south.arriving_by_rail = rail
+	south.build()
+	add_child(outer)
+	outer.build()
 	_shelter()
 	_fountain()
 	_passages()
@@ -116,7 +125,7 @@ func _rim() -> void:
 		if side == -1:
 			street_edge = Solid.box(self, Vector3(-16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
 		else:
-			Solid.box(self, Vector3(16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
+			Solid.box(self, Vector3(16,1,-3.9), Vector3(0.5,3,18.2), 0, Solid.Layer.EDGE)
 		for j in 5:
 			var z := 10.0-j*10.0
 			var high := k.rng.randf_range(3.5,7.8)
@@ -126,11 +135,15 @@ func _rim() -> void:
 		for x in 14:
 			var h := k.rng.randf_range(3.5, 8.4)
 			var at := Vector3((x-7)*7.6, h*0.5-1.35, 44*side+k.rng.randf_range(-4,4))
+			if side>0 and absf(at.x-Footbridge.CROSS)<12.:
+				continue
 			k.box("wall", at, Vector3(7.65,h,9.6), Color(0.92,0.84,0.75))
 			k.box("parapet", at+Vector3.UP*h*0.5, Vector3(7.84,0.17,9.9))
 		var trees: Array[Transform3D] = []
 		for j in 14:
 			trees.append(Craft.place((j-7)*7.0 + k.rng.randf_range(-3,3), -1.35, 32*side+k.rng.randf_range(-6,5), Vector3(0,j*35,0), k.rng.randf_range(0.73,1.25)))
+		if side>0:
+			trees = trees.filter(func(t: Transform3D) -> bool: return absf(t.origin.x-Footbridge.CROSS)>8.)
 		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
 	k.hang(self, "OtherStreets")
 
@@ -170,6 +183,7 @@ func _sidings(rail: bool) -> void:
 ## Preserve the actual carriages, luggage and passengers on arrival.
 func receive(engine: Train) -> void:
 	train = engine
+	south.arriving_by_rail = true
 	var ground := Node3D.new()
 	add_child(ground)
 	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,14.3-Train.TRACK)
@@ -513,6 +527,7 @@ func reflect(j: Journey, snap := false) -> void:
 func advance(j: Journey) -> void:
 	clock_hand.rotation.z = -TAU*(j.elapsed/600.0)
 	if train != null and train.visible:
+		outer.clear_line(j.elapsed-Journey.TRAIN_MOVES)
 		var seconds := maxf(j.elapsed-Journey.TRAIN_MOVES,0.0)
 		train.stand_at(Train.LEAVES + seconds/Train.SECONDS)
 

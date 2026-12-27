@@ -1,6 +1,8 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const East := preload("res://scripts/world/east.gd")
+const Footbridge := East.Footbridge
 const PrinterTable := preload("res://scripts/world/detail/printing_table.gd")
 const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
@@ -39,7 +41,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -4244,3 +4246,84 @@ func print_by_touch() -> void:
 	await robot.rest(8.)
 	t.check(main.player.can_move and main.player.lean==Vector3.ZERO and p.phase=="","the hand is free again")
 	Settings.steady_view = old
+
+
+func _return_above() -> bool:
+	var before := robot.at()
+	var now: float = main.story.journey.elapsed
+	await robot.tap(KEY_ESCAPE)
+	var mark := SaveGame.read()
+	if not t.check(Story.playable(mark),"the walk is playable at "+str(before-East.ORIGIN)):
+		return false
+	var kept := Journey.new()
+	t.check(kept.from_save(mark.journey) and not kept.position.is_empty(),"the way back from the tank is remembered")
+	await robot.rest(.6)
+	t.near(now,main.story.journey.elapsed,.14,"the clock waits while the game is paused")
+	await _continue(mark)
+	if not await robot.until(func() -> bool: return main.story.crossing!=null and main.story.player.can_move and main.story.journey.step=="notice",14.,"the walk can go on"):
+		return false
+	await robot.rest(.19)
+	var actual := robot.at()
+	t.check(is_instance_valid(main.story.crossing.east.south.temple),"the street still meets the tank after loading")
+	t.check(main.story.journey.elapsed>=now and main.story.journey.elapsed<=now+4.,"the same station clock after the walk")
+	return t.check(before.distance_to(actual)<.141,"the step where the child stood at "+str(before)+" now "+str(actual))
+
+
+func over_the_train() -> void:
+	await _continue(arrival("five"))
+	if not await robot.until(func() -> bool: return main.story.journey.step=="notice" and main.player.can_move,30.,"free to cross the railway"):
+		return
+	if not await plays.east_walk([Vector2(2.83,9.08),Vector2(8.95,9.24),Vector2(13.36,9.509),
+			Vector2(15.38,7.611),Vector2(16.891,8.),Vector2(22.28,8.)]):
+		return
+	t.check(robot.at().y>2.35 and robot.at().y<2.8,"halfway up the first stair")
+	if not await _return_above():
+		return
+	var x := Footbridge.CROSS
+	var q := Footbridge.TEMPLE
+	if not await plays.east_walk([Vector2(x,8.24),Vector2(x,14.38)]):
+		return
+	t.check("step_span" in main.story.sounds.played,"shoes drum on timber")
+	t.near(robot.at().y,Footbridge.RISE,.02,"the wheels pass beneath me")
+	var first_train: Node = main.story.crossing.east.train
+	t.check(first_train!=null and main.story.journey.elapsed<Journey.TRAIN_MOVES,"I can see the train before it leaves")
+	if not await plays.east_walk([Vector2(x,24.),Vector2(x,30.34)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(x,Footbridge.FOOT+.68),Vector2(x,46.),
+			Vector2(x,59.86),Vector2(x,113.659),Vector2(q.x,113.74),Vector2(q.x,125.2)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(q.x,q.z-10.93),Vector2(q.x-12.2,q.z-11.92),Vector2(q.x-12.2,q.z+11.92)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(q.x+12.2,q.z+11.92)]):
+		return
+	t.check("step_paving" in main.story.sounds.played,"shoes on the bank")
+	t.check(Footbridge.contains(Vector2(q.x+12.2,q.z+11.92)) and main.story.crossing.east.south.temple!=null,
+		"the circuit round the island without a loading screen")
+	t.check(not Footbridge.contains(Vector2(q.x+28.9,q.z+18.53)) and not Footbridge.contains(Vector2(q.x,q.z)),
+		"neither a point in the water nor the closed centre can be restored")
+	for block: Vector2 in [Vector2(3.62,1.8),Vector2(-4.5,0.),Vector2(.0,4.5),Vector2(4.5,-4.5),
+			Vector2(2.8,8.8),Vector2(-8.73,-7.2)]:
+		t.check(not Footbridge.contains(Vector2(q.x,q.z)+block),"a saved position cannot occupy masonry "+str(block))
+	t.check(Footbridge.contains(Vector2(q.x+1.44,q.z-8.83)),"a player can pause in an open arch")
+	if not await robot.until(func() -> bool: return main.story.journey.copied_early,22.,"the runner leaves without my name"):
+		return
+	if not await _return_above():
+		return
+	t.check(main.story.journey.copied=="blank" and main.story.journey.copied_address,"a sheet already carried cannot be recalled")
+	if not await plays.east_walk([Vector2(q.x+12.2,q.z-11.92),Vector2(q.x,q.z-11.92),Vector2(q.x,113.74),
+			Vector2(x,113.659),Vector2(x,48.2),Vector2(x,27.16),Vector2(x,8.01),Vector2(16.85,8.),
+			Vector2(14.16,7.039),Vector2(13.31,9.502),Vector2(7.1,9.18),Vector2(6.88,4.27),
+			Vector2(4.61,3.67),Vector2(1.097,4.),Vector2(.0,2.94)]):
+		return
+	if not await robot.use("names"):
+		return
+	if not await plays.answer("first"):
+		return
+	t.check(main.story.journey.copied=="blank" and main.story.journey.copied_address,
+		"an entry made after returning cannot change what left the station")

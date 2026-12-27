@@ -2,7 +2,15 @@
 # Three places of worship in August 1947
 This register describes the architectural work on `d48d1bd` through `dc977c2`. The map audit and demonstration clips refer to that version. The family story on `crossing-festival` also reaches Amritsar.
 
-## Review scope
+## Family route in this branch
+
+Kiran can reach the three places during the family story. From the tea stall in Lahore, follow the lane past the printers’ well. The train clock still runs as you cross Hazuri Bagh. From the Amritsar station sign, keep the train on your right and follow the platform to the iron footbridge. The market is at the bottom of the far stair. The street leads to the bank at Durgiana. Turn right for the causeway. There is an open circuit and a screened centre.
+
+On this walk the engine can leave and the runner can take a copy of the board. A later edit changes only the slate. You can walk all the way back and continue the search for Masi. Pausing and returning to the game keeps the same clock, including on the stairs and on the island.
+
+These links through each city, including the footbridge and the length of the market, are fictional. The old gazetteer gives dimensions for the tank. Street bearings, access and shrine details in 1947 still need review. See the [claim register](../data/historical_claims.json). The earlier studies remain separately selectable under **Places of refuge**.
+
+## Earlier review scope
 
 The optional **Places of refuge** chapter shares a clock across three visits. The existing family route and its timed train remain separate. These are playable architectural studies. The primary sources cited below establish individual features at particular dates. They do not certify every detail for August 1947.
 

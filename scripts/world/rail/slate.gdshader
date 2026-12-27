@@ -1,23 +1,39 @@
 shader_type spatial;
-// The old time and the new are on one surface. A sleeve pushes a little
-// powder ahead of it and takes most from the centre of the stroke.
-uniform sampler2D writing : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+render_mode diffuse_burley, specular_disabled;
+
 #include "res://shaders/seen.gdshaderinc"
 
+uniform sampler2D writing : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+
+// The sweep is broad on the right, narrowing towards the heel of the hand.
+// Little ridges of powder at both ends and one clean streak in the middle.
 void fragment() {
-	vec3 tooth = texture(noise_tex, UV * vec2(5.0, 3.0)).rgb;
-	vec3 chalk = texture(writing, UV + (tooth.gb - 0.5) * 0.002).rgb;
-	float sweep = UV.y - 0.34 + 0.20 * (UV.x - 0.59) - 0.16 * pow(abs(UV.x - 0.8), 2.0);
-	vec3 lint = texture(noise_tex, vec2(UV.x * 1.9, sweep * 14.0)).rgb;
-	float rim = length(vec2((UV.x - 0.79) * 4.45, sweep * 6.3)) + (lint.g - 0.5) * 0.18;
-	float smear = (1.0 - smoothstep(0.72, 1.0, rim)) * (0.30 + lint.b + 0.25 * rim);
-	float remains = smoothstep(0.28, 0.66, lint.r * 0.65 + tooth.g * 0.35);
-	vec3 slate = vec3(0.021, 0.039, 0.036) * (0.8 + tooth.b * 0.40);
-	slate += vec3(0.020, 0.022, 0.021) * smear;
-	slate += vec3(0.078, 0.080, 0.074) * chalk.g * (0.22 + remains);
-	float pressure = (0.83 + 0.29 * tooth.r) * (chalk.r + 0.47 * chalk.b);
-	ALBEDO = as_seen(mix(slate, vec3(0.98, 0.94, 0.80), clamp(pressure, 0.0, 1.0)));
+	vec2 p = UV * vec2(2.30, 1.36);
+	vec3 dust = texture(grain, p / vec2(0.75, 0.45)).rgb;
+	vec3 flecks = texture(grain, p / 0.21).rgb;
+	vec2 edge = (dust.gb - 0.5) * vec2(0.0026, 0.0038);
+	vec2 ink = texture(writing, UV + edge).rg;
+	float chalk = clamp(ink.r * (0.70 + flecks.b * 0.5 + dust.g * 0.33), 0.0, 1.0);
+	float x = (p.x - 1.788) / 0.497;
+	float h = p.y - 0.517 + x * 0.064 - x * x * 0.051;
+	float folds = texture(grain, vec2(x * 0.10, h * 3.1)).g;
+	float fuzz = texture(grain, vec2(x * 0.38, h * 12.5)).b;
+	float brim = length(vec2(x, h / (0.16 + x * 0.023))) + (folds - 0.5) * 0.27 + (fuzz - 0.5) * 0.09;
+	float rubbed = 1.0 - smoothstep(0.76, 1.08, brim);
+	float ridge = exp(-abs(brim - 0.9) * 16.0);
+	float drag = 1.0 - smoothstep(0.004, 0.033, abs(h + 0.009 + 0.01 * x));
+	float wipe = rubbed * (0.40 + folds * 0.6 + fuzz * 0.4) * (1.0 - drag * 0.74);
+	float remnant = ink.g * (1.0 - smoothstep(0.53, 0.76, folds + 0.20 * (flecks.r - 0.5)));
+	remnant *= (1.0 - drag * 0.96) * (0.42 + 0.7 * fuzz);
+
+	vec3 base = vec3(0.019, 0.032, 0.033) * (0.62 + 0.41 * dust.r + 0.37 * flecks.g);
+	base += vec3(0.026, 0.031, 0.029) * (wipe + ridge);
+	base += vec3(0.255, 0.251, 0.221) * remnant;
+	vec3 colour = mix(base, vec3(1.0, 0.972, 0.87), chalk * chalk);
+	float dark = min(min(p.x, 2.30 - p.x), min(p.y, 1.36 - p.y));
+	ALBEDO = as_seen(colour * mix(0.46, 1.0, smoothstep(0.0, 0.07, dark)));
 	ROUGHNESS = 0.96;
-	SPECULAR = 0.09;
+	// Powder catches a little skylight even when the entrance is behind us.
+	EMISSION = as_seen(vec3(0.28, 0.247, 0.20)) * chalk * chalk * (OUTPUT_IS_SRGB ? 0.51 : 0.94);
 }

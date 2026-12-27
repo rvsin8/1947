@@ -19,6 +19,8 @@ const Picture: Texture2D = preload("res://assets/cover/knot.png")
 const HEART := Vector2(0.237, 0.56)
 const FADE_IN := 1.8
 const FADE_OUT := 0.9
+## What the title and the line under it need above the menu.
+const TITLE_TALL := 156.0
 
 ## Set before the cover is added: there is a story to go on with, and where it stands.
 var can_continue := false
@@ -37,6 +39,7 @@ var _menu: PanelContainer
 var _first: Button
 var _begin: Button
 var _morning: Button
+var _lesser: GridContainer
 var _black: ColorRect
 var _chosen: Signal
 var _seconds := 0.0
@@ -99,12 +102,16 @@ func _build_menu() -> void:
 		_first = _begin
 	_morning = MenuKit.button(Text.PARTS["train"], func() -> void: _on_begin(_morning, morning))
 	list.add_child(_morning)
-	list.add_child(MenuKit.button("Settings", _open_settings))
-	list.add_child(MenuKit.button("Credits", _open_credits))
-	list.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
+	_lesser = GridContainer.new()
+	_lesser.add_theme_constant_override("v_separation", 1)
+	_lesser.add_theme_constant_override("h_separation", 1)
+	list.add_child(_lesser)
+	_lesser.add_child(MenuKit.button("Settings", _open_settings))
+	_lesser.add_child(MenuKit.button("Credits", _open_credits))
+	_lesser.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
 	if not Controls.in_browser:
-		list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
-	for item in list.get_children():
+		_lesser.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
+	for item in list.get_children() + _lesser.get_children():
 		if item is Button:
 			_ink(item)
 	_menu.resized.connect(_place_menu)
@@ -162,6 +169,7 @@ func _embroider() -> void:
 func _ink(item: Button) -> void:
 	item.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item.custom_minimum_size.x = 280
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	item.add_theme_font_override("font", Lettering.serif(570, 0))
 	item.add_theme_font_size_override("font_size", Lettering.grown(27))
 	for state: String in ["normal", "focus", "hover", "hover_pressed", "pressed"]:
@@ -175,10 +183,22 @@ func _ink(item: Button) -> void:
 		item.add_theme_stylebox_override(state, style)
 
 
+## In the open field beside the knot, above the lower edge and above a sign that the page may have in
+## that corner. Where one column would run into the title, the lesser lines stand two by two.
 func _place_menu() -> void:
+	var low := _corner.size.y * 0.89
+	if Lettering.corner != Vector2.ZERO:
+		low = minf(low, _corner.size.y - Lettering.corner.y - 6.0)
+	var n := _lesser.get_child_count()
+	var line := _begin.get_combined_minimum_size().y + 1.0
+	var tall := _menu.get_combined_minimum_size().y + (floorf(n / 2.0) * line if _lesser.columns == 2 else 0.0)
+	var columns := 2 if tall > low - TITLE_TALL else 1
+	if columns != _lesser.columns:
+		_lesser.columns = columns
+		_menu.reset_size()
 	var centre := Vector2(_corner.size.x * 0.66, _corner.size.y * 0.54)
 	_menu.position = (centre - _menu.size * 0.5).floor()
-	_menu.position.y = minf(_menu.position.y, _corner.size.y * 0.89 - _menu.size.y)
+	_menu.position.y = minf(_menu.position.y, low - _menu.size.y)
 
 
 func clear_corner() -> void:
@@ -254,7 +274,6 @@ func _show_menu(on: bool) -> void:
 		_first.grab_focus()
 
 
-## A line of text in a dark box, in one of the bottom corners.
 func _process(delta: float) -> void:
 	if _loading>=0.0:
 		_frame()
@@ -291,6 +310,6 @@ func _frame() -> void:
 	for l: Label in [_title, _subtitle]:
 		l.position.x = size.x * 0.66 - w * 0.5
 		l.size.x = w
-	var high := minf(size.y * 0.13, _menu.position.y - 156.0)
+	var high := minf(size.y * 0.13, _menu.position.y - TITLE_TALL)
 	_title.position.y = maxf(2.0, high)
 	_subtitle.position.y = _title.position.y + 100.0

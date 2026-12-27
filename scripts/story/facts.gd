@@ -2,7 +2,7 @@ extends RefCounted
 ## What people in the story believe. Everything heard has three parts: what is said, how the speaker
 ## knows it (cause) and when that was (time). Whether it is so is kept apart from that, for each
 ## month. The game never says so while the story runs: only F10 and the last pages do.
-## Nobody's religion is ever given, and nobody's honesty depends on it.
+## Confidence comes from the source and the date of a report.
 
 enum Part { WHAT = 1, CAUSE = 2, TIME = 4 }
 
@@ -13,6 +13,13 @@ const JULY := "july"
 const AUGUST := "august"
 
 ## Under each month: the time as it was told then, and whether the belief was so.
+const FROM_AWAY := {
+	"quiet_door":"I only knew her door as it was in July.",
+	"dyers_gate":"I never saw who lifted the bar that night.",
+	"lamp_man":"By then I had lost sight of his light.",
+	"road_shut":"I could not say what happened to the road that night.",
+	"noise_passes":"I knew what they had done in March. Of that night I knew only what I was told.",
+}
 const FACTS := {
 	"quiet_door": {
 		"name": "The quiet door",
@@ -66,13 +73,13 @@ const FACTS := {
 		"cause": "The paper said that someone in an office had said so.",
 		"july": {"time": "Last week's paper, in July.", "so": false},
 		"august": {"time": "Last week's paper, in July.", "so": false},
-		"was": "Not in July. It was signed on 12 August and shown to the public on 17 August.",
+		"was": "July’s list was provisional. The final Punjab boundary was made public on 17 August.",
 	},
 	"no_one_moves": {
 		"name": "Nobody will have to move",
 		"who": "Grandfather",
 		"what": "Nobody will have to move.",
-		"cause": "Rulers changed before, and nobody had to.",
+		"cause": "The face on the rupee changed. His house stayed his.",
 		"july": {"time": "When he was young.", "so": false},
 		"august": {"time": "When he was young.", "so": false},
 		"was": "Millions had to, in both directions.",
@@ -93,7 +100,7 @@ const FACTS := {
 		"cause": "He told Mother so himself.",
 		"july": {"time": "On the morning when we packed.", "so": true},
 		"august": {"time": "On the morning when we packed.", "so": true},
-		"was": "He meant it. Nobody had asked him to come.",
+		"was": "He meant it when he said it.",
 	},
 	# 13 August. Until then nobody can have heard these.
 	"train_late": {

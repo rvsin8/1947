@@ -23,15 +23,15 @@ var _seen: Array = []
 var _wait := 0.0
 
 
-func dress(world: Node3D) -> void:
+func tasks(world: Node3D) -> Array[Callable]:
 	stage = world
 	name = "Detail"
 	world.add_child(self)
-	_lay_ground()
-	Fronts.build(self, stage)
-	Furnish.furnish(self, stage)
-	Washing.hang_anew(stage)
-	Growth.grow(self, stage)
+	return [_lay_ground, Fronts.build.bind(self,stage), Furnish.furnish.bind(self,stage),
+		Washing.hang_anew.bind(stage), Growth.grow.bind(self,stage), _inhabit]
+
+
+func _inhabit() -> void:
 	animals = Animals.new()
 	animals.settle(stage)
 	air = Air.new()

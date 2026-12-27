@@ -10,6 +10,7 @@ const FamilyPerformance := preload("res://scripts/world/family/performance.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Places := preload("res://scripts/story/places.gd")
 const RagDoll := preload("res://scripts/world/family/rag_doll.gd")
+const ShopHour := preload("res://scripts/story/shop_hour.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## Each thing's shape, and how it lies in the cloth.
@@ -29,9 +30,23 @@ const MOST_WORDS := 5
 var story: Node  # story.gd, which makes this node.
 ## The thing in the child's hands, or "".
 var held := ""
+var phase := "intro"
+var live := false
+var elapsed := 0.
+var alone := false
+var _saved := .0
+var _next := 0
+var _aside := ""
+var _who := ""
+var _course := ""
+var _choice := ""
+var _stays := {}
+var _home := false
+var _fresh := true
 
 var _things: Dictionary = {}
 var _cloth: Node3D
+var _tied: Node3D
 var _lift: Tween
 var _spoken_of: Array[String] = []
 var _asked: Array[String] = []
@@ -49,18 +64,176 @@ func _exit_tree() -> void:
 		(_things[held] as Node3D).queue_free()
 
 
-func play() -> void:
-	# Sit facing the space between the cloth and the doll, on the same spot.
-	# Keep the story's sightline, including when she turns back to listen.
-	story.person("sister").performance.seat_turn = deg_to_rad(142.0)
-	_cloth = _put("open_cloth", {}, Places.CLOTH, 2.0)
+## The clock belongs to the house, including time spent in the lane.
+func advance(dt: float) -> void:
+	elapsed += dt
+	if elapsed-_saved>=6.:
+		story._keep()
+
+
+func record() -> Dictionary:
+	_saved = elapsed
+	for talk in story.talks:
+		if talk.title=="stays":
+			_stays = talk.snapshot()
+	return {"phase":phase,"elapsed":elapsed,"held":held,"objects":_spoken_of.duplicate(),
+		"asked":_asked.duplicate(),"alone":alone,"next":_next,"child":story.player.snapshot(),
+		"aside":_aside,"who":_who,"course":_course,"choice":_choice,"stays":_stays.duplicate(true)}
+
+
+static func _number(v: Variant, most: float) -> float:
+	return clampf(v,0.,most) if ShopHour._number(v) else .0
+
+
+func _read(data: Dictionary) -> void:
+	var d: Doings = story.doings
+	if data.get("phase") not in ["intro","pack","tied","lane","home","night"]:
+		d.carried.clear()
+		d.told.clear()
+		return
+	phase = data.phase
+	_fresh = false
+	elapsed = _number(data.get("elapsed"),86400.)
+	_saved = elapsed
+	_next = int(_number(data.get("next"),20))
+	if phase not in ["intro","pack"] and d.carried.size()!=Doings.ROOM:
+		phase = "pack"
+		_next = 0
+	if phase in ["intro","pack","tied"]:
+		d.told.clear()
+	if phase=="pack":
+		var item: Variant = data.get("held")
+		if item is String and SHAPES.has(item) and not item in d.carried:
+			held = item
+		if data.get("aside")=="item" and held!="":
+			_aside = "item"
+		if data.get("aside")=="full" and d.carried.size()==Doings.ROOM:
+			_aside = "full"
+	var objects: Variant = data.get("objects")
+	if objects is Array:
+		for id in SHAPES:
+			if id in objects:
+				_spoken_of.append(id)
+	if phase in ["lane","home","night"]:
+		alone = is_same(data.get("alone"),true) or phase!="lane"
+		if data.get("stays") is Dictionary:
+			_stays = data.stays
+		if data.get("asked") is Array:
+			for id in data.asked:
+				if id is String and id in Doings.PEOPLE and id not in _asked:
+					_asked.append(id)
+		for id in Doings.PEOPLE:
+			if d.told.has(id) and id not in _asked:
+				_asked.append(id)
+		if phase=="lane" and data.get("who") is String and data.who in Doings.PEOPLE and data.get("course") in ["margin","secret","ask","choose","reply","short"]:
+			_who = data.who
+			_course = data.course
+			if data.get("choice")=="nothing":
+				_choice = "nothing"
+			elif d.told.has(_who):
+				_choice = d.told[_who].fact
+			if _course=="reply" and _choice=="":
+				_course = "choose"
+			if _course=="margin" and not Text.IN_THE_MARGIN.has(d.fold):
+				_course = "ask"
+	var at: Variant = data.get("child")
+	if ShopHour.valid_spot(at) and absf(at[1])<.65:
+		story.player.return_to(at)
+
+
+## All dialogue is selected from the script, never loaded from a save.
+## At most the unfinished line is heard again.
+func _speak(lines: Array, freeze := true, on_line := Callable()) -> void:
+	var could: bool = story.player.can_move
+	if freeze:
+		story.player.can_move = false
+	story.speaking = true
+	while _next<lines.size():
+		story._keep()
+		await story._say_one(lines[_next],on_line)
+		_next += 1
+	_next = 0
+	story.speaking = false
+	if freeze:
+		story.player.can_move = could
+
+
+## Which way the sister looks while her things are being chosen.
+func _sister() -> FamilyPerformance:
+	return story.person("sister").performance
+
+
+## How a thing lies when it is put back. The doll shows its face.
+static func _turn_of(id: String) -> float:
+	return Places.THINGS[id][1] + (180.0 if id == "doll" else 0.0)
+
+
+func play(data := {}) -> void:
+	_read(data)
+	var d: Doings = story.doings
+	var tied := phase not in ["intro","pack"]
+	if tied:
+		_bundle()
+	else:
+		_cloth = _put("open_cloth", {}, Places.CLOTH, 2.0)
+		# Sit facing the space between the cloth and the doll, on the same spot.
+		# Keep the story's sightline, including when she turns back to listen.
+		_sister().seat_turn = deg_to_rad(142.0)
 	for id: String in Text.THINGS:
-		_things[id] = _put(SHAPES[id][0], SHAPES[id][1], Places.THINGS[id][0], Places.THINGS[id][1])
-	await story.say(Text.SCENES["bundle_start"], true)
-	story.look_ahead()
+		var index := d.carried.find(id)
+		if tied and index>=0:
+			continue
+		var at: Vector3 = Places.THINGS[id][0] if index<0 else Places.CLOTH+Places.IN_CLOTH[index]
+		var angle: Vector3 = Vector3(0,_turn_of(id),0) if index<0 else SHAPES[id][2]
+		var item := _put(SHAPES[id][0], SHAPES[id][1], at, 0.)
+		item.rotation_degrees = angle
+		_things[id] = item
+	if held!="":
+		_hold(held,true)
+	live = true
+	if phase=="intro":
+		await _speak(Text.SCENES["bundle_start"])
+		story.look_ahead()
+		phase = "pack"
 	story._free()
-	await _pack()
-	await _say_goodbye()
+	if phase=="pack":
+		await _pack()
+	elif phase in ["tied","lane"]:
+		story._offer_chats("bundle")
+		story.drop_spot("chat_mother")
+	if phase=="tied":
+		var left: Array = []
+		for id: String in Text.LEFT_BEHIND:
+			if not (id in d.carried):
+				left.append(Text.LEFT_BEHIND[id])
+		# What stays behind stays where it was, and somebody says so. She looks at the
+		# doll from the first word about it until the talk has moved on.
+		_sister().seat_turn = deg_to_rad(142.0)
+		if "doll" in d.carried:
+			_sister().cue(_tied, 2.2, 0.04)
+		await _speak(left+Text.SCENES["bundle_tied"], true, func(_who: String, words: String, _seconds: float) -> void:
+			if words == Text.LEFT_BEHIND["doll"][1]:
+				_sister().cue(_things["doll"], INF, 0.20)
+			elif words == Text.SCENES["bundle_tied"][0][1]:
+				_sister().release())
+		story.look_ahead()
+		phase = "lane"
+		_fresh = true
+	if phase=="lane":
+		await _say_goodbye()
+	else:
+		story.stage.lane.home_door.swing(true,0.)
+		story._bring(Places.LANE_ON_SUNDAY)
+		story._bring(Places.HE_STAYS)
+	if phase=="home":
+		await _speak(Text.SCENES["bundle_end"])
+		phase = "night"
+		story._keep()
+
+
+func _bundle() -> Node3D:
+	_tied = _put("bundle", {"size": 0.27, "cloth": "madder"}, Places.CLOTH, 30.0)
+	return _tied
 
 
 func _put(asset: String, params: Dictionary, at: Vector3, turn: float) -> Node3D:
@@ -68,7 +241,7 @@ func _put(asset: String, params: Dictionary, at: Vector3, turn: float) -> Node3D
 	settings["held"] = true
 	var made := RagDoll.make() if asset == "rag_doll" else AssetFactory.create(asset, settings)
 	made.position = at
-	made.rotation_degrees.y = turn + (180.0 if asset == "rag_doll" else 0.0)
+	made.rotation_degrees.y = turn
 	add_child(made)
 	return made
 
@@ -95,7 +268,11 @@ func _pack() -> void:
 			func() -> bool: return held == "" and doings.carried.size() == Doings.ROOM)
 	story._offer_chats("bundle")
 	_say_how_many()
-	story.hud.hint(Text.HINTS["pack"], 14.0)
+	if _fresh:
+		story.hud.hint(Text.HINTS["pack"], 14.0)
+	if _aside!="":
+		_remark()
+	story._keep()
 	while not done[0]:
 		if held != "":
 			lay.words = "lay %s in the cloth" % Text.THINGS[held][0]
@@ -113,24 +290,9 @@ func _pack() -> void:
 	for id in doings.carried:
 		(_things[id] as Node3D).queue_free()
 	_cloth.queue_free()
-	var tied := _put("bundle", {"size": 0.27, "cloth": "madder"}, Places.CLOTH, 30.0)
-	# What stays behind stays where it was, and somebody says so.
-	var sister: FamilyPerformance = story.person("sister").performance
-	var left: Array = []
-	for id: String in Text.LEFT_BEHIND:
-		if not (id in doings.carried):
-			left.append(Text.LEFT_BEHIND[id])
-	if "doll" in doings.carried:
-		sister.cue(tied, 2.2, 0.04)
-		await story.say(left, true)
-	else:
-		# The doll is the last line. A fast reader still gets the turn at its start.
-		await story.say(left.slice(0, -1), true)
-		sister.cue(_things["doll"], INF, 0.20)
-		await story.say(left.slice(-1), true)
-	sister.release()
-	await story.say(Text.SCENES["bundle_tied"], true)
-	story.look_ahead()
+	_bundle()
+	phase = "tied"
+	story._keep()
 
 
 func _say_how_many() -> void:
@@ -138,7 +300,7 @@ func _say_how_many() -> void:
 	story.hud.aim(Text.AIMS["packed"] if n == Doings.ROOM else Text.AIMS["pack"] % n)
 
 
-func _hold(id: String) -> void:
+func _hold(id: String, quiet := false) -> void:
 	held = id
 	var thing: Node3D = _things[id]
 	var from := thing.global_position
@@ -146,15 +308,20 @@ func _hold(id: String) -> void:
 	thing.position = IN_HAND
 	thing.rotation_degrees = Vector3(8, 24, 0)
 	if id == "doll":
-		# Let the sister follow a continuous lift from the floor or cloth. A
-		# quick put-back can interrupt it without ever moving the camera.
-		thing.position = story.player.camera.to_local(from)
-		_lift = create_tween()
-		_lift.tween_property(thing, "position", RagDoll.IN_HAND, 0.40).set_trans(Tween.TRANS_SINE)
 		thing.rotation_degrees = Vector3(-8, -19, -3)
-		story.person("sister").performance.cue(thing, 0.82, 0.065, story.player)
+		if quiet:
+			# From a save: it was in the hand already.
+			thing.position = RagDoll.IN_HAND
+		else:
+			# Let the sister follow a continuous lift from the floor or cloth. A
+			# quick put-back can interrupt it without ever moving the camera.
+			thing.position = story.player.camera.to_local(from)
+			_lift = create_tween()
+			_lift.tween_property(thing, "position", RagDoll.IN_HAND, 0.40).set_trans(Tween.TRANS_SINE)
+			_sister().cue(thing, 0.82, 0.065, story.player)
 	_throw_shadow(thing, false)
-	story.sounds.play("cloth")
+	if not quiet:
+		story.sounds.play("cloth")
 
 
 func _let_go(at: Vector3, turn: Vector3) -> void:
@@ -179,17 +346,28 @@ func _pick_up(id: String) -> void:
 	_hold(id)
 	if not (id in _spoken_of):
 		_spoken_of.append(id)
-		await story.say([Text.THINGS[id][1]])
-		if id == "doll" and held == "doll":
-			story.person("sister").performance.release()
-		story.look_ahead()
+		_aside = "item"
+		await _remark()
+	else:
+		story._keep()
+
+
+func _remark() -> void:
+	var item := held
+	await _speak([Text.THINGS[item][1]] if _aside=="item" else Text.SCENES["bundle_full"],false)
+	if _aside=="item" and item=="doll" and held=="doll":
+		_sister().release()
+	_aside = ""
+	story.look_ahead()
+	story._keep()
 
 
 func _put_back() -> void:
 	var doll := held == "doll"
-	_let_go(Places.THINGS[held][0], Vector3(0, Places.THINGS[held][1] + (180.0 if doll else 0.0), 0))
+	_let_go(Places.THINGS[held][0], Vector3(0, _turn_of(held), 0))
 	if doll:
-		story.person("sister").performance.cue(_things["doll"], 1.22, 0.10)
+		_sister().cue(_things["doll"], 1.22, 0.10)
+	story._keep()
 
 
 func _lay_down() -> void:
@@ -197,17 +375,20 @@ func _lay_down() -> void:
 	story.doings.carried.append(id)
 	_let_go(Places.CLOTH + Places.IN_CLOTH[story.doings.carried.size() - 1], SHAPES[id][2])
 	if id == "doll":
-		story.person("sister").performance.cue(_things[id], 1.1, 0.035)
+		_sister().cue(_things[id], 1.1, 0.035)
 	_say_how_many()
 	if story.doings.carried.size() == Doings.ROOM:
-		await story.say(Text.SCENES["bundle_full"])
-		story.look_ahead()
+		_aside = "full"
+		await _remark()
+	else:
+		story._keep()
 
 
 ## Always the one that was laid there last, so that the others keep their places.
 func _take_out() -> void:
 	_hold(story.doings.carried.pop_back())
 	_say_how_many()
+	story._keep()
 
 
 # ---------------------------------------------------------------- goodbye, without the word
@@ -215,30 +396,46 @@ func _take_out() -> void:
 func _say_goodbye() -> void:
 	var player: Node3D = story.player
 	story._bring(Places.LANE_ON_SUNDAY)
-	story._open_home_door()
-	story.hud.aim(Text.AIMS["goodbyes"])
-	story.hud.hint(Text.HINTS["passing_on"], 16.0)
+	if _fresh:
+		story._open_home_door()
+	else:
+		story.stage.lane.home_door.swing(true,.0)
+	story.hud.aim(Text.AIMS["go_home"] if _asked.size()==Doings.PEOPLE.size() else Text.AIMS["goodbyes"])
+	if _fresh:
+		story.hud.hint(Text.HINTS["passing_on"], 16.0)
 	for who in Doings.PEOPLE:
 		var person := who
 		story.add_spot("bye_" + who, "talk to " + story._called(who), story.person(who), func() -> void: _meet(person)).reaching(2.4)
-	story.add_spot("not_yet", "talk to Mother", story.person("mother"), func() -> void:
-		await story.say(Text.SCENES["bundle_not_yet"])
-		story.look_ahead()).reaching(2.3)
-	var home := [false]
-	var alone := false
-	while not home[0]:
+	if alone:
+		_private_words()
+	else:
+		story.add_spot("not_yet", "talk to Mother", story.person("mother"), func() -> void:
+			await story.say(Text.SCENES["bundle_not_yet"])
+			story.look_ahead()).reaching(2.3)
+	if _who!="":
+		_meet(_who)
+	story._keep()
+	while not _home:
 		if not alone and player.position.x < -5.2 and not _sees_the_yard():
-			alone = true
-			story.drop_spot("not_yet")
-			story.drop_spot("chat_grandfather")
-			story._bring(Places.HE_STAYS)
-			story.start_talk("stays")
-			story.add_spot("home", "tell Mother that I am back", story.person("mother"), func() -> void: home[0] = true).reaching(2.3)
+			_private_words()
+			story._keep()
 		if story.knots.heard.has("he_stays") and not story.knots.is_tied("he_stays"):
 			story.hint_once("keep", 14.0)
 		await story.ticked
 	story.stop_talk("stays")
-	await story.say(Text.SCENES["bundle_end"], true)
+	phase = "home"
+	story._keep()
+
+
+func _private_words() -> void:
+	alone = true
+	story.drop_spot("not_yet")
+	story.drop_spot("chat_grandfather")
+	story._bring(Places.HE_STAYS)
+	var talk: Node = story.start_talk("stays")
+	if not _stays.is_empty():
+		talk.take_up(_stays)
+	story.add_spot("home", "tell Mother that I am back", story.person("mother"), func() -> void: _home = true).reaching(2.3)
 
 
 ## Mother and Grandfather only ever change places behind the child's back.
@@ -254,33 +451,59 @@ func _sees_the_yard() -> bool:
 ## Somebody wants to know something, and the child has one thing to give, or the blankets.
 func _meet(who: String) -> void:
 	var about: Dictionary = Text.GOODBYES[who]
-	var doings: Doings = story.doings
-	if doings.told.has(who):
-		await story.say([[who, about["after"]]])
-		story.look_ahead()
-		return
-	await story.say(about["asks"] if not (who in _asked) else about["asks"].slice(1), true)
-	if not (who in _asked):
-		_asked.append(who)
-	var lines: Array = []
-	for id in _worth_telling():
-		lines.append([id, _what(who, id)])
-	lines.append(["nothing", Text.BLANKETS])
-	var said: String = await story.ask(lines)
-	if said == "nothing":
-		await story.say([["child", Text.BLANKETS]] + about["nothing"], true)
-	else:
-		var whole: bool = story.knots.knows(said, Facts.Part.CAUSE)
-		doings.tell(who, said, whole)
-		var words: Array = [["child", _what(who, said)]]
-		# Nobody asks how the child knows what they told each other.
-		if not (said in Text.HEARD_BEFORE[who]):
-			words.append([who, Text.HOW])
-			words.append(["child", Text.IN_OTHER_WORDS[said][1]] if whole else Text.SHOWN["no_cause"])
-		await story.say(words + (Text.PASSED_ON[who][said][1] if whole else about["half"]), true)
+	var d: Doings = story.doings
+	if _who=="":
+		_who = who
+		if d.told.has(who):
+			_course = "short"
+		elif who=="neighbour" and who not in _asked and d.fold in ["until","lahore"]:
+			_course = "margin"
+		else:
+			_course = "ask"
+	if _course=="short":
+		await _speak([[who, about["after"]]],false)
+	if _course=="margin":
+		await _speak(Text.IN_THE_MARGIN[d.fold])
+		_course = "ask" if story.knots.knows("quiet_door",Facts.Part.WHAT | Facts.Part.CAUSE) else "secret"
+	if _course=="secret":
+		# She has told the child about her hinge, but not when she oiled it.
+		await _speak(Text.IN_THE_MARGIN.secret)
+		story._on_learned("quiet_door",Facts.Part.WHAT | Facts.Part.CAUSE)
+		_course = "ask"
+	if _course=="ask":
+		await _speak(about["asks"] if not (who in _asked) else about["asks"].slice(1))
+		if not who in _asked:
+			_asked.append(who)
+		_course = "choose"
+	if _course=="choose":
+		var lines: Array = []
+		for id in _worth_telling():
+			lines.append([id, _what(who, id)])
+		lines.append(["nothing", Text.BLANKETS])
+		story._keep()
+		_choice = await story.ask(lines)
+		if _choice!="nothing":
+			d.tell(who,_choice,story.knots.knows(_choice,Facts.Part.CAUSE))
+		_course = "reply"
+	if _course=="reply":
+		if _choice=="nothing":
+			await _speak([["child", Text.BLANKETS]] + about["nothing"])
+		elif _choice in Text.IN_OTHER_WORDS and d.told.has(who):
+			var whole: bool = d.told[who].whole
+			var words: Array = [["child", _what(who, _choice)]]
+			# Nobody asks how the child knows what they told each other.
+			if not (_choice in Text.HEARD_BEFORE[who]):
+				words.append([who, Text.HOW])
+				words.append(["child", Text.IN_OTHER_WORDS[_choice][1]] if whole else Text.SHOWN["no_cause"])
+			var answer: Array = Text.PASSED_ON[who][_choice][1] if whole and Text.PASSED_ON[who].has(_choice) else about["half"]
+			await _speak(words+answer)
+	_who = ""
+	_choice = ""
+	_course = ""
 	story.look_ahead()
 	if _asked.size() == Doings.PEOPLE.size():
 		story.hud.aim(Text.AIMS["go_home"])
+	story._keep()
 
 
 func _what(who: String, id: String) -> String:

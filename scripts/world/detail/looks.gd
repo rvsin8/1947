@@ -7,6 +7,9 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const SurfaceShader: Shader = preload("res://shaders/surface.gdshader")
 const TroddenShader: Shader = preload("res://shaders/trodden.gdshader")
 const PaintedShader: Shader = preload("res://shaders/painted_wood.gdshader")
+const Paving: Shader = preload("res://shaders/paving.gdshader")
+const Quilt: Shader = preload("res://shaders/cotton_quilt.gdshader")
+const Embroidery: Shader = preload("res://shaders/phulkari.gdshader")
 const ClothShader: Shader = preload("res://shaders/print_cloth.gdshader")
 const LatticeShader: Shader = preload("res://shaders/lattice.gdshader")
 const TuftShader: Shader = preload("res://shaders/tuft.gdshader")
@@ -17,6 +20,7 @@ const DETAIL := "res://assets/textures/detail/"
 
 # [texture, metres per repeat, tint, extra settings of surface.gdshader], as in AssetFactory.SURFACES.
 const SURFACES := {
+	"palm": ["", Vector2.ONE, Color.WHITE, {"grit": 0.048, "shine": 0.24, "roughness": 0.72}],
 	"matt": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.30, "shine": 0.08}],
 	"gloss": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.10, "roughness": 0.32, "shine": 0.5}],
 	"metal": ["", Vector2.ONE, Color(1, 1, 1), {"grit": 0.35, "roughness": 0.42, "shine": 0.6, "metal": 0.7}],
@@ -62,6 +66,20 @@ static func of(kind: String) -> Material:
 				m.set_shader_parameter("flies", 1.0 if kind == "wings" else 0.0)
 			"tufts":
 				m = _with(TuftShader, {"tufts_tex": DETAIL + "tufts.webp"})
+			"dotted":
+				m = _with(SurfaceShader, {"albedo_tex":"res://assets/textures/people/dots.webp",
+						"normal_tex":"res://assets/textures/people/cotton_normal.webp"})
+				m.set_shader_parameter("tile",Vector2.ONE*0.079)
+				m.set_shader_parameter("grit",0.08)
+				m.set_shader_parameter("relief",0.24)
+				m.set_shader_parameter("roughness",0.91)
+				m.set_shader_parameter("shine",0.12)
+			"paving":
+				m = _with(Paving,{"earth_tex":MATERIALS+"earth.webp","earth_normal":MATERIALS+"earth_normal.jpg"})
+			"quilted":
+				m = _with(Quilt,{"weave_tex":MATERIALS+"weave.webp","weave_normal":MATERIALS+"weave_normal.jpg","prints_tex":DETAIL+"prints.webp"})
+			"phulkari":
+				m = _with(Embroidery, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":
 				m = _with(ClothShader, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg", "prints_tex": DETAIL + "prints.webp"})
 				if kind == "awning":

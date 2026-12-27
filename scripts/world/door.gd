@@ -36,6 +36,12 @@ func setup(asset: String, leaf_wide: float, tall: float, swing_deg := 100.0) -> 
 	_pose()
 
 
+## A thing on one leaf must travel with it when the door opens.
+func hang(item: Node3D, leaf: int, at: Vector3) -> void:
+	_leaves[leaf].add_child(item)
+	item.position = at
+
+
 ## Swings the leaves over `seconds`; at once if 0.
 func swing(open: bool, seconds := 1.4) -> void:
 	_wanted = 1.0 if open else 0.0

@@ -74,3 +74,47 @@ func advance(seconds: float, child: Vector3) -> void:
 		who.halt()
 		if not is_nan(facing):
 			who.turn_to(who.global_position + Vector3(sin(deg_to_rad(facing)), 0, cos(deg_to_rad(facing))))
+
+
+## Keep the part of the walk that is still ahead. Replanning from the nearest junction can
+## silently give somebody a second start, especially on the carriage steps.
+func to_save() -> Dictionary:
+	var points := []
+	for v in path:
+		points.append([v.x, v.y, v.z])
+	return {"points": points, "speed": speed, "behind": behind, "waits": waits,
+			"face": null if is_nan(facing) else facing}
+
+
+static func valid_walk(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("points") is Array or data.points.size() > 256:
+		return false
+	for v: Variant in data.points:
+		if not v is Array or v.size() != 3 or not v.all(_coordinate):
+			return false
+	if not _number(data.get("speed")) or not _number(data.get("behind")):
+		return false
+	if data.speed <= 0 or data.speed > 5 or data.behind < 0 or data.behind > 300:
+		return false
+	return true
+
+
+func resume_walk(data: Variant) -> bool:
+	if not valid_walk(data):
+		return false
+	path.clear()
+	for v: Array in data.points:
+		path.append(Vector3(v[0], v[1], v[2]))
+	speed = data.speed
+	behind = data.behind
+	waits = is_same(data.get("waits"), true)
+	facing = float(data.face) if _number(data.get("face")) else NAN
+	return true
+
+
+static func _coordinate(n: Variant) -> bool:
+	return _number(n) and absf(n) < 200.0
+
+
+static func _number(n: Variant) -> bool:
+	return (n is float or n is int) and is_finite(n)

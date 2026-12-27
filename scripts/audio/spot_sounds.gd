@@ -7,13 +7,20 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire"]
 const VOICES := {
+	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
+	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
 	"woman": ["high", 0.94], "teaman": ["low", 1.14], "driver": ["low", 0.86], "porter": ["low", 1.02],
 }
 
+# Keep the short transients separate. The two parts of a knock, the
+# whistle and the last train wheel can all be sounding at the same time.
+const VOICE_LIMIT := {"step": 3, "train": 6, "signal": 5, "near": 8, "lane": 8}
+var _live := {}
+var _last_frame := 0
 var streams: Dictionary = {}
 ## For tests: what has been played, newest last.
 var played: Array[String] = []
@@ -26,6 +33,8 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	if not OS.has_feature("web") and not OS.has_feature("movie"):
+		get_tree().process_frame.connect(_before_frame)
 	_rng.seed = 1947
 	if ResourceLoader.exists(READY_MADE % "low"):
 		for id in IDS:
@@ -36,7 +45,20 @@ func _ready() -> void:
 	_maker.start(_make_all, Thread.PRIORITY_LOW)
 
 
+## The mixer works in wall time, even during accelerated runs. At
+## hundreds of frames a second, avoid advancing several rounds of
+## playback cleanup during a single in-flight mix. No work inside the lock.
+func _before_frame() -> void:
+	var now := Time.get_ticks_usec()
+	if now - _last_frame < 4250:
+		AudioServer.lock()
+		AudioServer.unlock()
+	_last_frame = now
+
+
 func _exit_tree() -> void:
+	if get_tree().process_frame.is_connected(_before_frame):
+		get_tree().process_frame.disconnect(_before_frame)
 	if _maker != null:
 		_maker.wait_to_finish()
 		_maker = null
@@ -56,6 +78,35 @@ func is_ready() -> bool:
 	return not streams.is_empty()
 
 
+## Preserve the most recent gesture within each group, even if
+## wall-time playback falls far behind the action. In ordinary play
+## a short sound finishes and frees itself before this limit is reached.
+static func group_for(id: String, local: bool) -> String:
+	if id.begins_with("step_"):
+		return "step"
+	if id in ["chuff", "hiss"]:
+		return "train"
+	if id in ["whistle","handbell","knock","knock_low","stroke"]:
+		return "signal"
+	return "near" if local else "lane"
+
+
+func _admit(p: Node, id: String, local: bool) -> void:
+	var key := group_for(id, local)
+	var voices: Array = _live.get(key, [])
+	for n in range(voices.size()-1, -1, -1):
+		if not is_instance_valid(voices[n]) or (voices[n] as Node).is_queued_for_deletion():
+			voices.remove_at(n)
+	if voices.size() >= int(VOICE_LIMIT[key]):
+		var old: Node = voices.pop_front()
+		old.stop()
+		old.queue_free()
+	voices.append(p)
+	_live[key] = voices
+	p.finished.connect(p.queue_free)
+	add_child(p)
+
+
 ## Plays a sound at a place, or in the child's own hands if no place is given. `far` is how far off
 ## it can still be heard, in metres.
 func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
@@ -72,8 +123,7 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.max_distance = far
 		p.volume_db = louder
 		p.pitch_scale = pitch
-		p.finished.connect(p.queue_free)
-		add_child(p)
+		_admit(p,id,false)
 		p.global_position = at
 		p.play()
 	else:
@@ -81,8 +131,7 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.stream = streams[id]
 		p.volume_db = louder - 5.0
 		p.pitch_scale = pitch
-		p.finished.connect(p.queue_free)
-		add_child(p)
+		_admit(p,id,true)
 		p.play()
 
 
@@ -102,9 +151,18 @@ func speak(role: String, who: Node3D, seconds: float, clearness: float) -> void:
 	p.unit_size = 2.2
 	p.max_distance = 16.0
 	p.volume_db = lerpf(-20.0, -11.0, clearness)
-	p.position = Vector3(0, who.get("eye") - 0.10 if who.get("eye") != null else 1.4, 0.10)
-	who.add_child(p)
-	p.play(_rng.randf_range(0.0, 3.0))
+	if who.has_meta("earpiece"):
+		# Listen at the mouth of the tin, even while looking away.
+		var receiver: Node3D = who.get_meta("earpiece")
+		p.position = Vector3.UP*.10
+		p.unit_size = .31
+		p.max_distance = 2.1
+		p.volume_db = -10.5
+		receiver.add_child(p)
+	else:
+		p.position = Vector3(0, who.get("eye") - 0.10 if who.get("eye") != null else 1.4, 0.10)
+		who.add_child(p)
+	p.play(_rng.randf_range(0.0, minf(3.0,maxf(0.,5.96-seconds*p.pitch_scale))))
 	_mouths[role] = p
 	var fade := p.create_tween()
 	fade.tween_interval(maxf(seconds - 0.35, 0.1))
@@ -150,6 +208,8 @@ func _make_all() -> void:
 	_made["bar"] = _join([_scrape(rng, 0.7, 0.30), _knock_on_wood(rng, 120.0, 0.6)])
 	_made["shutter"] = _join([_knock_on_wood(rng, 170.0, 0.5), _scrape(rng, 0.35, 0.25), _knock_on_wood(rng, 150.0, 0.6), _knock_on_wood(rng, 185.0, 0.4)])
 	_made["coins"] = _coins(rng)
+	_made["cup"] = _bell(rng, 0.74, [[781.0, 0.42, 8.4], [1683.0, 0.48, 6.7], [2781.0, 0.28, 10.8], [4103.0, 0.2, 15.1]], 0.49)
+	_made["pump"] = _pour(rng)
 	_made["cloth"] = _scrape(rng, 0.42, 0.10, 0.55)
 	_made["puff"] = _scrape(rng, 0.26, 0.22, 0.35)
 	_made["stroke"] = _bell(rng, 3.6, [[147.0, 0.30, 0.9], [294.0, 0.55, 1.1], [352.0, 0.34, 1.5], [441.0, 0.24, 2.0], [589.0, 0.26, 2.3], [884.0, 0.12, 3.6], [1250.0, 0.06, 6.0]], 0.62)
@@ -159,6 +219,65 @@ func _make_all() -> void:
 	_made["hiss"] = _hiss(rng, 1.9)
 	_made["low"] = _murmur(rng, 6.0, 112.0, [480.0, 1050.0, 2300.0])
 	_made["high"] = _murmur(rng, 6.0, 205.0, [560.0, 1350.0, 2700.0])
+	_made["pencil"] = _graphite(rng)
+	_made["paper"] = _join([_scrape(rng,0.21,0.20,0.69),_scrape(rng,0.17,0.12,0.57),_thud(rng,0.19,157.0,0.12,0.05)])
+	_made["tea"] = _tea(rng)
+	_made["thread"] = _join([_thud(rng,0.047,580.0,0.14,0.075),_scrape(rng,0.253,0.13,0.62),_thud(rng,0.10,174.0,0.082,0.032)])
+	# The flat edge of Mother's kara just brushes a brass rim. The
+	# second contact is lighter, damped by the child's wrist.
+	_made["kara"] = _join([
+		_bell(rng,0.084,[[1327.0,0.34,33.0],[2933.0,0.39,38.0],[5209.0,0.12,58.0]],0.33),
+		_bell(rng,0.29,[[781.0,0.14,17.0],[1359.0,0.42,25.0],[3070.0,0.26,39.0]],0.26)])
+	# Dry tap under the ball of a bare foot and the occasional flex of the rail.
+	_made["rung"] = _join([_thud(rng,.049,121.,.22,.087),_knock_on_wood(rng,256.,.12)])
+	_made["flex"] = _creak(rng,.32,343.,216.,.16)
+	_made["tin"] = _bell(rng,.37,[[614.,.48,16.],[977.,.25,21.],[1703.,.30,18.],[3321.,.09,32.]],.43)
+	_made["twang"] = _bell(rng,.216,[[173.,.38,21.],[592.,.38,29.],[1282.,.26,24.]],.238)
+	# No recorded words. The murmur is transmitted through both
+	# diaphragms and takes on the boxy resonance of the small tin.
+	var wire := _murmur(rng,6.,232.,[620.,1720.,2460.])
+	var low := .0
+	var high := .0
+	for i in wire.size():
+		low += .078*(wire[i]-low)
+		high += .42*(wire[i]-high)
+		wire[i] = 1.27*(high-low)+(.23*wire[i-35] if i>=35 else .0)
+	_made["wire"] = wire
+
+
+## The point travels, lifts for a letter and returns with a harder edge.
+func _graphite(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(roundi(1.26 * RATE))
+	for gesture: Array in [[0.04,0.08],[0.14,0.09],[0.25,0.18],[0.46,0.12],[0.65,0.08],[0.76,0.11],[0.92,0.29]]:
+		var start := roundi(gesture[0]*RATE)
+		var size := roundi(gesture[1]*RATE)
+		var low := 0.0
+		var mid := 0.0
+		var level := rng.randf_range(0.14,0.26)
+		for i in size:
+			var u := float(i)/size
+			var grit := rng.randf_range(-1.0,1.0)
+			low += 0.23*(grit-low)
+			mid += 0.75*(grit-mid)
+			out[start+i] = (mid-low)*level*(0.76+0.24*sin(u*7.0))*minf(u*24.0,1.0)*minf((1.0-u)*12.0,1.0)
+	return out
+
+
+## A narrower stream and the rising, hollow resonance of a brass cup.
+func _tea(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var pour := _pour(rng)
+	var phase := 0.0
+	var wobble := 0.0
+	for i in pour.size():
+		var t := float(i)/RATE
+		wobble += (rng.randf_range(-1.0,1.0)-wobble)*0.015
+		var fill := smoothstep(0.03,1.13,t)
+		phase += TAU*(350.0+441.0*fill+118.0*wobble)/RATE
+		var breath := sin(phase)*0.068 + sin(phase*2.08)*0.023
+		pour[i] = pour[i]*0.41 + breath*(0.52+1.8*wobble)*sin(t*PI/1.28)
+	var lip := _bell(rng,0.57,[[785.0,0.35,9.0],[1686.0,0.43,7.0],[2790.0,0.24,10.4]],0.21)
+	return _join([pour,lip])
 
 
 func _join(pieces: Array) -> PackedFloat32Array:
@@ -271,8 +390,9 @@ func _bell(rng: RandomNumberGenerator, seconds: float, tones: Array, loud: float
 		var t := float(i) / RATE
 		low += ((rng.randf() * 2.0 - 1.0) - low) * 0.5
 		out[i] = out[i] * minf(t * 900.0, 1.0) + low * exp(-t * 90.0) * 0.18
-	for i in range(n - int(0.25 * RATE), n):
-		out[i] *= float(n - i) / (0.25 * RATE)
+	var tail := mini(int(0.25 * RATE),n)
+	for i in range(n-tail,n):
+		out[i] *= float(n-i)/tail
 	return out
 
 
@@ -383,4 +503,25 @@ func _murmur(rng: RandomNumberGenerator, seconds: float, pitch: float, tones: Ar
 		low += (v - low) * 0.20
 		# Fades at both ends, so that a repeat does not click.
 		out[i] = low * loud * sin(PI * clampf(u, 0.0, 1.0)) * minf(t * 6.0, 1.0) * minf((seconds - t) * 6.0, 1.0) * 2.6
+	return out
+
+
+## Falling drops, then the higher resonance of the cup as it fills.
+func _pour(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var duration := 1.28
+	out.resize(int(RATE*duration))
+	var low := 0.0
+	for i in out.size():
+		var t := float(i)/RATE
+		low += (rng.randf_range(-1.0,1.0)-low)*0.23
+		out[i] = low*0.37*smoothstep(0.0,0.23,t)*(1.0-smoothstep(0.91,1.18,t))
+	for drop in 140:
+		var when := rng.randf_range(0.05,1.12)
+		var base := int(when*RATE)
+		var pitch := rng.randf_range(530.0,1490.0)*(0.68+0.64*when)
+		var pressure := rng.randf_range(0.015,0.070)
+		for i in int(RATE*0.092):
+			var t := float(i)/RATE
+			out[base+i] += sin(TAU*pitch*t*(1.0+1.04*t))*pressure*exp(-t*52.0)*smoothstep(0.0,0.001,t)
 	return out

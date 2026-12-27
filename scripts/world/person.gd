@@ -2,8 +2,12 @@ extends Node3D
 ## Someone in the story: a dressed figure that can turn its head, walk along a path and see the
 ## child. What a person looks like comes from AssetFactory; what they say comes from the story.
 
+const Arms := preload("res://scripts/world/arms.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const Face := preload("res://scripts/core/face.gd")
 const FamilyPerformance := preload("res://scripts/world/family/performance.gd")
+const Shoes := preload("res://scripts/world/shoes.gd")
+const Stride := preload("res://scripts/world/stride.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 signal arrived
@@ -27,6 +31,8 @@ var walking := false
 var gaze: Variant = null
 var performance := FamilyPerformance.new()
 
+var paper_reader := false
+var _arms: Arms
 var _holder: Node3D
 var _size := 1.0
 # Mouth corners, inner brow lift and brow tension, keyed before translation.
@@ -56,15 +62,20 @@ var _pose_end := 0.0
 
 var _parts: Array[MeshInstance3D] = []
 var _collider: StaticBody3D
+var _face := Face.new()
+var _following := 0.0
+var _rest := Vector2.ZERO
 var _look := Vector2.ZERO
 var _path: Array[Vector3] = []
 var _speed := 1.1
 var _stride := 0.0
+var _steps := Stride.new()
 var _gait := 0.0
 var _turn_to: Variant = null
 var _goal: Variant = null
 var _pace := 0.0
 var _carried: Dictionary = {}
+var _pair: MeshInstance3D
 ## Moved on by the town's clock (go_along), and how far the figure steps out of the child's way.
 var _led := false
 var _aside := 0.0
@@ -72,6 +83,7 @@ var _aside := 0.0
 
 func _init(who: String = "", asset: String = "") -> void:
 	role = who
+	_face.for_role(who)
 	name = who.replace(" ", "")
 	_collider = Solid.post(self, Vector3.ZERO, 0.24, 1.6, Solid.Layer.PEOPLE)
 	if asset != "":
@@ -84,11 +96,14 @@ func wear(asset: String) -> void:
 		return
 	performance.reset()
 	figure = asset
+	_arms = Arms.new() if paper_reader and figure=="reader" else null
+	_rest = Face.resting(asset)
 	if _holder != null:
 		_holder.queue_free()
 	for thing: Node3D in _carried.values():
 		thing.queue_free()
 	_carried.clear()
+	_pair = null
 	_holder = AssetFactory.create(asset)
 	_size = ADULT / float(MODELLED.get(asset, ADULT))
 	_holder.scale = Vector3.ONE * _size
@@ -96,12 +111,31 @@ func wear(asset: String) -> void:
 	_parts.clear()
 	for part: MeshInstance3D in _holder.find_children("*", "MeshInstance3D", true, false):
 		_parts.append(part)
-		part.set_instance_shader_parameter(&"expression", _expression)
+		_face.dress(part, role)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
-	eye = ((neck.position.y if neck != null else 1.4) + 0.12) * _size
+	var height := neck.position.y if neck != null else 1.4
+	_steps.fit(asset,height)
+	eye = (height + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
 	_look = Vector2.ZERO
 	_show_pose()
+
+
+## Shoes stay with the figure through the whole journey. A change of
+## figure (standing up or sitting) requires the other pair of lasts.
+func shod(on: bool) -> void:
+	if on and _pair==null and _holder!=null:
+		_pair = Shoes.pair(figure,eye/_size-0.12)
+		if _pair!=null:
+			_holder.add_child(_pair)
+			_parts.append(_pair)
+			_show_pose()
+	if _pair!=null and _pair.visible!=on:
+		_pair.visible = on
+
+
+func wearing_shoes() -> bool:
+	return _pair!=null and _pair.visible
 
 
 ## Puts something into a figure's hands. `spot` names a point in the figure, or gives one.
@@ -117,18 +151,31 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 		var mark := _holder.find_child(str(spot), true, false) as Node3D
 		at = mark.position * _size if mark != null else Vector3(0, 1.0, 0.3)
 	thing.position = at
+	thing.set_meta("grip",at)
 	thing.rotation_degrees = turn
 	add_child(thing)
 	_carried[what] = thing
-	if what == "bundle":
-		performance.grip = at
 	return thing
+
+
+func held(what: String) -> Node3D:
+	return _carried.get(what)
 
 
 func put_down(what: String) -> void:
 	if _carried.has(what):
 		(_carried[what] as Node3D).queue_free()
 		_carried.erase(what)
+
+
+## Both hands around the tin. Its centre is measured in her own frame.
+func take_tin(at: Vector3, lift: float) -> void:
+	if figure!="girl_up":
+		return
+	if _arms==null:
+		_arms = Arms.new()
+		_arms.for_child()
+	_arms.clasp(at,lift)
 
 
 func stand(at: Vector3, turn_deg: float) -> void:
@@ -202,10 +249,8 @@ func go_along(way: Array[Vector3], metres: float, seconds: float) -> void:
 	if went > 0.0001 and Vector2(ahead.x, ahead.z).length() > 0.001:
 		rotation.y = lerp_angle(rotation.y, atan2(ahead.x, ahead.z), 1.0 - exp(-seconds * 6.0))
 	_pace = went / maxf(seconds, 0.001)
-	if figure in ["girl_up", "elder_up", "mother", "father"]:
-		_stride += performance.step(figure, went, _pace)
-	else:
-		_stride += went * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += went * PI / (_size*_steps.span)
+	performance.crossing = figure in ["girl_up", "elder_up", "mother", "father"]
 
 
 ## Has arrived, or stops for a moment.
@@ -253,6 +298,10 @@ func can_see(point: Vector3, low: bool) -> bool:
 	var far := Vector2(way.x, way.z).length()
 	if far > SIGHT_FAR * (0.62 if low else 1.0):
 		return false
+	# Someone talking to a customer at street level cannot also be
+	# watching the parapets. A deliberate upward glance restores sight.
+	if way.y>1.80 and absf(atan2(way.y,far)+_look.y)>deg_to_rad(17.):
+		return false
 	var off := rad_to_deg(facing().angle_to(Vector3(way.x, 0, way.z))) if far > 0.05 else 0.0
 	if off > (SIGHT_WIDE if far < SIGHT_NEAR else SIGHT_NARROW):
 		return false
@@ -260,14 +309,40 @@ func can_see(point: Vector3, low: bool) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+## A line is spoken: the mouth and lids move with it, and a line that has its own look gets it.
+func speak_pose(words: String, seconds: float, playing := false) -> void:
+	_face.say(words, seconds, playing)
+	phrase(words, seconds)
+
+
+func listen(feeling: String,seconds: float) -> void:
+	_face.listen(feeling,seconds)
+
+
+func fall_quiet() -> void:
+	_face.release()
+	phrase("", 0.0)
+
+
 func phrase(words: String, seconds: float) -> void:
 	react(EXPRESSIONS.get(words, Vector3.ZERO), seconds)
 
 
+## Mouth corners, inner brow lift and brow tension, until `seconds` have passed. Above three
+## quarters of a smile the shoulders begin to laugh.
 func react(pose: Vector3, seconds: float, delay := 0.0) -> void:
 	_pose = pose
 	_pose_time = -delay
 	_pose_end = seconds - delay
+
+
+## What is written for a line comes before what its punctuation suggests. Lids and lips stay alive.
+func _feeling() -> Vector4:
+	var own := smoothstep(0.0, 0.22, _expression.length())
+	var feeling := _face.expression
+	feeling.z = lerpf(feeling.z, _expression.x, own)
+	feeling.w = lerpf(feeling.w, _expression.y - 0.5 * _expression.z, own)
+	return feeling
 
 
 func _process(delta: float) -> void:
@@ -275,13 +350,10 @@ func _process(delta: float) -> void:
 		_pose_time += delta
 		if _pose_time >= _pose_end:
 			_pose = Vector3.ZERO
-		var target := _pose if _pose_time > 0.0 else Vector3.ZERO
-		var next := _expression.move_toward(target, delta * 2.45)
-		if next != _expression:
-			_expression = next
-			for part in _parts:
-				part.set_instance_shader_parameter(&"expression", _expression)
-
+		_expression = _expression.move_toward(_pose if _pose_time > 0.0 else Vector3.ZERO, delta * 2.45)
+	if not _led and absf(_aside)>0.002 and _holder!=null:
+		_aside = lerpf(_aside,0.0,1.0-exp(-delta*5.0))
+		_holder.position.x = _aside
 	if walking:
 		_walk_on(delta)
 	elif _goal != null:
@@ -291,8 +363,9 @@ func _process(delta: float) -> void:
 		rotation.y += clampf(left, -delta * 2.4, delta * 2.4)
 		if absf(left) < 0.02:
 			_turn_to = null
-	_gait = move_toward(_gait, 1.0 if walking else clampf(_pace / 1.1, 0.0, 1.0), delta * 3.5)
+	_gait = move_toward(_gait, 1.0 if walking else smoothstep(0.0,0.45,_pace), delta * 4.75)
 	var want := Vector2.ZERO
+	var following := 0.0
 	var at: Variant = gaze
 	if at is Node3D and is_instance_valid(at):
 		at = (at as Node3D).call("eyes") if (at as Node3D).has_method("eyes") else (at as Node3D).global_position
@@ -300,10 +373,19 @@ func _process(delta: float) -> void:
 		var way: Vector3 = (at as Vector3) - eyes()
 		var side := wrapf(atan2(way.x, way.z) - global_rotation.y, -PI, PI)
 		if absf(side) < 2.3:
+			following = 1.0
 			want = Vector2(clampf(side, -0.95, 0.95), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -0.35, 0.45))
-	_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
 	if visible:
+		_look = _look.lerp(want, 1.0 - exp(-delta * 4.0))
 		performance.advance(delta, eyes(), global_rotation.y, _look, gaze)
+		if performance.attending:
+			following = 1.0
+	_following = lerpf(_following, following, 1.0 - exp(-delta * 4.0))
+	if not visible:
+		return
+	_face.advance(delta)
+	if _arms!=null and paper_reader:
+		_arms.pose(held("newspaper"),_size,delta,_stride,_gait)
 	_show_pose()
 
 
@@ -313,6 +395,7 @@ func _walk_on(delta: float) -> void:
 	var left := to.length()
 	var step := _speed * delta
 	if left <= step + 0.02:
+		_stride += left * PI / (_size*_steps.span)
 		position = _path.pop_front()
 		if _path.is_empty():
 			walking = false
@@ -325,7 +408,7 @@ func _walk_on(delta: float) -> void:
 	step *= clampf(1.15 - absf(turn) * 0.6, 0.25, 1.0)
 	var on := to / left * step
 	position += Vector3(on.x, (_path[0].y - position.y) * step / left, on.z)
-	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += step * PI / (_size*_steps.span)
 
 
 func _keep_up(delta: float) -> void:
@@ -342,21 +425,45 @@ func _keep_up(delta: float) -> void:
 	position += Vector3(to.x, 0, to.z) / left * step + Vector3(0, to.y * minf(step / left, 1.0), 0)
 	var turn := wrapf(atan2(to.x, to.z) - rotation.y, -PI, PI)
 	rotation.y += clampf(turn, -delta * 4.0, delta * 4.0)
-	_stride += step * PI / 0.62 * (1.4 / maxf(eye, 0.6))
+	_stride += step * PI / (_size*_steps.span)
 
 
 func _show_pose() -> void:
 	if _holder == null:
 		return
 	_holder.rotation.y = performance.seat_turn
-	var pose := performance.posture(figure, _gait, _stride)
+	# A sight test still uses the unmodified head turn in facing().
+	var turn := performance.head - _rest * _following
+	var pose := performance.posture(figure, _gait)
+	var bearing := Vector4(turn.x, clampf(turn.y, -0.63, 0.52), pose.x, pose.y)
+	var step := Vector4(_gait, _stride, smoothstep(0.75, 0.93, _expression.x), FamilyPerformance.holds(figure))
+	var feeling := _feeling()
+	if _gait > 0.001:
+		_steps.pose(_stride)
 	for part in _parts:
-		part.set_instance_shader_parameter(&"look", performance.head)
-		part.set_instance_shader_parameter(&"posture", pose)
-		part.set_instance_shader_parameter(&"gait", Vector2(_gait, _stride))
-	if _carried.has("bundle"):
-		performance.bundle(_carried["bundle"], figure == "mother", _aside, _gait, _stride, pose)
+		if _gait > 0.001:
+			part.set_instance_shader_parameter(&"plant_l",_steps.left)
+			part.set_instance_shader_parameter(&"plant_r",_steps.right)
+			part.set_instance_shader_parameter(&"pelvis",_steps.body)
+			if figure=="elder_up":
+				part.set_instance_shader_parameter(&"staff",_steps.staff)
+		if _arms!=null:
+			_arms.apply(part)
+		part.set_instance_shader_parameter(&"look", bearing)
+		part.set_instance_shader_parameter(&"expression", feeling)
+		part.set_instance_shader_parameter(&"gesture", _face.gesture)
+		part.set_instance_shader_parameter(&"gait", step)
 	for thing: Node3D in _carried.values():
+		# The shader moves their shoulders and the mesh gives the child
+		# room. A burden goes with the hands through both movements.
+		var grip: Vector3 = thing.get_meta("grip")
+		var h := grip.y/maxf(eye-0.12*_size,0.1)
+		var up := smoothstep(0.34,1.02,h)
+		var yaw := -0.064*cos(_stride-0.31)*up
+		var along := Vector3(_steps.body.y*_size-grip.z*yaw,_steps.body.x*_size,0.033*up*_size+grip.x*yaw)
+		thing.position = grip+along*_gait+Vector3.RIGHT*_aside
+		if figure == "mother" and thing.name == "bundle":
+			FamilyPerformance.cradle(thing, _gait, _stride)
 		if thing.name == "lantern":
 			thing.rotation.x = 0.10 * _gait * sin(_stride)
 			thing.rotation.z = 0.05 * _gait * cos(_stride)

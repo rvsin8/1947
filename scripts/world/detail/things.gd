@@ -391,7 +391,6 @@ static func rug(kit: Craft, size: Vector2, colors: Array) -> void:
 			var z := (j / 12.0 - 0.5) * size.y
 			var lift := 0.012 + 0.004 * sin(z * 7.0 + x * 3.0)
 			rows.append([Vector3(x, lift, z), Vector3(x + wide, lift + 0.0005, z)])
-		rows.reverse()
 		kit.sheet("cloth", rows, colors[i % colors.size()])
 		x += wide
 		i += 1

@@ -1,12 +1,15 @@
 extends RefCounted
 ## A direction to a figure lasts only until the next one. It can move the mesh,
 ## never the Person, its collision body, its gaze or its idea of where the child is.
+## Where the feet come down is Stride's business, lids and lips are Face's.
 
 var seat_turn := 0.0
 var head := Vector2.ZERO
 var shoulders := Vector2.ZERO
-var grip := Vector3.ZERO
+## True on the family's way to the station: they carry what they own.
 var crossing := false
+## True while the head follows something, so that the face and not the crown points at it.
+var attending := false
 
 var _target: Variant = null
 var _then: Node3D
@@ -29,6 +32,7 @@ func release() -> void:
 func reset() -> void:
 	release()
 	crossing = false
+	attending = false
 	seat_turn = 0.0
 	_acting = false
 	head = Vector2.ZERO
@@ -56,6 +60,7 @@ func advance(delta: float, eyes: Vector3, yaw: float, look: Vector2, gaze: Varia
 			cue(_then, 1.12)
 		else:
 			release()
+	attending = false
 	if not _acting:
 		head = look
 		if _target == null and seat_turn == 0.0:
@@ -68,6 +73,7 @@ func advance(delta: float, eyes: Vector3, yaw: float, look: Vector2, gaze: Varia
 		aim = Vector2(0.0, 0.10)
 		at = _point(gaze)
 	if at != null:
+		attending = true
 		var way: Vector3 = at - eyes
 		var side := wrapf(atan2(way.x, way.z) - yaw - seat_turn, -PI, PI)
 		var down := -atan2(way.y, Vector2(way.x, way.z).length())
@@ -82,50 +88,19 @@ func advance(delta: float, eyes: Vector3, yaw: float, look: Vector2, gaze: Varia
 		head = look
 
 
-## One step per half-turn. A hurried step lengthens before the cadence picks up.
-func step(figure: String, metres: float, speed: float) -> float:
-	var length := 0.62
-	match figure:
-		"girl_up":
-			length = 0.37
-		"elder_up":
-			length = 0.49
-		"mother":
-			length = 0.54
-	crossing = true
-	return metres * PI / (length * clampf(0.79 + 0.17 * speed, 0.80, 1.25))
+## Shoulder turn and lean. Mother walks into the weight on her arm.
+func posture(figure: String, gait: float) -> Vector2:
+	if crossing and figure == "mother":
+		return shoulders + Vector2(0.078, 0.042) * gait
+	return shoulders
 
 
-func posture(figure: String, gait: float, stride: float) -> Vector4:
-	var pose := Vector4(shoulders.x, shoulders.y, 0.0, 0.0)
-	if figure == "elder" and shoulders != Vector2.ZERO:
-		pose.w = -1.0
-	if not crossing or gait < 0.001:
-		return pose
-	pose.w = 1.0
-	# Over the planted foot. Grandfather has to bring his weight over before lifting.
-	if figure == "elder_up":
-		pose.w = 2.0
-		pose.z = -0.044 * gait * cos(stride + 0.25)
-	elif figure == "mother":
-		pose.z = -0.022 * gait * cos(stride)
-		pose.x += 0.078 * gait
-		pose.y += 0.042 * gait
-	else:
-		pose.z = -0.014 * gait * cos(stride)
-	return pose
+## Which hand must stay where it is when the shoulders move: Grandfather's, on his stick.
+static func holds(figure: String) -> float:
+	return 1.0 if figure == "elder" else (2.0 if figure == "elder_up" else 0.0)
 
 
-## The knot rides in the crook of her arm, with the same give-way offset as her dress.
-func bundle(thing: Node3D, mother: bool, aside: float, gait: float, stride: float, pose: Vector4) -> void:
-	var at := grip
-	at.x += aside
-	if crossing:
-		at.x += pose.z + 0.07 * sin(stride) * gait * grip.z
-		at.y += gait * (0.016 * cos(2.0 * stride) - 0.012)
-		at.z += 0.020 * gait
-	if mother:
-		at.x += 0.037
-		at.z -= 0.025
-		thing.rotation.z = -0.12 - 0.032 * gait * cos(stride)
-	thing.position = at
+## The knot rides in the crook of Mother's arm, not in front of her.
+static func cradle(thing: Node3D, gait: float, stride: float) -> void:
+	thing.position += Vector3(0.037, 0.0, -0.025)
+	thing.rotation.z = -0.12 - 0.032 * gait * cos(stride)

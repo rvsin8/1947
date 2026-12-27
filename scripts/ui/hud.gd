@@ -17,6 +17,7 @@ var captions: CaptionDisplay
 var lids: Eyelids
 ## The line on screen, for tests and for the debug page.
 var spoken := ""
+var original := ""
 var aim_text := ""
 var hint_text := ""
 var prompt_text := ""
@@ -67,10 +68,12 @@ func _ready() -> void:
 	_dot = Panel.new()
 	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var round_dot := StyleBoxFlat.new()
-	round_dot.bg_color = Color(Lettering.CREAM, 0.75)
+	round_dot.bg_color = Color(0.1,0.045,0.013,0.17)
+	round_dot.border_color = Color(Lettering.CREAM, 0.78)
+	round_dot.set_border_width_all(1)
 	round_dot.set_corner_radius_all(4)
 	_dot.add_theme_stylebox_override("panel", round_dot)
-	_dot.custom_minimum_size = Vector2(5, 5)
+	_dot.custom_minimum_size = Vector2(8, 8)
 	_dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_screen.add_child(_dot)
 
@@ -149,6 +152,7 @@ func show_play(on: bool) -> void:
 
 ## One spoken line. `who` may be empty for the child's own thoughts.
 func say(who: String, text: String, seconds: float) -> void:
+	original = text
 	spoken = text if who == "" else "%s: “%s”" % [who, text]
 	_spoken_for = seconds
 	_spoken_left = seconds
@@ -157,6 +161,7 @@ func say(who: String, text: String, seconds: float) -> void:
 ## Somebody is talking, but it cannot be made out.
 func murmur(seconds: float) -> void:
 	if _spoken_left <= 0.1 or spoken == "( voices )":
+		original = ""
 		spoken = "( voices )"
 		_spoken_for = seconds
 		_spoken_left = seconds
@@ -224,7 +229,8 @@ func plate(text: String) -> void:
 	for old in _plate_home.get_children():
 		old.queue_free()
 	_plate = Lettering.plate(text)
-	_plate.position = Vector2(-600, 62.0 * Lettering.grow)
+	_plate.position = Vector2(0, 62.0 * Lettering.grow)
+	_plate.modulate.a = 0.0
 	_plate_home.add_child(_plate)
 	_plate_age = 0.0
 
@@ -237,7 +243,7 @@ func attend(amount: float) -> void:
 func _process(delta: float) -> void:
 	_spoken_left = maxf(_spoken_left - delta, 0.0)
 	var a := minf(_spoken_left / FADE, 1.0) * minf((_spoken_for - _spoken_left) / 0.18 + 0.15, 1.0)
-	captions.show_caption(spoken if _spoken_left > 0.0 else "", a)
+	captions.show_caption(spoken if _spoken_left > 0.0 else "", a, original if _spoken_left > 0.0 else "")
 	if _spoken_left <= 0.0:
 		spoken = ""
 
@@ -258,7 +264,7 @@ func _process(delta: float) -> void:
 
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible
-	_centre(_prompt, _screen.size.y * 0.5 + 60.0)
+	_centre(_prompt, _screen.size.y * 0.65)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)
@@ -272,7 +278,8 @@ func _process(delta: float) -> void:
 	if _plate_age >= 0.0 and is_instance_valid(_plate):
 		_plate_age += delta
 		var out := smoothstep(0.0, 0.8, _plate_age) * (1.0 - smoothstep(6.0, 6.8, _plate_age))
-		_plate.position.x = (out - 1.0) * (_plate.size.x + 8.0)
+		_plate.modulate.a = out
+		_plate.position.y = maxf(62.0 * Lettering.grow, _aim_box.position.y + _aim_box.size.y + 8.0 if _aim_box.visible else 0.0)
 		if _plate_age > 7.0:
 			_plate_age = -1.0
 			_plate.queue_free()

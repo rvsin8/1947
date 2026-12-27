@@ -13,6 +13,7 @@ const NAMES := {
 	"mother": "Mother",
 	"father": "Father",
 	"sister": "Little sister",
+	"noor": "Noor",
 	"neighbour": "Neighbour",
 	"keeper": "Shopkeeper",
 	"lampman": "Lampman",
@@ -22,19 +23,35 @@ const NAMES := {
 	"teaman": "Tea seller",
 	"driver": "Engine driver",
 	"porter": "Porter",
-	"child": "Me",
+	"leela": "Leela",
+	"dyer": "Bashir",
+	"sakina": "Sakina",
+	"baldev": "Baldev",
+	"runner": "Runner",
+	"naseem": "Naseem",
+	"seller": "Fruit seller",
+	"runner_far": "A voice in the crowd",
+	"aunty": "Masi",
+	"voice": "Behind the door",
+	"child": "Kiran",
 	"narrator": "",
 }
 
 const PLATES := {
-	"july": "JULY 1947, 5:45 PM",
+	"july": "LAHORE   ·   25 JULY 1947, 5:45 PM",
 	"bundle": "SUNDAY, 10 AUGUST 1947",
-	"train": "WEDNESDAY, 13 AUGUST 1947, 7:00 AM",
+	"train": "WEDNESDAY, 13 AUGUST 1947",
 	"august": "14 AUGUST 1947 — LAHORE",
 	"line": "SUNDAY, 17 AUGUST 1947",
 	"preview_july": "PREVIEW: JULY 1947 (F9: back)",
 	"preview_august": "PREVIEW: 14 AUGUST 1947 (F9: back)",
 }
+
+## Use the same whole minute as the three clocks at the station.
+static func morning_time(minute: float) -> String:
+	var elapsed := clampi(floori(minute), 420, 520)
+	return "%d:%02d AM" % [elapsed / 60, elapsed % 60]
+
 
 ## The parts of the story, as the cover names the one that is kept.
 const PARTS := {
@@ -48,6 +65,9 @@ const PARTS := {
 	"train": "The morning train",
 	"august": "14 August",
 	"line": "The line",
+	"passage": "The canal and the cart road",
+	"crossing": "Amritsar • The third door",
+	"after": "Amritsar • The shop book",
 }
 
 ## What the child has to do, in the child's words.
@@ -56,7 +76,8 @@ const AIMS := {
 	"whisper": "Someone is whispering at the lane door. Get close without being seen.",
 	"handkerchief": "Go to Mother.",
 	"knot": "Tie what you heard into the handkerchief.",
-	"errand_out": "Buy salt and matches at the corner shop.",
+	"errand_out": "Buy salt and matches before the shop shuts at half past six.",
+	"borrow": "Ask at the door opposite ours, or take the coins home to Mother.",
 	"errand_back": "Take the salt and the matches home to Mother.",
 	"tell": "Tell Father one thing you heard, or nothing.",
 	"pack": "Choose three things and lay them in the cloth. (%d of 3)",
@@ -85,11 +106,16 @@ const TALKS := {
 		"open": true,
 		"repeats": false,
 		"lines": [
-			["father", "They have named the day. They have not named the line."],
-			["grandfather", "Lines on paper. I have seen four faces on the rupee, and not one of them asked me to leave my house."],
+			["father", "They have named the day."],
+			["mother", "And the paper put Lahore in West Punjab. I saw it."],
+			["father", "Until the commission draws the line. Read the small type too."],
+			["mother", "Your brother says the League got what it asked for. He says we should go now."],
+			["grandfather", "Your brother used to vote Unionist. He liked a government with room for an argument."],
+			["mother", "There was room in this house for one, too."],
+			["grandfather", "How many times have they changed the face on the rupee?"],
 			["grandfather", "Nobody will have to move.", "no_one_moves", W],
 			["mother", "How can you know that?"],
-			["grandfather", "Because the rulers changed before, and nobody had to.", "no_one_moves", C],
+			["grandfather", "The face on the coin changed. Our house stayed ours.", "no_one_moves", C],
 			["mother", "When was that?"],
 			["grandfather", "When I was young.", "no_one_moves", T],
 			["father", "You are not young now."],
@@ -322,7 +348,8 @@ const SCENES := {
 		["mother", "Four corners. My mother tied what she must not forget into them. So do I."],
 	],
 	"give_after": [
-		["mother", "The door is open. Go on."],
+		["mother", "He shuts at half past six. Go on."],
+		["sister", "Noor's at her window. If you go up the ladder, tell her it's my turn."],
 	],
 	"buy": [
 		["keeper", "Salt. And matches."],
@@ -336,19 +363,55 @@ const SCENES := {
 	"buy_coin": [
 		["keeper", "As you like. She will be surprised."],
 	],
+	"buy_early": [
+		["keeper", "Keep the matches out of the salt. Last time your mother sent them back."],
+	],
 	"buy_after": [
-		["lampman", "It is getting late. I am going."],
 		["keeper", "I am closing too. Go home, child, and do not stop."],
 	],
 	"deliver": [
 		["mother", "Salt. Matches. Good."],
 		["father", "You were gone a long time. What does the lane say?"],
 	],
+	"neighbour_salt": [
+		["neighbour", "Low and twice. Your mother showed you."],
+		["child", "Have you any salt to spare? And a match?"],
+		["neighbour", "Open your palm. Wait. You'll lose it all."],
+		["neighbour", "Here. A twist of paper, two matches."],
+		["child", "Mother gave me money."],
+		["neighbour", "Then you can pay me."],
+		["neighbour", "One onion, when you have one. The little purple kind."],
+	],
+	"deliver_borrowed": [
+		["child", "I brought the money back. The salt's from next door."],
+		["mother", "What do we owe her?"],
+		["child", "A purple onion."],
+		["mother", "That's lucky. She's still got my knife."],
+	],
+	"deliver_empty": [
+		["child", "He'd put up the shutter. Here are your coins."],
+		["mother", "We'll light the stove from next door. Bring me the pickle jar."],
+		["sister", "There's only the water left."],
+		["mother", "Taste a drop."],
+		["sister", "Salt!"],
+	],
 	"deliver_chickpeas": [
 		["sister", "Are those for me? I will eat half of them. The other half is for when it is needed."],
 	],
 	"deliver_coin": [
 		["mother", "And a coin. You could have kept quiet about it."],
+	],
+	"tell_paper": [
+		["child", "The man said the line was decided."],
+		["child", "It did say Lahore. But there was an ‘until’."],
+		["father", "Where?"],
+		["child", "In the crease."],
+		["father", "I read that sheet at breakfast. I never opened it."],
+	],
+	"old_paper": [
+		["child", "He left out a word. Until. Until they decide."],
+		["father", "Yes. I went to look at the list again."],
+		["father", "I put my finger on our name. As if I could hold it there."],
 	],
 	"tell_nothing": [
 		["father", "Nothing. That is also an answer."],
@@ -518,25 +581,25 @@ const SCENES := {
 		["mother", "Tonight it has passed."],
 	],
 	"line_home": [
-		["narrator", "The radio read out names for a long time: rivers, and districts, and villages. Nobody in the courtyard knew all of them."],
-		["father", "So now there is a line."],
+		["narrator", "I could hear the radio through the wall. Father kept reading the newspaper aloud, louder and louder."],
+		["father", "Now it is public. Lahore in Pakistan. Amritsar in India."],
 		["sister", "On which side of it are we?"],
 		["father", "On this one."],
 		["mother", "My sister is on the other. She is one train away."],
 		["grandfather", "She was one train away last week, too."],
-		["mother", "She will want to come to us. I have one card, and it has room for three lines."],
+		["mother", "She'll be asking about us at the station. I have one card. Three lines."],
 	],
 	"line_carts": [
 		["narrator", "There was no radio by the carts. The names came from mouth to mouth, and some of them were lost on the way."],
-		["father", "So now there is a line."],
+		["father", "Now it is public. Lahore in Pakistan. Amritsar in India."],
 		["sister", "On which side of it are we?"],
 		["father", "That depends on where this cart stops."],
-		["mother", "My sister does not know that we have left. She will come and look for us in our lane."],
+		["mother", "My sister will be asking for us by the name of our lane. How will anybody find us here?"],
 		["mother", "I have one card, and it has room for three lines."],
 	],
 	"line_card": [
 		["mother", "You write it, child. Nobody has listened to this lane as you have."],
-		["mother", "But look round first. Write only what she can walk on."],
+		["mother", "Look round first. Somebody might act on what you write."],
 	],
 	"card_what": [
 		["mother", "What does she have to know first?"],
@@ -601,7 +664,7 @@ const CARD := {
 		"shut": "The dyers' gate is nailed shut. Do not count on it.",
 		"door": "The door across from ours makes no sound. Knock low, twice.",
 		"road": "The station road is open by day. When it gets dark, they shut it.",
-		"still": "If the noise comes: lamp out, door barred, sit still.",
+		"still": "If the noise comes, put out the lamp and bar the door. Sit still.",
 		"well": "We are well. All five of us.",
 	},
 	"how": {
@@ -623,35 +686,36 @@ const LEAVE_OUT := "(Leave this line empty.)"
 ## a word about how the child knew ("bare").
 const AFTER_CARD := {
 	"gate": {
-		"whole": "The card took twelve days. My aunt saw the day on it, and asked at the corner before she trusted the gate. It was nailed shut.",
-		"undated": "My aunt came to the dyers' gate with two children and a bundle. On the card, the bar still lifted.",
+		"whole": "Masi read the date and asked a man who'd left after us. He drew the gate for her on a flour sack and put in all three nails.",
+		"undated": "Masi showed a carter the line about the bar. He'd been there on Sunday. For a long time neither of them could make out which news was the older.",
 	},
 	"shut": {
-		"whole": "My aunt wrote back that it was the first card that summer to say what was not possible. She did not even try the gate.",
-		"undated": "My aunt read that the gate was shut, and wondered since when. She went and looked. It cost her a day.",
-		"bare": "My aunt read that the gate was shut, and not who said so. She went and looked. It cost her a day.",
+		"whole": "Masi crossed the dyers' gate off her list. She had made a list of all the places where somebody might have seen us.",
+		"undated": "Masi knew the gate was nailed shut. She went on asking which side of it we had been on.",
+		"bare": "Masi had written a question in the margin. Who saw the nails?",
 	},
 	"door": {
-		"whole": "In September my aunt knocked across from our door, low, and twice. It made no sound.",
-		"undated": "There was no day on the card. My aunt did not know whether the door was still so quiet. She knocked all the same, low, and twice.",
-		"bare": "My aunt knew of a door, but not how we knew of it. She stood before it for a long time. Then she knocked, low, and twice.",
+		"whole": "When Masi found someone who knew our lane, she asked about the woman across from us. He knew the door by its colour.",
+		"undated": "Masi tried two low knocks on her own door, to find out if you could hear them from the back room.",
+		"bare": "Masi remembered the neighbour as a girl who used to come for buttermilk. She asked me whether it was the same girl.",
 	},
 	"road": {
-		"whole": "My aunt saw the day on the card, counted, and asked again at the station. The road was shut that week. She came in the next.",
-		"undated": "The card said that the road was open. My aunt set out on the day it came. They turned her back, and she had to begin again.",
-		"bare": "The card did not say who had walked that road. My aunt went on asking until she found somebody who had.",
+		"whole": "Masi counted the days since the lampman had walked to the station. Every time she met a train she had to add another day.",
+		"undated": "The card said the road was open. Masi was at the station before the first train. She came home with the same two tiffins she'd taken.",
+		"bare": "The card didn't say who had walked that road. Masi went on asking until she found somebody who had.",
 	},
 	"still": {
-		"whole": "My aunt put out her lamp and barred her door, twice that autumn. She wrote to us each time it was over.",
-		"undated": "My aunt put out her lamp and barred her door. She did not know how long ago that had last helped anybody.",
-		"bare": "My aunt put out her lamp and barred her door. She did not know whether that had ever helped anybody.",
+		"whole": "Masi told me she'd done the same in Amritsar. We compared the little noises you could hear in a house once the lamp went out.",
+		"undated": "Masi counted back to the last night she'd sat with her lamp out. She wondered if we had all been awake together.",
+		"bare": "There was no name beside the advice about the lamp. Masi knew her sister.",
 	},
 	"well": {
-		"whole": "My aunt wrote back that she had read one word of the card every evening. The word was “five”.",
-		"undated": "My aunt read that we were well, and did not know when that had been. She wrote back the same day and asked.",
+		"whole": "There was a soft place in the card where my aunt had run a finger over the word “five”.",
+		"undated": "Masi knew that we were well. She didn't know when that had been. She kept the card with that day's paper.",
 	},
 }
-const AFTER_CLAIM := "I had written that I had seen it myself. My aunt trusted that line more than the other two. I never told her."
+const AFTER_CLAIM := "I had written that I had seen it myself. That was the line Masi trusted. I let her go on trusting it."
+
 
 ## Three of these fit into the cloth: what each is called, and what is said when the child picks it up.
 const THINGS := {
@@ -721,6 +785,28 @@ const SISTER := {
 
 ## People in the lane on 10 August: what they ask, what they say to the blankets, what they make of
 ## something that the child knows only by half, and what they say afterwards.
+const IN_THE_MARGIN := {
+	"until": [
+		["neighbour","Was that your red pencil round ‘until’?"],
+		["child","I borrowed it."],
+		["neighbour","I've a whole shelf of those. Until it rains. Until your uncle comes back."],
+		["neighbour","Until we need the good flour."],
+		["child","And when is that?"],
+		["neighbour","Today. Come over when you smell it."],
+	],
+	"lahore": [
+		["neighbour","Somebody put a little red fence round Lahore."],
+		["child","It was me."],
+		["neighbour","Where have you put the gate? My sister has to come in from Amritsar."],
+		["child","Give it back. I'll rub a bit out."],
+		["neighbour","Just the width of a tonga. She brings a great deal of luggage."],
+	],
+	"secret": [
+		["neighbour","Come the way your mother does. Knock low, twice."],
+		["neighbour","I oiled that hinge myself. You won't hear a sound."],
+	],
+}
+
 const GOODBYES := {
 	"carter": {
 		"asks": [
@@ -759,7 +845,7 @@ const IN_OTHER_WORDS := {
 	"station_road": ["The station road is open, with soldiers along it.", "The carter's cousin wrote it in a letter."],
 	"road_shut": ["The station road is shut at night.", "The lampman was turned back there himself."],
 	"line_known": ["The line is already decided.", "The newspaper said that someone in an office had said so."],
-	"no_one_moves": ["Nobody will have to move.", "Grandfather says so. Rulers changed before, and nobody had to."],
+	"no_one_moves": ["Nobody will have to move.", "The face on the rupee changed. His house stayed his."],
 	"noise_passes": ["Lamp out, door barred, sit still. It passes before first light.", "My mother and father sat through it themselves."],
 	"he_stays": ["Grandfather means to stay behind when we go.", "He told Mother so himself."],
 }
@@ -1010,20 +1096,21 @@ const ENDINGS := {
 		"text": "We did not go anywhere. We sat close together in the dark and kept still, and it went past.\n\nAt first light Father took the bar off the door, and we looked out.",
 	},
 }
-const LAST_WORDS := "The line was shown to the public on 17 August 1947, two days after the new countries began. Millions of people crossed it, in both directions."
+const LAST_WORDS := "The Punjab boundary was published on 17 August 1947. Lahore was in Pakistan. Amritsar was in India. Millions crossed in both directions."
 
-const OTHER_WAYS := "There were other ways through that night. “Continue” on the cover goes back to its beginning."
+const CROSSINGS := "Muslim families travelled west from East Punjab. Hindu and Sikh families travelled east from West Punjab. People were driven out of homes on both sides. Some of their neighbours helped them leave safely. Others took part in the violence."
+const OTHER_WAYS := "The family, the two neighbourhoods and their registers are fictional. The times and distances of the journey are compressed. These are imagined memories."
 
 const CREDITS: Array[String] = [
-	"A story about what people know, how they know it, and when. The family, the neighbours and the lane are invented.",
-	"No real person speaks in it. Every historical claim still waits for a source: data/historical_claims.json",
+	"For the people who left, the people who stayed, and the people who kept their stories.",
+	"The train timetable and individual journeys are fictional. Historical notes accompany the game.",
 	"",
-	"Cover: after a photograph by Margaret Bourke-White, Delhi, 1947",
-	"Painted scenes and reference pictures: supplied by the project owner",
-	"Bodies: MakeHuman base mesh, shapes and skeleton (CC0). Clothes, turbans, hair and fabrics made for this game",
-	"Map data: Natural Earth (public domain); Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA, U.S. Geological Survey)",
-	"Lettering: Crimson Pro, Archivo Narrow, Source Sans 3 (SIL Open Font License)",
-	"All sounds are generated while you play. Made with the Godot Engine",
+	"Cover illustration made with OpenAI image generation for this edition",
+	"Background reading includes the Partition Museum, Amritsar and Delhi",
+	"The figures use MakeHuman meshes, shapes and skeleton (CC0). The clothing, hair and fabrics were made for this game.",
+	"The map uses Natural Earth data and Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA and U.S. Geological Survey).",
+	"Set in Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License).",
+	"The soundscape was composed procedurally. Built in the Godot Engine.",
 ]
 
 ## Hints about the controls, shown when they are first needed.

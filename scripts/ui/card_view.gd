@@ -67,7 +67,7 @@ func _lay_out() -> void:
 	_card.position = Vector2((_root.size.x - _card.size.x) * 0.5, minf(_root.size.y * 0.085, 60.0) / Lettering.grow / Lettering.grow).round()
 
 
-func write(row: int, words: String) -> void:
+func write(row: int, words: String, already := false) -> void:
 	var line := _rows[row]
 	var size := Lettering.grown(SIZE)
 	var face := line.get_theme_font("font")
@@ -75,7 +75,7 @@ func write(row: int, words: String) -> void:
 		size -= 1
 	line.add_theme_font_size_override("font_size", size)
 	line.text = words
-	line.visible_ratio = 0.0
+	line.visible_ratio = 1.0 if already else 0.0
 
 
 func put_away() -> void:

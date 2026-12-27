@@ -10,7 +10,7 @@ extends SceneTree
 const CHECKS := "res://tests/checks.gd"
 ## A group that goes on for longer than this, or after a script error for longer than that, in steps
 ## of the game's clock, has got stuck.
-const TOO_LONG := 20 * 60 * 60
+const TOO_LONG := 40 * 60 * 60
 const AFTER_ERROR := 90 * 60
 
 var passed := 0
@@ -21,6 +21,8 @@ var complaints := Complaints.new()
 var _group := ""
 var _steps := 0
 var _steps_since_error := 0
+var _last_frame := 0
+var _headless := false
 
 
 ## Listens to the engine's errors, script errors included. Warnings are left out.
@@ -46,6 +48,7 @@ class Complaints extends Logger:
 
 
 func _initialize() -> void:
+	_headless = DisplayServer.get_name()=="headless"
 	OS.add_logger(complaints)
 	process_frame.connect(_watch)
 	_run()
@@ -53,6 +56,15 @@ func _initialize() -> void:
 
 ## A script error can cut a test short without a word. Then the run ends here instead of waiting forever.
 func _watch() -> void:
+	# With rendering disabled the main thread can advance thousands of
+	# physics frames a second, filling Jolt's worker queue even with a
+	# single body. Allow workers to return jobs between those bursts.
+	# This neither changes the fixed timestep nor delays the shipped game.
+	if _headless:
+		var left := 760-(Time.get_ticks_usec()-_last_frame)
+		if left>0:
+			OS.delay_usec(left)
+		_last_frame = Time.get_ticks_usec()
 	_steps += 1
 	_steps_since_error = _steps_since_error + 1 if complaints.broken else 0
 	# The unskipped July replay now includes two extra lines while hiding.
@@ -65,14 +77,27 @@ func _watch() -> void:
 	_report()
 
 
+## A dependency can fail to compile while Godot still returns a script
+## object for its caller. Never discard errors on the way into a group.
+func _engine_errors() -> bool:
+	var notes := complaints.take()
+	for words in notes:
+		check(false,"the engine reported: "+words)
+	return not notes.is_empty()
+
+
 func _run() -> void:
 	await process_frame
 	var script := load(CHECKS) as GDScript
-	if script == null or not script.can_instantiate():
+	if _engine_errors() or script == null or not script.can_instantiate():
 		check(false, "%s cannot be read by the engine" % CHECKS)
 		_report()
 		return
 	var checks: RefCounted = script.new(self)
+	if _engine_errors() or checks==null:
+		check(false,"could not initialise the test groups")
+		_report()
+		return
 	var wanted := OS.get_cmdline_user_args()
 	for name in wanted:
 		if not name in checks.GROUPS:
@@ -87,17 +112,24 @@ func _run() -> void:
 		complaints.broken = false
 		var began := Time.get_ticks_msec()
 		var before := failed.size()
-		complaints.take()
+		if _engine_errors():
+			_report()
+			return
 		print("== ", name)
 		await checks.call(name)
 		await checks.end_game()
-		for words in complaints.take():
-			check(false, "the engine reported: " + words)
+		_engine_errors()
 		print("   %s, %.1f s" % ["fine" if failed.size() == before else "%d FAILED" % (failed.size() - before), (Time.get_ticks_msec() - began) / 1000.0])
+	# AudioServer frees retired players after the next few real mix cycles.
+	# Fixed-fps tests may finish hundreds of frames in a single audio buffer.
+	OS.delay_msec(145)
+	for i in 4:
+		await process_frame
 	_report()
 
 
 func _report() -> void:
+	_engine_errors()
 	process_frame.disconnect(_watch)
 	print("\n%d checks passed, %d failed" % [passed, failed.size()])
 	for f in failed:

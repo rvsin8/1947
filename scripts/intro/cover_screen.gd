@@ -3,6 +3,7 @@ extends Control
 
 signal begun
 signal morning
+signal places
 signal continued
 signal quitted
 
@@ -98,6 +99,7 @@ func _build_menu() -> void:
 		_first = _begin
 	_morning = MenuKit.button(Text.PARTS["train"], func() -> void: _on_begin(_morning, morning))
 	list.add_child(_morning)
+	list.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	list.add_child(MenuKit.button("Credits", _open_credits))
 	if not Controls.in_browser:
@@ -176,7 +178,18 @@ func _ink(item: Button) -> void:
 func _place_menu() -> void:
 	var centre := Vector2(_corner.size.x * 0.66, _corner.size.y * 0.54)
 	_menu.position = (centre - _menu.size * 0.5).floor()
-	_menu.position.y = minf(_menu.position.y, _corner.size.y * 0.89 - _menu.size.y)
+	# A tall menu with Continue needs the space beside a page marker.
+	# Keep the title and the last line clear even on a small phone.
+	var last := _corner.size.y - _menu.size.y
+	var title := 110.0 + _subtitle.get_combined_minimum_size().y
+	_menu.position.y = clampf(_menu.position.y, minf(title,last-8.0), maxf(title,last-_corner.size.y*0.11))
+	if Lettering.corner != Vector2.ZERO:
+		var top := last - Lettering.corner.y - 8.0
+		if top >= title:
+			_menu.position.y = minf(_menu.position.y, floorf(top))
+		else:
+			var remaining := _corner.size.x - Lettering.corner.x - 8.0
+			_menu.position.x = minf(_menu.position.x, floorf(remaining - _menu.size.x))
 
 
 func clear_corner() -> void:
@@ -289,6 +302,6 @@ func _frame() -> void:
 	for l: Label in [_title, _subtitle]:
 		l.position.x = size.x * 0.66 - w * 0.5
 		l.size.x = w
-	var high := minf(size.y * 0.13, _menu.position.y - 156.0)
+	var high := minf(size.y * 0.13, _menu.position.y - 108.0 - _subtitle.get_combined_minimum_size().y)
 	_title.position.y = maxf(2.0, high)
 	_subtitle.position.y = _title.position.y + 100.0

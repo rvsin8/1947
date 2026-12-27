@@ -26,10 +26,10 @@ const IN_CORNER := "in_corner"
 
 
 ## Measures the window. Whatever is lettered afterwards can be read, and tapped, on this screen.
-static func fit_to(window: Window) -> void:
+static func fit_to(window: Window, touch_layout := false) -> void:
 	across = window.get_visible_rect().size.x
 	var unit := minf(window.size.x / 1280.0, window.size.y / 720.0) / maxf(DisplayServer.screen_get_scale(), 1.0)
-	grow = clampf(0.72 / maxf(unit, 0.01), 1.0, 1.45) if Controls.hand_held() else 1.0
+	grow = clampf(0.72 / maxf(unit, 0.01), 1.0, 1.45) if touch_layout or Controls.hand_held() else 1.0
 
 
 ## Asks the browser's page about the lower right corner. True if the answer has changed.

@@ -61,6 +61,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		Lettering.fit_to(get_window())
 		_watch_corner())
+	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
+		add_child(preload("res://scripts/world/landmarks/benchmark.gd").new())
+		return
 	get_viewport().disable_3d = true
 	_show_cover()
 	stage = _playing(LahoreStage.new(), "Stage")
@@ -106,6 +109,7 @@ func _show_cover() -> void:
 		cover.unreadable = SaveGame.has_files()
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
+	cover.places.connect(_visit)
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(_close_game)
 	_cover_layer.add_child(cover)
@@ -260,6 +264,30 @@ func _leave() -> void:
 	_drop_story()
 	_show_cover()
 	_build_world()
+
+
+## A visit has its own time. The save on the cover stays in place.
+func _visit() -> void:
+	if _closing:
+		return
+	_closing = true
+	if is_instance_valid(audio):
+		audio.quiet()
+		await get_tree().create_timer(.14,true,false,true).timeout
+	get_tree().auto_accept_quit = true
+	get_tree().change_scene_to_file("res://scenes/landmark_review.tscn")
+
+
+func touch_active() -> bool:
+	return _wants_mouse()
+
+
+func touch_cloth() -> bool:
+	return story != null and story.knots_given()
+
+
+func touch_prompt() -> bool:
+	return hud != null and hud.prompt_text != "" and player.can_look
 
 
 # ---------------------------------------------------------------- pausing and the F keys

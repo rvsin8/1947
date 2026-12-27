@@ -67,8 +67,7 @@ func _process(_delta: float) -> void:
 
 
 func _show_or_hide() -> void:
-	var on: bool = Controls.touching() and game.at == game.PLAY and game.pause == null \
-			and game.story != null and not game.story.choosing() and not game.story.reading()
+	var on: bool = Controls.touching() and game.touch_active()
 	if not on:
 		if _sheet.visible:
 			let_go()
@@ -86,14 +85,14 @@ func _show_or_hide() -> void:
 
 ## The handkerchief is Mother's until she gives it.
 func is_offered(action: String) -> bool:
-	return action != "handkerchief" or game.story.knots_given()
+	return action != "handkerchief" or game.touch_cloth()
 
 
 ## The button would do something, or is doing it.
 func is_lit(action: String) -> bool:
 	match action:
 		"use":
-			return game.hud.prompt_text != "" and game.player.can_look
+			return game.touch_prompt()
 		"crouch_toggle":
 			return game.player.crouching
 	return false

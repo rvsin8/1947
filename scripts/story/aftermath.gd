@@ -42,6 +42,13 @@ static func shops(doings: Doings) -> Array[String]:
 			out.append("In Amritsar I taught my sister to be the telephone exchange. When I asked for our roof, she wanted to know which one.")
 		"late":
 			out.append("I could hear the empty tin knocking on the wood of Noor's window. The thread was still good.")
+	match doings.measure:
+		"mark":
+			out.append("On our door in Lahore there were three of us. I could have picked out Salma's height with my eyes shut. The pencil had caught in a nick in the wood.")
+		"spool":
+			out.append("I brought Salma's height back to Amritsar in my pocket. A piece of blue thread, with a knot where her feet went.")
+		"declined":
+			out.append("I always wondered which way Noor opened her shutters. I hoped the mark was on the inside, where Salma could see it.")
 	match doings.fold:
 		"until":
 			out.append("I put a ring round ‘until’. At school in Amritsar I found the same word in the first line of a sum. I drew the ring again.")

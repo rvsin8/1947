@@ -86,8 +86,16 @@ func connected() -> bool:
 	return phase in ["hello","choose","answer","again"]
 
 
+func _remaining(s: Node) -> float:
+	return SUPPER-s.shops.elapsed
+
+
+func _waiting(s: Node) -> bool:
+	return s.doings.number==""
+
+
 func _in(s: Node) -> bool:
-	return s.shops.elapsed<SUPPER or connected()
+	return _remaining(s)>0. or connected()
 
 
 func begin(s: Node) -> void:
@@ -101,7 +109,7 @@ func begin(s: Node) -> void:
 		lift = 0.
 		next = 0
 	if not _in(s) and leaving==0.:
-		leaving = clampf((s.shops.elapsed-SUPPER)/AWAY,0.,1.)
+		leaving = clampf(-_remaining(s)/AWAY,0.,1.)
 	s.add_spot("tin","lift the tin on the thread",Phone.SILL,_take.bind(s)).reaching(1.37).only(
 		func() -> bool: return Terrace.upstairs(s.player.position) and not s.player.crouching and not active())
 	_pose(s,.0)
@@ -175,7 +183,7 @@ func advance(s: Node, dt: float) -> void:
 			_knock -= dt
 			if _knock<.0 and _in(s):
 				_tap(s,false)
-		if not _just_heard and s.shops.elapsed<SUPPER-.4 and s.player.position.y>3.1 and not s.speaking and not s.choosing() and s.doings.number=="":
+		if not _just_heard and _remaining(s)>.4 and s.player.position.y>3.1 and not s.speaking and not s.choosing() and _waiting(s):
 			_just_heard = true
 			_tap(s,false)
 			_knock = .245
@@ -209,7 +217,7 @@ func offer(s: Node) -> void:
 		s.hud.prompt("E: speak into the tin" if _in(s) else "E: tap the tin")
 		if s._use_now:
 			next = 0
-			phase = ("hello" if s.doings.number=="" else "again") if _in(s) else "late"
+			phase = ("hello" if _waiting(s) else "again") if _in(s) else "late"
 			_focus = .65
 			_perform(s)
 	else:
@@ -239,6 +247,12 @@ func _perform(s: Node) -> void:
 	s.hud.prompt("")
 	_under_load = true
 	_tap(s,true)
+	await _conversation(s)
+	if phase!="slide":
+		_leave(s)
+
+
+func _conversation(s: Node) -> void:
 	if phase=="hello":
 		await _line(s,OPEN)
 		phase = "choose"
@@ -261,7 +275,6 @@ func _perform(s: Node) -> void:
 			s.doings.number = "late"
 		s.sounds.play("tin",Phone.RAIL,-4.)
 		await _line(s,QUIET)
-	_leave(s)
 
 
 func _leave(s: Node) -> void:
@@ -290,10 +303,14 @@ static func _value(data: Dictionary,key: String,max_v := 1.) -> float:
 	return clampf(v,.0,max_v) if (v is float or v is int) and is_finite(v) else .0
 
 
+func _phases() -> Array:
+	return ["hold","hello","choose","answer","again","late"]
+
+
 func read(data: Variant) -> void:
 	if not data is Dictionary:
 		return
-	if data.get("phase") in ["hold","hello","choose","answer","again","late"]:
+	if data.get("phase") in _phases():
 		phase = data.phase
 		next = int(_value(data,"next",11.))
 		assisted = is_same(data.get("wound"),true)

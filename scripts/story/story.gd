@@ -345,6 +345,7 @@ func play(from := "radio") -> void:
 
 ## Puts the world, the light, the people and the child where a part of the story begins.
 func arrange(b: String) -> void:
+	stage.heights.mark(1. if doings.measure=="mark" else .0)
 	if b in ["passage","crossing","after"]:
 		month = Facts.AUGUST
 		_by_day = true
@@ -510,7 +511,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _think(delta: float) -> void:
 	if _thoughts.is_empty():
 		return
-	var loud := speaking or choosing() or hud.spoken != "" or not player.can_move
+	# Background voices may go on all afternoon. Only words a child
+	# can make out take precedence over her own thoughts.
+	var reading_caption := hud.spoken!="" and hud.original!=""
+	var loud := speaking or choosing() or reading_caption or not player.can_move
 	for t in talks:
 		loud = loud or t.listening
 	_quiet = 0.0 if loud else _quiet + delta
@@ -539,6 +543,13 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.phase=="lane" and not choosing():
+		if _packing.measure.phase!="":
+			_packing.measure.offer(self)
+			return
+		if _packing.roof.line.phase in ["hold","slide"]:
+			_packing.roof.line.offer(self)
+			return
 	if shops.live and shops.roof.line.phase=="hold" and not choosing():
 		shops.roof.line.offer(self)
 		return
@@ -812,6 +823,8 @@ func _called(role: String) -> String:
 
 func _chat(b: String, role: String) -> void:
 	var lines: Array = Text.CHATS[b][role]
+	if b=="bundle" and role=="sister" and doings.measure=="mark":
+		lines = ["What shall I do if I grow in the night?", "I think I did. Check again."]
 	if b in ["errand_out","errand_back","tell"] and role=="sister" and doings.number in ["masi","moon","self"]:
 		lines = ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."]
 	var key := b + role

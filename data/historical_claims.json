@@ -1098,6 +1098,23 @@
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "three_heights",
+      "claim": "Noor’s cousin Salma comes west from Amritsar with her mother. She misses the lines on a doorpost. Her height travels to Kiran on a blue thread.",
+      "date": "1947-08-10",
+      "used_in": [
+        "scripts/story/green_window.gd",
+        "scripts/story/measure.gd",
+        "scripts/world/detail/reel.gd",
+        "scripts/world/detail/height_marks.gd",
+        "scripts/world/detail/yardstick.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "An invented family, movement, errand and means of measuring. Ask families about dressmaking, measuring children, domestic travel before the award and the terms of address. The fitting time is a story event.",
+      "source": "Original fictional dialogue",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

@@ -7,6 +7,7 @@ extends Node3D
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Heights := preload("res://scripts/world/detail/height_marks.gd")
 const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
@@ -65,6 +66,7 @@ var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
 var roof: Terrace
+var heights: Heights
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -117,6 +119,9 @@ func _weather() -> void:
 
 
 func _finish() -> void:
+	heights = Heights.new()
+	add_child(heights)
+	heights.build()
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()

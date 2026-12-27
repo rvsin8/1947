@@ -39,7 +39,7 @@ const Looks := preload("res://scripts/world/detail/looks.gd")
 
 const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 const COVER := 0
 const INTRO := 1
@@ -3818,3 +3818,156 @@ func where_we_left() -> void:
 	await robot.tap(KEY_C)
 	await plays.home_on_sunday()
 	t.check(SaveGame.read().doings.carried==["seeds","doll","key"],"the same bundle on Wednesday")
+
+
+func _second_call(when := 299., at := Vector3(2.11,3.345,-9.48), before := "") -> void:
+	var data := night_with(["quiet_door"])
+	data.beat = "bundle"
+	data.doings = {"carried":["key","seeds","doll"],"number":"moon","measure":before}
+	data.packing = {"phase":"lane","elapsed":when,"child":[at.x,at.y,at.z,0.,0.,false]}
+	await _continue(data)
+	await robot.rest(.54)
+
+
+func _sunday_tin() -> void:
+	await robot.use("tin")
+	await robot.rest(.48)
+	await robot.tap(KEY_E)
+	await robot.rest(1.12)
+	await robot.tap(KEY_E)
+	await robot.rest(.53)
+
+
+func thread() -> void:
+	await _second_call(274.,Vector3(-.13,.0,-2.38))
+	await robot.use("up")
+	await robot.rest(2.94)
+	var q: Node = await _reopen_pack()
+	t.check(q.roof.climbing and q.roof.up,"continue on Sunday's ladder")
+	await robot.rest(4.43)
+	await robot.go([Vector2(1.8,-5.64),Vector2(2.065,-7.82),Vector2(2.11,-9.49)])
+	await robot.rest(.44)
+	await _sunday_tin()
+	var l: RefCounted = q.roof.line
+	t.check(l.connected() and l.phase=="hello","Salma's call is distinct from July")
+	if not await robot.until(func() -> bool: return main.story.reply!=null,50.,"space on our door"):
+		return
+	await robot.rest(8.)
+	t.check(l.toy.noor.visible and q.elapsed>l.SEWING,"stay at the window while the family waits")
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.check(l.phase=="choose" and main.story.reply!=null,"pick up at the same question")
+	await plays.answer("room")
+	if not await robot.until(func() -> bool: return l.phase=="slide",20.,"the reel"):
+		return
+	await robot.rest(1.33)
+	t.check(is_instance_valid(l.reel.spool) and l.reel.along<.001 and not l.reel.low,"the child must lower this end first")
+	await robot.tap(KEY_E)
+	if not await robot.until(func() -> bool: return l.reel.along>.23,6.,"come down the thread"):
+		return
+	var distance: float = l.reel.along
+	var speed: float = l.reel.speed
+	t.check(l.reel.ring.position.distance_to(l.toy.point(lerpf(.979,.021,distance)))<.001,"the ring is on the thread")
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.near(l.reel.speed,speed,.05,"velocity on Continue")
+	t.near(l.reel.along,distance,.02,"distance down the thread")
+	t.check(l.reel.low and main.story.doings.number=="moon","hand stays down and the first call is remembered")
+	await robot.tap(KEY_E)
+	await robot.rest(1.11)
+	t.check(l.reel.speed<speed and l.phase=="slide","lifting the tin slows the ring")
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return l.phase=="arrived",9.,"in our hands")
+	await robot.rest(1.8)
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.check(l.phase=="arrived" and main.story.doings.measure=="spool","Kiran keeps the length")
+	await robot.until(func() -> bool: return not l.active(),32.,"leave with the thread in a pocket")
+	await robot.rest(2.7)
+	t.check(not l.toy.noor.visible and main.player.can_move and main.player.reach==.0 and not main.story.speaking,"Noor has gone to her fitting")
+	await robot.go([Vector2(2.,-7.82),Vector2(1.69,-5.64),Vector2(-.14,-5.52)])
+	await robot.use("down")
+	await robot.rest(7.16)
+	t.check(robot.at().distance_to(q.roof.FOOT)<.13,"back to the courtyard on Sunday")
+
+
+func window() -> void:
+	await _second_call(324.)
+	await _sunday_tin()
+	var l: RefCounted = main.story._packing.roof.line
+	t.check(not l.toy.noor.visible and not l.connected(),"fitting without Kiran")
+	await robot.until(func() -> bool: return not l.active(),14.,"no answer")
+	t.check(main.story.doings.measure=="late" and main.story.doings.number=="moon","a missed Sunday cannot overwrite July")
+	await _second_call(61.)
+	await _sunday_tin()
+	await plays.answer("here",55.)
+	l = main.story._packing.roof.line
+	await robot.until(func() -> bool: return not l.active(),28.,"a place on her side")
+	t.check(main.story.doings.measure=="declined" and not is_instance_valid(l.reel.ring),"Salma can stay with her own shutter")
+
+
+func heights() -> void:
+	await _continue(_at_six(38.,Vector3(2.41,0.,-3.50)))
+	await robot.rest(.47)
+	await robot.use("measure")
+	await robot.rest(1.43)
+	t.check(main.hud.spoken.contains("toes") and not main.stage.heights.line.visible,"remember being measured before the call")
+	await _second_call(116.,Vector3(2.383,.0,-3.527),"spool")
+	t.check(str(Aftermath.shops(main.story.doings)).contains("my pocket"),"keep the thread even if the door is missed")
+	await robot.use("hang")
+	await robot.rest(1.36)
+	var q: Node = await _reopen_pack()
+	var m: RefCounted = q.measure
+	t.check(m.phase=="open" and m.hands.visible and not main.stage.heights.pencil.visible,"still holding the pencil")
+	await robot.rest(1.97)
+	t.near(m.hands.knot.position.y,.101,.001,"the knot hangs over the stone")
+	t.check(main.hud.prompt_text.contains("stone"),"read how to lower it")
+	await robot.rest(3.22)
+	var sister: Vector3 = main.story.person("sister").position
+	q = await _reopen_pack()
+	t.check(sister.distance_to(main.story.person("sister").position)<.025 and sister.distance_to(q.measure.AT)<.025,"her sister keeps walking while the knot waits and stays there through a reload")
+	await robot.tap(KEY_E)
+	await robot.rest(.46)
+	q = await _reopen_pack()
+	m = q.measure
+	t.check(m.phase=="lower","let the thread fall the last inch")
+	await robot.rest(2.15)
+	t.near(m.hands.knot.position.y,.0,.001,"the knot touches the stone")
+	t.check(main.hud.prompt_text.contains("Salma") and not main.stage.heights.line.visible,"the new mark waits for Kiran")
+	await robot.tap(KEY_E)
+	await robot.rest(.39)
+	var extent: float = main.stage.heights.line.scale.x
+	t.check(m.phase=="write" and extent>.04 and extent<.98,"a pencil stroke in progress")
+	q = await _reopen_pack()
+	m = q.measure
+	t.near(main.stage.heights.line.scale.x,extent,.16,"finish the same line")
+	await robot.rest(3.5)
+	t.check(m.phase=="sister" and main.story.doings.measure=="mark","the mark has taken")
+	t.check(main.story.person("sister").position.distance_to(m.AT)<.017 and main.story.person("sister").figure=="girl_up","standing by her earlier mark")
+	q = await _reopen_pack()
+	await robot.until(func() -> bool: return not main.story.speaking,40.,"keep a pencil above the line")
+	t.check(main.stage.heights.pencil.visible and main.stage.heights.line.visible,"the pencil is back")
+	t.near(main.stage.heights.line.global_position.y,1.22,.0008,"Salma's height")
+	t.check(main.player.can_move and main.player.can_look and main.player.seat_eye==.0,"free to go afterwards")
+	await robot.use("measure")
+	await robot.rest(1.12)
+	t.check(main.hud.spoken.contains("blue one"),"remember the new mark")
+	t.check(str(Aftermath.shops(main.story.doings)).contains("three of us"),"a door holds three heights")
+	var data := night_with(["quiet_door"])
+	data.doings = main.story.doings.to_save()
+	await _continue(data)
+	t.check(main.stage.heights.line.visible and main.story.doings.measure=="mark","the line survives into the night of the fourteenth")
+
+
+func steady_heights() -> void:
+	await _second_call(438.,Vector3(2.52,.0,-3.65),"spool")
+	Settings.steady_view = true
+	await robot.use("hang")
+	var eyes := Vector2(main.player.yaw,main.player.pitch)
+	await robot.rest(3.52)
+	await robot.tap(KEY_E)
+	await robot.rest(2.21)
+	await robot.tap(KEY_E)
+	await robot.rest(3.91)
+	t.check(eyes.distance_to(Vector2(main.player.yaw,main.player.pitch))<.001 and main.stage.heights.line.visible,"steady view can draw without a camera turn")
+	Settings.steady_view = false

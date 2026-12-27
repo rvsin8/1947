@@ -9,102 +9,118 @@ const WALL_IN_SHADE := Color(0.404, 0.254, 0.142)
 const WALL_IN_SUN := Color(0.242, 0.162, 0.088)
 
 # Each look: where the sun stands [height, compass turn], its light; the light in the shade [above,
-# level, below] and its strength; the air [colour, where it starts, where it closes]; and the sky.
+# level, below] and its strength; the air [colour, where it starts, where it closes, how much of the
+# sun is seen through it]; and the sky.
 const LOOKS := {
 	# 5:45 PM in July, as the intro leaves it.
 	"july": {
 		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.936, 0.827), "strength": 1.47,
 		"above": Color(0.70, 0.79, 0.99), "level": Color(0.84, 0.85, 0.94), "below": Color(0.86, 0.73, 0.66), "shade": 0.57,
-		"air": Color(0.785, 0.695, 0.575), "from": 12.0, "to": 190.0,
+		"air": Color(0.785, 0.695, 0.575), "from": 12.0, "to": 190.0, "through": 0.0,
 		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# The same hour in the lane, once the eyes have grown used to its shade.
 	"july_lane": {
 		"sun": Vector2(36.0, -53.0), "light": Color(1.0, 0.985, 0.95), "strength": 1.35,
 		"above": Color(0.90, 0.84, 0.80), "level": Color(0.99, 0.90, 0.82), "below": Color(0.92, 0.77, 0.67), "shade": 0.72,
-		"air": Color(0.785, 0.695, 0.575), "from": 10.0, "to": 170.0,
+		"air": Color(0.785, 0.695, 0.575), "from": 10.0, "to": 170.0, "through": 0.0,
 		"tint": Color(1, 1, 1), "veil": Color(0.785, 0.695, 0.575, 0.0), "glow": Color(0.93, 0.83, 0.65), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# The walk home from the shop.
 	"july_late": {
 		"sun": Vector2(15.0, -64.0), "light": Color(1.0, 0.82, 0.58), "strength": 1.25,
 		"above": Color(0.72, 0.68, 0.72), "level": Color(0.94, 0.78, 0.66), "below": Color(0.80, 0.62, 0.52), "shade": 0.55,
-		"air": Color(0.80, 0.62, 0.44), "from": 9.0, "to": 150.0,
+		"air": Color(0.80, 0.62, 0.44), "from": 9.0, "to": 150.0, "through": 0.0,
 		"tint": Color(1.02, 0.88, 0.74), "veil": Color(0.82, 0.60, 0.40, 0.12), "glow": Color(1.0, 0.80, 0.50), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# A Sunday morning in August, before the heat: the sun stands over the radio's wall.
 	"sunday": {
 		"sun": Vector2(43.0, 58.0), "light": Color(1.0, 0.955, 0.87), "strength": 1.30,
 		"above": Color(0.88, 0.86, 0.88), "level": Color(0.99, 0.91, 0.84), "below": Color(0.92, 0.79, 0.70), "shade": 0.74,
-		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0,
+		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0, "through": 0.0,
 		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.08), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# The yard in Amritsar in October. Sun across the left of the shawl.
 	"october": {
 		"sun": Vector2(42.0, -38.0), "light": Color(1.0, 0.853, 0.664), "strength": 1.62,
 		"above": Color(0.719, 0.761, 0.869), "level": Color(0.93, 0.814, 0.757), "below": Color(0.86, 0.68, 0.53), "shade": 0.595,
-		"air": Color(0.807, 0.66, 0.535), "from": 6.5, "to": 107.0,
+		"air": Color(0.807, 0.66, 0.535), "from": 6.5, "to": 107.0, "through": 0.0,
 		"tint": Color(1.0, 0.956, 0.913), "veil": Color(0.84, 0.667, 0.488, 0.17), "glow": Color(1.0, 0.81, 0.56), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
-	# 13 August, seven in the morning: the sun has just come over the roofs in the east.
+	# 13 August. The sun stands where it stood over Lahore on that day by the railway's clock, reckoned for
+	# 31.55 N, 74.34 E. At seven it lies on the upper half of the lane wall alone, and all below is indigo.
+	"first_sun": {
+		"sun": Vector2(12.3, 99.7), "light": Color(1.0, 0.775, 0.47), "strength": 1.85,
+		"above": Color(0.60, 0.70, 0.97), "level": Color(0.715, 0.755, 0.95), "below": Color(0.74, 0.685, 0.71), "shade": 0.74,
+		"air": Color(0.74, 0.70, 0.71), "from": 8.0, "to": 125.0, "through": 0.16,
+		"tint": Color(0.95, 0.97, 1.04), "veil": Color(0.88, 0.76, 0.62, 0.20), "glow": Color(1.0, 0.80, 0.50), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	# Ten to nine: the light has come down the wall, across the doorstep and into the yard.
+	"departure": {
+		"sun": Vector2(35.6, 85.6), "light": Color(1.0, 0.875, 0.66), "strength": 1.66,
+		"above": Color(0.68, 0.75, 0.96), "level": Color(0.79, 0.80, 0.93), "below": Color(0.82, 0.73, 0.70), "shade": 0.70,
+		"air": Color(0.80, 0.73, 0.66), "from": 9.0, "to": 145.0, "through": 0.10,
+		"tint": Color(0.99, 0.98, 1.0), "veil": Color(0.86, 0.77, 0.66, 0.14), "glow": Color(1.0, 0.86, 0.64), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
+	# Seven in the morning on the road: the sun has just come over the roofs in the east.
 	"morning": {
 		"sun": Vector2(19.0, 98.0), "light": Color(1.0, 0.86, 0.69), "strength": 1.12,
 		"above": Color(0.82, 0.83, 0.90), "level": Color(0.97, 0.89, 0.83), "below": Color(0.87, 0.75, 0.67), "shade": 0.72,
-		"air": Color(0.81, 0.74, 0.66), "from": 7.0, "to": 135.0,
+		"air": Color(0.81, 0.74, 0.66), "from": 7.0, "to": 135.0, "through": 0.0,
 		"tint": Color(0.98, 0.95, 0.95), "veil": Color(0.84, 0.77, 0.70, 0.18), "glow": Color(1.0, 0.88, 0.70), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	# The same day about a quarter to nine.
 	"forenoon": {
 		"sun": Vector2(40.0, 82.0), "light": Color(1.0, 0.95, 0.86), "strength": 1.34,
 		"above": Color(0.88, 0.86, 0.88), "level": Color(0.99, 0.91, 0.84), "below": Color(0.93, 0.80, 0.71), "shade": 0.76,
-		"air": Color(0.82, 0.75, 0.66), "from": 9.0, "to": 155.0,
+		"air": Color(0.82, 0.75, 0.66), "from": 9.0, "to": 155.0, "through": 0.0,
 		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.10), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	"noon": {
 		"sun": Vector2(70.0, 8.0), "light": Color(1.0, 0.98, 0.94), "strength": 1.42,
 		"above": Color(0.90, 0.87, 0.86), "level": Color(1.0, 0.92, 0.85), "below": Color(0.95, 0.82, 0.73), "shade": 0.74,
-		"air": Color(0.84, 0.78, 0.69), "from": 9.0, "to": 145.0,
+		"air": Color(0.84, 0.78, 0.69), "from": 9.0, "to": 145.0, "through": 0.0,
 		"tint": Color(1.0, 0.99, 0.97), "veil": Color(0.86, 0.80, 0.71, 0.14), "glow": Color(0.97, 0.90, 0.76), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 	"evening": {
 		"sun": Vector2(12.0, -84.0), "light": Color(1.0, 0.76, 0.50), "strength": 1.12,
 		"above": Color(0.72, 0.67, 0.70), "level": Color(0.93, 0.76, 0.63), "below": Color(0.78, 0.60, 0.50), "shade": 0.58,
-		"air": Color(0.77, 0.58, 0.41), "from": 7.0, "to": 120.0,
+		"air": Color(0.77, 0.58, 0.41), "from": 7.0, "to": 120.0, "through": 0.0,
 		"tint": Color(0.98, 0.83, 0.68), "veil": Color(0.79, 0.57, 0.38, 0.22), "glow": Color(1.0, 0.77, 0.47), "fire": Color(1.0, 0.45, 0.16, 0.05),
 	},
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,
 		"above": Color(0.55, 0.64, 0.86), "level": Color(0.77, 0.71, 0.75), "below": Color(0.68, 0.53, 0.49), "shade": 0.63,
-		"air": Color(0.66, 0.475, 0.32), "from": 2.4, "to": 42.0,
+		"air": Color(0.66, 0.475, 0.32), "from": 2.4, "to": 42.0, "through": 0.0,
 		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
 	},
 	# Amritsar. The family's faces catch an oil light from the yard.
 	"september": {
 		"sun": Vector2(52.0, -24.0), "light": Color(0.53, 0.645, 0.88), "strength": 0.315,
 		"above": Color(0.32, 0.372, 0.619), "level": Color(0.395, 0.419, 0.605), "below": Color(0.301, 0.27, 0.309), "shade": 0.36,
-		"air": Color(0.08, 0.094, 0.18), "from": 2.1, "to": 31.0,
+		"air": Color(0.08, 0.094, 0.18), "from": 2.1, "to": 31.0, "through": 0.0,
 		"tint": Color(0.12, 0.145, 0.225), "veil": Color(0.047, 0.062, 0.126, 0.672), "glow": Color(0.16, 0.167, 0.256), "fire": Color(0.816, 0.351, 0.161, 0.021),
 	},
 	# Later the same night.
 	"night": {
 		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.24,
 		"above": Color(0.40, 0.42, 0.56), "level": Color(0.46, 0.38, 0.38), "below": Color(0.34, 0.27, 0.25), "shade": 0.21,
-		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
+		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0, "through": 0.0,
 		"tint": Color(0.15, 0.13, 0.15), "veil": Color(0.115, 0.085, 0.085, 0.65), "glow": Color(0.13, 0.12, 0.14), "fire": Color(1.0, 0.36, 0.10, 0.42),
 	},
 	# At home without a lamp, once the eyes have grown used to the dark.
 	"night_home": {
 		"sun": Vector2(38.0, 40.0), "light": Color(0.52, 0.60, 0.86), "strength": 0.36,
 		"above": Color(0.43, 0.46, 0.61), "level": Color(0.46, 0.42, 0.47), "below": Color(0.35, 0.30, 0.31), "shade": 0.52,
-		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0,
+		"air": Color(0.125, 0.090, 0.080), "from": 1.0, "to": 40.0, "through": 0.0,
 		"tint": Color(0.17, 0.15, 0.18), "veil": Color(0.130, 0.100, 0.105, 0.65), "glow": Color(0.15, 0.14, 0.17), "fire": Color(1.0, 0.36, 0.10, 0.42),
 	},
 	# First light on 15 August.
 	"dawn": {
 		"sun": Vector2(11.0, 68.0), "light": Color(1.0, 0.83, 0.68), "strength": 0.95,
 		"above": Color(0.72, 0.76, 0.86), "level": Color(0.92, 0.84, 0.82), "below": Color(0.76, 0.65, 0.60), "shade": 0.62,
-		"air": Color(0.77, 0.70, 0.66), "from": 5.0, "to": 110.0,
+		"air": Color(0.77, 0.70, 0.66), "from": 5.0, "to": 110.0, "through": 0.0,
 		"tint": Color(0.93, 0.90, 0.95), "veil": Color(0.84, 0.76, 0.72, 0.30), "glow": Color(1.0, 0.86, 0.70), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
 }
@@ -186,6 +202,7 @@ func _show() -> void:
 	_air.fog_light_color = _now["air"]
 	_air.fog_depth_begin = _now["from"]
 	_air.fog_depth_end = _now["to"]
+	_air.fog_sun_scatter = _now["through"]
 	_dome.set_shader_parameter("sun_way", _sun.basis.z)
 	_dome.set_shader_parameter("sun_glow", _now["glow"])
 	var tint: Color = _now["tint"]

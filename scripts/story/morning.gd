@@ -10,6 +10,8 @@ const Conversation := preload("res://scripts/story/conversation.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Household := preload("res://scripts/story/household.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const Leaving := preload("res://scripts/world/detail/leaving.gd")
+const Packing := preload("res://scripts/story/packing.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Shapes := preload("res://scripts/world/rail/train_shapes.gd")
@@ -25,6 +27,8 @@ const W := Facts.Part.WHAT
 const C := Facts.Part.CAUSE
 const T := Facts.Part.TIME
 const SEVEN := 7 * 60
+## The light changes by itself up to this minute. See Season.LOOKS.
+const SUN_UP := 8 * 60 + 50.0
 const LEAVES := Train.LEAVES
 
 ## How far a word carries that is not meant for the child alone, in metres.
@@ -52,6 +56,7 @@ signal departed(how: String)
 var story: Node  # story.gd, which makes this node.
 var clock := TownClock.new()
 var station: Station
+var leaving: Leaving
 var train: Train
 var home: Household
 ## What has become of the family; "" until the train leaves.
@@ -108,11 +113,14 @@ func play(kept: Dictionary) -> void:
 	await station.build(story.stage)
 	story.prepare_land()
 	await story.until(func() -> bool: return not story.speaking)
+	leaving = Leaving.new()
+	leaving.build(story.stage, Packing.left_out(story.doings.carried))
 	train = station.train
 	train.puffed.connect(_on_puff)
 	home = Household.new(clock, story.people, story.player, train)
 	home.said.connect(_on_said)
 	home.began.connect(_on_began)
+	home.works.connect(_on_work)
 	clock.struck.connect(_on_struck)
 	clock.passed.connect(_on_minute)
 	for role: String in ["woman", "teaman", "driver", "porter"]:
@@ -121,6 +129,7 @@ func play(kept: Dictionary) -> void:
 	_open_the_ways()
 	story.ticked.connect(_tick)
 	var restored := not kept.is_empty() and _take_up(kept)
+	leaving.show_house(home)
 	if not kept.is_empty():
 		hud.plate(Text.PLATES.train + ", " + Text.morning_time(clock.minute if restored else SEVEN))
 	if restored:
@@ -172,6 +181,8 @@ func _open_the_ways() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_offered):
 		_offered.queue_free()
+	if is_instance_valid(leaving):
+		leaving.queue_free()
 	if home != null:
 		for role: String in ["mother", "father", "grandfather", "sister"]:
 			if is_instance_valid(home.people[role]):
@@ -212,6 +223,8 @@ func _tick(delta: float) -> void:
 		elif clock.minute - _last_saved >= 1.0 and not story.speaking and not story.choosing() and not _busy:
 			checkpoint()
 	_show_hour()
+	leaving.show_house(home)
+	_old_clock()
 	_strike(delta)
 	_say_aloud(delta)
 	_let_people_in(delta)
@@ -231,10 +244,10 @@ func _show_hour() -> void:
 	_shown_minute = clock.minute
 	station.show_time(clock.minute)
 	var m := clock.minute
-	if m < 9 * 60:
-		story.stage.season.between("morning", "forenoon", clampf((m - SEVEN) / 120.0, 0.0, 1.0))
+	if m < SUN_UP:
+		story.stage.season.between("first_sun", "departure", maxf((m - SEVEN) / (SUN_UP - SEVEN), 0.0))
 	elif m < 12 * 60:
-		story.stage.season.between("forenoon", "noon", (m - 9 * 60) / 180.0)
+		story.stage.season.between("departure", "noon", (m - SUN_UP) / (12 * 60 - SUN_UP))
 	else:
 		story.stage.season.between("noon", "evening", clampf((m - 12 * 60) / 400.0, 0.0, 1.0))
 
@@ -280,6 +293,14 @@ func _hear(what: String) -> void:
 		_aloud.append(["narrator", Words.HEARD[what], INF])
 
 
+## What hands do in the yard can be heard there: a cord drawn tight, cotton folded.
+func _on_work(role: String) -> void:
+	if role == "father":
+		story.sounds.play("thread", Leaving.KNOT, 1.0, 15.0)
+	else:
+		story.sounds.play("cloth", Leaving.PILE + Vector3(0, 0.2, 0), 1.0, 15.0)
+
+
 func _on_puff(at: Vector3, speed: float) -> void:
 	story.sounds.play("chuff", at, 1.0 - speed * 0.6, 170.0)
 
@@ -291,8 +312,10 @@ func _sound_of_station() -> void:
 		return
 	var p: Vector3 = story.player.global_position
 	var crowd := clampf(1.0 - (p.distance_to(Vector3(-8, 0, 47)) - 8.0) / 34.0, 0.0, 1.0)
-	air.city_hum = lerpf(0.42, 0.95, crowd)
-	air.birds = 0.5 * (1.0 - crowd)
+	# At seven there are more birds than people. An hour later it is the other way round.
+	var awake_town := smoothstep(SEVEN, SEVEN + 70.0, clock.minute)
+	air.city_hum = lerpf(lerpf(0.26, 0.44, awake_town), 0.95, crowd)
+	air.birds = lerpf(0.78, 0.44, awake_town) * (1.0 - crowd)
 	var engine := train.global_position + Vector3(Train.FRONT - 3.0, 1.5, -1.0)
 	air.steam = clampf(1.0 - p.distance_to(engine) / 26.0, 0.0, 1.0) * 0.55 if train.standing else 0.0
 
@@ -320,6 +343,16 @@ func _is_seen(at: Vector3) -> bool:
 		return false
 	var ray := PhysicsRayQueryParameters3D.create(camera.global_position, head, Solid.Layer.WORLD)
 	return camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Grandfather tells the time by the light, once, with the bare bed before his eyes. The sun keeps his word:
+## see the group `packed_house` in tests/checks.gd.
+func _old_clock() -> void:
+	if "sun_on_bed" in _said_once or not home.took_blanket or home.doing["grandfather"] != "sits" or clock.minute > 8 * 60 + 20:
+		return
+	if home.near("grandfather", 3.6) and _aloud.is_empty() and not story.speaking and not story.choosing():
+		_said_once.append("sun_on_bed")
+		_on_said("grandfather", "sun_on_bed")
 
 
 ## The lampman goes home through the dyers' gate, and nobody bars it again behind him.
@@ -1224,6 +1257,7 @@ func _at_home_again() -> void:
 		var p: Person = story.person(role)
 		p.halt()
 		p.put_down("bundle")
+	leaving.back_home()
 	var stayed: bool = home.doing["grandfather"] == "sits"
 	story._bring({"father": ["father", Vector3(0.95, 0, 2.55), 206.0], "mother": ["mother", Vector3(-0.55, 0, 0.10), 64.0], "sister": ["girl_up", Vector3(0.05, 0, -0.55), 60.0]})
 	if stayed:
@@ -1323,6 +1357,7 @@ func _take_up(kept: Dictionary) -> bool:
 		home = Household.new(clock, story.people, story.player, train)
 		home.said.connect(_on_said)
 		home.began.connect(_on_began)
+		home.works.connect(_on_work)
 		_open_the_ways()
 		return false
 	for id: Variant in kept.get("from_mother", []):

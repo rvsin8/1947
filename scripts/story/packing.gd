@@ -236,6 +236,21 @@ func _bundle() -> Node3D:
 	return _tied
 
 
+## What was not taken, for the yard of the following Wednesday, each thing where it stood. Father has the
+## key with him, and the papers are in his coat again or in the trunk.
+static func left_out(carried: Array[String]) -> Array[Node3D]:
+	var left: Array[Node3D] = []
+	for id: String in ["seeds", "pot", "blanket", "doll"]:
+		if carried.is_empty() or id in carried:
+			continue
+		var made: Node3D = RagDoll.make() if id == "doll" else AssetFactory.create(SHAPES[id][0], SHAPES[id][1])
+		made.name = id.capitalize()
+		made.position = Places.THINGS[id][0]
+		made.rotation_degrees.y = Places.THINGS[id][1]
+		left.append(made)
+	return left
+
+
 func _put(asset: String, params: Dictionary, at: Vector3, turn: float) -> Node3D:
 	var settings := params.duplicate()
 	settings["held"] = true

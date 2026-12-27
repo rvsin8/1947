@@ -17,12 +17,15 @@ const Ways := preload("res://scripts/world/ways.gd")
 ## another matter.
 signal said(role: String, what: String)
 signal began(role: String, what: String)
+## Somebody's hands are busy with the packing.
+signal works(role: String)
 
 const ROLES: Array[String] = ["father", "mother", "sister", "grandfather", "lampman"]
 const LANE := Ways.LANE
 const HOUR := 60.0
 
 # What the plans are made of, in minutes after midnight.
+const MOTHER_TAKES_BLANKET := 7 * HOUR + 17
 const FATHER_CALLS_ON_HER := 7 * HOUR + 26
 const FATHER_GOES_AHEAD := 7 * HOUR + 46
 const MOTHER_LOOKS_OUT := 7 * HOUR + 48
@@ -38,6 +41,18 @@ const DOORS_SHUT := 8 * HOUR + 39.8
 const LAMPMAN_REACHES_SHELTER := 7 * HOUR + 31
 const LAMPMAN_GOES_HOME := 8 * HOUR + 4
 
+## What each of them carries, and how: where the hands are, and what it is.
+const LUGGAGE := {
+	"father": [Vector3(0.0, 1.10, 0.27), {"size": 0.19, "cloth": "madder"}],
+	"mother": [Vector3(0.0, 1.02, 0.25), {"size": 0.15, "cloth": "khes"}],
+}
+const AT_HOME := {
+	"father": ["ties", "over", "with_her", "back", "asks", "asks_him"],
+	"mother": ["packs", "strips", "carries", "looks", "looks_out", "returns", "calls"],
+}
+## What they have before them while they tie and pack.
+const WORK := {"ties": Vector3(1.06, 0.94, 2.68), "packs": Vector3(-1.66, 0.62, -1.66)}
+
 const WALK := 1.3
 const HURRY := 2.0
 const OLD := 0.95
@@ -49,6 +64,8 @@ const HOME := {
 	"sister": [Vector3(0.2, 0, -1.2), -100.0],
 	"grandfather": [Vector3(1.75, 0, -0.35), 20.0],
 }
+## Beside the child's own bed.
+const BY_BED := Vector3(-1.06, 0, 0.22)
 const BY_NEIGHBOUR := Vector3(-6.72, LANE, 4.05)
 # His place is one bay north of the usual entrance. Turn on the lane side of
 # the middle post, keeping the same walking distance in both directions.
@@ -92,6 +109,8 @@ var apart := false
 ## Father has called on the neighbour, and Mother has looked out for the child.
 var called_on_her := false
 var looked_out := false
+## Mother has taken the blanket off the child's bed.
+var took_blanket := false
 ## Where one of them last saw the child.
 var last_seen := Vector3(0.45, 0, 1.75)
 ## When the child was last at the train while the others were there.
@@ -109,6 +128,7 @@ var _called := 0.0
 var _father_saw: Variant = null
 var _next_check := {"father": 1.65, "mother": 0.44}
 var _looks_back := false
+var _looks_up := false
 
 
 func _init(day: TownClock, folk: Dictionary, eleven_years_old: Player, morning_train: Train) -> void:
@@ -125,6 +145,17 @@ func _init(day: TownClock, folk: Dictionary, eleven_years_old: Player, morning_t
 
 func knows() -> bool:
 	return told_at >= 0.0
+
+
+## Still at home or about the lane, with everything yet to be carried.
+func at_home(role: String) -> bool:
+	return doing[role] in AT_HOME[role]
+
+
+func _takes(role: String) -> void:
+	people[role].carry("bundle", LUGGAGE[role][0], LUGGAGE[role][1])
+	if role == "mother":
+		took_blanket = true
 
 
 ## The child stands in the family's carriage.
@@ -243,6 +274,15 @@ func _glance(role: String, seconds: float, seen: bool) -> void:
 		return
 	_next_check[role] -= seconds
 	if _next_check[role] > 0.0:
+		return
+	if WORK.has(doing[role]) and _there(role):
+		# The hands' work, and every now and then a look at who is standing there.
+		_looks_up = not _looks_up
+		var up := _looks_up and seen and near(role, 4.2)
+		_next_check[role] = 1.5 if up else 4.6
+		p.performance.cue(child.eyes() if up else WORK[doing[role]], 1.2 if up else 4.2, 0.02 if up else 0.07)
+		if not up:
+			works.emit(role)
 		return
 	if role == "mother":
 		_next_check[role] = 3.75
@@ -420,11 +460,22 @@ func _mother() -> void:
 						_mother_goes()
 					else:
 						begin("mother", "calls")
+			elif not took_blanket and now >= MOTHER_TAKES_BLANKET and now < MOTHER_LOOKS_OUT - 4.0:
+				begin("mother", "strips")
 			elif now >= MOTHER_LOOKS_OUT and not looked_out:
 				looked_out = true
 				begin("mother", "looks")
 			elif now >= TIME_TO_GO and now < THEY_SET_OUT - 1.0 and not near("mother", 12.0):
 				begin("mother", "calls")
+		"strips":
+			if _there("mother") and _for("mother") >= 0.55:
+				took_blanket = true
+				works.emit("mother")
+				begin("mother", "carries")
+		"carries":
+			if _there("mother"):
+				people["mother"].put_down("folded_blanket")
+				begin("mother", "packs")
 		"looks":
 			if _there("mother"):
 				begin("mother", "looks_out")
@@ -557,7 +608,7 @@ func _set_out(role: String, what: String) -> void:
 		"father asks":
 			w.go([BY_LAMPMAN], WALK + 0.4, -120.0)
 		"father ahead":
-			p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+			_takes("father")
 			w.go([BY_DOOR], WALK if clock.minute < 8 * HOUR + 16 else HURRY, 0.0)
 		"father enters", "mother enters", "grandfather enters", "sister enters":
 			var other: bool = apart and ELSEWHERE.has(role)
@@ -586,21 +637,23 @@ func _set_out(role: String, what: String) -> void:
 			# Under the clock first: that is what was agreed. Then home, and everywhere on the way.
 			w.go([Vector3(-8.0, Ways.STREET, 36.7), Ways.at("road"), Ways.at("lane_door"), Ways.at("court"), Ways.at("shelter"), Ways.at("shop"),
 					Ways.at("dyers_corner"), Ways.at("dyers_end"), Ways.at("cart_road_field"), Ways.at("forecourt_east"), Ways.at("square_east"), Ways.at("platform_east"), Ways.at("platform_engine")], WALK + 0.4)
+		"mother strips":
+			w.go([], WALK, -72.0, [BY_BED])
+		"mother carries":
+			p.carry("folded_blanket", Vector3(0.0, 0.98, 0.25))
+			w.go([], WALK, HOME["mother"][1], [HOME["mother"][0]])
 		"mother looks", "mother calls":
 			w.go([AT_LANE_DOOR], WALK, -90.0)
 		"mother returns":
 			w.go([HOME["mother"][0]], WALK, HOME["mother"][1])
 		"mother goes":
-			p.carry("bundle", Vector3(0.0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
+			_takes("mother")
 			var to := Ways.at("other_door" if apart else "our_door")
 			var needs := minutes_to("mother", to, WALK)
 			w.go([to], WALK if clock.minute + needs < FULL else HURRY, 0.0)
 			_little_one(w.speed, to, what)
 		"father sets_out", "mother sets_out":
-			if role == "father":
-				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
-			else:
-				p.carry("bundle", Vector3(0.0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
+			_takes(role)
 			w.go([Ways.at("platform_middle") + (Vector3.ZERO if role == "father" else Vector3(1.1, 0, -0.5))], WALK, 0.0)
 			if role == "mother":
 				w.behind = 1.6
@@ -677,7 +730,7 @@ func to_save() -> Dictionary:
 		places[role] = {"doing": doing[role], "since": since[role], "at": [p.position.x, p.position.y, p.position.z], "turn": p.rotation_degrees.y, "figure": p.figure,
 				"walk": (walkers[role] as Walker).to_save()}
 	return {"people": places, "called": _called, "told_at": told_at, "seen_at_train": seen_at_train, "mother_knows": mother_knows, "said_with": said_with, "apart": apart, "called_on_her": called_on_her,
-			"looked_out": looked_out, "last_seen": [last_seen.x, last_seen.y, last_seen.z]}
+			"looked_out": looked_out, "took_blanket": took_blanket, "last_seen": [last_seen.x, last_seen.y, last_seen.z]}
 
 
 ## Reads it back. False if it cannot be used: then the morning begins again.
@@ -711,6 +764,8 @@ func from_save(data: Variant) -> bool:
 	apart = is_same(data.get("apart"), true)
 	called_on_her = is_same(data.get("called_on_her"), true)
 	looked_out = is_same(data.get("looked_out"), true)
+	# A morning kept by an older game knows nothing of the blanket. By this minute she has it.
+	took_blanket = is_same(data.get("took_blanket", clock.minute >= MOTHER_LOOKS_OUT - 4.0), true)
 	var seen: Variant = _place(data.get("last_seen"))
 	if seen is Vector3:
 		last_seen = seen
@@ -734,9 +789,11 @@ func from_save(data: Variant) -> bool:
 			if not (walkers[role] as Walker).resume_walk(data.people[role].get("walk")):
 				return false
 		if doing.father in ["ahead", "waits", "enters", "holds", "door", "searches", "last_look", "brings", "down", "stays", "sets_out"]:
-			people.father.carry("bundle", Vector3(0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+			_takes("father")
 		if doing.mother in ["goes", "enters", "aboard", "stands", "sets_out"]:
-			people.mother.carry("bundle", Vector3(0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
+			_takes("mother")
+		elif doing.mother == "carries":
+			people.mother.carry("folded_blanket", Vector3(0.0, 0.98, 0.25))
 		return true
 	# Older saves lack individual paths: everybody goes on from where they were.
 	for role in ROLES:

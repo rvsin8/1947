@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## The child: eleven years old, seen from inside. Eyes 1.40 m above the ground, 0.90 m crouched.
 ## Walks and hurries; there is no jump.
 
+const EyeFocus := preload("res://scripts/world/eye_focus.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
@@ -69,6 +70,7 @@ func _init() -> void:
 	camera.far = 300.0
 	camera.top_level = true
 	add_child(camera)
+	add_child(EyeFocus.new(camera))
 
 
 ## Puts the child somewhere, looking along `yaw_deg` and `pitch_deg`.

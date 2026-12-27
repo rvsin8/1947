@@ -67,6 +67,11 @@ var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
 var roof: Terrace
+## What belongs to every day here and is packed or taken in on the morning of 13 August.
+var everyday: Node3D
+## The blanket on the child's own bed.
+var blanket: Node3D
+var _put_away := false
 var _threshold: OmniLight3D
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
@@ -121,6 +126,7 @@ func _weather() -> void:
 
 
 func _finish() -> void:
+	_sort_the_linen()
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()
@@ -132,8 +138,35 @@ func _join_what_stands_still() -> void:
 	# The last one is where the lampman stands with his.
 	var lamps: Array[Vector3] = [HOME_LAMP, lane.room_lamp.position, lane.shop_lamp.position, Vector3(17.4, 1.0, -21.0)]
 	Gather.join(self, [get_node("Courtyard"), lane, get_node("Town")], apart, "Town", lamps)
-	for month: Node3D in [july, august, lane.july, lane.august]:
+	for month: Node3D in [july, everyday, august, lane.july, lane.august]:
 		Gather.join(month, [month], apart)
+
+
+## The two quilts on the family's line and the blanket on the child's bed can be taken away by themselves.
+func _sort_the_linen() -> void:
+	var line := july.get_node("cloth_line") as Node3D
+	for cloth: Node3D in line.get_children():
+		if cloth.get_meta("dye", "") == "quilt":
+			line.remove_child(cloth)
+			cloth.transform = line.transform * cloth.transform
+			everyday.add_child(cloth, true)
+	blanket = Node3D.new()
+	blanket.name = "Blanket"
+	for bed: Node3D in july.get_parent().get_children():
+		if bed.has_meta("made_of") and bed.get_meta("made_of")[1].get("spread", false):
+			var spread := bed.get_node("khes") as Node3D
+			bed.remove_child(spread)
+			spread.transform = bed.transform * spread.transform
+			blanket.add_child(spread)
+	july.get_parent().add_child(blanket)
+
+
+## On the morning of 13 August. See detail/leaving.gd.
+func put_away(on: bool) -> void:
+	_put_away = on
+	everyday.visible = not on
+	if july.visible:
+		Lane.harden([everyday])
 
 
 ## The top lies on its side by the string.
@@ -156,6 +189,7 @@ func set_month(is_august: bool, solid := true) -> void:
 	august.visible = is_august
 	if solid:
 		Lane.harden([july, august])
+		put_away(_put_away)
 	home_bar.visible = false
 	lay_top()
 	shoes.visible = false
@@ -168,7 +202,7 @@ func _process(delta: float) -> void:
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"
 	if radio_light != null:
-		radio_light.visible = july.visible
+		radio_light.visible = everyday.is_visible_in_tree()
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)
 
 
@@ -256,6 +290,9 @@ func _build_courtyard() -> void:
 	july = Node3D.new()
 	july.name = "July"
 	court.add_child(july)
+	everyday = Node3D.new()
+	everyday.name = "Everyday"
+	july.add_child(everyday)
 	august = Node3D.new()
 	august.name = "August"
 	court.add_child(august)
@@ -270,13 +307,13 @@ func _build_courtyard() -> void:
 			{"size": Vector3(9.5, 3.6, 0.5), "openings": [["niche", radio_pos.z]], "band": true, "beams": true})
 	_put(court, "wall", Vector3(-COURT_HALF - 0.22, 0, 0), 90.0, {"size": Vector3(9.5, 2.7, 0.44), "openings": [["way", -3.0]]})
 
-	_put(july, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0)
+	_put(everyday, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0)
 	# There is no current on 14 August: the radio stands there dark.
 	_put(august, "radio", Vector3(radio_pos.x, radio_pos.y - 0.17, radio_pos.z), -90.0, {"dark": true})
 	_put(court, "manji", Vector3(-2.3, 0, -1.6), 2.0)
 	_put(court, "manji", Vector3(-2.4, 0, 0.75), 6.0, {"spread": true})
 	_put(court, "manji", GRANDFATHERS_BED, GRANDFATHERS_TURN, {"high": 0.40})
-	_put(july, "trunk", Vector3(-1.45, 0.02, -4.12), 2.0)
+	_put(everyday, "trunk", Vector3(-1.45, 0.02, -4.12), 2.0)
 	# Washing hung by the lane door.
 	var family_linen := _put(july, "cloth_line", Vector3(-2.2, 0, 2.15), 0.0, {"long": 3.7, "high": 1.92, "slack": 0.07, "posts": true,
 			"cloths": [["quilt", 0.70, 1.16, 1.52], ["indigo", 1.88, 1.08, 1.44], ["quilt", 3.00, 1.06, 1.50]]})
@@ -308,8 +345,8 @@ func _build_courtyard() -> void:
 	ladder.rotation_degrees.x = -17.5
 	_put(court, "stick_bundle", Vector3(-4.0, 0, -4.44), 4.0)
 	_put(court, "loose_planks", Vector3(4.47, 0, 2.5), -90.0)
-	_put(july, "draped_cloth", Vector3(COURT_HALF + 0.25, 3.63, 1.25), -90.0, {"wide": 1.15, "drop": 0.95, "thick": 0.5})
-	_put(july, "draped_cloth", Vector3(1.05, 4.08, -COURT_HALF - 0.175), 0.0, {"wide": 0.9, "drop": 0.6, "thick": 0.33, "cloth": "madder"})
+	_put(everyday, "draped_cloth", Vector3(COURT_HALF + 0.25, 3.63, 1.25), -90.0, {"wide": 1.15, "drop": 0.95, "thick": 0.5})
+	_put(everyday, "draped_cloth", Vector3(1.05, 4.08, -COURT_HALF - 0.175), 0.0, {"wide": 0.9, "drop": 0.6, "thick": 0.33, "cloth": "madder"})
 	# On the roof of the north rooms: pots left to dry, firewood, a bed for hot nights.
 	var surface := 3.35
 	_put(court, "ghara", Vector3(0.3, surface, -8.9), 0.0, {"shape": "jar", "scale": 0.9})
@@ -351,8 +388,11 @@ func _build_solids() -> void:
 	Solid.box(self, Vector3(-0.15, 1.0, -3.55), Vector3(0.6, 2.0, 1.1))
 	Solid.box(self, Vector3(-4.0, 0.7, -4.2), Vector3(0.7, 1.4, 0.5))
 	Solid.box(self, Vector3(4.3, 0.8, 2.5), Vector3(0.45, 1.6, 0.85))
-	Solid.box(july, Vector3(-1.45, 0.38, -4.12), Vector3(0.95, 0.76, 0.55))
-	Solid.box(july, Vector3(-2.2, 1.12, 2.15), Vector3(3.46, 1.55, 0.08), 0.0, Solid.Layer.CLOTH)
+	Solid.box(everyday, Vector3(-1.45, 0.38, -4.12), Vector3(0.95, 0.76, 0.55))
+	# The three cloths on the line. Edge to edge they hide a child from end to end.
+	Solid.box(everyday, Vector3(-3.335, 1.12, 2.15), Vector3(1.19, 1.55, 0.08), 0.0, Solid.Layer.CLOTH)
+	Solid.box(july, Vector3(-2.1725, 1.12, 2.15), Vector3(1.135, 1.55, 0.08), 0.0, Solid.Layer.CLOTH)
+	Solid.box(everyday, Vector3(-1.0375, 1.12, 2.15), Vector3(1.135, 1.55, 0.08), 0.0, Solid.Layer.CLOTH)
 	for x: float in [-4.05, -0.35]:
 		Solid.post(july, Vector3(x, 0, 2.15), 0.06, 2.0)
 	Solid.box(august, Vector3(-3.55, 0.38, 1.72), Vector3(0.95, 0.76, 0.55), deg_to_rad(96.0))

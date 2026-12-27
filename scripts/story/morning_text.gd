@@ -168,6 +168,10 @@ const SCENES := {
 		["child", "Do you want to stay here, Grandfather?"],
 		["grandfather", "I want to find my shoes. One thing after the other."],
 	],
+	"sun_on_bed": [
+		["grandfather", "We never needed the big clock."],
+		["grandfather", "When the sun lies on the whole of your bed, it is half past eight."],
+	],
 	"rises": [
 		["grandfather", "Well. Let us see who gets tired first."],
 	],

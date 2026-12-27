@@ -47,7 +47,7 @@ static func shape(kit: MeshKit, asset: String, p: Dictionary) -> bool:
 		"bundle":
 			_bundle(kit, p)
 		"bedroll":
-			_bedroll(kit)
+			_bedroll(kit, p)
 		"newspaper":
 			_newspaper(kit, p)
 		"cart":
@@ -357,7 +357,7 @@ static func _bundle(kit: MeshKit, p: Dictionary) -> void:
 
 
 ## Quilts rolled up and roped, lying along x.
-static func _bedroll(kit: MeshKit) -> void:
+static func _bedroll(kit: MeshKit, p: Dictionary) -> void:
 	var rows := []
 	for j in 41:
 		var turn := j / 40.0 * TAU * 2.6
@@ -368,7 +368,7 @@ static func _bedroll(kit: MeshKit) -> void:
 			var pinch := 1.0 - 0.10 * (exp(-pow((absf(u) - 0.27) / 0.05, 2.0)))
 			row.append(Vector3(u * 0.92, 0.165 + sin(turn) * r * pinch, cos(turn) * r * pinch))
 		rows.append(row)
-	kit.sheet("khes", rows, Color.WHITE, 0.010)
+	kit.sheet(p.get("cloth", "khes"), rows, Color.WHITE, 0.010)
 	for x: float in [-0.25, 0.25]:
 		var ring := []
 		var thin := []

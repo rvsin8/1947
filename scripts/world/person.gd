@@ -37,7 +37,7 @@ var _holder: Node3D
 var _size := 1.0
 # Mouth corners, inner brow lift and brow tension, keyed before translation.
 const EXPRESSIONS := {
-	"They have named the day. They have not named the line.": Vector3(-0.2, 0.28, 0.6),
+	"They have named the day.": Vector3(-0.2, 0.28, 0.6),
 	"Nobody will have to move.": Vector3(0.16, -0.12, 0.22),
 	"How can you know that?": Vector3(-0.28, 0.76, 0.5),
 	"When I was young.": Vector3(0.38, 0.19, 0),

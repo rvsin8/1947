@@ -391,7 +391,7 @@ func _build_platform() -> void:
 	# Slabs, worn paler where people walk, and the ramp down to the yard.
 	for i in 48:
 		for k in 5:
-			var pale := Color(0.80, 0.91, 1.02) if k in [2, 3] else Color(0.56, 0.693, 0.774)
+			var pale := Color(0.92, 0.94, 0.94) if k in [2, 3] else Color(0.66, 0.705, 0.72)
 			kit.box("stone", Vector3(PLATFORM_WEST + (i + 0.5) * long / 48.0, FLOOR - 0.05, BACK + (k + 0.5) * 1.26), Vector3(long / 48.0 - 0.008, 0.10, 1.252),
 					kit.vary(0.09) * pale, Vector3.ZERO, 0.005)
 	for k in 5:

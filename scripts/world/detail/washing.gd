@@ -29,6 +29,7 @@ static func hang_anew(world: Node3D) -> void:
 			var look: Array = DYES[c[0]][0 if rng.randf() < 0.62 else 1]
 			var cloth := MeshInstance3D.new()
 			cloth.name = "Cloth"
+			cloth.set_meta("dye", c[0])
 			var ours: bool = line.get_meta("family_linen", false) and c[0] == "indigo"
 			cloth.mesh = _cloth(p, c, look[0], rng, ours)
 			cloth.material_override = _mended(false) if ours else Looks.of(look[1])

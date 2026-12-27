@@ -51,8 +51,6 @@ func _ready() -> void:
 	# This node goes on while the tree is paused, so that Esc also ends a pause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Controls.register()
-	if not Controls.in_browser:
-		get_tree().auto_accept_quit = false
 	if Controls.hand_held():
 		Controls.pad = Controls.TOUCH
 	Settings.load_all()
@@ -64,6 +62,8 @@ func _ready() -> void:
 	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/world/landmarks/benchmark.gd").new())
 		return
+	# From here on this node closes the window itself, after the story is kept. See _close_game().
+	get_tree().auto_accept_quit = Controls.in_browser
 	get_viewport().disable_3d = true
 	_show_cover()
 	stage = _playing(LahoreStage.new(), "Stage")
@@ -110,6 +110,8 @@ func _show_cover() -> void:
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
 	cover.places.connect(func() -> void:
+		# There, nobody listens for the window being closed. The window has to do it by itself again.
+		get_tree().auto_accept_quit = true
 		get_tree().change_scene_to_file("res://scenes/landmark_review.tscn"))
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(_close_game)

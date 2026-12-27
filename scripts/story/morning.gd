@@ -104,7 +104,7 @@ func play(kept: Dictionary) -> void:
 		hud.plate(Text.PLATES.train + ", " + Text.morning_time(SEVEN))
 		story.say(Words.SCENES["night_before"])
 	station = Station.new()
-	await station.build(story.stage)
+	await station.build(story.stage,true)
 	story.prepare_land()
 	await story.until(func() -> bool: return not story.speaking)
 	train = station.train
@@ -188,6 +188,7 @@ func _exit_tree() -> void:
 func _tick(delta: float) -> void:
 	if _over:
 		return
+	station.byway.approach(story.player.global_position)
 	var seconds := clock.advance(delta)
 	if seconds > 0.0:
 		var rail_minute := clock.minute
@@ -1274,8 +1275,11 @@ static func valid_record(kept: Variant) -> bool:
 		return false
 	if not kept.get("from_mother", []) is Array or not kept.get("said_once", []) is Array:
 		return false
-	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4 or absf(at[3]) > 100000.0 or absf(at[4]) > 90.0:
+	if absf(at[3]) > 100000.0 or absf(at[4]) > 90.0:
 		return false
+	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4:
+		if not Station.Byway.valid(Vector3(at[0],at[1],at[2])):
+			return false
 	return Household.valid_record(kept.get("house"))
 
 
@@ -1315,6 +1319,7 @@ func _take_up(kept: Dictionary) -> bool:
 	if is_same(kept.get("gate"), true):
 		_open_dyers_gate()
 	station.move_people(clock.minute, func(_at: Vector3) -> bool: return false)
+	station.byway.approach(Vector3(at[0],at[1],at[2]),true)
 	story.player.place(Vector3(at[0], at[1], at[2]), at[3], at[4])
 	story._free()
 	var aim: Variant = kept.get("aim", "")

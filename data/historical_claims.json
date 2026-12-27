@@ -1211,6 +1211,21 @@
       "source": "A. Macfarquhar, Amritsar District, section G, p. 175, paragraph 2. https://archive.org/details/dli.csl.2859/page/n185/mode/1up and Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
       "status": "UNVERIFIED",
       "needs_review": true
+    },
+    {
+      "id": "station_garden_walk",
+      "claim": "The street beyond the tonga stand, well and southern cut-through are invented. Kiran can walk from the station to Hazuri Bagh without a break in the household clock.",
+      "date": "13 August 1947",
+      "used_in": [
+        "scripts/world/landmarks/byway.gd",
+        "scripts/world/landmarks/lahore.gd",
+        "scripts/world/rail/station.gd",
+        "scripts/story/morning.gd"
+      ],
+      "to_check": "The route compresses and invents streets and the access point. No claim about a particular family’s route, transit times, religious access, safety or the availability of a service on this date. Verify access conditions separately.",
+      "source": "Original fictional geography. See docs/punjab-landmarks.md for the separate architectural references.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

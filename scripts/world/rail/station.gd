@@ -14,6 +14,7 @@ const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
+const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
 const Ways := preload("res://scripts/world/ways.gd")
@@ -42,7 +43,7 @@ const INK := Color(0.045, 0.040, 0.036)
 const HOUSES: Array = [
 	[Vector2(-16.3, 21.4), Vector3(6.4, 5.4, 6.6), MeshKit.RIGHT, [["door", 0.9], ["window", -1.7], ["window", 1.5, 3.5], ["window", -1.5, 3.5]], Fronts.BLUE, "arch"],
 	[Vector2(-16.6, 28.6), Vector3(6.8, 3.6, 6.2), MeshKit.RIGHT, [["door", -1.2], ["window", 1.4]], Fronts.OCHRE, "panels"],
-	[Vector2(-22.4, 36.0), Vector3(6.0, 4.8, 6.8), MeshKit.RIGHT, [["door", 1.2], ["window", -1.3], ["window", 0.2, 3.1]], Fronts.GREEN, "panels"],
+	[Vector2(-22.4, 37.1), Vector3(6.0, 4.8, 5.6), MeshKit.RIGHT, [["door", 1.2], ["window", -1.3], ["window", 0.2, 3.1]], Fronts.GREEN, "panels"],
 	[Vector2(12.4, 20.3), Vector3(6.2, 3.5, 6.2), MeshKit.LEFT, [["door", 1.0], ["window", -1.4]], Fronts.TEAL, "panels"],
 	[Vector2(12.6, 28.4), Vector3(6.6, 5.6, 6.8), MeshKit.LEFT, [["door", -1.3], ["window", 1.3], ["window", -1.2, 3.7], ["window", 1.4, 3.7]], Fronts.OXBLOOD, "arch"],
 	[Vector2(20.6, 15.5), Vector3(7.4, 5.0, 6.0), MeshKit.RIGHT, [["door", 0.8], ["window", -1.5]], Fronts.BARE, "panels"],
@@ -51,7 +52,7 @@ const HOUSES: Array = [
 ]
 # Walls between them: from, to (x, z), height.
 const WALLS: Array = [
-	[-13.05, 15.9, -13.05, 18.3, 2.8], [-13.2, 24.5, -13.2, 25.7, 2.6], [-20.0, 31.6, -20.0, 32.8, 2.8],
+	[-13.05, 15.9, -13.05, 18.3, 2.8], [-13.2, 24.5, -13.2, 25.7, 2.6],
 	[7.9, 15.4, 8.8, 17.4, 2.7], [9.35, 23.2, 9.35, 25.2, 2.5], [15.8, 31.5, 17.3, 31.5, 2.9],
 	[24.25, 9.2, 24.25, 12.7, 2.7], [24.5, 18.3, 24.5, 20.4, 2.6], [24.5, 26.4, 24.5, 33.4, 2.3], [23.9, -4.7, 23.9, 0.8, 2.4],
 	[17.0, -12.3, 17.0, -9.4, 2.6], [17.0, -9.45, 18.6, -9.45, 2.6], [25.5, -10.6, 31.3, -10.6, 1.9],
@@ -61,6 +62,7 @@ const WALLS: Array = [
 	[-27.2, 45.8, -46.0, 45.8, 2.4],
 ]
 
+var byway: Byway
 var train: Train
 var signal_arm: Node3D
 ## Those on the platform, and those in the train.
@@ -77,15 +79,21 @@ var _doorway: Array[StaticBody3D] = []
 
 
 ## Puts everything up. Between the parts a picture is drawn, so that a browser's page stays awake.
-func build(stage: Node3D) -> void:
+func build(stage: Node3D, walk_to_garden := false) -> void:
 	name = "Station"
 	building = true
 	stage.add_child(self)
+	if walk_to_garden:
+		byway = Byway.new()
+		add_child(byway)
 	_make_room(stage)
 	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, _build_people]:
 		part.call()
 		await get_tree().process_frame
 	_build_solids()
+	if byway:
+		byway.begin()
+		await get_tree().process_frame
 	if Gather.wanted():
 		Gather.join(self, _still)
 	train = Train.new()
@@ -130,7 +138,9 @@ func _make_room(stage: Node3D) -> void:
 		var mesh := many.multimesh
 		for i in mesh.instance_count:
 			var at := mesh.get_instance_transform(i)
-			if ROOM.has_point(Vector2(at.origin.x, at.origin.z)):
+			var p := Vector2(at.origin.x,at.origin.z)
+			var away := byway != null and (Rect2(-181,-185,120,222).has_point(p) or Rect2(-68,7,36,32).has_point(p))
+			if ROOM.has_point(p) or away:
 				_hidden.append([mesh, i, at])
 				mesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), at.origin - Vector3(0, 40, 0)))
 
@@ -188,6 +198,8 @@ func _build_road() -> void:
 				else:
 					_shutters(kit, r.size, paint))
 	kit.hang(self, "RoadFronts", 60.0)
+	if not byway:
+		_wall(road,Vector2(-20.0,31.6),Vector2(-20.0,34.55),2.8)
 	for w: Array in WALLS:
 		_wall(road, Vector2(w[0], w[1]), Vector2(w[2], w[3]), w[4])
 	for t: Array in [[4.6, 34.6, 20.0, 0], [34.6, 2.0, 130.0, 1], [35.2, 15.5, 200.0, 0], [34.8, 27.5, 60.0, 1], [35.6, 41.0, 310.0, 0], [-23.4, 30.4, 90.0, 1], [16.4, 40.2, 240.0, 1]]:
@@ -471,7 +483,7 @@ func _build_yard() -> void:
 		Solid.box(self, Vector3(c[0], 0.6, c[1]), Vector3(1.8, 1.4, 2.8), deg_to_rad(c[2]))
 	var kit := Craft.new(1866)
 	# Hired two-wheelers, their horses led into the shade.
-	for t: Array in [[-0.9, 34.2, 104.0, Fronts.OXBLOOD], [-15.6, 33.2, 70.0, Fronts.GREEN], [15.2, 35.6, 200.0, Fronts.BLUE]]:
+	for t: Array in [[-0.9, 34.2, 104.0, Fronts.OXBLOOD], [-17.76, 37.02, 4.0, Fronts.GREEN], [15.2, 35.6, 200.0, Fronts.BLUE]]:
 		kit.set_at(Craft.place(t[0], STREET + 0.01, t[1], Vector3(0, t[2], 0)), func() -> void: Shapes.tonga(kit, t[3]))
 		Solid.box(self, Vector3(t[0], 0.6, t[1]), Vector3(1.6, 1.4, 2.6), deg_to_rad(t[2]))
 	# A stall with tea, under a reed roof by the road.

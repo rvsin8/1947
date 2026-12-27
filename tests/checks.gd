@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
@@ -37,7 +38,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -3987,3 +3988,90 @@ func steady_heights() -> void:
 	await robot.rest(3.91)
 	t.check(eyes.distance_to(Vector2(main.player.yaw,main.player.pitch))<.001 and main.stage.heights.line.visible,"steady view can draw without a camera turn")
 	Settings.steady_view = false
+
+
+## Start at the station road. From here on only the ordinary movement
+## controls are used. The two sites and the station share the family clock.
+func _to_garden() -> Node:
+	var m := await _train_start()
+	main.player.place(Vector3(-12.75,-.11,33.0),90.)
+	await robot.rest(.4)
+	var before: float = m.clock.minute
+	if not await robot.go(Byway.WALK):
+		return null
+	t.check(m.station.byway.garden!=null,"the arches lead through to Hazuri Bagh")
+	t.check(m.clock.minute>before+6.0,"the journey out has a cost")
+	var pavilion := Byway.Garden.locate(Byway.Garden.PAVILION)
+	if not await _walk_in_garden([[-54,pavilion.z],[-13,pavilion.z],[0,pavilion.z]]):
+		return null
+	t.check(robot.at().y>.74 and robot.at().y<.85,"Kiran walks up the steps")
+	t.check(m.clock.minute<460.0,"there is still time to go home")
+	return m
+
+
+func _walk_in_garden(points: Array) -> bool:
+	for p: Array in points:
+		var w := Byway.local_to_world(Vector3(p[0],0,p[1]))
+		if not await robot.go([Vector2(w.x,w.z)],.12):
+			return false
+		t.check(Story.Morning.valid_record(main.story.morning.to_save()),
+			"the family save accepts the foot of the child at " + str(p))
+	return true
+
+
+func _at_garden_save(m: Node) -> Node:
+	await robot.tap(KEY_ESCAPE)
+	var mark := SaveGame.read()
+	t.check(Story.playable(mark),"a pause during the visit can be continued")
+	var before := robot.at()
+	var minute: float = m.clock.minute
+	var station_clock: float = m.clock.minute
+	var wrong: Dictionary = mark.duplicate(true)
+	wrong.hour.child[0] = -167.0
+	wrong.hour.child[2] = 34.0
+	t.check(not Story.playable(wrong),"a point behind the houses is outside the street")
+	wrong.hour.child[0] = -800.0
+	t.check(not Story.playable(wrong),"out of range coordinates are still rejected")
+	await robot.rest(.8)
+	t.near(station_clock,m.clock.minute,.0001,"the settings pause both clocks together")
+	m = await _train_start(mark)
+	t.near(m.clock.minute,minute,.03,"Continue keeps the family clock")
+	t.check(m.station.byway.garden!=null and robot.at().distance_to(before)<.1,"the floor and the child come back together")
+	return m
+
+
+func walk_west() -> void:
+	var m: Node = await _to_garden()
+	if not m:
+		return
+	# West through the garden and across the reservoir court.
+	if not await _walk_in_garden([[0,277],[0,182],[0,148],[11,94],[11,67],[0,-6]]):
+		return
+	m = await _at_garden_save(m)
+	if not await _walk_in_garden([[11,67],[11,94],[0,148],[0,182],[0,277],[0,295.5],[-14,295.5],[-50,294]]):
+		return
+	var reverse := Byway.WALK.duplicate()
+	reverse.reverse()
+	if not await robot.go(reverse):
+		return
+	t.check(m.how=="" and m.clock.minute>460 and m.clock.minute<520,"a child walking back from the hall gets back before the train")
+	t.check(m.home.doing.lampman=="rests","while Kiran walked, the lampman went to the shelter")
+
+
+func walk_fort() -> void:
+	var m: Node = await _to_garden()
+	if not m:
+		return
+	var d := Byway.Garden.locate(Byway.Garden.DERA)
+	if not await _walk_in_garden([[0,311],[d.x,311],[d.x,d.z-3],[d.x+2.7,d.z-3],
+			[d.x+2.7,d.z+3],[d.x,d.z+3]]):
+		return
+	m = await _at_garden_save(m)
+	await _wait_for_train(m,510.)
+	t.check(m.train.standing,"the household train arrives even from Dera Sahib")
+	await _wait_for_train(m,520.4)
+	t.same(m.how,"missed","the end of the service remains irreversible at the shrine")
+	var after := SaveGame.read()
+	t.check(Story.playable(after) and after.hour.departed,"departure is kept across the city")
+	m = await _train_start(after)
+	t.same(m.how,"missed","continuing cannot bring back the train")

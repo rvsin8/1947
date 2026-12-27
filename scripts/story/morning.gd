@@ -19,6 +19,7 @@ const Text := preload("res://scripts/story/script_text.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Ways := preload("res://scripts/world/ways.gd")
+const Printers := preload("res://scripts/story/printers.gd")
 const Words := preload("res://scripts/story/morning_text.gd")
 
 const W := Facts.Part.WHAT
@@ -74,6 +75,7 @@ var _aloud_left := 0.0
 var _said_once: Array[String] = []
 var _chats := {}
 var _marks := {}  # Where a stranger's voice comes from.
+var printers: Printers
 var _shown_minute := -1.0
 var _aboard_alone := 0.0
 var _asked_with := false
@@ -128,6 +130,9 @@ func play(kept: Dictionary) -> void:
 	else:
 		await _wake()
 	_offer_everything()
+	printers = Printers.new()
+	add_child(printers)
+	printers.begin(self,kept.get("printers",{}) if restored else {})
 	_ready_to_save = true
 	if is_same(kept.get("departed"), true) and clock.minute >= LEAVES:
 		# The station clock has already struck. Never give a player another step
@@ -205,6 +210,8 @@ func _tick(delta: float) -> void:
 			_leave()
 		elif clock.minute - _last_saved >= 1.0 and not story.speaking and not story.choosing() and not _busy:
 			checkpoint()
+	if printers:
+		printers.advance(delta)
 	_show_hour()
 	_strike(delta)
 	_say_aloud(delta)
@@ -1259,7 +1266,7 @@ func to_save() -> Dictionary:
 		return {}
 	var p: Node = story.player
 	var pos: Vector3 = _standing_place if _sits else p.position
-	return {"minute": clock.minute, "asked_with": _asked_with, "child": [pos.x, pos.y, pos.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
+	return {"minute": clock.minute, "printers":printers.record() if printers else {}, "asked_with": _asked_with, "child": [pos.x, pos.y, pos.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
 			"from_mother": from_mother.duplicate(), "from_keeper": from_keeper, "told_half": told_half, "has_shoes": has_shoes, "bread": bread, "lost": lost,
 			"said_once": _said_once.duplicate(), "gate": story.stage.lane.dyers_gate.is_open, "aim": story.hud.aim_text}
 

@@ -36,6 +36,9 @@ documents procedurally made plaster, brick, earth, wood, weave, clay,
 newsprint, foliage, footprints and block prints. The project includes the
 animal and detail-texture source tools. Buildings, vehicles, the well, crop
 movement, water, furniture, shop objects and the quilt corner use game code.
+The two bird designs in `assets/prints/birds.svg` are original to this story.
+They appear on the blocks, on the bench and in Kiran’s handkerchief. The
+working hands use vertex weights from `tools/printer_sleeves.py`.
 
 The original map credits identify [Natural Earth](https://www.naturalearthdata.com/)
 for public-domain coastlines, borders, rivers and lakes. The terrain source was

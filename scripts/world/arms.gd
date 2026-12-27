@@ -56,6 +56,25 @@ func for_child() -> void:
 	right.pole = Vector3(.56,-1.,-.28)
 
 
+## The negative X hand takes the block. At rest it crosses the
+## midline high on the shawl. Pivots are shared with folk.gdshader.
+func for_printer(tall: bool) -> void:
+	if tall:
+		left = Arm.new(Vector3(-.169,1.293,.048),Vector3(-.209,1.049,.094),Vector3(.03,1.156,.23))
+	else:
+		left = Arm.new(Vector3(-.167,1.236,.101),Vector3(-.213,.976,.135),Vector3(.03,1.06,.253))
+	left.pole = Vector3(-.85,-1.,-.63)
+	right.upper = Quaternion.IDENTITY
+	right.lower = Quaternion.IDENTITY
+
+
+func print_at(at: Vector3, reach: float) -> void:
+	left.reach(at)
+	if reach<1.:
+		left.upper = Quaternion.IDENTITY.slerp(left.upper,reach)
+		left.lower = Quaternion.IDENTITY.slerp(left.lower,reach)
+
+
 func clasp(at: Vector3, lift: float) -> void:
 	left.reach(left.grip.lerp(at+Vector3(-.035,-.006,.008),lift))
 	right.reach(right.grip.lerp(at+Vector3(.033,.005,-.003),lift))

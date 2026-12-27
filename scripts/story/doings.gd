@@ -27,6 +27,8 @@ var fold := ""
 var number := ""
 ## The length that came down the string from the green window.
 var measure := ""
+## The two woodcuts, each an irreversible position on the spread cotton.
+var impressions := Vector2(-1.,-1.)
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -80,7 +82,7 @@ func past_the_fold() -> bool:
 
 func to_save() -> Dictionary:
 	return {
-		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
+		"impressions":[impressions.x,impressions.y], "tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
 		"errand":errand, "fold":fold, "number":number, "measure":measure, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
 		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
@@ -97,6 +99,7 @@ func from_save(data: Variant) -> void:
 	fold = ""
 	number = ""
 	measure = ""
+	impressions = Vector2(-1.,-1.)
 	missed = ""
 	answer = ""
 	held_hand = false
@@ -129,6 +132,12 @@ func from_save(data: Variant) -> void:
 				tell(person, fact, whole is bool and whole)
 	if data.get("errand") in ["bought","shut","borrowed","empty"]:
 		errand = data.errand
+	var ink: Variant = data.get("impressions")
+	if ink is Array and ink.size()==2:
+		for i in 2:
+			var x: Variant = ink[i]
+			if (x is int or x is float) and is_finite(x) and x>=.145 and x<=.855:
+				impressions[i] = x
 	if data.get("measure") in ["spool","mark","declined","late","east"]:
 		measure = data.measure
 	if data.get("number") in ["moon","masi","self","late"]:

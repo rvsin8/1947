@@ -47,6 +47,7 @@ instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
 uniform bool child_arms = false;
+uniform int printer = 0;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
 instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
 instance uniform vec4 wrist_l = vec4(0.,0.,0.,1.);
@@ -74,6 +75,21 @@ void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
 		take = (data - 128.*r)/127.;
 		shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
 		hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+	}
+	if (printer!=0) {
+		// Her left hand keeps hold of the shawl. The other crosses
+		// it at rest. Keep the bangles on the same wrist.
+		r = 0.;
+		w = sleeve.x;
+		take = sleeve.y;
+		shoulder = printer==1 ? vec3(-.169,1.293,.048) : vec3(-.167,1.236,.101);
+		hinge = printer==1 ? vec3(-.209,1.049,.094) : vec3(-.213,.976,.135);
+		if (anatomy==1) {
+			// The skin under the cuff stops inside its cut edge.
+			vec3 arm = normalize(printer==1 ? vec3(.239,.107,.136) : vec3(.243,.084,.118));
+			float along = dot(arm,p-hinge);
+			p = mix(hinge+arm*along,p,smoothstep(.014,.104,along));
+		}
 	}
 	vec4 a = mix(arm_l,arm_r,r);
 	vec4 b = mix(wrist_l,wrist_r,r);
@@ -246,7 +262,25 @@ void vertex() {
 	NORMAL = head(NORMAL, by, angle);
 	TANGENT = head(TANGENT, by, angle);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
-	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || (child_arms && COLOR.b<.999)) {
+	bool working = printer!=0 && abs(wrist_l.w)<.999999;
+	if (working) {
+		// The original occlusion was measured inside the shawl.
+		// The arm and bangles see open sky as it slips back.
+		float open = smoothstep(.014,.24,length(wrist_l.xyz));
+		float outwards = max(1.-COLOR.b,
+				(1.-smoothstep(-.09,.093,VERTEX.x))*smoothstep(.00,.22,VERTEX.z)*.56);
+		COLOR.g = mix(COLOR.g,max(.72,COLOR.g),outwards*open);
+	}
+	if (working && drape==2) {
+		// The corner of the dupatta slips behind the forearm.
+		float y = VERTEX.y + (printer==1 ? .0 : .07);
+		float t = smoothstep(.58,.98,y)*(1.-smoothstep(1.1,1.35,y));
+		t *= smoothstep(.01,.28,length(wrist_l.xyz));
+		t *= 1.-smoothstep(-.14,.065,VERTEX.x);
+		VERTEX.z -= t*.195*smoothstep(-.06,.26,VERTEX.z);
+		VERTEX.x -= t*.047;
+	}
+	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((child_arms || working) && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
 	}
 	if (gait.x > 0.001) {

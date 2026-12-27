@@ -543,6 +543,9 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if beat=="train" and is_instance_valid(morning) and morning.printers and morning.printers.phase!="":
+		morning.printers.offer(delta)
+		return
 	if beat=="bundle" and is_instance_valid(_packing) and _packing.phase=="lane" and not choosing():
 		if _packing.measure.phase!="":
 			_packing.measure.offer(self)
@@ -841,6 +844,7 @@ func open_kerchief(ask := false) -> void:
 		return
 	kerchief = HandkerchiefView.new()
 	kerchief.knots = knots
+	kerchief.impressions = doings.impressions
 	kerchief.asking = ask or (asking and _father_near())
 	kerchief.may_say_nothing = beat == "tell"
 	kerchief.answered = _answered

@@ -26,6 +26,9 @@ var yaw := 0.0
 var pitch := 0.0
 ## Set while sitting down: the eyes stay at this height and the feet still.
 var seat_eye := 0.0
+## When stretching across a bench the eyes follow the shoulders,
+## while the feet and the saved position stay on this side.
+var lean := Vector3.ZERO
 ## What carries the child along, for example a train; and where the child stands on it.
 var vehicle: Node3D
 var _on_board := Vector3.ZERO
@@ -78,6 +81,7 @@ func place(at: Vector3, yaw_deg: float, pitch_deg := 0.0) -> void:
 	yaw = deg_to_rad(yaw_deg)
 	pitch = deg_to_rad(pitch_deg)
 	seat_eye = 0.0
+	lean = Vector3.ZERO
 	vehicle = null
 	aisle = Rect2()
 	_toggled = false
@@ -241,6 +245,6 @@ func _aim() -> void:
 		var offset := _previous_board.lerp(_on_board, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
 		camera.position = vehicle.global_position + offset + Vector3(0, eye + shake, 0)
 	else:
-		camera.position = _eyes_before.lerp(_eyes_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+		camera.position = _eyes_before.lerp(_eyes_now, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)) + lean
 	camera.rotation = Vector3(pitch, yaw, 0)
 	camera.fov = Settings.view_angle - 9.0 * attention

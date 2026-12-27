@@ -2,6 +2,8 @@ extends Node3D
 ## Fictional link from the station road to the southern edge of the garden.
 ## Whole stretches of Lahore are folded into these streets. The walk takes
 ## real time and the clock belongs to the family. Local ground is y = 0.
+const Washing := preload("res://scripts/world/detail/washing.gd")
+const Looks := preload("res://scripts/world/detail/looks.gd")
 const Garden := preload("lahore.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
@@ -240,13 +242,57 @@ func _west() -> void:
 	_row(k,Vector2(-82.,14.07),Vector2(-82.,21.05),90,1,15)
 	_row(k,Vector2(-82.,25.29),Vector2(-82.,29.71),90,1,33)
 	for i in 7:
-		k.here = Craft.place(-75.3+i*.58,2.808,14.68)
+		k.here = Craft.place(-68.72+i*.58,2.808,14.68)
 		Things.skein(k,WASH[i%6]*1.67,.7+.21*sin(i*4.1))
 	k.here = Transform3D.IDENTITY
-	k.rod("timber",Vector3(-75.68,2.81,14.68),Vector3(-71.56,2.81,14.68),.026)
-	for x in [-75.37,-71.83]:
+	k.rod("timber",Vector3(-69.14,2.81,14.68),Vector3(-64.82,2.81,14.68),.026)
+	for x in [-68.84,-65.15]:
 		k.rod("timber",Vector3(x,2.81,14.718),Vector3(x,2.81,14.03),.045)
+	_drying(k)
 	k.hang(self,"Colours",73.)
+
+
+## Bolts of furnishing cotton outside the printers' house. The
+## narrowest piece carries the same long tail as the block in use.
+func _drying(k: Craft) -> void:
+	var at := Vector3(-73.68,0.,15.39)
+	var long := 6.08
+	var h := 2.745
+	var slack := .187
+	var rope := []
+	k.here = Transform3D(Basis.IDENTITY,at)
+	for i in 31:
+		var u := i/30.
+		rope.append(Vector3(long*(u-.5),h-4.*slack*u*(1.-u),.0))
+	k.wire("rope",rope,.009)
+	for dir in [-1.,1.]:
+		var tip := Vector3(long*.5*dir,h,.0)
+		k.rod("timber",tip+Vector3(0,-.051,-1.37),tip+Vector3(0,-.051,.156),.045)
+		k.rod("timber",tip+Vector3(0,-.752,-1.37),tip+Vector3(0,-.088,-.215),.033)
+		for j in 5:
+			k.ring("rope",tip+Vector3(0,-.051,j*.017-.027),Vector3.BACK,.052,.009)
+		k.wire("rope",[tip+Vector3(.03,-.013,-.009),tip+Vector3(.057,-.198,.012),
+			tip+Vector3(.032,-.255,.072),tip+Vector3(.038,-.326,.061)],.009)
+	var p := {"long":long,"high":h,"slack":slack}
+	var cloths := [
+		["indigo",.635,.94,1.493,0],["quilt",1.623,.87,1.854,0],
+		["turmeric",2.364,.494,1.31,1],["quilt",3.385,1.359,1.75,0],
+		["madder",4.847,1.17,1.51,0],["indigo",5.781,.408,1.12,1]]
+	var stamped: ShaderMaterial = Looks.of("line_print_dark").duplicate()
+	stamped.set_shader_parameter("plate",preload("res://assets/prints/birds.svg"))
+	stamped.set_shader_parameter("trailing_bird",true)
+	for i in cloths.size():
+		var c: Array = cloths[i]
+		var look: Array = Washing.DYES[c[0]][c[4]]
+		var sheet := MeshInstance3D.new()
+		sheet.name = "Length"
+		sheet.mesh = Washing._cloth(p,c,look[0],k.rng,24,17)
+		sheet.material_override = stamped if i==1 else Looks.of("line_cloth" if i==3 else look[1])
+		sheet.position = at
+		sheet.visibility_range_end = 48.
+		sheet.visibility_range_end_margin = 3.
+		add_child(sheet)
+	k.here = Transform3D.IDENTITY
 
 
 func _bazaar() -> void:

@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "birds.gdshaderinc"
 // The handkerchief, seen from above: two pictures of the same cloth, one spread flat and one with all
 // four corners tied. Each quarter shows the one that fits.
 
@@ -21,5 +22,7 @@ void fragment() {
 	// The shadow runs out before the picture does; the cloth itself is not touched.
 	vec2 near = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.05), 1.0 - UV);
 	alpha *= mix(near.x * near.y, 1.0, smoothstep(0.88, 0.99, alpha));
+	// Leave the knots and their labels clear. The folded sides tuck under.
+	rgb = printed(rgb,(UV-0.5)*vec2(1.36,1.74)+0.5);
 	COLOR = vec4(rgb, alpha);
 }

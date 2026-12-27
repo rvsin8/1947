@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const PrinterTable := preload("res://scripts/world/detail/printing_table.gd")
 const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Journey := preload("res://scripts/story/journey.gd")
@@ -38,7 +39,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -4075,3 +4076,171 @@ func walk_fort() -> void:
 	t.check(Story.playable(after) and after.hour.departed,"departure is kept across the city")
 	m = await _train_start(after)
 	t.same(m.how,"missed","continuing cannot bring back the train")
+
+
+func _at_printers(minute: float) -> Node:
+	var m := await _train_start()
+	main.player.place(Vector3(-13.0,-.11,33.),90.)
+	if not await robot.go(Byway.WALK.slice(0,4)):
+		return null
+	if not await robot.go([Vector2(-72.4,21.64),Vector2(-73.59,18.14)]):
+		return null
+	t.check(m.printers.table!=null,"the table stands in the lane")
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	if minute>m.clock.minute:
+		await _wait_for_train(m,minute)
+	await robot.rest(.36)
+	return m
+
+
+func _lift_block(m: Node, role: String) -> bool:
+	if not await robot.use("press_"+role):
+		return false
+	if not await robot.until(func() -> bool: return m.printers.phase=="place",35.,"the block in my hand"):
+		return false
+	await robot.rest(.19)
+	t.check(main.hud.prompt_text.contains("sideways") and main.touch_prompt(),"guidance and the touch button are available over the cloth")
+	return true
+
+
+func two_birds() -> void:
+	var m := await _at_printers(462.0)
+	if not m:
+		return
+	t.check(m.printers._available(0) and m.printers._available(1),"both women meet at the bench")
+	if not await _lift_block(m,"shanti"):
+		return
+	await robot.tap(KEY_S)
+	t.check(main.player.can_move and m.printers.phase=="" and main.story.doings.impressions==Vector2(-1,-1),"stepping back leaves no ink")
+	if not await _lift_block(m,"shanti"):
+		return
+	robot.press(KEY_D)
+	await robot.rest(.735)
+	robot.release(KEY_D)
+	await robot.rest(.08)
+	var right: float = m.printers.across
+	t.check(right>.59,"a shift of the block to the right")
+	m = await _at_garden_save(m)
+	if not t.check(m.printers.phase=="place" and not main.player.can_move,"resume with the same block in hand"):
+		return
+	t.near(m.printers.across,right,.001,"the hand remembers its place")
+	await robot.button(JOY_BUTTON_X)
+	await robot.rest(.41)
+	t.near(main.story.doings.impressions.x,right,.0001,"the colour transfers on contact")
+	m = await _at_garden_save(m)
+	t.near(main.story.doings.impressions.x,right,.0001,"the wet print survives")
+	if not await robot.until(func() -> bool: return main.player.can_move and not main.story.speaking,18.,"the block goes back"):
+		return
+	t.check(not m.printers._available(0),"the same block cannot print twice")
+	if not await _lift_block(m,"farida"):
+		return
+	t.check(main.hud.prompt_text.contains("over the first bird"),"the cloth warns about an overprint")
+	robot.press(KEY_A)
+	await robot.rest(.89)
+	robot.release(KEY_A)
+	await robot.tap(KEY_E)
+	await robot.rest(9.)
+	var d: Doings = main.story.doings
+	t.check(d.impressions.y>0. and d.impressions.y<right-.22,"the two birds look away")
+	t.check(Aftermath.shops(d)[0].contains("touch tails"),"a pleat in the printed cloth")
+	await robot.tap(KEY_TAB)
+	await robot.rest(.23)
+	var panel: Node = main.story.kerchief
+	t.check(panel!=null and panel.impressions==d.impressions and panel._paint.get_shader_parameter("places")==d.impressions,
+		"my marks are on the actual handkerchief")
+
+
+func last_print() -> void:
+	var m := await _at_printers(0.)
+	if not m:
+		return
+	t.check(m.printers._available(0) and not m.printers._available(1),"the second block is still coming")
+	t.check(m.printers.women[1].position.x<-130.,"Farida walks independently of the child")
+	var loom: PrinterTable = m.printers.table
+	t.check(m.printers.women[1].held("block").visible and not loom.blocks[1].visible and
+		loom.samples[1].get_shader_parameter("places")==Vector2(-1.,-1.),"the bird is travelling with Farida")
+	if not await _lift_block(m,"shanti"):
+		return
+	await _wait_for_train(m,475.)
+	t.check(main.player.can_move and m.printers.phase=="","the child can keep walking when Shanti leaves")
+	t.check(not m.printers._available(0) and m.printers._available(1),"the other block has arrived")
+	t.check(main.story.doings.impressions.x<0.,"the unused block left no impression")
+	t.check(m.printers.women[0].held("block").visible and not m.printers.women[1].held("block").visible and
+		loom.samples[1].get_shader_parameter("places")==Vector2(-1.,.5),"one parcel leaves as the other is opened")
+	var where: Vector3 = m.printers.women[0].position
+	m = await _at_garden_save(m)
+	t.check(where.distance_to(m.printers.women[0].position)<.16,"the woman carrying the block keeps her place in the lane")
+	if not await _lift_block(m,"farida"):
+		return
+	await robot.tap(KEY_E)
+	await robot.rest(9.)
+	t.check(Aftermath.shops(main.story.doings)[0].contains("berry"),"a single blue bird goes east")
+
+
+func birds_apart() -> void:
+	var d := Doings.new()
+	for pair: Array in [[.3,.7,"crumb"],[.56,.51,"feet"],[.35,-1.,"legs"],[-1.,.55,"berry"],[.8,.15,"tails"]]:
+		d.impressions = Vector2(pair[0],pair[1])
+		var before := d.impressions
+		d.from_save(JSON.parse_string(JSON.stringify(d.to_save())))
+		t.check(before.is_equal_approx(d.impressions),"the print kept its place")
+		t.check(Aftermath.shops(d)[0].contains(pair[2]),"a different October memory for "+str(pair))
+	for invalid in [["1",INF],null,[-.5,.86],[.12,-1],Vector2(.44,.72),[1.1,1.1],[],[-1.0]]:
+		d.from_save({"impressions":invalid})
+		t.same(d.impressions,Vector2(-1,-1),"a torn record adds no print")
+	d.from_save({"tea":["mother","father","grandfather"],"tap":"three"})
+	t.check(d.tap=="three" and d.impressions==Vector2(-1,-1),"earlier games keep the cloth they had")
+
+
+## The same cloth can be reached by the left thumb and printed with
+## the right. The fixed view never follows the forward lean.
+func print_by_touch() -> void:
+	var m := await _train_start()
+	m.station.byway.approach(PrinterTable.HERE,true)
+	main.player.place(PrinterTable.AT+Vector3(.0,.0,2.4),0.)
+	await _wait_for_train(m,461.)
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	await robot.rest(4.8)
+	var p: Node = m.printers
+	var table: PrinterTable = p.table
+	t.check("block_red" in main.sounds.played and "block_blue" in main.sounds.played,
+		"both printers strike the cloth")
+	for i in 2:
+		var worker: Node = p.women[i]
+		var largest := .0
+		for j in 91:
+			var contact := table.printing(i,j/90.,1.)
+			worker.handle_block(contact,1.)
+			var hand: Vector3 = worker._arms.left.hand*worker._size
+			largest = maxf(largest,worker.to_global(hand).distance_to(contact))
+		t.check(largest<.004,"the hand follows the block through its whole stroke, gap %.4f"%largest)
+		var die: MeshInstance3D = table.blocks[i].get_node("Relief")
+		t.check(is_equal_approx(die.material_override.get_shader_parameter("die"),float(i)),
+			"the tool has a face")
+	var old := Settings.steady_view
+	Settings.steady_view = true
+	main.player.place(PrinterTable.AT+Vector3(.0,.0,.06),.0)
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	await robot.rest(.68)
+	if not await _lift_block(m,"farida"):
+		Settings.steady_view = old
+		return
+	var here: Vector2 = t.root.get_visible_rect().size*Vector2(.16,.62)
+	var along := here+Vector2(-83.,0.)
+	robot.finger(0,here,true)
+	robot.slide(0,here,along)
+	await robot.rest(.41)
+	robot.finger(0,along,false)
+	await robot.rest(.12)
+	t.check(Controls.touching() and main.touch.shown() and main.touch.is_lit("use"),
+		"the action is lit under the thumb")
+	var place: float = p.across
+	t.check(place<.59,"a thumb can move the block")
+	await robot.touch(_touch_button("use"))
+	await robot.rest(.358)
+	t.near(main.story.doings.impressions.y,place,.0001,"the right thumb transfers the bird")
+	await robot.rest(1.18)
+	t.check(main.player.lean==Vector3.ZERO and p.phase=="press","steady view keeps the eyes still")
+	await robot.rest(8.)
+	t.check(main.player.can_move and main.player.lean==Vector3.ZERO and p.phase=="","the hand is free again")
+	Settings.steady_view = old

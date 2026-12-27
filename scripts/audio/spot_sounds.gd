@@ -7,9 +7,10 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire", "block_red", "block_blue"]
 const VOICES := {
 	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
+	"shanti":["high",.895], "farida":["high",1.02],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
@@ -243,6 +244,29 @@ func _make_all() -> void:
 		high += .42*(wire[i]-high)
 		wire[i] = 1.27*(high-low)+(.23*wire[i-35] if i>=35 else .0)
 	_made["wire"] = wire
+	_made["block_red"] = _print_block(rng,171.,.044)
+	_made["block_blue"] = _print_block(rng,213.,.056)
+
+
+## The plate on the pad, the heavier palm settling it, a short
+## reflection from the plaster wall behind the bench.
+func _print_block(rng: RandomNumberGenerator, tone: float, hit: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(roundi(RATE*.371))
+	var soft := .0
+	var grain := .0
+	for i in out.size():
+		var t := i/float(RATE)
+		var u := maxf(.0,t-hit)
+		var noise := rng.randf_range(-1.,1.)
+		soft += .14*(noise-soft)
+		grain += .65*(noise-grain)
+		var plate := (.42*sin(TAU*tone*t)+.22*sin(TAU*tone*2.71*t)+.47*grain)*exp(-79.*t)
+		var wood := (.35*sin(TAU*89.*u)+.148*sin(TAU*268.*u))*exp(-23.*u)
+		var palm := .52*soft*exp(-62.*u)*smoothstep(hit-.002,hit+.002,t)
+		var echo := out[i-1567]*.13 if i>=1567 else .0
+		out[i] = (plate+wood+palm+echo)*minf(t*3000.,1.)
+	return out
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.

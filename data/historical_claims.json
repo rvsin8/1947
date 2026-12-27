@@ -1215,7 +1215,7 @@
     {
       "id": "station_garden_walk",
       "claim": "The street beyond the tonga stand, well and southern cut-through are invented. Kiran can walk from the station to Hazuri Bagh without a break in the household clock.",
-      "date": "13 August 1947",
+      "date": "1947-08-13",
       "used_in": [
         "scripts/world/landmarks/byway.gd",
         "scripts/world/landmarks/lahore.gd",
@@ -1224,6 +1224,34 @@
       ],
       "to_check": "The route compresses and invents streets and the access point. No claim about a particular family’s route, transit times, religious access, safety or the availability of a service on this date. Verify access conditions separately.",
       "source": "Original fictional geography. See docs/punjab-landmarks.md for the separate architectural references.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_cotton_prints",
+      "claim": "Lahore had a trade in printing cotton cloth. A late nineteenth-century district gazetteer describes printing on locally woven cotton and imported calico, including furnishing fabrics.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/printing_table.gd",
+        "scripts/story/printers.gd"
+      ],
+      "to_check": "This colonial source records the earlier craft. Check continuity, workshop organisation, tools, division of labour and street access in the 1940s with residents, practitioners and textile historians.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter IV, Production and Distribution, p. 188, cotton fabrics. https://archive.org/details/in.gov.ignca.30664",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "two_cotton_birds",
+      "claim": "Shanti, Farida and Salma, the use of the well and table, movement between cities, a child borrowing a block and the two birds are invented.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/story/printers.gd",
+        "scripts/story/aftermath.gd",
+        "scripts/world/detail/printing_table.gd",
+        "assets/prints/birds.svg"
+      ],
+      "to_check": "Check names, geography, working postures and textile process with advisers. The two colours and instant transfer are expressive simplifications. The wash and fixing stages lie outside the scene.",
+      "source": "Original fictional scene and vector designs. The separate entry lahore_cotton_prints describes the historical background.",
       "status": "FICTION",
       "needs_review": true
     }

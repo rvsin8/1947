@@ -28,6 +28,7 @@ const KNOTS: Array[Vector2] = [Vector2(0.19, 0.19), Vector2(0.81, 0.19), Vector2
 const NOTHING := "nothing"
 
 var knots: Handkerchief
+var impressions := Vector2(-1.,-1.)
 ## Somebody has asked: E shows the chosen knot.
 var asking := false
 ## Whom the knot is shown to.
@@ -66,6 +67,9 @@ func _ready() -> void:
 	_cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paint = ShaderMaterial.new()
 	_paint.shader = ClothShader
+	_paint.set_shader_parameter("birds",preload("res://assets/prints/birds.svg"))
+	_paint.set_shader_parameter("flecks",preload("res://assets/textures/materials/noise.png"))
+	_paint.set_shader_parameter("places",impressions)
 	_paint.set_shader_parameter("flat_tex", FLAT)
 	_paint.set_shader_parameter("tied_tex", TIED)
 	_cloth.material = _paint

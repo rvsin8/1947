@@ -14,6 +14,8 @@ const NAMES := {
 	"father": "Father",
 	"sister": "Little sister",
 	"noor": "Noor",
+	"shanti": "Shanti",
+	"farida": "Farida",
 	"neighbour": "Neighbour",
 	"keeper": "Shopkeeper",
 	"lampman": "Lampman",

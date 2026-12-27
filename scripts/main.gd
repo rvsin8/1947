@@ -287,7 +287,7 @@ func touch_cloth() -> bool:
 
 
 func touch_prompt() -> bool:
-	return hud != null and hud.prompt_text != "" and player.can_look
+	return hud != null and hud.prompt_text != "" and (player.can_look or (story != null and story.beat=="train" and is_instance_valid(story.morning) and story.morning.printers and story.morning.printers.phase=="place"))
 
 
 # ---------------------------------------------------------------- pausing and the F keys

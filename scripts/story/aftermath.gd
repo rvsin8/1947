@@ -33,6 +33,18 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 
 static func shops(doings: Doings) -> Array[String]:
 	var out: Array[String] = []
+	var birds := doings.impressions
+	if birds.x>=.0 and birds.y>=.0:
+		if absf(birds.x-birds.y)<.22:
+			out.append("When the cloth was wet you could hardly make out the two birds. I used to hold it to the light and count their feet.")
+		elif birds.x<birds.y:
+			out.append("My sister put a crumb between the two birds on Mother's cloth. By morning there were ants all the way down the leg of the bed.")
+		else:
+			out.append("Shanti's bird looked one way and Farida's the other. If I put a pleat in the cloth I could get them to touch tails.")
+	elif birds.x>=.0:
+		out.append("I tried to draw another bird beside Shanti's. I could get the beak quite right. The legs were always too long.")
+	elif birds.y>=.0:
+		out.append("Farida's bird kept its berry. My sister said it was taking the long way home.")
 	match doings.number:
 		"masi":
 			out.append("At the shop in Amritsar I tried saying ‘It's me’ from behind the curtain. Masi knew which niece I was.")

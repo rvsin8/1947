@@ -45,11 +45,16 @@ var _hint_before := ""
 var _corner_seen := 0.0
 var _closing := false
 var world_ready := false
+var _web_frames: JavaScriptObject
 
 
 func _ready() -> void:
 	# This node goes on while the tree is paused, so that Esc also ends a pause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if Controls.in_browser:
+		_web_frames = JavaScriptBridge.get_interface("courtyardFrames")
+		if _web_frames != null:
+			RenderingServer.frame_post_draw.connect(_frame_submitted)
 	Controls.register()
 	if Controls.hand_held():
 		Controls.pad = Controls.TOUCH
@@ -278,7 +283,14 @@ func _wants_mouse() -> bool:
 
 ## A browser gives the mouse back by itself when Esc is pressed, without a word about the key, and it
 ## hands the mouse over only on a click.
+func _frame_submitted() -> void:
+	if not get_viewport().disable_3d:
+		_web_frames.submitted()
+
+
 func _process(delta: float) -> void:
+	if _web_frames != null:
+		RenderingServer.render_loop_enabled = _web_frames.ready()
 	if Controls.in_browser:
 		_corner_seen += delta
 		if _corner_seen > 1.0:
@@ -421,3 +433,14 @@ func touch_cloth() -> bool:
 
 func touch_prompt() -> bool:
 	return hud != null and hud.prompt_text != "" and player.can_look
+
+
+func _exit_tree() -> void:
+	_clear_web_frame()
+
+
+func _clear_web_frame() -> void:
+	if _web_frames != null:
+		RenderingServer.frame_post_draw.disconnect(_frame_submitted)
+		_web_frames.clear()
+		RenderingServer.render_loop_enabled = true

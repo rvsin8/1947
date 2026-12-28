@@ -127,6 +127,31 @@ $GODOT_HEAD_INCLUDE
 		}
 	});
 }());
+// Keep at most one 3D frame outstanding. A slow WebGL driver can otherwise
+// accumulate whole frames while compiling the courtyard's materials.
+window.courtyardFrames = (() => {
+	let gl = null;
+	let fence = null;
+	function clear() {
+		if (fence) gl.deleteSync(fence);
+		fence = null;
+	}
+	return {
+		submitted() {
+			gl ||= document.getElementById('canvas').getContext('webgl2');
+			if (!gl || gl.isContextLost() || fence) return;
+			fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+			gl.flush();
+		},
+		ready() {
+			if (!fence) return true;
+			if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return false;
+			clear();
+			return true;
+		},
+		clear
+	};
+})();
 // The two large files lie on the server packed (tools/web_pack.gd) and are unpacked while they arrive.
 (function () {
 	const plain = window.fetch.bind(window);

@@ -210,6 +210,9 @@ func _show() -> void:
 	_fill.ground_horizon_color = (_now["level"] as Color).lerp(_now["below"], 0.4)
 	_fill.ground_bottom_color = _now["below"]
 	_air.background_energy_multiplier = _now["shade"]
+	if OS.has_feature("web"):
+		_air.ambient_light_color = (_now["level"] as Color).lerp(_now["below"], 0.25)
+		_air.ambient_light_energy = _now["shade"]
 	_air.fog_light_color = _now["air"]
 	_air.fog_depth_begin = _now["from"]
 	_air.fog_depth_end = _now["to"]

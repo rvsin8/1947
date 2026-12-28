@@ -236,6 +236,12 @@ func _build_light() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	# Light from a sky is scaled by the background's energy, not by ambient_light_energy.
 	environment.background_energy_multiplier = 0.50
+	if OS.has_feature("web"):
+		# The painted dome supplies the visible sky. Use a bounded fill light
+		# instead of filtering the changing procedural sky into a cubemap.
+		environment.background_mode = Environment.BG_COLOR
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	environment.fog_enabled = true
 	environment.fog_light_color = HAZE

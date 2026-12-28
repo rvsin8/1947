@@ -1,135 +1,87 @@
-# Punjab, 1947: The Crossing
+# Punjab, 1947 · The Crossing
 
-![Cover: a boy sits on a wall above a crowded refugee camp](assets/cover/cover.webp)
+![Kiran carrying her mother’s knotted handkerchief above the fields](assets/cover/knot.png)
 
-*After a photograph by Margaret Bourke-White, Delhi, 1947. Permission to use it has not been confirmed: see `assets/CREDITS.md`.*
+In your little sister’s shop the biggest cup is always yours. A few weeks later, you have room for three things from home. What will she remember you took?
 
-A first-person story in Godot 4.8 (Forward+, GDScript, Jolt). Lahore, summer of 1947: you are eleven
-years old, small and quiet, and you hear what the adults in your lane tell each other. What you tie
-into the corners of your mother's handkerchief is all that your family has to go by on the night of
-14 August. Project rules: `.github/copilot-instructions.md`.
+You are Kiran Kaur, eleven, called Billo at home. From a courtyard in Lahore you can follow a conversation across a roof, print a bird on a scrap of cloth or try to find out which clock to believe. A conversation you stay for can cost you a place on a train. People will set out without you. Their lives continue on the roads and in Amritsar.
 
-## Play
-**In a browser:** https://rvsin8-punjab-1947.netlify.app, on a computer or on a telephone held sideways.
-About 43 MB are loaded the first time.
+This branch contains a playable first-person story in Godot 4.8. The family, their conversations, the timetable and the routes are fictional. The story concerns persecution, bereavement, separation and forced migration during Partition. It includes fires, threatening sounds and references to violence. **Story notes** on the cover and in the pause menu gives historical context without advancing the story.
 
-**From this project:** open the folder in Godot 4.8 and press F5. The first start takes a while, because Godot imports the
-pictures and figures. The story is kept at the beginning of each part, and "Continue" on the cover goes
-on from there. After an ending it leads back to the beginning of the night, so that another way can be
-taken.
+## Start in Lahore
 
-It needs a graphics card with Vulkan (on a Mac, Metal). On a computer that cannot keep up, the picture
-becomes simpler by itself, until you choose one under Settings, "Picture". Without Vulkan, Godot falls
-back to OpenGL, where sunlit walls are a little harder.
+Open `project.godot` in **Godot 4.8 stable** and let it finish importing. Press F5. On a command line with the same editor available as `godot`, run the following from this directory.
 
-| Key | Gamepad | On the glass | |
-|---|---|---|---|
-| W A S D, arrows | left stick | left thumb, from wherever it comes down | walk |
-| Mouse | right stick | a finger on the right | look |
-| Shift | press left stick | push the thumb further | hurry |
-| Ctrl (hold) or C (on and off) | LB or B | Low | go down low |
-| E | X | Use | talk, do; hold it near people who are talking to listen |
-| Tab | Y | Cloth | open the handkerchief |
-| R | RB | Tie, Untie | tie a knot, or untie it |
-| Esc | Start | Pause | pause, settings, back to the cover |
-| Space, Enter | A | tap | choose in the menus, skip the intro, turn the last pages |
-| F8 | | | ink outline |
-| F9 | | | look at the same place in the other month |
-| F10 | | | what is believed next to what is so; 1 to 9 start at any part, 0 hears everything |
-
-In a browser, only C goes down low, because Ctrl together with W would close the game. A click hands the
-mouse to the game, and Esc takes it back. On a telephone, hold it sideways; on an iPhone, "Add to Home
-Screen" in the share menu gives the game the whole screen.
-
-- **Listening.** People go on talking while they feel alone. If they see you, or hear you run, they
-  say something harmless and wait. Get out of sight, or go down low and keep still.
-- **The handkerchief.** Every belief has three parts: what is said, how they know, and when that was.
-  Four corners hold four knots, and one corner is taken by the coins until you have paid. By August
-  only the knots are left.
-- **10 August.** One cloth, and room for three of six things. Each belongs to somebody, and each comes
-  back later. Then the child says goodbye in the lane and can tell the carter, the man with the
-  newspaper and the neighbour one thing each. They ask how it knows; on half a thing nobody acts.
-- **14 August.** Father asks how somebody knows a thing, and when. There are three ways through the
-  night, and none is the right one. A child with an empty handkerchief is sent out to listen again.
-- **17 August.** The line is made public, and Mother's sister lives on the other side of it. The child
-  writes her a card with three lines: what, how we know it, and when that was. What was so on Thursday
-  may have changed since, and only a child that goes and looks finds that out. It can also write that it
-  has seen what it only heard. The day is spent at home or by the carts, after the way taken in the night.
-- **What comes of it.** What Father was told in July, what lies in the bundle, who was told what, how
-  the child answers its sister, and what stands on the card change who knocks, who waits by the carts, whether Grandfather
-  comes along, and the page “Afterwards”. No choice is marked as right.
-
-## Status
-All five phases are built: the intro, the world, the story with its three endings, listening and the
-handkerchief, and sound, saving, menus and tests. A version for browsers and telephones is built from the
-same project.
-
-- **Checked** on Linux with Godot 4.8-stable: every way through the story, played by a robot that
-  presses the real keys, and the scenes looked at in pictures from a software renderer. In the browser
-  version, in Chromium, the same robot played every part of the story and each of the three endings, from
-  the cover to the last page. Inside the exported builds for Linux, and for Windows under Wine, it played
-  the story as it was before 10 and 17 August were added. The public page was tried in parts, with
-  fingers on a screen of an iPhone's shape.
-- **Not checked yet:** 10 August, 17 August and what comes of them, and the finer courtyard and lanes, in
-  the exported builds (they came later); a real graphics card and its frame rate, an iPhone, Safari or
-  any other real telephone, Windows itself, macOS, a gamepad in the hand (only its buttons were
-  simulated), and any of the sound by ear (only its levels were measured).
-- **Waiting for people:** permission for the cover and the painted scenes (`assets/CREDITS.md`),
-  sources for every historical claim (`data/historical_claims.json`), and a reader who speaks Punjabi
-  and Urdu (`data/language_review.md`). Spoken lines are captions until there are recordings.
-
-## Tests
+```sh
+godot --headless --editor --import
+godot --path .
 ```
-godot --headless --path . --import
-godot --headless --path . --fixed-fps 60 --script res://tests/run_tests.gd
-```
-About two minutes. Add `-- july` or other group names to run only a part; the names are at the top of
-`tests/checks.gd`. The tests keep their own files and leave your story and settings alone. With
-`--rendering-method gl_compatibility` as well, they run in the world as a browser gets it, with its
-scenery joined into large pieces.
 
-## Export
-Install the export templates of Godot 4.8-stable (Editor, "Manage Export Templates"), then use
-Project, "Export", or:
-```
-mkdir -p build/windows build/linux build/macos
-godot --headless --path . --export-release Windows
-godot --headless --path . --export-release Linux
-godot --headless --path . --export-release macOS
-```
-The builds land in `build/`, which Git leaves alone. The one for macOS is not notarized by Apple: macOS
-refuses a downloaded copy until it is allowed under System Settings, "Privacy & Security".
+The default desktop renderer is Forward+. For compatibility on an older graphics card use `godot --path . --rendering-method gl_compatibility`. The project uses GDScript and Jolt. No editor plugin is required.
 
-## The browser version
-It plays on computers and telephones with WebGL 2. The project is copied first, with smaller pictures
-and ready-made sounds, and the copy is what gets exported:
+* Choose **Begin** to meet the family. After the opening, look for the child in green near the radio and talk to her.
+* **Continue** opens the last automatic save. There is one saved journey per user profile. Time away from the game does not advance it. A fresh start asks for a second press if a saved story exists.
+* **The morning train** starts at a later chapter with its own starting conditions. This also counts as a fresh start.
+* **Places of refuge** lets you visit three sites separately. Your family save stays where it was.
+* **Settings** offers caption size, Punjabi in Gurmukhi, Shahmukhi or Latin script alongside English, English alone, volume, brightness, view angle, sensitivity, inversion, a steadier view and picture quality. Dialogue is captioned. The Punjabi is a translation draft.
+* **Pause → Recent lines** lets you reread up to 24 spoken captions from the current session. You can change the script in the reader without changing the main setting.
+
+## Controls
+
+| Action | Keyboard and mouse | Xbox layout | Touch |
+| --- | --- | --- | --- |
+| Walk and look | WASD or arrows, mouse | Both sticks | Left thumb, drag on the right |
+| Hurry | Shift | Press left stick | Push further |
+| Crouch | Hold Ctrl or toggle C | LB or B | Low |
+| Talk or use something | E | X | Use |
+| Listen | Hold E | Hold X | Hold Use |
+| Open the handkerchief | Tab | Y | Cloth |
+| Tie or untie | R | RB | Tie or Untie |
+| Pause or return | Esc | Start | Pause |
+| Confirm, skip the opening or turn a page | Enter or Space | A | Tap |
+| Change the ink outline | F8 | | |
+
+Listen from a little way off. People may stop talking when they notice you. A corner of the cloth can hold what you heard, how someone knew it and when. Sometimes the missing part matters as much as the words. Read a reply before you give it. A name you speak in public may travel further than you do.
+
+## Check a build
+
+Use the same Godot editor version for import, tests and export. These short checks cover the menus, captions, clock, railway geometry and save path.
+
+```sh
+godot --headless --fixed-fps 60 --script res://tests/run_tests.gd -- menus story_notes recent_lines spoken_hours clearance country_reload
+python3 tools/reading_list.py --strict
+python3 tools/check_landmarks.py
 ```
+
+Omit `--` and the group names on the first line for the full suite. It plays through multiple routes and can take hours on a shared machine. The groups are listed in [tests/checks.gd](tests/checks.gd). The tests use separate save files. The landmark checks start fresh processes. The reading check compares dialogue occurrences to the three written forms. It cannot judge idiom or delivery.
+
+Install the Godot 4.8 stable export templates for desktop builds. The editor’s export presets write into `build/`.
+
+```sh
+mkdir -p build/linux build/windows
+godot --headless --export-release Linux
+godot --headless --export-release Windows
+python3 tools/pack_tests.py build/linux/Punjab1947.x86_64 menus story_notes recent_lines train_resume
+```
+
+The pack test uses Godot’s editor to load the exported game data with separate saves. Running a native executable on its target hardware is a separate check. For a smaller WebGL 2 copy, use the web tools from the imported project.
+
+```sh
 mkdir -p build/web
-godot --headless --path . --script res://tools/web_copy.gd -- build/web_copy
+godot --headless --script res://tools/web_copy.gd -- build/web_copy
+godot --headless --editor --path build/web_copy --import
 godot --headless --path build/web_copy --export-release Web ../web/index.html
-godot --headless --path . --script res://tools/web_pack.gd -- build/web
+godot --headless --script res://tools/web_pack.gd -- build/web
+python3 -m http.server --bind 127.0.0.1 --directory build/web 8000
 ```
-`build/web` then holds about 43 MB that any web server can serve; `web/page.html` unpacks the two large
-files itself. To try it here, run `python3 -m http.server --directory build/web 8000` and open
-http://localhost:8000.
 
-The public page is the Netlify project `rvsin8-punjab-1947`. For a new version, upload the folder
-`build/web` there, under "Deploys". `web/_headers` goes with it and asks search engines to stay away, as
-long as permission for the cover and the painted scenes is missing. Netlify's free plan lays a sign of its
-own over the lower right corner; the game notices and keeps clear of it. It can be switched off in the
-project's settings, under "General", if the team is older than 30 October 2026 or on a paid plan.
+In the browser, open [the local game](http://127.0.0.1:8000/). Click to capture the pointer and use C to crouch. Turn a phone sideways.
 
-## Layout
-- `scenes/main.tscn` minimal root; `scripts/main.gd` leads from the cover to the intro, the story, the last pages and back.
-- `scripts/intro/` cover and menu, director (timeline), map, split screen of painted scenes, Lahore rooftops shot.
-- `scripts/story/` the parts of the story (`story.gd`), the Sunday of the bundle (`packing.gd`), its three endings, the card of 17 August (`seventeenth.gd`), every word (`script_text.gd`), beliefs and truth (`facts.gd`), what the child has done (`doings.gd`) and what became of it (`aftermath.gd`), the handkerchief, overheard talk, places and paths.
-- `scripts/world/` courtyard and streets, the lane, light and air of each hour, the child, people, doors, collision. `gather.gd` joins scenery that never moves, for OpenGL.
-- `scripts/ui/` captions and prompts, answers to choose from, the card, what fingers need on the glass, handkerchief, pause, settings, last pages, F8 and F10.
-- `scripts/core/` AssetFactory (loads `assets/meshes/<name>.glb` or builds the mesh), the mesh kit it builds with, controls, saving, settings, lettering.
-- `scripts/audio/` generated air, radio and city; steps, doors, coins and murmurs.
-- `scripts/world/detail/` what makes the place look lived in, put on by `dress.gd` once the world is built: trodden ground, painted doors and windows, household things, washing, trees and grass, animals, smoke and dust. Nothing in the story depends on it.
-- `shaders/` map, painted scenes, rooftop layers, walls, surfaces, people, leaves, sky, handkerchief, ink. `gouache.gdshader` is not used at the moment.
-- `assets/` pictures, figures and lettering. Sources and licences: `assets/CREDITS.md`.
-- `web/` the page around the browser version; `tools/` make and pack it. Also there: `make_detail_textures.py` and `make_animals.py`, which made the pictures in `assets/textures/detail/` and the animals (Python with numpy, scipy, Pillow, scikit-image, trimesh and fast-simplification; the game does not need them).
-- `data/historical_claims.json` every historical claim the game makes, unsourced and flagged for review.
-- `data/language_review.md` Punjabi/Urdu terms and wording flagged for native review.
+## Historical and production notes
+
+* [The setting and its sources](data/historical_notes.md) explains the dates, the geography and the distinction between historical accounts and the family's story.
+* [Historical claims](data/historical_claims.json) records the evidence, where a detail appears and questions for independent review. [Places of refuge](docs/punjab-landmarks.md) describes the three architectural studies.
+* [Language review](data/language_review.md) contains questions for Punjabi readers. Run `python3 tools/reading_list.py --strict --csv readings.csv` to make a review sheet.
+* [Credits and permissions](assets/CREDITS.md) covers the art, fonts, map, figures, synthetic sound, AI assistance and engine notices. The working archive contains retired material. Keep it out of builds and review packages.
+
+Historical and language review, rights confirmation, recorded performances and independent playtesting remain open. Earlier browser builds can differ from this branch.

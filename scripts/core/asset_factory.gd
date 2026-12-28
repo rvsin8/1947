@@ -162,7 +162,7 @@ static func create(asset_name: String, params: Dictionary = {}, coarse := false)
 			"shelter":
 				_shape_shelter(kit, params)
 			"trunk":
-				_shape_trunk_box(kit)
+				_shape_trunk_box(kit, params)
 			"draped_cloth":
 				_shape_draped_cloth(kit, params)
 			"tree":
@@ -708,7 +708,8 @@ static func _shape_shelter(kit: MeshKit, p: Dictionary) -> void:
 
 
 ## A painted tin trunk with folded bedding on top.
-static func _shape_trunk_box(kit: MeshKit) -> void:
+## `bare`: without the quilts folded on its lid.
+static func _shape_trunk_box(kit: MeshKit, p: Dictionary) -> void:
 	kit.soft_box("tin", _place(0, 0.045 + 0.19, 0), Vector3(0.92, 0.38, 0.50), {"edge": 0.012})
 	kit.soft_box("tin", _place(0, 0.455, 0), Vector3(0.94, 0.07, 0.52), {"edge": 0.016, "color": Color(0.92, 0.92, 0.92)})
 	for x: float in [-0.44, 0.44]:
@@ -717,6 +718,8 @@ static func _shape_trunk_box(kit: MeshKit) -> void:
 	for x: float in [-0.30, 0.30]:
 		kit.soft_box("iron", _place(x, 0.24, 0.252), Vector3(0.035, 0.38, 0.006), {"edge": 0.0})
 	kit.soft_box("brass", _place(0, 0.405, 0.264), Vector3(0.075, 0.10, 0.014), {"edge": 0.005})
+	if p.get("bare", false):
+		return
 	var y := 0.492
 	for fold: Array in [["quilt", 0.10, 0.80, 0.44, Color(0.98, 0.96, 0.92)], ["madder", 0.085, 0.76, 0.42, Color(0.95, 0.92, 0.90)], ["khes", 0.075, 0.74, 0.43, Color.WHITE], ["quilt", 0.055, 0.60, 0.38, Color(0.92, 0.88, 0.80)]]:
 		kit.soft_box(fold[0], _place(kit.rng.randf_range(-0.03, 0.03), y + fold[1] * 0.5, kit.rng.randf_range(-0.01, 0.015), Vector3(0, kit.rng.randf_range(-0.05, 0.05), 0)),

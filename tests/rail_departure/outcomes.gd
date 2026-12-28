@@ -196,7 +196,10 @@ func _simulate(day: Morning, which: String) -> void:
 	if which == "missed":
 		check(game.player.position.z < 52.3, "step cleared before train pulls away")
 	else:
-		check(not day.lines_after().is_empty(), "last-page text resolves")
+		var notes := day.notes_for_home()
+		check(not notes.is_empty(), "the journey carries memories of the departure")
+		for note in notes:
+			check(not str(MorningText.AFTER.get(note, "")).is_empty(), "last-page text resolves for " + note)
 	_to(day, EIGHT + 41)
 	same(departures, [which], "one departure")
 	check(day.train.gone > 0.0, "train departs in the right direction")

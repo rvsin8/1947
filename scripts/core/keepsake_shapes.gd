@@ -89,8 +89,8 @@ static func _seed_twist(kit: MeshKit) -> void:
 static func _folded_blanket(kit: MeshKit, p: Dictionary) -> void:
 	kit.stiff = p.get("held", false)
 	var y := 0.0
-	for fold in 4:
-		kit.soft_box("khes", _at(kit.rng.randf_range(-0.012, 0.012), y + 0.022, kit.rng.randf_range(-0.008, 0.008)), Vector3(0.50 - fold * 0.008, 0.046, 0.34),
+	for fold: int in p.get("folds", 4):
+		kit.soft_box(p.get("cloth", "khes"), _at(kit.rng.randf_range(-0.012, 0.012), y + 0.022, kit.rng.randf_range(-0.008, 0.008)), Vector3(0.50 - fold * 0.008, 0.046, 0.34),
 				{"edge": 0.021, "cell": 0.08, "color": kit.vary(0.04)})
 		y += 0.041
 

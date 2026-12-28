@@ -35,13 +35,16 @@ const Story := preload("res://scripts/story/story.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Ways := preload("res://scripts/world/ways.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
+const EyeFocus := preload("res://scripts/world/eye_focus.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "packed_house", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
+## East of this the child's own bed is over.
+const BED_ENDS := -1.3
 const COVER := 0
 const INTRO := 1
 const PLAY := 2
@@ -164,7 +167,7 @@ func practice() -> void:
 	father._process(2.0)
 	var p := father._parts[0]
 	var facing := father.facing()
-	var pose: Vector2 = p.get_instance_shader_parameter(&"look")
+	var pose: Vector4 = p.get_instance_shader_parameter(&"look")
 	t.check(pose.y < -0.40 and facing.is_equal_approx(Vector3.BACK), "the eyes come up without moving the cone of sight")
 	father.speak_pose("I left my purse in my other shirt.", 3.2)
 	father._process(0.41)
@@ -556,6 +559,17 @@ func keeping() -> void:
 	await robot.rest(.4)
 	t.check(main.story.beat=="august" and main.story.knots.is_tied("quiet_door"),"recovery uses the last playable story")
 	t.same(SaveGame._read(SaveGame.path+".previous").beat,"august","a broken route has not replaced the good copy")
+	# The same with two broken ones, both newer than the good one.
+	SaveGame.erase()
+	var good := night_with(["quiet_door"])
+	good["version"] = 1
+	for pair: Array in [["", {"beat": "crossing", "journey": {"route": 42}, "version": 1}], [".new", {"beat": "passage", "journey": {"route": 43}, "version": 1}], [".previous", good]]:
+		var record := FileAccess.open(SaveGame.path + pair[0], FileAccess.WRITE)
+		record.store_string(JSON.stringify(pair[1]))
+		record.close()
+	t.check(SaveGame.read(Story.playable).get("beat") == "august" and SaveGame.recovered, "two broken chapters, and the good one behind them is found")
+	t.check(SaveGame.write({"beat": "line"}), "the story goes on from there")
+	t.same([SaveGame._read(SaveGame.path).beat, SaveGame._read(SaveGame.path + ".previous").beat, FileAccess.file_exists(SaveGame.path + ".new")], ["line", "august", false], "no broken chapter became the safety copy")
 	await start_game({"beat":"line","way":"door"})
 	t.check(main.cover.can_continue,"the story is there when the cover opens")
 	SaveGame.erase()
@@ -2222,6 +2236,117 @@ func _wait_for_train(m: Node, minute: float) -> void:
 	m.clock.rush = 5.0
 	await robot.until(func() -> bool: return m.clock.minute >= minute or main.story.reply != null, 185.0, "the station clock at %f" % minute)
 	m.clock.rush = 1.0
+
+
+## The yard on 13 August: what is taken in and what stays, a blanket that is only ever in one place, and a
+## sun that keeps Grandfather's word.
+func packed_house() -> void:
+	await start_game()
+	await jump("radio")
+	var stage: Node3D = main.stage
+	t.check(stage.everyday.is_visible_in_tree() and stage.blanket.is_visible_in_tree(), "in July everything is in its place")
+	for x: float in [-3.9, -3.3, -2.76, -2.72, -2.17, -1.62, -1.59, -1.0, -0.5]:
+		t.check(_cloth_at(x), "in July a child can hide behind the line at %.2f" % x)
+	var m := await _train_start({"beat": "train", "doings": {"carried": ["seeds", "pot", "blanket"]}})
+	stage = main.stage
+	var yard: Node3D = m.leaving
+	var mother: Person = main.story.person("mother")
+	var father: Person = main.story.person("father")
+	_advance(m, 425.0)
+	t.check(not stage.everyday.is_visible_in_tree() and not stage.radio_light.visible, "the quilts are in, and the radio is dark")
+	t.check(not _cloth_at(-3.3) and not _cloth_at(-1.0) and _cloth_at(-2.17), "one cloth is left on the line, and only that hides anybody")
+	t.check(yard.has_node("Doll") and not yard.has_node("Seeds"), "the doll that was not taken is still there")
+	t.check(yard.red.visible and father.held("bundle") == null, "Sunday's bundle stands before Father")
+	t.check(stage.blanket.visible and yard.pile.visible and not yard.checked.visible, "at five past seven the blanket is still on the bed")
+	var kept := {}
+	for i in 60:
+		_advance(m, 436.0 + i * 0.075)
+		t.same(int(stage.blanket.visible) + int(mother.held("folded_blanket") != null) + int(yard.checked.visible), 1, "one blanket at 7:%05.2f" % (m.clock.minute - 420.0))
+		if kept.is_empty() and mother.held("folded_blanket") != null:
+			main.story.checkpoint()
+			kept = SaveGame.read()
+	t.check(m.home.took_blanket and yard.checked.visible and m.home.doing["mother"] == "packs", "at twenty past seven it is a bundle")
+	t.check(mother.position.distance_to(m.home.HOME["mother"][0]) < 0.1, "and Mother stands where she stood")
+	# With the bare bed before him Grandfather explains the old clock, once.
+	main.player.place(main.story.person("grandfather").position + Vector3(-1.3, 0, 1.7), 0.0)
+	var line: String = m.Words.SCENES["sun_on_bed"][1][1]
+	t.check(await robot.until(func() -> bool: return main.hud.captions.text.contains(line), 30.0, "Grandfather's clock"), "he says it")
+	t.same(m._said_once.count("sun_on_bed"), 1, "once")
+	t.check(not _bed_in_sun(8 * 60 + 24.0), "at twenty-four past eight there is still shade on the bed")
+	t.check(_bed_in_sun(8 * 60 + 30.0), "at half past eight the sun lies on the whole of it")
+	# Who carries a bundle has taken it away from here.
+	m.home.said_with = "father"
+	m.home.tell_father()
+	_advance(m, 470.0)
+	t.check(father.held("bundle") != null and not yard.red.visible, "Father has taken the red one")
+	t.check(yard.checked.visible and mother.held("bundle") == null, "Mother has not left yet")
+	_advance(m, 493.0)
+	t.check(mother.held("bundle") != null and not yard.checked.visible and not yard.pile.visible, "now she carries hers")
+	# In the coach he puts it on the floor. Getting off he takes it along.
+	for what: String in ["holds", "searches", "holds", "down"]:
+		m.home.doing["father"] = what
+		yard.show_house(m.home)
+		t.same([yard.in_coach.visible, father.held("bundle").visible, yard.red.visible], [what == "holds", what != "holds", false], "one red bundle while he %s" % what)
+	yard.back_home()
+	t.check(yard.red.visible and yard.checked.visible and not stage.blanket.visible, "both on the ground again if nobody got away")
+	# Taken up again in the moment in which she carries it.
+	t.check(not kept.is_empty() and kept.hour.house.took_blanket, "kept on the way")
+	m = await _train_start(kept)
+	mother = main.story.person("mother")
+	yard = m.leaving
+	t.same(int(main.stage.blanket.visible) + int(mother.held("folded_blanket") != null) + int(yard.checked.visible), 1, "one blanket after Continue")
+	_advance(m, 441.0)
+	t.check(yard.checked.visible and mother.held("folded_blanket") == null, "and she ties it as before")
+	# An older game kept nothing about it.
+	kept.hour.house.erase("took_blanket")
+	kept.hour.house.people.mother.doing = "packs"
+	m = await _train_start(kept)
+	t.check(not m.home.took_blanket and main.stage.blanket.visible, "a morning kept by an older game")
+	await jump("radio")
+	await robot.rest(0.5)
+	t.check(main.stage.everyday.is_visible_in_tree() and main.stage.blanket.visible and _cloth_at(-3.3), "July has everything again")
+	t.near(EyeFocus.softness(0.8), EyeFocus.MOST, 0.0001, "the eye rests on what is near")
+	t.near(EyeFocus.softness(3.0), 0.0, 0.0001, "and sees the lane as sharp as ever")
+	await end_game()
+
+
+## The town's own clock, in steps no longer than a quarter of a second.
+func _advance(m: Node, minute: float) -> void:
+	while minute - m.clock.minute > 0.00001:
+		m._tick(minf((minute - m.clock.minute) * m.clock.pace, 0.25))
+
+
+## Somebody in the yard and a child in the south corner have a cloth between them at this place on the line.
+func _cloth_at(x: float) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 1.0, 1.6), Vector3(x, 1.0, 2.7), Solid.Layer.CLOTH)
+	return not main.stage.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## The sun of that minute on the four corners and the middle of the child's own bed. What gives the shade are
+## the drawn walls, those of the town behind them included.
+func _bed_in_sun(minute: float) -> bool:
+	var looks: Dictionary = main.stage.season.LOOKS
+	var u: float = (minute - 420.0) / (main.story.morning.SUN_UP - 420.0)
+	var at: Vector2 = (looks["first_sun"]["sun"] as Vector2).lerp(looks["departure"]["sun"], u)
+	var way := Basis.from_euler(Vector3(deg_to_rad(-at.x), deg_to_rad(at.y), 0.0)).z
+	var walls := []
+	for one: MeshInstance3D in main.stage.find_children("*", "MeshInstance3D", true, false):
+		if not one.is_visible_in_tree() or one.mesh == null or one.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var box: AABB = one.global_transform * one.get_aabb()
+		if box.end.x > BED_ENDS and box.end.y > 0.55 and box.position.z < 4.5 and box.end.z > -6.0:
+			walls.append([one.mesh.generate_triangle_mesh(), one.global_transform.affine_inverse()])
+	t.check(walls.size() > 20, "there are walls to give shade")
+	var bed := Transform3D(Basis(Vector3.UP, deg_to_rad(6.0)), Vector3(-2.4, 0.50, 0.75))
+	for corner: Vector3 in [Vector3.ZERO, Vector3(0.86, 0, 0.42), Vector3(0.86, 0, -0.42), Vector3(-0.86, 0, 0.42), Vector3(-0.86, 0, -0.42)]:
+		var from := bed * corner
+		# The bed gives itself no shade.
+		from += way * ((BED_ENDS - from.x) / way.x)
+		for wall: Array in walls:
+			var into: Transform3D = wall[1]
+			if wall[0] != null and not (wall[0] as TriangleMesh).intersect_ray(into * from, (into.basis * way).normalized()).is_empty():
+				return false
+	return true
 
 
 func train_resume() -> void:

@@ -117,7 +117,7 @@ func fill() -> void:
 
 
 func carry(camera: Camera3D, speed: float, elapsed: float, giving: float, delta: float) -> void:
-	present(camera,1.0,giving)
+	present(camera,1.0,giving, false)
 	if water == null:
 		return
 	_adjust(delta)
@@ -146,7 +146,7 @@ func carry(camera: Camera3D, speed: float, elapsed: float, giving: float, delta:
 
 
 ## Show the hand in the child's own field of view. No forced camera motion.
-func present(camera: Camera3D, lifted: float, giving: float) -> void:
+func present(camera: Camera3D, lifted: float, giving: float, play_shop := true) -> void:
 	visible = lifted > 0.01
 	if not visible:
 		return
@@ -158,6 +158,11 @@ func present(camera: Camera3D, lifted: float, giving: float) -> void:
 	var reach := smoothstep(0.0,0.74,giving)
 	var lower := 1.0 - smoothstep(0.0,1.0,lifted) + smoothstep(0.48,1.0,giving)
 	anchor += Vector3(-0.043 * reach, 0.009 * reach - lower * 0.25 * scale_fov, -0.105 * reach)
+	# In the make-believe shop, turn the opening towards the customer.
+	# Hold the offered cup in view before the wrist drops away at release.
+	if play_shop:
+		var offer := reach * (1.0 - smoothstep(0.72, 1.0, giving))
+		anchor += Vector3(-0.080, 0.044 * scale_fov, -0.018) * offer
 	var tip := 0.0 if Settings.steady_view else sin(giving * PI) * 0.16
 	var pose := Basis.from_euler(Vector3(0.082 + tip, -0.39, 0.055 - tip * 0.6))
 	global_transform = camera.global_transform * Transform3D(pose, anchor)

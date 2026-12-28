@@ -88,7 +88,18 @@ static func griddle(kit: Craft) -> void:
 
 
 static func tumbler(kit: Craft, tall := 0.115) -> void:
-	kit.turned("brassware", Transform3D.IDENTITY, [[0.0, 0.0], [0.026, 0.0], [0.028, 0.006], [0.037, tall], [0.040, tall + 0.002], [0.036, tall + 0.003], [0.026, 0.03], [0.0, 0.02]], 16)
+	# Rubbed brass brightens towards the rolled lip. Shade the empty well
+	# separately so an offered cup still reads as empty against a sunlit wall.
+	var foot := Color(0.59, 0.46, 0.32)
+	var rubbed := Color(1.20, 1.09, 0.85)
+	var lip := Color(1.40, 1.32, 1.08)
+	var inner := Color(0.37, 0.30, 0.24)
+	kit.turned("brassware", Transform3D.IDENTITY, [
+		[0.0, 0.0, foot], [0.026, 0.0, foot], [0.028, 0.006, foot],
+		[0.033, tall * 0.54, rubbed], [0.037, tall, rubbed],
+		[0.040, tall + 0.002, lip], [0.036, tall + 0.003, lip],
+		[0.035, tall * 0.88, inner], [0.026, 0.03, inner], [0.0, 0.02, inner]
+	], 16)
 
 
 static func bowl(kit: Craft, r: float, stuff := "brassware", color := Color.WHITE) -> void:

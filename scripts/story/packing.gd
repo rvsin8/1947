@@ -46,6 +46,7 @@ var _fresh := true
 
 var _things: Dictionary = {}
 var _cloth: Node3D
+var _tied: Node3D
 var _lift: Tween
 var _spoken_of: Array[String] = []
 var _asked: Array[String] = []
@@ -142,14 +143,14 @@ func _read(data: Dictionary) -> void:
 
 ## All dialogue is selected from the script, never loaded from a save.
 ## At most the unfinished line is heard again.
-func _speak(lines: Array, freeze := true) -> void:
+func _speak(lines: Array, freeze := true, on_line := Callable()) -> void:
 	var could: bool = story.player.can_move
 	if freeze:
 		story.player.can_move = false
 	story.speaking = true
 	while _next<lines.size():
 		story._keep()
-		await story._say_one(lines[_next],Callable())
+		await story._say_one(lines[_next],on_line)
 		_next += 1
 	_next = 0
 	story.speaking = false
@@ -157,21 +158,33 @@ func _speak(lines: Array, freeze := true) -> void:
 		story.player.can_move = could
 
 
+## Which way the sister looks while her things are being chosen.
+func _sister() -> FamilyPerformance:
+	return story.person("sister").performance
+
+
+## How a thing lies when it is put back. The doll shows its face.
+static func _turn_of(id: String) -> float:
+	return Places.THINGS[id][1] + (180.0 if id == "doll" else 0.0)
+
+
 func play(data := {}) -> void:
 	_read(data)
-	story.person("sister").performance.seat_turn = deg_to_rad(142.0)
 	var d: Doings = story.doings
 	var tied := phase not in ["intro","pack"]
 	if tied:
 		_bundle()
 	else:
 		_cloth = _put("open_cloth", {}, Places.CLOTH, 2.0)
+		# Sit facing the space between the cloth and the doll, on the same spot.
+		# Keep the story's sightline, including when she turns back to listen.
+		_sister().seat_turn = deg_to_rad(142.0)
 	for id: String in Text.THINGS:
 		var index := d.carried.find(id)
 		if tied and index>=0:
 			continue
 		var at: Vector3 = Places.THINGS[id][0] if index<0 else Places.CLOTH+Places.IN_CLOTH[index]
-		var angle: Vector3 = Vector3(0,Places.THINGS[id][1],0) if index<0 else SHAPES[id][2]
+		var angle: Vector3 = Vector3(0,_turn_of(id),0) if index<0 else SHAPES[id][2]
 		var item := _put(SHAPES[id][0], SHAPES[id][1], at, 0.)
 		item.rotation_degrees = angle
 		_things[id] = item
@@ -193,7 +206,16 @@ func play(data := {}) -> void:
 		for id: String in Text.LEFT_BEHIND:
 			if not (id in d.carried):
 				left.append(Text.LEFT_BEHIND[id])
-		await _speak(left+Text.SCENES["bundle_tied"])
+		# What stays behind stays where it was, and somebody says so. She looks at the
+		# doll from the first word about it until the talk has moved on.
+		_sister().seat_turn = deg_to_rad(142.0)
+		if "doll" in d.carried:
+			_sister().cue(_tied, 2.2, 0.04)
+		await _speak(left+Text.SCENES["bundle_tied"], true, func(_who: String, words: String, _seconds: float) -> void:
+			if words == Text.LEFT_BEHIND["doll"][1]:
+				_sister().cue(_things["doll"], INF, 0.20)
+			elif words == Text.SCENES["bundle_tied"][0][1]:
+				_sister().release())
 		story.look_ahead()
 		phase = "lane"
 		_fresh = true
@@ -209,10 +231,24 @@ func play(data := {}) -> void:
 		story._keep()
 
 
-func _bundle() -> void:
-	var tied := _put("bundle", {"size": 0.27, "cloth": "madder"}, Places.CLOTH, 30.0)
-	if "doll" in story.doings.carried:
-		story.person("sister").performance.cue(tied, 2.2, 0.04)
+func _bundle() -> Node3D:
+	_tied = _put("bundle", {"size": 0.27, "cloth": "madder"}, Places.CLOTH, 30.0)
+	return _tied
+
+
+## What was not taken, for the yard of the following Wednesday, each thing where it stood. Father has the
+## key with him, and the papers are in his coat again or in the trunk.
+static func left_out(carried: Array[String]) -> Array[Node3D]:
+	var left: Array[Node3D] = []
+	for id: String in ["seeds", "pot", "blanket", "doll"]:
+		if carried.is_empty() or id in carried:
+			continue
+		var made: Node3D = RagDoll.make() if id == "doll" else AssetFactory.create(SHAPES[id][0], SHAPES[id][1])
+		made.name = id.capitalize()
+		made.position = Places.THINGS[id][0]
+		made.rotation_degrees.y = Places.THINGS[id][1]
+		left.append(made)
+	return left
 
 
 func _put(asset: String, params: Dictionary, at: Vector3, turn: float) -> Node3D:
@@ -220,7 +256,7 @@ func _put(asset: String, params: Dictionary, at: Vector3, turn: float) -> Node3D
 	settings["held"] = true
 	var made := RagDoll.make() if asset == "rag_doll" else AssetFactory.create(asset, settings)
 	made.position = at
-	made.rotation_degrees.y = turn + (180.0 if asset == "rag_doll" else 0.0)
+	made.rotation_degrees.y = turn
 	add_child(made)
 	return made
 
@@ -287,13 +323,17 @@ func _hold(id: String, quiet := false) -> void:
 	thing.position = IN_HAND
 	thing.rotation_degrees = Vector3(8, 24, 0)
 	if id == "doll":
-		# Let the sister follow a continuous lift from the floor or cloth. A
-		# quick put-back can interrupt it without ever moving the camera.
-		thing.position = story.player.camera.to_local(from)
-		_lift = create_tween()
-		_lift.tween_property(thing, "position", RagDoll.IN_HAND, 0.40).set_trans(Tween.TRANS_SINE)
 		thing.rotation_degrees = Vector3(-8, -19, -3)
-		story.person("sister").performance.cue(thing, 0.82, 0.065, story.player)
+		if quiet:
+			# From a save: it was in the hand already.
+			thing.position = RagDoll.IN_HAND
+		else:
+			# Let the sister follow a continuous lift from the floor or cloth. A
+			# quick put-back can interrupt it without ever moving the camera.
+			thing.position = story.player.camera.to_local(from)
+			_lift = create_tween()
+			_lift.tween_property(thing, "position", RagDoll.IN_HAND, 0.40).set_trans(Tween.TRANS_SINE)
+			_sister().cue(thing, 0.82, 0.065, story.player)
 	_throw_shadow(thing, false)
 	if not quiet:
 		story.sounds.play("cloth")
@@ -328,10 +368,10 @@ func _pick_up(id: String) -> void:
 
 
 func _remark() -> void:
-	var doll := held == "doll" and _aside == "item"
-	await _speak([Text.THINGS[held][1]] if _aside=="item" else Text.SCENES["bundle_full"],false)
-	if doll:
-		story.person("sister").performance.release()
+	var item := held
+	await _speak([Text.THINGS[item][1]] if _aside=="item" else Text.SCENES["bundle_full"],false)
+	if _aside=="item" and item=="doll" and held=="doll":
+		_sister().release()
 	_aside = ""
 	story.look_ahead()
 	story._keep()
@@ -339,9 +379,9 @@ func _remark() -> void:
 
 func _put_back() -> void:
 	var doll := held == "doll"
-	_let_go(Places.THINGS[held][0], Vector3(0, Places.THINGS[held][1] + (180.0 if doll else 0.0), 0))
+	_let_go(Places.THINGS[held][0], Vector3(0, _turn_of(held), 0))
 	if doll:
-		story.person("sister").performance.cue(_things["doll"], 1.22, 0.10)
+		_sister().cue(_things["doll"], 1.22, 0.10)
 	story._keep()
 
 
@@ -350,7 +390,7 @@ func _lay_down() -> void:
 	story.doings.carried.append(id)
 	_let_go(Places.CLOTH + Places.IN_CLOTH[story.doings.carried.size() - 1], SHAPES[id][2])
 	if id == "doll":
-		story.person("sister").performance.cue(_things[id], 1.1, 0.035)
+		_sister().cue(_things[id], 1.1, 0.035)
 	_say_how_many()
 	if story.doings.carried.size() == Doings.ROOM:
 		_aside = "full"

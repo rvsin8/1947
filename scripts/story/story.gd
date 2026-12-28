@@ -673,7 +673,7 @@ func _say_one(line: Array, on_line: Callable) -> void:
 			sister.gaze = player
 		if _use_now and left < seconds - 0.15:
 			sounds.hush(line[0])
-			if speaker is Person:
+			if is_instance_valid(speaker) and speaker is Person:
 				(speaker as Person).fall_quiet()
 			if is_instance_valid(sister):
 				sister.react(Vector3.ZERO, 0.0)

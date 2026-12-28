@@ -33,8 +33,8 @@ static func dress(stage: Node3D) -> void:
 					var k: float = made[1].get("scale", 1.0)
 					details.ring("brassware", piece.position + Vector3.UP * 0.446 * k,
 							Vector3.UP, 0.106 * k, 0.0045, Color.WHITE, 48)
-	_radio(stage.july.get_node("radio"), true)
-	_radio(stage.august.get_node("radio"), false)
+	fit_radio(stage.everyday.get_node("radio"), true)
+	fit_radio(stage.august.get_node("radio"), false)
 	_threshold(details, stage)
 	details.hang(court, "Handwork", 0.0, false)
 
@@ -67,7 +67,7 @@ static func _niche(kit: Craft, wall: Node3D, along: float) -> void:
 
 ## The same glass and needle in both months. A little amber falls away near
 ## the bezel. The outer mesh remains rigid with the set under both renderers.
-static func _radio(radio: Node3D, on: bool) -> void:
+static func fit_radio(radio: Node3D, on: bool) -> void:
 	var glass := radio.get_node("dial" if on else "dull_glass") as MeshInstance3D
 	var face := Craft.new(19)
 	face.stiff = true

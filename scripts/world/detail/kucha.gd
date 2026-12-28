@@ -65,7 +65,7 @@ static func _air(parent: Node3D,k: Craft) -> void:
 			var dye: Color = DYES[choice]
 			dye.a = float((i+index*4)%11)/12.0
 			var light := Settings.on_opengl() or Settings.picture==Settings.LIGHTEST
-			var mesh := Washing._cloth(params,["",u*span,2.06,length],dye,rng,32 if light else 48,12 if light else 18)
+			var mesh := Washing._cloth(params,["",u*span,2.06,length],dye,rng,false,32 if light else 48,12 if light else 18)
 			batch.append_from(mesh,0,Transform3D.IDENTITY)
 			for s: float in [-1,1]:
 				var across := x+s*0.917

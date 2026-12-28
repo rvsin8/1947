@@ -17,6 +17,7 @@ const HANDS := [
 const FINGERS := 7
 
 var save_ok := true
+var heading: Label
 var _home: Control
 var _menu: PanelContainer
 var _first: Button
@@ -39,7 +40,8 @@ func _ready() -> void:
 	_menu.add_child(both)
 	var list := MenuKit.column(4)
 	both.add_child(list)
-	list.add_child(MenuKit.title("Paused"))
+	heading = MenuKit.title("Paused")
+	list.add_child(heading)
 	_first = MenuKit.button("Go on", func() -> void: resumed.emit())
 	list.add_child(_first)
 	list.add_child(MenuKit.button("Settings", _open_settings))

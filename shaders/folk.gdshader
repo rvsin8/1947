@@ -16,8 +16,9 @@ uniform vec3 neck = vec3(0.0, 1.4, 0.0);  // The point the head turns about.
 uniform float pace = 1.0;  // Everyone breathes and shifts in their own time.
 uniform float dyed = 0.0;  // 1 for the clothes of a crowd: INSTANCE_CUSTOM.rgb is what each one's dye adds, .a their time.
 
-instance uniform vec2 look = vec2(0.0);  // Where the head is turned: sideways and down, in radians.
-instance uniform vec2 gait = vec2(0.0);  // Walking: how much, and where in the stride.
+// Godot allows sixteen of these for each figure, and with the arms, the legs and the face all are taken.
+instance uniform vec4 look = vec4(0.0);  // The head: sideways and down, in radians. The shoulders: turn and lean.
+instance uniform vec4 gait = vec4(0.0);  // Walking: how much, and where in the stride. A laugh. 1 or 2: a hand on a stick, seated or standing.
 
 varying float low;
 varying vec3 dye;
@@ -235,7 +236,14 @@ void vertex() {
 	float t = TIME * pace + INSTANCE_CUSTOM.a * 40.0;
 	// Small slow turns of a listening head, never the same twice.
 	vec2 by = vec2(sin(t * 0.31) + 0.6 * sin(t * 0.83 + 1.3), 0.7 * sin(t * 0.47 + 0.6) + 0.35 * sin(t * 1.7)) * vec2(0.030, 0.016) * UV2.x;
-	by += look * UV2.x;
+	by += look.xy * UV2.x;
+	// A suppressed laugh lifts the shoulders and tucks the chin.
+	if (gait.z > 0.0) {
+		float upper = smoothstep(neck.y * 0.58, neck.y, VERTEX.y);
+		by.y += 0.115 * gait.z * UV2.x;
+		VERTEX.z += 0.033 * gait.z * upper;
+		VERTEX.y += 0.018 * gait.z * upper * (1.0 - UV2.x);
+	}
 	float angle = gesture.x * UV2.x;
 	VERTEX = neck + head(VERTEX - neck, by, angle);
 	float hip = neck.y * 0.62;
@@ -249,8 +257,26 @@ void vertex() {
 	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || (child_arms && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
 	}
+	vec3 rest = VERTEX;
 	if (gait.x > 0.001) {
 		walk(VERTEX, NORMAL);
+	}
+	// One rigid rotation above the collar. No new weights across the face. The stick stays on the ground.
+	if (drape != 3 && dot(look.zw, look.zw) > 0.0) {
+		vec3 upright = VERTEX;
+		vec3 waist = vec3(0.0, neck.y * 0.58, 0.0);
+		vec2 lean = look.zw * smoothstep(waist.y, neck.y * 0.87, low);
+		VERTEX = waist + turned(VERTEX - waist, lean);
+		NORMAL = turned(NORMAL, lean);
+		TANGENT = turned(TANGENT, lean);
+		// Ease the reach away at the wrists, so that the hand keeps hold of it as Grandfather leans.
+		if (gait.w > 0.5) {
+			float wrist = smoothstep(0.28, 0.39, rest.z) * smoothstep(0.68, 0.79, low);
+			// Keep the seated beard, which reaches 0.925 m, free of this weight.
+			float end = gait.w < 1.5 ? 0.924 : 1.05;
+			wrist *= 1.0 - smoothstep(end - 0.05, end, low);
+			VERTEX = mix(VERTEX, upright, wrist);
+		}
 	}
 }
 

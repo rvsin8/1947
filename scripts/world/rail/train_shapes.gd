@@ -379,9 +379,10 @@ static func _benches(kit: Craft, x: float, after: bool, before: bool) -> void:
 			kit.box("painted", Vector3(x + side * (0.08 + i * 0.105), FLOOR + 0.44, 0.72), Vector3(0.090, 0.028, 1.34), WOOD * kit.rng.randf_range(0.9, 1.25), Vector3.ZERO, 0.004)
 		kit.box("painted", Vector3(x + side * 0.40, FLOOR + 0.21, 0.10), Vector3(0.05, 0.42, 0.05), WOOD * 0.8)
 
-## Handholds, the arched ribs of the roof, the two halves of each sash,
-## the column of brass screws on the back of a seat. Only the coach the
-## child can enter needs the detail seen at arm's length.
+## Handholds, the arched ribs of the roof, what lies on the racks, the
+## column of brass screws on the back of a seat. Only the coach the child
+## can enter needs the detail seen at arm's length. Its window and door
+## frames are in inside_frame().
 static func inside(k: Craft) -> void:
 	var soot := Color(0.088,0.062,0.045)
 	var brass := Color(0.86,0.71,0.42)
@@ -402,17 +403,12 @@ static func inside(k: Craft) -> void:
 		k.rod("iron",Vector3(x,rack-0.02,0.86),Vector3(x,rack+0.1,0.86),0.022)
 	for s: float in [-1,1]:
 		var z := s*(HALF-0.079)
-		for w in WINDOWS:
-			for y: float in [FLOOR+SILL-0.044,FLOOR+SILL+WINDOW.y+0.04]:
-				k.box("timber",Vector3(w,y,z),Vector3(0.99,0.089,0.11),timber)
-			for m: float in [-1,1]:
-				var post := Vector3(w+0.441*m,FLOOR+SILL+0.38,z)
-				k.box("timber",post,Vector3(0.077,0.80,0.084),timber)
-				var lock := post+Vector3(0,-0.29,-0.049*s)
-				k.box("brassware",lock,Vector3(0.046,0.12,0.016),brass)
-				k.rod("brassware",lock,lock+Vector3(-m*0.011,-0.033,-s*0.061),0.012)
-		k.box("timber",Vector3(0,FLOOR+0.065,z),Vector3(LONG-0.21,0.124,0.05),soot)
-		for d in DOORS:
+		# The board along the floor leaves the open doors free.
+		var from := -LONG/2+0.105
+		for d: float in ([] if s>0 else DOORS)+[LONG/2-0.105+DOOR_HALF]:
+			k.box("timber",Vector3((from+d-DOOR_HALF)/2,FLOOR+0.065,z),Vector3(d-DOOR_HALF-from,0.124,0.05),soot)
+			from = d+DOOR_HALF
+		for d in ([] if s<0 else DOORS):
 			for h: float in [0.41,1.53]:
 				var hinge := Vector3(d+DOOR_HALF+0.032,FLOOR+h,z)
 				k.box("iron",hinge,Vector3(0.184,0.075,0.026),soot)

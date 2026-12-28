@@ -182,7 +182,7 @@ static void judge(const char *marks, int points, int paths) {
 		printf("%s  mean %.4f  even light: rmse %.4f\n", s ? "sun" : "sky", mean, sqrt(var / n));
 		for (int curved = 0; curved < 2; curved++) for (int o = 0; o < 4; o++) { CURVED = curved; OFFSET = (float[]){0.0f, 0.2f, 0.35f, 0.5f}[o]; double sq = 0, bias = 0; for (int i = 0; i < n; i++) { float d = grey(look_up(field[s], P[i], Q[i])) - grey(R[i * (suns + 1) + s]); sq += d * d; bias += d; e[i] = fabsf(d); } qsort(e, n, 4, up);
 			printf("  %s, %.2f m off the wall: rmse %.4f  bias %+.4f  half within %.4f  95%% within %.4f  explains %.1f%%\n", curved ? "curved  " : "straight", OFFSET, sqrt(sq / n), bias / n, e[n / 2], e[(int)(n * 0.95)], 100 * (1 - sq / var)); } }
-	CURVED = 1; OFFSET = 0.35f; FILE *g = fopen("/tmp/light/points.csv", "w"); fprintf(g, "x,y,z,nx,ny,nz"); for (int s = 0; s <= suns; s++) fprintf(g, ",true%d,ours%d", s, s); fprintf(g, "\n");
+	CURVED = 1; OFFSET = 0.35f; FILE *g = fopen("points.csv", "w"); fprintf(g, "x,y,z,nx,ny,nz"); for (int s = 0; s <= suns; s++) fprintf(g, ",true%d,ours%d", s, s); fprintf(g, "\n");
 	for (int i = 0; i < n; i++) { fprintf(g, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f", P[i].x, P[i].y, P[i].z, Q[i].x, Q[i].y, Q[i].z); for (int s = 0; s <= suns; s++) fprintf(g, ",%.5f,%.5f", grey(R[i * (suns + 1) + s]), grey(look_up(field[s], P[i], Q[i]))); fprintf(g, "\n"); } fclose(g);
 }
 

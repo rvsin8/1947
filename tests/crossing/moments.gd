@@ -4,7 +4,8 @@ extends "res://tests/run_tests.gd"
 ##
 ##   godot --path . --resolution 1280x720 --fixed-fps 60 --script res://tests/crossing/moments.gd -- /ABSOLUTE/OUT SUFFIX [moment ...]
 ##
-## LANES=0 leaves the light in the shade as it was. On a computer with 8 GB take one moment at a time.
+## LANES=0 leaves the light in the shade as it was. PICTURE=1 takes the second picture setting instead of the finest.
+## A software renderer needs more than 8 GB for the station at the finest; take one moment at a time.
 
 const Settings := preload("res://scripts/core/settings.gd")
 
@@ -30,7 +31,7 @@ func _run() -> void:
 		var m: Array = MOMENTS[name]
 		var checks: RefCounted = load(CHECKS).new(self)
 		await checks.start_game()
-		Settings.picture = 0
+		Settings.picture = int(OS.get_environment("PICTURE"))
 		Settings.picture_chosen = true
 		Settings.apply(root)
 		await checks.jump(m[0])
@@ -63,6 +64,9 @@ func _run() -> void:
 			var lost := _black_squares(picture)
 			check(lost.is_empty(), "%s: no black squares" % name + ("" if lost.is_empty() else ", first at %s" % lost[0]))
 			RenderingServer.render_loop_enabled = false
+			print("MEMORY %s | engine %.0f MB, most %.0f MB | textures %.0f MB, buffers %.0f MB, video %.0f MB | pipelines made: surface %d draw %d special %d" % [name, OS.get_static_memory_usage() / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0,
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)])
 		print("MOMENT ", name)
 		await checks.end_game()
 		complaints.take()

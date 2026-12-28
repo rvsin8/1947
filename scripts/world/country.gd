@@ -112,7 +112,7 @@ func _put(asset: String, pos: Vector3, angle: float, options := {}, parent: Node
 func _bridge() -> void:
 	Majha.waterside(self)
 	var k := Craft.new(7192)
-	for z: float in [39.5,54.5,60.2]:
+	for z: float in [39.5,Road.Train.TRACK,Road.Train.SECOND_TRACK]:
 		var rail := z > 50
 		var w := 2.18 if rail else 2.92
 		var y := -0.18 if rail else 0.0

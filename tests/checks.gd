@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","clearance","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2348,6 +2348,10 @@ const ROAD := [Vector2(-6.4, 3.0), Vector2(-6.5, 10.7), Vector2(-7.6, 11.9),
 		Vector2(-8.2, 32.8), Vector2(-8, 37.75), Vector2(-8, 40.1), Vector2(-8.4, 43.6)]
 const PLATFORM := [Vector2(-8.6, 48), Vector2(-13.18, 49.4), Vector2(-13.18, 51.9)]
 const BOARD := [Vector2(-13.18, 53.92)]
+
+
+func clearance() -> void:
+	await Railway.clearance(t)
 
 
 func platform() -> void:

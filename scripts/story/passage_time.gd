@@ -7,7 +7,10 @@ const Shapes := preload("res://scripts/world/rail/train_shapes.gd")
 
 const HALT_X := 194.0
 const CITY := 420.0
-const CITY_Z := Train.TRACK - 14.30
+const PLATFORM := 14.3
+const CITY_Z := Train.TRACK - PLATFORM
+const SIDING := Train.SECOND_TRACK - CITY_Z
+const RAIL_END := 334
 const CITY_GRADE := 1.06
 const STOP := HALT_X - (Train.FIRST - Shapes.PITCH * (Train.OURS + 0.5) + 4.4)
 const START_BRAKING := Train.FASTEST / Train.PULLS
@@ -63,7 +66,7 @@ func locomotive() -> Vector2:
 
 
 static func grade(x: float) -> float:
-	return -CITY_GRADE * smoothstep(252.0, 334.0, x)
+	return -CITY_GRADE * smoothstep(252.0, RAIL_END, x)
 
 
 func to_save() -> Dictionary:

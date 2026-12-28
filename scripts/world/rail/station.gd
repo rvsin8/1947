@@ -442,12 +442,12 @@ func _build_platform() -> void:
 
 func _build_line() -> void:
 	var kit := _kit(1864)
-	for z: float in [Train.TRACK, 59.5]:
+	for z: float in Train.BOTH_TRACKS:
 		kit.set_at(Craft.place(0, STREET + 0.004, z), func() -> void: Shapes.track(kit, -150.0, 140.0))
 	kit.hang(self, "Rails", 0.0, false)
 	var yard := _kit(1865)
 	for i in 6:
-		yard.set_at(Craft.place(-43.0 + i * 9.4, STREET + 0.004, 59.5), func() -> void:
+		yard.set_at(Craft.place(-43.0 + i * 9.4, STREET + 0.004, Train.SECOND_TRACK), func() -> void:
 			Shapes.wagon(yard, 8.3, [Color(0.13, 0.050, 0.034), Color(0.115, 0.105, 0.095), Color(0.15, 0.060, 0.035), Color(0.10, 0.098, 0.092)][i % 4]))
 	yard.set_at(Craft.place(34.6, STREET, 52.0), func() -> void: Shapes.signal_post(yard))
 	yard.hang(self, "Yard")

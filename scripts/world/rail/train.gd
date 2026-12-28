@@ -25,6 +25,8 @@ const LEAVES := 8 * 60 + 40
 const SECONDS := 8.0  # to a minute
 
 const TRACK := 54.5
+const SECOND_TRACK := 60.2
+const BOTH_TRACKS := [TRACK,SECOND_TRACK]
 const RAIL := 0.14
 const FIRST := 3.65  ## Drawbar nearest the tender. Also fixes the halt in passage_time.gd.
 const FRONT := FIRST + 18.32  ## Front beam, excluding buffers.

@@ -132,8 +132,12 @@ func _rim() -> void:
 			var z := 10.0-j*10.0
 			var high := k.rng.randf_range(3.5,7.8)
 			if j != 0:
-				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4), Color(0.90,0.87,0.79))
-				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7))
+				# The west corner ends short of the verge. It can be
+				# approached on foot before the city takes over.
+				var cut := 4.75 if side<0 and j==1 else 0.
+				z -= .5*cut
+				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4-cut), Color(0.90,0.87,0.79))
+				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7-cut))
 		for x in 14:
 			var h := k.rng.randf_range(3.5, 8.4)
 			var at := Vector3((x-7)*7.6, h*0.5-1.35, 44*side+k.rng.randf_range(-4,4))
@@ -155,10 +159,11 @@ func _sidings(rail: bool) -> void:
 	k.box("stone",Vector3(0,-0.08,11.22),Vector3(70,0.16,1.6))
 	k.box("brickwork",Vector3(0,-0.76,11.7),Vector3(70,1.22,0.5))
 	var ballast := Train.RAIL-Road.CITY_GRADE-Rail.TOP
-	k.set_at(Craft.place(0,ballast,14.3),func() -> void: Rail.track(k,-86,86))
-	k.set_at(Craft.place(0,ballast,20.0),func() -> void: Rail.track(k,-80,80))
+	var reach := Road.CITY-Road.RAIL_END
+	for z: float in [Road.PLATFORM,Road.SIDING]:
+		k.set_at(Craft.place(0,ballast,z),func() -> void: Rail.track(k,-reach,reach))
 	for i in 4:
-		k.set_at(Craft.place(-26+10*i,ballast,20.0),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
+		k.set_at(Craft.place(-26+10*i,ballast,Road.SIDING),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
 	for x: float in [-15,-7,7,15]:
 		k.set_at(Craft.place(x,0,10.25),func() -> void: Rail.post(k,4.0))
 		Solid.post(self,Vector3(x,0,10.25),0.13,4)
@@ -190,7 +195,7 @@ func receive(engine: Train) -> void:
 	south.arriving_by_rail = true
 	var ground := Node3D.new()
 	add_child(ground)
-	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,14.3-Train.TRACK)
+	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,-Road.CITY_Z)
 	train.reparent(ground,false)
 	train.position = Vector3(0,Train.RAIL,Train.TRACK)
 	train.stand_at(510)

@@ -227,3 +227,45 @@ static func platform(t: SceneTree) -> void:
 	arrival.queue_free()
 	await t.process_frame
 	await t.process_frame
+
+
+## Distant buildings have no physics bodies. Check the rendered triangles
+## all the way along both lines and the road, including the west approach
+## where those buildings can share ground with the journey.
+static func clearance(t: SceneTree) -> void:
+	const East := preload("res://scripts/world/east.gd")
+	const Fields := preload("res://scripts/world/detail/fields.gd")
+	var city := East.new()
+	t.root.add_child(city)
+	city.build(false)
+	var lines: Array = []
+	t.near(East.ORIGIN.z+Road.PLATFORM,Train.TRACK,.00001,"primary track aligned into Amritsar")
+	t.near(East.ORIGIN.z+Road.SIDING,Train.SECOND_TRACK,.00001,"westbound track aligned into Amritsar")
+	for z: float in Train.BOTH_TRACKS:
+		for offset: float in [-1.47,0.,1.47]:
+			for high: float in [.46,1.45,3.61]:
+				var a := Vector3(214.,high,z+offset)
+				for x in [252.,274.,293.,314.,334.,420.,600.]:
+					var b := Vector3(x,Road.grade(x)+high,z+offset)
+					lines.append([a,b,"rail"])
+					a = b
+	for offset: float in [-2.28,.0,2.28]:
+		var a := Fields.path(232.,offset)+Vector3.UP*1.4
+		for x in [254.,287.,320.,357.,390.,404.]:
+			var b := Fields.path(x,offset)+Vector3.UP*1.4
+			lines.append([a,b,"road"])
+			a = b
+	var n := 0
+	for place: Node in [city.outer.get_node("BeyondTheSidings"),city.get_node("OtherStreets")]:
+		for item: MeshInstance3D in place.find_children("*","MeshInstance3D",true,false):
+			var surface := item.mesh.generate_triangle_mesh()
+			var local := item.global_transform.affine_inverse()
+			for pair: Array in lines:
+				var hit := surface.intersect_segment(local*pair[0],local*pair[1])
+				if not hit.is_empty():
+					t.check(false,"%s obstructs %s at %s" % [item.name,pair[2],item.to_global(hit.position)])
+					break
+			n += 1
+	t.check(n>8,"sampled the actual skyline over both roads")
+	city.queue_free()
+	await t.process_frame

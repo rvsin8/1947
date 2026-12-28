@@ -1,6 +1,8 @@
 extends Node3D
 ## Distinct silhouettes on either side of the bridge. The arm belongs
 ## to the eastward line. On the other side the wire dwindles into haze.
+const Fields := preload("res://scripts/world/detail/fields.gd")
+const JourneyClock := preload("res://scripts/story/passage_time.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Rail := preload("res://scripts/world/rail/station_shapes.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
@@ -22,10 +24,13 @@ func build() -> void:
 	# breaking up the edge of the world seen above the carriages.
 	for d: float in ANGLES:
 		k.box("earth",Vector3(d*184.,-1.66,14.9),Vector3(111.,.633,152.))
-		for z in [14.3,20.]:
-			for side: float in ANGLES:
-				k.box("iron",Vector3(d*(151. if z<16. else 148.),-1.107,z+.84*side),
-					Vector3(130. if z<16. else 136.,.079,.11))
+		# On the west the actual through track runs to the station.
+		# A second, floating pair of rails would cross the canal.
+		if d>0.:
+			for z: float in [JourneyClock.PLATFORM,JourneyClock.SIDING]:
+				for side: float in ANGLES:
+					k.box("iron",Vector3(151.,-1.107,z+Rail.CENTRE*side),
+						Vector3(130.,.079,Rail.HEAD))
 		for x in [68.4,89.6,111.1,142.24]:
 			var house := Craft.place(x*d,-1.334,28.14,Vector3(.0,.0,.0))
 			k.set_at(house,func() -> void: _shed(k,14.7))
@@ -34,7 +39,13 @@ func build() -> void:
 		for n in 7:
 			var x := 40.73+n*13.42
 			var z := 7.445+.311*cos(n)
-			k.here = Craft.place(d*x,-1.334,z)
+			var y := -1.334
+			if d<0.:
+				# This side opens on the cart road. Keep the whole
+				# workshop behind the verge even where the path bends.
+				z = Fields.lane(JourneyClock.CITY-x-6.7)-JourneyClock.CITY_Z-15.46
+				y = -.18
+			k.here = Craft.place(d*x,y,z)
 			k.box("wall",Vector3(.0,1.91,-2.63),Vector3(12.38,3.82,5.26),Color(.945,.864,.763))
 			for j in 4:
 				k.box("painted",Vector3(j*3.27-4.81,1.33,.01),Vector3(2.37,2.66,.142),PAINT)
@@ -72,10 +83,14 @@ func clear_line(seconds: float) -> void:
 static func _roofs(k: Craft, d: float) -> void:
 	for r in 2:
 		for j in 15:
-			var h := k.rng.randf_range(5.4,13.739)+3.42*r
-			var x := d*(118.71+34.58*r+k.rng.randf_range(-5.3,8.79))
-			var z := -54.1+j*10.3
-			k.here = Craft.place(x,-1.36,z,Vector3(0.,k.rng.randf_range(-7.,6.),0.))
+			# The skyline once crossed both running lines at right
+			# angles. Follow them instead, receding behind the fields.
+			var deep := j>=8
+			var x := d*(57.14+(j%8)*15.68+float(r)*4.18+k.rng.randf_range(-.73,.73))
+			var z := (63.8+16.2*r if deep else -71.4-16.8*r)+k.rng.randf_range(-2.3,2.3)
+			var h := k.rng.randf_range(5.4,10.59)+2.14*r-3.2*smoothstep(86.,151.,absf(x))
+			var angle := (180. if deep else 0.)+k.rng.randf_range(-5.,5.)
+			k.here = Craft.place(x,-1.36,z,Vector3(0.,angle,0.))
 			var hue := WOOL.lerp(CLAY,k.rng.randf())
 			k.box("wall",Vector3(0,h*.5,0),Vector3(13.653,h,12.194),hue,Vector3.ZERO,0)
 			k.box("parapet",Vector3(0,h,0),Vector3(14.11,.371,12.427),WOOL*.96)
@@ -85,7 +100,9 @@ static func _roofs(k: Craft, d: float) -> void:
 			if (j+r)%4==2:
 				k.turned("brickwork",Craft.place(6.11,h-.31,-3.47),[[.901,.0],[.531,7.319],[.63,7.44],[.62,7.72]],12)
 			for n in 4:
-				k.box("matt",Vector3(-6.833*d,h-1.629,(n-1.5)*2.608),Vector3(.033,1.754,1.228),PITCH)
+				var x_window := (n-1.5)*2.608
+				k.box("matt",Vector3(x_window,h-1.629,6.104),Vector3(1.228,1.754,.033),PITCH)
+				k.box("stone",Vector3(x_window,h-.699,6.316),Vector3(1.55,.148,.46),WOOL)
 	k.here = Transform3D.IDENTITY
 
 

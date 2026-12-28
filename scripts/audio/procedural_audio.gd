@@ -72,6 +72,9 @@ func _ready() -> void:
 	gen.buffer_length = 0.25
 	_player = AudioStreamPlayer.new()
 	_player.stream = gen
+	# The Web sample player cannot consume a live generator.
+	if OS.has_feature("web"):
+		_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	_player.volume_db = -6.0
 	add_child(_player)
 	_player.play()

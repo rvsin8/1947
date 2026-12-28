@@ -1,6 +1,7 @@
 extends RefCounted
 ## The light and air of each part of the story, and slow changes from one to the next.
 
+const LaneLight := preload("res://scripts/world/lane_light.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 
 ## How much of the light from all round, and of the sun's, comes back from a mud wall: measured on the
@@ -137,6 +138,10 @@ var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _seconds := 0.0
 var _passed := 0.0
+## What the walls make of the light in the shade. Null where it is not reckoned: in OpenGL and without a window.
+var lanes: LaneLight
+## The two looks the light stands between, and how far along.
+var _between := ["july", "july", 0.0]
 
 
 func _init(sun: DirectionalLight3D, environment: Environment, dome: ShaderMaterial) -> void:
@@ -154,6 +159,8 @@ func _init(sun: DirectionalLight3D, environment: Environment, dome: ShaderMateri
 	_wall.omni_attenuation = 0.9
 	_wall.visible = false
 	sun.get_parent().add_child(_wall)
+	if LaneLight.wanted():
+		lanes = LaneLight.new()
 	change("july")
 
 
@@ -165,9 +172,11 @@ func change(to: String, seconds := 0.0) -> void:
 	_passed = 0.0
 	if seconds <= 0.0:
 		_now = _to.duplicate()
+		_between = [to, to, 0.0]
 		_show()
 	else:
 		_from = _now.duplicate()
+		_between = [_between[0] if _between[2] < 0.5 else _between[1], to, 0.0]
 
 
 ## The light of an hour between two looks, for a day that goes by the clock: `u` from 0 to 1.
@@ -177,6 +186,7 @@ func between(a: String, b: String, u: float) -> void:
 	_passed = 0.0
 	for key: String in LOOKS[a]:
 		_now[key] = lerp(LOOKS[a][key], LOOKS[b][key], u)
+	_between = [a, b, u]
 	_show()
 
 
@@ -187,6 +197,7 @@ func advance(delta: float) -> void:
 	var u := smoothstep(0.0, 1.0, _passed / _seconds)
 	for key: String in _to:
 		_now[key] = lerp(_from[key], _to[key], u)
+	_between[2] = u
 	_show()
 
 
@@ -217,8 +228,11 @@ func _show() -> void:
 	_air.fog_depth_begin = _now["from"]
 	_air.fog_depth_end = _now["to"]
 	_air.fog_sun_scatter = _now["through"]
-	_wall.light_energy = _now["thrown"]
-	_wall.visible = _now["thrown"] > 0.0
+	# Where the light off the walls is reckoned, nothing has to stand in for it.
+	_wall.light_energy = _now["thrown"] * (1.0 - (lanes.force if lanes != null else 0.0))
+	_wall.visible = _wall.light_energy > 0.0
+	if lanes != null:
+		lanes.follow(_now, _between[0], _between[1], _between[2])
 	_dome.set_shader_parameter("sun_way", _sun.basis.z)
 	_dome.set_shader_parameter("sun_glow", _now["glow"])
 	var tint: Color = _now["tint"]

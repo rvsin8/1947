@@ -39,6 +39,8 @@ void vertex() {
 	facing_up = NORMAL.y;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * as_seen(COLOR.rgb);
 	vec3 patches = texture(noise_tex, at.xz / 9.0 + at.y * 0.11).rgb;
@@ -57,4 +59,5 @@ void fragment() {
 	SPECULAR = shine;
 	METALLIC = metal;
 	EMISSION = c * glow;
+	LANE_LIGHT_ON_RELIEF;
 }

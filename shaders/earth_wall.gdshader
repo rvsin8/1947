@@ -36,6 +36,8 @@ float bare_brick(vec2 uv, float field, float low) {
 	return smoothstep(limit - 0.008, limit + 0.008, loose);
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	float field = texture(noise_tex, UV / 13.0 + 0.21).r;
 	float shade = texture(noise_tex, UV / 7.3 + 0.64).g;
@@ -64,4 +66,5 @@ void fragment() {
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = relief;
 	ROUGHNESS = 1.0;
+	LANE_LIGHT_ON_RELIEF;
 }

@@ -26,6 +26,8 @@ void vertex() {
 	NORMAL = normalize(mix(NORMAL * sign(NORMAL.y + 0.001), vec3(0.0, 1.0, 0.0), INSTANCE_CUSTOM.a > 0.5 ? 0.25 : 0.85));
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec4 c = texture(tufts_tex, UV, -0.8);
 	vec2 texel = UV * vec2(textureSize(tufts_tex, 0));
@@ -38,4 +40,5 @@ void fragment() {
 	ALPHA_TEXTURE_COORDINATE = texel;
 	BACKLIGHT = c.rgb * vec3(0.42, 0.42, 0.20);
 	ROUGHNESS = 1.0;
+	LANE_LIGHT;
 }

@@ -11,6 +11,8 @@ uniform bool limb = false;
 uniform float relief : hint_range(0.0, 3.0) = 1.0;
 uniform float warmth : hint_range(0.0, 1.0) = 0.5;
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 c;
 	float open;
@@ -40,4 +42,5 @@ void fragment() {
 	SPECULAR = 0.40;
 	SSS_STRENGTH = 0.55 * warmth + 0.35 * thin;
 	BACKLIGHT = vec3(0.42, 0.10, 0.045) * (0.18 + 0.82 * thin) * warmth * open;
+	LANE_LIGHT_ON_RELIEF;
 }

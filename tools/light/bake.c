@@ -3,7 +3,9 @@
 //   gcc -O3 -march=native -ffast-math -fopenmp -o /tmp/light/bake tools/light/bake.c -lm
 //   bake world.bin above  OUT.pgm                      height of what stands there, seen from above
 //   bake world.bin volume OUT.bin  el,az [el,az ...]   the volume: sky first, then one bounce field per sun
-//   bake world.bin judge  VOL.bin  marks.txt           error against path tracing, at what the marks see
+//   bake world.bin judge  VOL.bin  marks.txt [points paths]      error against path tracing, at what the marks see
+//   bake world.bin losses VOL.bin  marks.txt points paths KEYS   and what is lost by fewer points, eight bits, mixing
+//   bake world.bin pack   VOL.bin  OUT.game 13459      the suns to keep, by number, for build_light.gd
 //
 // Units. Radiances are relative: 1 is an open, even sky, or a white wall that faces the sun squarely. What is
 // kept is E/pi, the cosine-weighted mean of the radiance that arrives, which is what Godot calls ambient light.
@@ -184,6 +186,58 @@ static void judge(const char *marks, int points, int paths) {
 	for (int i = 0; i < n; i++) { fprintf(g, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f", P[i].x, P[i].y, P[i].z, Q[i].x, Q[i].y, Q[i].z); for (int s = 0; s <= suns; s++) fprintf(g, ",%.5f,%.5f", grey(R[i * (suns + 1) + s]), grey(look_up(field[s], P[i], Q[i]))); fprintf(g, "\n"); } fclose(g);
 }
 
+// ---------------------------------------------------------------- for the game
+// Eight neighbours become one. Only to measure with: for the bounce this loses too much.
+static void coarser(int f) {
+	int M[3] = {N[0] / 2, N[1] / 2, N[2] / 2}; float *out = calloc((size_t)M[0] * M[1] * M[2] * 6, 4);
+	for (int z = 0; z < M[2]; z++) for (int y = 0; y < M[1]; y++) for (int x = 0; x < M[0]; x++) { float *o = out + 6 * (x + M[0] * (y + (size_t)M[1] * z)); float way[3] = {0}, sum = 0; for (int c = 0; c < 8; c++) { const float *p = field[f] + 6 * ((size_t)(2 * x + (c & 1)) + N[0] * ((size_t)(2 * y + (c >> 1 & 1)) + N[1] * (size_t)(2 * z + (c >> 2)))); float g = p[0] * 0.35f + p[1] * 0.45f + p[2] * 0.20f; sum += g; for (int k = 0; k < 3; k++) { o[k] += p[k] / 8; way[k] += g * p[3 + k]; } } for (int k = 0; k < 3; k++) o[3 + k] = sum > 1e-9f ? way[k] / sum : 0; }
+	free(field[f]); field[f] = out;
+}
+static uint8_t byte(float x) { return (uint8_t)(fminf(fmaxf(x, 0), 1) * 255 + 0.5f); }
+// What the game keeps of a field: roots of the mean as eight bits each, and the direction as eight bits each.
+static void eight_bits(int f, const int *M, float top, FILE *to) {
+	size_t all = (size_t)M[0] * M[1] * M[2]; for (int half = 0; half < 2; half++) for (size_t i = 0; i < all; i++) { float *p = field[f] + 6 * i; uint8_t b[4] = {0, 0, 0, 255}; for (int k = 0; k < 3; k++) b[k] = half ? byte(p[3 + k] * 0.5f + 0.5f) : byte(sqrtf(p[k] / top)); if (to) fwrite(b, 1, 4, to); if (half) for (int k = 0; k < 3; k++) p[3 + k] = (byte(p[3 + k] * 0.5f + 0.5f) / 255.0f - 0.5f) * 2; }
+	for (size_t i = 0; i < all; i++) for (int k = 0; k < 3; k++) { float q = byte(sqrtf(field[f][6 * i + k] / top)) / 255.0f; field[f][6 * i + k] = q * q * top; }
+}
+static float plain(v3 n) { return 0.5f * (1 + n.y) + 0.105f * (1 - n.y); }  // An open field of trodden earth.
+
+static void pack(const char *name, const char *which) {
+	int keys = 0; for (const char *w = which; *w; w++) { int from = *w - '0'; if (from <= keys || from > suns) { fprintf(stderr, "suns to keep must rise, and be among the %d that were followed\n", suns); exit(2); } keys++; float *f = field[keys]; field[keys] = field[from]; field[from] = f; sun[keys - 1] = sun[from - 1]; }  // In rising order.
+	// Eyes: what a child sees from here, on the average, of openness and of each sun's bounce, in three colours.
+	// A place from which no ray gets out is inside a house, where nobody looks from. Every 2 m, standing in the street and on a roof.
+	enum { EX = 25, EZ = 42, EY = 2 }; static float eyes[EY][EZ][EX][3 * (1 + SUNS)]; static const float HIGH[EY] = {1.3f, 4.7f};
+	#pragma omp parallel for collapse(2) schedule(dynamic, 4)
+	for (int y = 0; y < EY; y++) for (int z = 0; z < EZ; z++) for (int x = 0; x < EX; x++) { rng r = {x + 100ull * z + 77777 * y}; next(&r); float sum[3 * (1 + SUNS)] = {0}, w = 0; int air = 0; v3 o = V(LOW.x + 2 * x + 1, HIGH[y], LOW.z + 2 * z + 1);
+		for (int i = 0; i < 600; i++) { v3 d = on_ball(i, 600, 0); if (fabsf(d.y) > 0.62f) continue; float t = 45; int h = hit(o, d, &t, 0, &r); if (h < 0) { air++; continue; } if (t < 0.15f) continue; v3 n = T[h].n; if (dot(n, d) > 0) n = mul(n, -1); v3 p = add(o, mul(d, t)); w++; for (int f = 0; f <= keys; f++) { v3 e = look_up(field[f], p, n); float *q = &e.x; for (int k = 0; k < 3; k++) sum[3 * f + k] += f ? q[k] : logf(fmaxf(q[k] / plain(n), 0.02f)); } }
+		for (int k = 0; k < 3 * (1 + keys); k++) eyes[y][z][x][k] = w <= 30 || air < 4 ? (k < 3 ? -1 : 0) : k < 3 ? expf(sum[k] / w) : sum[k] / w; }
+	int M[3] = {N[0], N[1], N[2]}; int32_t head[12] = {N[0], N[1], N[2], M[0], M[1], M[2], keys, EX, EY, EZ, 0, 0}; FILE *f = fopen(name, "wb"); fwrite("PJG1", 1, 4, f); fwrite(head, 4, 12, f); float tops[1 + SUNS];
+	for (int k = 0; k <= keys; k++) { size_t all = k ? (size_t)M[0] * M[1] * M[2] : (size_t)N[0] * N[1] * N[2]; float top = 0; for (size_t i = 0; i < all; i++) for (int q = 0; q < 3; q++) top = fmaxf(top, field[k][6 * i + q]); tops[k] = top; }
+	fwrite(tops, 4, 1 + keys, f); fwrite(sun, 12, keys, f);
+	for (int y = 0; y < EY; y++) for (int z = 0; z < EZ; z++) for (int x = 0; x < EX; x++) fwrite(eyes[y][z][x], 4, 3 * (1 + keys), f);
+	for (int k = 0; k <= keys; k++) eight_bits(k, k ? M : N, tops[k], f);
+	printf("packed %d suns, %ld bytes\n", keys, ftell(f)); fclose(f);
+}
+
+// What is lost on the way into the game: fewer points, eight bits, and the sun between two keys.
+static void losses(const char *marks, int points, int paths, int keys) {
+	FILE *f = fopen(marks, "r"); float m[64][6]; int many = 0; while (many < 64 && fscanf(f, "%f %f %f %f %f %f", m[many], m[many] + 1, m[many] + 2, m[many] + 3, m[many] + 4, m[many] + 5) == 6) many++; fclose(f);
+	v3 *P = malloc(12 * points), *Q = malloc(12 * points), *R = malloc(sizeof(v3) * points * (suns + 1)); int n = 0; rng r = {90125};
+	for (int tries = 0; n < points && tries < points * 60; tries++) { float *k = m[n % many]; v3 o = V(k[0], k[1], k[2]), fw = unit(sub(V(k[3], k[4], k[5]), o)), rt = unit(cross(fw, V(0, 1, 0))), top = cross(rt, fw); float h = tanf(31 * (float)M_PI / 180); v3 d = unit(add(fw, add(mul(rt, (rnd(&r) * 2 - 1) * h * 16 / 9), mul(top, (rnd(&r) * 2 - 1) * h)))); float t = 60; int i = hit(o, d, &t, 0, &r); if (i < 0 || T[i].open > 0) continue; v3 a = T[i].n; if (dot(a, d) > 0) a = mul(a, -1); v3 p = add(add(o, mul(d, t)), mul(a, 2e-3f)); if (p.x < LOW.x || p.y < LOW.y || p.z < LOW.z || p.x > LOW.x + WIDE[0] || p.y > LOW.y + WIDE[1] || p.z > LOW.z + WIDE[2]) continue; P[n] = p; Q[n++] = a; }
+	#pragma omp parallel for schedule(dynamic, 16)
+	for (int i = 0; i < n; i++) { rng q = {i * 9176ull + 5}; next(&q); truth(P[i], Q[i], paths, R + (size_t)i * (suns + 1), &q); }
+	float h = H; int full[3] = {N[0], N[1], N[2]}, M[3] = {N[0] / 2, N[1] / 2, N[2] / 2}; size_t all = (size_t)N[0] * N[1] * N[2];
+	static const char *NAMES[3] = {"as baked", "at half the points", "in eight bits, as the game reads it"};
+	for (int stage = 0; stage < 3; stage++) { printf("%s\n", NAMES[stage]);
+		for (int s = 0; s <= suns; s++) { float *own = field[s]; field[s] = malloc(all * 24); memcpy(field[s], own, all * 24); H = h; memcpy(N, full, 12);
+			if (stage == 1) { coarser(s); H = 2 * h; memcpy(N, M, 12); }
+			if (stage == 2) { float top = 0; for (size_t i = 0; i < all; i++) for (int q = 0; q < 3; q++) top = fmaxf(top, field[s][6 * i + q]); eight_bits(s, full, top, NULL); }
+			double mean = 0, var = 0, sq = 0, bias = 0; for (int i = 0; i < n; i++) mean += grey(R[i * (suns + 1) + s]); mean /= n; for (int i = 0; i < n; i++) { double t = grey(R[i * (suns + 1) + s]), d = grey(look_up(field[s], P[i], Q[i])) - t; var += (t - mean) * (t - mean); sq += d * d; bias += d; }
+			printf("  %-4s %2d  mean %.4f  bias %+.4f  rmse %.4f  explains %.1f%%\n", s ? "sun" : "sky", s, mean, bias / n, sqrt(sq / n), 100 * (1 - sq / var)); free(field[s]); field[s] = own; } }
+	H = h; memcpy(N, full, 12);
+	int mid[2][3] = {{4, 5, keys + 1}, {5, 6, keys + 2}}; for (int k = 0; k < 2 && keys + 2 <= suns; k++) { double sq = 0, own = 0, mean = 0, var = 0; int a = mid[k][0], b = mid[k][1], c = mid[k][2]; for (int i = 0; i < n; i++) mean += grey(R[i * (suns + 1) + c]); mean /= n; for (int i = 0; i < n; i++) { double t = grey(R[i * (suns + 1) + c]), l = 0.5 * (grey(look_up(field[a], P[i], Q[i])) + grey(look_up(field[b], P[i], Q[i]))), o = grey(look_up(field[c], P[i], Q[i])); sq += (l - t) * (l - t); own += (o - t) * (o - t); var += (t - mean) * (t - mean); }
+		printf("half way between suns %d and %d: mean %.4f, mixed rmse %.4f explains %.1f%%, a key of its own %.4f explains %.1f%%\n", a, b, mean, sqrt(sq / n), 100 * (1 - sq / var), sqrt(own / n), 100 * (1 - own / var)); }
+}
+
 int main(int c, char **v) {
 	if (c < 4) { fprintf(stderr, "see the head of bake.c\n"); return 2; } double began = omp_get_wtime(); load(v[1]); fprintf(stderr, "ready after %.1f s\n", omp_get_wtime() - began);
 	if (getenv("CELL")) H = atof(getenv("CELL")); int rays = getenv("RAYS") ? atoi(getenv("RAYS")) : 256;
@@ -193,5 +247,7 @@ int main(int c, char **v) {
 		FILE *f = fopen(v[3], "wb"); fprintf(f, "P5 %d %d 255\n", w, h); fwrite(p, 1, w * h, f); fclose(f); return 0; }
 	if (!strcmp(v[2], "volume")) { for (int i = 4; i < c && suns < SUNS; i++) { float el, az; if (sscanf(v[i], "%f,%f", &el, &az) == 2) sun[suns++] = toward(el, az); } size_up(); bake(rays, 4); keep(v[3]); }
 	if (!strcmp(v[2], "judge")) { fetch(v[3]); judge(v[4], c > 5 ? atoi(v[5]) : 4000, c > 6 ? atoi(v[6]) : 512); }
+	if (!strcmp(v[2], "pack")) { fetch(v[3]); pack(v[4], v[5]); }
+	if (!strcmp(v[2], "losses")) { fetch(v[3]); losses(v[4], atoi(v[5]), atoi(v[6]), atoi(v[7])); }
 	fprintf(stderr, "done after %.1f s\n", omp_get_wtime() - began); return 0;
 }

@@ -8,6 +8,8 @@ uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 
 // The sweep is broad on the right, narrowing towards the heel of the hand.
 // Little ridges of powder at both ends and one clean streak in the middle.
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 p = UV * vec2(2.30, 1.36);
 	vec3 dust = texture(grain, p / vec2(0.75, 0.45)).rgb;
@@ -36,4 +38,5 @@ void fragment() {
 	ROUGHNESS = 0.96;
 	// Powder catches a little skylight even when the entrance is behind us.
 	EMISSION = as_seen(vec3(0.28, 0.247, 0.20)) * chalk * chalk * (OUTPUT_IS_SRGB ? 0.51 : 0.94);
+	LANE_LIGHT;
 }

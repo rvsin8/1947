@@ -43,6 +43,8 @@ void vertex() {
 	}
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	// Hair: fine streaks lying backwards and down.
 	float lie = texture(noise_tex, vec2(spot.x * 2.2 + spot.y * 0.8, spot.y * 11.0 + spot.z * 13.0) / nature.x).a;
@@ -53,4 +55,5 @@ void fragment() {
 	ROUGHNESS = mix(0.88, 0.22, dark);
 	SPECULAR = mix(0.12, 0.5, dark);
 	BACKLIGHT = as_seen(c) * 0.12;
+	LANE_LIGHT;
 }

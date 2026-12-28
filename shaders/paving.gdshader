@@ -19,6 +19,8 @@ float fired(vec2 cell) {
 	return fract((c.x+c.z)*c.y);
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 p = UV;
 	vec3 patina = texture(noise_tex,p/1.45).rgb;
@@ -65,4 +67,5 @@ void fragment() {
 	ALBEDO = as_seen(color);
 	ROUGHNESS = 0.97-0.18*wet-0.52*shine;
 	SPECULAR = 0.15+0.46*shine;
+	LANE_LIGHT_ON_RELIEF;
 }

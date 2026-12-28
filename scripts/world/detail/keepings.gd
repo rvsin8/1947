@@ -6,10 +6,15 @@ extends RefCounted
 
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
+const Gather := preload("res://scripts/world/gather.gd")
+const LaneLight := preload("res://scripts/world/lane_light.gd")
+const PropShader: Shader = preload("res://shaders/prop.gdshader")
 const Settings := preload("res://scripts/core/settings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 const PLATFORM := 0.78
+
+static var _lit := {}
 const WALL := 46.0
 
 # [prop, place, turn in degrees (x, y, z), size of what stops feet or nothing].
@@ -43,6 +48,9 @@ const STATION: Array = [
 
 
 static func at_home(parent: Node3D, stage: Node3D) -> void:
+	# With the old city a browser has not one piece to spare at home (`world` in tests/checks.gd).
+	if Gather.wanted():
+		return
 	_set_out(parent, "Keepings", HOME)
 	_set_out(stage.everyday, "EverydayKeepings", EVERYDAY)
 	_set_out(stage.august, "AugustKeepings", AUGUST)
@@ -67,7 +75,40 @@ static func _set_out(parent: Node3D, title: String, things: Array) -> void:
 				part.add_to_group(Craft.SMALL)
 			if Settings.on_opengl():
 				part.layers = Settings.TRIFLES
+			if LaneLight.wanted():
+				part.material_override = _in_the_lanes(part.get_active_material(0))
 		group.add_child(made, true)
 		var size: Vector3 = thing[3]
 		if size != Vector3.ZERO:
 			Solid.box(group, thing[1] + Vector3(0, size.y * 0.5, 0), size, deg_to_rad(thing[2].y), Solid.Layer.EDGE)
+	if Gather.wanted():
+		_as_one(group)
+
+
+## A browser draws one mesh sooner than three detail levels each of many: the middle ones, joined by their atlas.
+static func _as_one(group: Node3D) -> void:
+	for thing: Node3D in group.get_children().filter(func(n: Node) -> bool: return n is Node3D and not n is StaticBody3D):
+		var levels := thing.find_children("*LOD*", "MeshInstance3D", true, false)
+		for part: MeshInstance3D in levels:
+			if levels.size() > 1 and not String(part.name).ends_with("LOD1"):
+				part.get_parent().remove_child(part)
+				part.free()
+				continue
+			part.visibility_range_begin = 0.0
+			part.visibility_range_end = 0.0
+			part.material_override = part.get_active_material(0)
+	Gather.join(group, [group])
+
+
+## The same material with the light of the lanes. There are two for all the props, and so there are two of these.
+static func _in_the_lanes(plain: Material) -> Material:
+	if not plain is ORMMaterial3D:
+		return plain
+	if not _lit.has(plain):
+		var made := ShaderMaterial.new()
+		made.shader = PropShader
+		made.set_shader_parameter("albedo_tex", plain.albedo_texture)
+		made.set_shader_parameter("normal_tex", plain.normal_texture)
+		made.set_shader_parameter("orm_tex", plain.orm_texture)
+		_lit[plain] = made
+	return _lit[plain]

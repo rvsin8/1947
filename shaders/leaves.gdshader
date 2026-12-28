@@ -20,6 +20,8 @@ void vertex() {
 	card = MODELVIEW_NORMAL_MATRIX * NORMAL;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	// Sampled a little sharper than usual, so that far crowns stay speckled and airy.
 	vec4 c = texture(leaves_tex, UV, -1.3);
@@ -37,4 +39,5 @@ void fragment() {
 	NORMAL = normalize(outward);
 	BACKLIGHT = c.rgb * vec3(0.62, 0.58, 0.28);
 	ROUGHNESS = 1.0;
+	LANE_LIGHT;
 }

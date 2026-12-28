@@ -27,6 +27,8 @@ float below(float limit,float val,float feather) {
 	return 1.0-smoothstep(limit-feather,limit+feather,val);
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 q = vec2(UV.x/2.06+0.5,UV2.x);
 	vec2 foot = fwidth(q);
@@ -99,4 +101,5 @@ void fragment() {
 	NORMAL_MAP = texture(weave_normal,UV/0.056).xyz;
 	NORMAL_MAP_DEPTH = 0.33;
 	BACKLIGHT = color*vec3(0.32,0.22,0.115);
+	LANE_LIGHT_ON_RELIEF;
 }

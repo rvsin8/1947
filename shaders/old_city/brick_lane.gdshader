@@ -29,6 +29,8 @@ void vertex() {
 	at = VERTEX;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 p = at.xz;
 	vec3 field = texture(noise_tex, p / 9.0).rgb;
@@ -101,4 +103,5 @@ void fragment() {
 	float smooth_brick = worn * (1.0 - cover) * raised;
 	ROUGHNESS = mix(mix(mix(0.95, 0.66, smooth_brick), 0.55, damp), 0.05, pool);
 	SPECULAR = mix(mix(0.10, 0.30, smooth_brick), 0.5, max(damp * 0.4, pool));
+	LANE_LIGHT_ON_RELIEF;
 }

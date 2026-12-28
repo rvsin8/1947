@@ -27,6 +27,8 @@ void vertex() {
 	at = VERTEX;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 p = at.xz;
 	vec3 field = texture(noise_tex, p / 9.0).rgb;
@@ -88,4 +90,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.95, 0.62, damp), 0.045, pool);
 	// Water down in the drain sees the walls more than the sky.
 	SPECULAR = mix(0.10, mix(0.5, 0.20, water_moves), max(damp * 0.4, pool));
+	LANE_LIGHT_ON_RELIEF;
 }

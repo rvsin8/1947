@@ -33,6 +33,8 @@ void vertex() {
 	at = VERTEX;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 weave = as_light(texture(weave_tex, UV / 0.055).rgb);
 	vec3 other = as_light(second.rgb);
@@ -74,4 +76,5 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
 	BACKLIGHT = c * vec3(0.95, 0.85, 0.72);
+	LANE_LIGHT_ON_RELIEF;
 }

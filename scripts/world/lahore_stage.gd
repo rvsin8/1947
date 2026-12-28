@@ -212,6 +212,10 @@ func _process(delta: float) -> void:
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"
+	if season.lanes != null:
+		var eyes := get_viewport().get_camera_3d()
+		if eyes != null:
+			season.lanes.look_from(eyes.global_position)
 	if radio_light != null:
 		radio_light.visible = everyday.is_visible_in_tree()
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)

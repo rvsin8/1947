@@ -2,7 +2,10 @@ extends SceneTree
 ## Writes down what stands still in the family's quarter and on the station road, as the game itself puts it
 ## up: every triangle in world space and the share of light its surface gives back. tools/light/bake.c reads it.
 ##
-##   godot --headless --path . --script res://tools/light/export_world.gd -- /ABSOLUTE/world.bin
+##   godot --path . --script res://tools/light/export_world.gd -- /ABSOLUTE/world.bin
+##
+## It needs a display, or xvfb-run. Without one Godot keeps no places for the many of a kind (MultiMesh): every far
+## house would stand at the origin, which is the family's yard.
 ##
 ## Left out: people, animals, the train, leaves of trees counted as half open, and whatever belongs to one month or one
 ## morning only (cloth on the line, bedding, luggage). The light in the volume must be true on every day.
@@ -16,8 +19,11 @@ const LIMITS := AABB(Vector3(-75, -3, -75), Vector3(150, 40, 165))
 ## Mean linear albedo where a shader reckons its own colour; measured on the finished pictures' unlit pass or read off its constants.
 const OWN := {
 	"lahori_wall": Color(0.95, 0.95, 0.95), "brick_lane": Color(0.27, 0.19, 0.13), "trodden": Color(0.36, 0.27, 0.18),
-	"earth_wall": Color(0.45, 0.33, 0.21), "leaves": Color(0.10, 0.13, 0.05), "tuft": Color(0.10, 0.13, 0.05), "tree": Color(0.10, 0.13, 0.05),
+	"painted_wood": Color(0.88, 0.86, 0.84), "lattice": Color(0.6, 0.6, 0.6), "earth_wall": Color(0.45, 0.33, 0.21), "leaves": Color(0.10, 0.13, 0.05), "tuft": Color(0.10, 0.13, 0.05), "tree": Color(0.10, 0.13, 0.05),
 }
+
+## Here the colour on a mesh's corners says how wet, worn or littered a place is; and for leaves OWN is the whole of it.
+const NOT_COLOURS := ["trodden", "brick_lane", "leaves", "tuft", "paving"]
 
 var _corners := PackedFloat32Array()
 var _means := {}
@@ -30,6 +36,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		printerr("Not without a display: the far houses would all stand in the yard.")
+		quit(2)
+		return
+	RenderingServer.render_loop_enabled = false
 	var file := OS.get_cmdline_user_args()[0]
 	Settings.picture = 0
 	Settings.picture_chosen = true
@@ -49,8 +60,17 @@ func _run() -> void:
 	f.store_buffer(_corners.to_byte_array())
 	f.close()
 	print("WORLD %d triangles -> %s" % [count, file])
+	# The yard is open to the sky, and the child is up and down in it all day.
+	var over := 0
+	for i in count:
+		var k := i * 13
+		if _corners[k + 1] > 3.6 and absf(_corners[k]) < 1.5 and absf(_corners[k + 2]) < 1.5:
+			over += 1
+	print("  %d triangles hang over the middle of the yard" % over)
 	for k: String in _by_shader:
-		print("  %-26s %8d  albedo %s" % [k, _by_shader[k][0], _by_shader[k][1]])
+		var mean: Vector3 = _by_shader[k][1] / maxf(_by_shader[k][2], 0.001)
+		print("  %-16s %8d triangles %9.0f m2  gives back (%.3f, %.3f, %.3f)%s" % [k, _by_shader[k][0], _by_shader[k][2], mean.x, mean.y, mean.z,
+				"  <- greener than red: is that right?" if mean.y > mean.x else ""])
 	OS.delay_msec(50)
 	quit()
 
@@ -87,8 +107,9 @@ func _mesh(mesh: Mesh, at: Transform3D, n: GeometryInstance3D) -> void:
 		var a: Array = _seen[[mesh, s]]
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var tint: Variant = a[Mesh.ARRAY_COLOR]
-		var tinted: bool = tint is PackedColorArray and (tint as PackedColorArray).size() == v.size() and m is ShaderMaterial
+		var tinted: bool = tint is PackedColorArray and (tint as PackedColorArray).size() == v.size() and m is ShaderMaterial and not _name_of(m) in NOT_COLOURS
 		var ix: Variant = a[Mesh.ARRAY_INDEX]
+		var first := _corners.size()
 		var order: PackedInt32Array = ix if ix is PackedInt32Array and not (ix as PackedInt32Array).is_empty() else PackedInt32Array(range(v.size()))
 		for i in range(0, order.size() - 2, 3):
 			var p := at * v[order[i]]
@@ -104,8 +125,13 @@ func _mesh(mesh: Mesh, at: Transform3D, n: GeometryInstance3D) -> void:
 				clampf(c.r, 0.02, 0.85), clampf(c.g, 0.02, 0.85), clampf(c.b, 0.02, 0.85), 1.0 - base.a]))
 		var key := _name_of(m)
 		if not _by_shader.has(key):
-			_by_shader[key] = [0, base]
+			_by_shader[key] = [0, Vector3.ZERO, 0.0]
 		_by_shader[key][0] += order.size() / 3
+		for k in range(first, _corners.size(), 13):
+			var a0 := Vector3(_corners[k], _corners[k + 1], _corners[k + 2])
+			var size := (Vector3(_corners[k + 3], _corners[k + 4], _corners[k + 5]) - a0).cross(Vector3(_corners[k + 6], _corners[k + 7], _corners[k + 8]) - a0).length() * 0.5
+			_by_shader[key][1] += Vector3(_corners[k + 9], _corners[k + 10], _corners[k + 11]) * size
+			_by_shader[key][2] += size
 
 
 func _name_of(m: Material) -> String:

@@ -1,0 +1,150 @@
+extends RefCounted
+## Light in the shade of the lanes, by the hour and by where the child looks from. Season tells it the
+## light it has chosen; it hands on to every shader (shaders/lane_light.gdshaderinc) what the walls make of it.
+## The authored colours and their strength stay what they are: only where they fall is reckoned.
+
+const Data := preload("res://scripts/world/lane_light_data.gd")
+const Settings := preload("res://scripts/core/settings.gd")
+
+const FILE := "res://assets/light/lahore.res"
+## Which followed sun stands nearest to that of a look. The moon has none, nor have the looks of late July, of
+## evening and of 14 August: so low a sun leaves less than two hundredths of the shade's light on the walls.
+const SUN_OF := {"july": 0, "july_lane": 0, "sunday": 1, "first_sun": 2, "morning": 2, "departure": 3, "noon": 4, "dawn": 5}
+## How much each colour of the authored sky (above, level, level below, below) counts for a face whose normal
+## rises by y: even + up * y + curve * y * y. Fitted to Godot's ProceduralSkyMaterial; off by 0.011 at worst.
+const EVEN := [0.37359, 0.12641, 0.02038, 0.47962]
+const UP := [0.46619, 0.03381, -0.00093, -0.49907]
+const CURVE := [0.08173, -0.08173, -0.01541, 0.01541]
+const GREY := Vector3(0.35, 0.45, 0.20)
+const SHOULDER := 1.4  ## As in the shader.
+const LEAST := 0.45  ## However much comes off the walls, the sky keeps this share of the authored level.
+const WIDEST := 7.0  ## An eye opens no further.
+
+static var _data: Data
+static var _pictures := {}
+
+## 0 for the game as it was: the same light in every shade. The pairs of pictures are taken with it.
+var force := 1.0
+var gain := Vector3.ONE
+var _keys := Vector2i(-1, -1)
+var _mix := 0.0
+var _fill := Vector3.ONE
+var _sun := Vector3.ZERO
+var _from := Vector3.ZERO
+
+
+static func wanted() -> bool:
+	return not Settings.on_opengl() and DisplayServer.get_name() != "headless" and ResourceLoader.exists(FILE)
+
+
+func _init() -> void:
+	if _data == null:
+		_data = load(FILE)
+	RenderingServer.global_shader_parameter_set("lane_sky_mean", _picture(0, 0))
+	RenderingServer.global_shader_parameter_set("lane_sky_way", _picture(0, 1))
+	RenderingServer.global_shader_parameter_set("lane_force", force)
+
+
+## One volume as a texture: 0 for the sky, 1 + n for a sun; its mean, or its direction.
+static func _picture(volume: int, half: int) -> ImageTexture3D:
+	var name := Vector2i(volume, half)
+	if not _pictures.has(name):
+		var many := _data.size
+		var slice := many.x * many.y * 4
+		var from := (volume * 2 + half) * slice * many.z
+		var sheets: Array[Image] = []
+		for z in many.z:
+			sheets.append(Image.create_from_data(many.x, many.y, false, Image.FORMAT_RGBA8, _data.pictures.slice(from + z * slice, from + (z + 1) * slice)))
+		var made := ImageTexture3D.new()
+		made.create(Image.FORMAT_RGBA8, many.x, many.y, many.z, false, sheets)
+		_pictures[name] = made
+	return _pictures[name]
+
+
+## The light Season shows now, on the way from one look to another.
+func follow(now: Dictionary, a: String, b: String, u: float) -> void:
+	var keys := Vector2i(SUN_OF.get(a, -1), SUN_OF.get(b, -1))
+	if keys != _keys:
+		_keys = keys
+		for side in 2:
+			if keys[side] >= 0:
+				var name: String = ["lane_sun_a", "lane_sun_b"][side]
+				RenderingServer.global_shader_parameter_set(name + "_mean", _picture(1 + keys[side], 0))
+				RenderingServer.global_shader_parameter_set(name + "_way", _picture(1 + keys[side], 1))
+		RenderingServer.global_shader_parameter_set("lane_tops", Vector3(_data.tops[0], _data.tops[1 + maxi(keys.x, 0)], _data.tops[1 + maxi(keys.y, 0)]))
+	_mix = 1.0 if keys.x == keys.y else u
+	var above := _light(now["above"])
+	var level := _light(now["level"])
+	var below := _light(now["below"])
+	var level_below := _light((now["level"] as Color).lerp(now["below"], 0.4))
+	var shade: float = now["shade"]
+	var sums: Array[Vector3] = []
+	for share: Array in [EVEN, UP, CURVE]:
+		sums.append((above * share[0] + level * share[1] + level_below * share[2] + below * share[3]) * shade)
+	_fill = sums[0]
+	_sun = _light(now["light"]) * float(now["strength"])
+	RenderingServer.global_shader_parameter_set("lane_fill_even", sums[0])
+	RenderingServer.global_shader_parameter_set("lane_fill_up", sums[1])
+	RenderingServer.global_shader_parameter_set("lane_fill_curve", sums[2])
+	RenderingServer.global_shader_parameter_set("lane_sun_a", _sun * (1.0 - _mix) if keys.x >= 0 else Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("lane_sun_b", _sun * _mix if keys.y >= 0 else Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("lane_force", force)
+	_open_the_eye()
+
+
+## Where the child looks from. The eye gets used to a place by the place alone, so that a picture is the
+## same however one came there, and nothing pumps when one turns round.
+func look_from(place: Vector3) -> void:
+	if place.distance_squared_to(_from) > 0.0025:
+		_from = place
+		_open_the_eye()
+
+
+## So far that what is seen from here has, on the average, the light and the colour that were chosen for the
+## shade: the bounce, and the sky behind the shader's shoulder, together make up _fill. The colours chosen
+## by eye have the warmth of walls and earth in them already; without this it would be counted twice.
+func _open_the_eye() -> void:
+	var here := _seen_from(_from)
+	var bounce := Vector3.ZERO
+	for side in 2:
+		if _keys[side] >= 0:
+			var from := 3 * (1 + _keys[side])
+			bounce += Vector3(here[from], here[from + 1], here[from + 2]) * (_mix if side == 1 else 1.0 - _mix)
+	var left := (Vector3.ONE - bounce * _sun / _fill.max(Vector3.ONE * 0.0001)).clamp(Vector3.ONE * LEAST, Vector3.ONE)
+	var share := left.dot(GREY)
+	var open := Vector3(here[0], here[1], here[2]).max(Vector3.ONE * 0.01)
+	gain = left / share / open * minf(share * SHOULDER / (1.0 + SHOULDER - share), WIDEST * open.dot(GREY))
+	RenderingServer.global_shader_parameter_set("lane_gain", gain)
+
+
+## Between the eight nearest places. Those inside a house do not count.
+func _seen_from(place: Vector3) -> PackedFloat32Array:
+	var wide := 3 * (1 + _data.suns.size())
+	var many := _data.eyes_size
+	var p := Vector3((place.x + 16.0) / 2.0 - 0.5, clampf((place.y - 1.3) / 3.4, 0.0, 1.0), (place.z + 28.0) / 2.0 - 0.5)
+	p = p.clamp(Vector3.ZERO, Vector3(many.x - 1.001, 1.0, many.z - 1.001))
+	var sum := PackedFloat32Array()
+	sum.resize(wide)
+	var weight := 0.0
+	for c in 8:
+		var at := Vector3i(int(p.x) + (c & 1), mini(int(p.y) + (c >> 1 & 1), 1), int(p.z) + (c >> 2))
+		var w := (1.0 - absf(p.x - at.x)) * maxf(1.0 - absf(p.y - at.y), 0.0) * (1.0 - absf(p.z - at.z))
+		var from := (at.x + many.x * (at.z + many.z * at.y)) * wide
+		if w <= 0.0 or _data.eyes[from] < 0.0:
+			continue
+		weight += w
+		for k in wide:
+			sum[k] += w * _data.eyes[from + k]
+	if weight <= 0.0:
+		sum[0] = 0.4
+		sum[1] = 0.4
+		sum[2] = 0.4
+		return sum
+	for k in wide:
+		sum[k] /= weight
+	return sum
+
+
+static func _light(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)

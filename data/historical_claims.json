@@ -1474,6 +1474,324 @@
       "source": "Original fiction in Kiran’s story. See lahore_house_work for grain grinding in the city.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "old_city_storeys",
+      "claim": "In Lahore's old city brick houses of two to four storeys stood along narrow lanes, with flat walled roofs and a small room on top.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/old_city.gd"
+      ],
+      "to_check": "Read together with lahore_roof_sleep and lahore_street_fronts. Confirm heights for ordinary lanes in the 1940s against photographs.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_bays",
+      "claim": "Wooden bays stood out from the upper rooms of Lahore houses, some left bare, some painted blue or green, the smaller ones under ribbed half domes.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/mason.gd"
+      ],
+      "to_check": "The survey describes houses standing today. Confirm the colours, the turned bases and the brass finials. Red-brown ones are a choice of the game.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_shops",
+      "claim": "Houses in Lahore's bazaars had shops on the street and rooms above them, closed at night with loose planks.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/old_city.gd"
+      ],
+      "to_check": "Shops below and homes above are described. The planks, the carved beam and a cloth shop let into the back of a family's house are not.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_grilles",
+      "claim": "Parapets on Lahore roofs were pierced with burnt-clay grilles.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/mason.gd"
+      ],
+      "to_check": "Two surveyed houses have them. The pattern used here is the project's own.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_brick",
+      "claim": "Older walls in Lahore were built of thin bricks of about 152 x 102 x 32 mm, set in lime.",
+      "date": "1947",
+      "used_in": [
+        "shaders/old_city/lahori_wall.gdshader"
+      ],
+      "to_check": "Find a measured source for Lahore. Larger bricks had replaced them for new work by the early twentieth century.",
+      "source": "SikhiWiki, Nanak Shahi bricks, https://www.sikhiwiki.org/index.php/Nanak_shahi_Bricks (weak)",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_paving",
+      "claim": "Residential lanes in Lahore were paved with brick on edge, beside an open drain.",
+      "date": "1947",
+      "used_in": [
+        "shaders/old_city/brick_lane.gdshader"
+      ],
+      "to_check": "Inferred from detail_kucha, which is about Amritsar in 1892–93. Other accounts speak of mud in Lahore's lanes.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_painted_niches",
+      "claim": "Plastered niches in the lanes were painted with vases of flowers.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/mason.gd"
+      ],
+      "to_check": "Only a caption about a wall elsewhere in Punjab supports painted lime. Ask somebody who knows naqqashi about subject, colour and place.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_room_over_gate",
+      "claim": "A room was built over the gate at the end of a lane.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/old_city.gd"
+      ],
+      "to_check": "Invented for this lane. Check whether covered gateways like this one were common in Lahore.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "old_city_awnings",
+      "claim": "Sailcloth was hung across bazaar streets in Lahore against the sun, and striped awnings stood over the shops.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/mason.gd"
+      ],
+      "to_check": "lahore_street_fronts mentions ornamented awnings. Cloth from side to side, and the stripes, are choices of the game.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_hand_fan",
+      "claim": "Hand fans that turn on a lacquered stick, with an embroidered cotton face and a frill, were made at home in Punjab and hung from a peg by a cord.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/hand_fan.glb"
+      ],
+      "to_check": "Age: the fans recorded by the furniture survey are mostly later than 1947. The embroidery is an original pattern and should be seen by an embroiderer.",
+      "source": "https://artsandculture.google.com/asset/pakkhi-fan/6AGANoc7GZFmKg; https://artsandculture.google.com/incognito/asset/pakkhi-fan/PQFGqTlZufutGg",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_ink_and_pen",
+      "claim": "Reed pens and small inkpots went with the writing board.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/ink_and_pen.glb"
+      ],
+      "to_check": "The shape of a cheap clay inkpot. Brass ones are recorded in collections.",
+      "source": "https://artsandculture.google.com/asset/artefacts-for-use-in-writing/_wFK8GV49tN5nQ; https://thepenpk.com/?p=41108",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_low_stool",
+      "claim": "Low stools with turned, lacquered legs and a woven seat were used in Punjab, among other places beside the cooking fire.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/low_stool.glb"
+      ],
+      "to_check": "The webbing: cotton tape is assumed, the examples seen from kitchens are later and in nylon.",
+      "source": "https://artsandculture.google.com/asset/tQGVDOpn85kjUQ; https://artsandculture.google.com/asset/4wGdblHHaqj70w",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_rolled_dhurrie",
+      "claim": "Striped flat-woven cotton rugs were household goods in Punjab.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/rolled_dhurrie.glb"
+      ],
+      "to_check": "No source has been looked up yet for a rug of this kind. The stripes and the stepped triangles are an original pattern.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_school_bag",
+      "claim": "Children carried books and board to school in a cloth bag.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/school_bag.glb"
+      ],
+      "to_check": "The cut of the bag, and stamped cotton as its cloth. The flower on it was drawn for this game.",
+      "source": "https://thepenpk.com/?p=41108",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_tiffin",
+      "claim": "Families carried food in stacked brass bowls held together by clasps under one handle.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/tiffin.glb"
+      ],
+      "to_check": "Whether a household like this one would have owned one in brass.",
+      "source": "https://museum-collection.hackney.gov.uk/object-2015-6",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_writing_board",
+      "claim": "Children in Punjab practised writing on a wooden board coated with pale clay, with a reed pen.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/writing_board.glb"
+      ],
+      "to_check": "Date and region: the accounts found describe schools of the 1950s and later. Ask whether a Lahore schoolchild in 1947 still used one, and whether the tab on top is right. The marks on it are smears, not letters.",
+      "source": "https://collections.penn.museum/collections/object/177812; https://thenews.com.pk/tns/detail/852049-a-drip-or-a-sprinkle-keetay-doaba-keetay-thoaba",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_fire_buckets",
+      "claim": "Railway stations in India kept red buckets of sand against fire.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/fire_buckets.glb"
+      ],
+      "to_check": "The stand, and the English lettering. The source is a railway writer's page about another company's stations.",
+      "source": "https://railwaysofraj.blogspot.com/2015/09/of-station-clocks-and-bells.html",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_handbell",
+      "claim": "Trains were announced by a bell at stations of the North Western Railway.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/handbell.glb"
+      ],
+      "to_check": "The bell in the source, from Kasur and dated 1891, need not be a handbell. The game's text says handbell.",
+      "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_bell.jpg.html",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_lamp_rack",
+      "claim": "Stations kept their oil lamps in a lamp room and hung them up between trains.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/lamp_rack.glb"
+      ],
+      "to_check": "The rack itself, and its place on the platform, are invented. English lettering only: Urdu and Gurmukhi lines should be added by a reader of both (data/language_review.md).",
+      "source": "https://indianrailways.gov.in/railwayboard/uploads/directorate/Heritage/2024/8-%20%20NR-%20Artefacts%202024.pdf",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_parcel_crate",
+      "claim": "Goods went by rail in corded wooden packing cases with stencilled destinations.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/parcel_crate.glb"
+      ],
+      "to_check": "The wording is written for the game. 11 August 1947 was a Monday. Both times are the game's own and not a real timetable.",
+      "source": "https://canmore.org.uk/collection/1196622",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_tail_lamp",
+      "claim": "The North Western Railway hung an oil lamp by its hook from the last vehicle of a train, to show that the train was complete.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/tail_lamp.glb"
+      ],
+      "to_check": "Size, the red front glass and the colour of the paint. The lamp in the source is dated 1903; this one is not a copy of it.",
+      "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_hand_lamp.jpg.html",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "prop_water_bucket",
+      "claim": "Invented for this scene.",
+      "date": "1947",
+      "used_in": [
+        "assets/meshes/props/water_bucket.glb"
+      ],
+      "to_check": "Nothing historical is claimed.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cast_cotton",
+      "claim": "In the heat of July and August a Lahore family of modest means wore cotton: salwar and kameez with a dupatta for women and girls, a long kurta over a wrapped tehmat for older men.",
+      "date": "1947",
+      "used_in": [
+        "assets/cast/mother.glb",
+        "assets/cast/father.glb",
+        "assets/cast/grandfather.glb",
+        "assets/cast/sister.glb"
+      ],
+      "to_check": "The gazetteer behind it is about Amritsar district in 1892-93. Ask whether a household near the Lahore railway would have worn pyjama or salwar instead.",
+      "source": "docs/cast/HISTORY.md, list 1; people_clothing in this file",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cast_prints",
+      "claim": "A woman in Lahore wore block-printed cotton, and a small girl a tie-dyed one.",
+      "date": "1947",
+      "used_in": [
+        "assets/cast/mother.glb",
+        "assets/cast/sister.glb"
+      ],
+      "to_check": "The V&A sample book is about 85 years older than the story, and mill prints were common by 1947. The sprig on Mother's kameez is invented.",
+      "source": "V&A O453384, https://collections.vam.ac.uk/item/O453384/",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cast_khes",
+      "claim": "An old man kept a cotton khes or chadar over his shoulders at dawn in August.",
+      "date": "1947",
+      "used_in": [
+        "assets/cast/grandfather.glb"
+      ],
+      "to_check": "It is described as a protection against cold wind. Ask whether he would want it in that month. The border is invented.",
+      "source": "https://asiainch.org/craft/khes-weaving-in-punjab/",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "cast_pagri",
+      "claim": "A plain wrapped pagri without peak, fan or hanging end tells nothing of its wearer's faith.",
+      "date": "1947",
+      "used_in": [
+        "assets/cast/father.glb",
+        "assets/cast/grandfather.glb",
+        "assets/cast/reader.glb"
+      ],
+      "to_check": "A decision of the game, so that nobody is judged by dress. Ask readers from each community whether they can tell all the same: that would be a fault.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
     }
   ]
 }

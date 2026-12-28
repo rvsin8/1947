@@ -371,6 +371,8 @@ float stitches(vec2 cloth) {
 	return fine * max(max(border,guard),max(grain,chain));
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * dye * COLOR.r;
 	if (drape == 5) {
@@ -409,4 +411,5 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = shine;
 	BACKLIGHT = c * glow_through * COLOR.g;
+	LANE_LIGHT_ON_RELIEF;
 }

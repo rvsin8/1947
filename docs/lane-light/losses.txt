@@ -1,0 +1,41 @@
+as baked
+  sky   0  mean 0.2683  bias +0.0313  rmse 0.0673  explains 85.4%
+  sun   1  mean 0.0249  bias +0.0015  rmse 0.0097  explains 83.2%
+  sun   2  mean 0.0052  bias +0.0001  rmse 0.0031  explains 76.0%
+  sun   3  mean 0.0368  bias +0.0017  rmse 0.0171  explains 56.1%
+  sun   4  mean 0.0073  bias +0.0007  rmse 0.0060  explains 54.6%
+  sun   5  mean 0.0325  bias +0.0026  rmse 0.0193  explains 57.6%
+  sun   6  mean 0.0467  bias +0.0060  rmse 0.0179  explains 65.7%
+  sun   7  mean 0.0027  bias -0.0001  rmse 0.0026  explains 60.6%
+  sun   8  mean 0.0024  bias -0.0001  rmse 0.0021  explains 54.9%
+  sun   9  mean 0.0068  bias +0.0001  rmse 0.0059  explains 55.5%
+  sun  10  mean 0.0197  bias +0.0022  rmse 0.0139  explains 52.5%
+  sun  11  mean 0.0419  bias +0.0019  rmse 0.0174  explains 57.4%
+at half the points
+  sky   0  mean 0.2683  bias -0.0258  rmse 0.0954  explains 70.7%
+  sun   1  mean 0.0249  bias -0.0040  rmse 0.0133  explains 68.5%
+  sun   2  mean 0.0052  bias -0.0006  rmse 0.0036  explains 67.1%
+  sun   3  mean 0.0368  bias -0.0043  rmse 0.0213  explains 32.1%
+  sun   4  mean 0.0073  bias -0.0002  rmse 0.0068  explains 42.6%
+  sun   5  mean 0.0325  bias -0.0013  rmse 0.0249  explains 29.1%
+  sun   6  mean 0.0467  bias -0.0049  rmse 0.0201  explains 56.4%
+  sun   7  mean 0.0027  bias -0.0003  rmse 0.0030  explains 45.6%
+  sun   8  mean 0.0024  bias -0.0002  rmse 0.0022  explains 50.5%
+  sun   9  mean 0.0068  bias -0.0008  rmse 0.0065  explains 46.1%
+  sun  10  mean 0.0197  bias +0.0002  rmse 0.0172  explains 26.6%
+  sun  11  mean 0.0419  bias -0.0053  rmse 0.0215  explains 34.8%
+in eight bits, as the game reads it
+  sky   0  mean 0.2683  bias +0.0313  rmse 0.0673  explains 85.4%
+  sun   1  mean 0.0249  bias +0.0015  rmse 0.0097  explains 83.2%
+  sun   2  mean 0.0052  bias +0.0001  rmse 0.0031  explains 76.0%
+  sun   3  mean 0.0368  bias +0.0017  rmse 0.0171  explains 56.0%
+  sun   4  mean 0.0073  bias +0.0007  rmse 0.0060  explains 54.5%
+  sun   5  mean 0.0325  bias +0.0026  rmse 0.0193  explains 57.6%
+  sun   6  mean 0.0467  bias +0.0060  rmse 0.0179  explains 65.7%
+  sun   7  mean 0.0027  bias -0.0001  rmse 0.0026  explains 60.6%
+  sun   8  mean 0.0024  bias -0.0001  rmse 0.0021  explains 54.9%
+  sun   9  mean 0.0068  bias +0.0001  rmse 0.0059  explains 55.5%
+  sun  10  mean 0.0197  bias +0.0022  rmse 0.0139  explains 52.5%
+  sun  11  mean 0.0419  bias +0.0019  rmse 0.0174  explains 57.4%
+half way between suns 4 and 5: mean 0.0197, mixed rmse 0.0159 explains 37.2%, a key of its own 0.0139 explains 52.5%
+half way between suns 5 and 6: mean 0.0419, mixed rmse 0.0199 explains 44.2%, a key of its own 0.0174 explains 57.4%

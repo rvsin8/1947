@@ -224,13 +224,13 @@ func prompt(text: String, hold := -1.0) -> void:
 func show_heard(id: String, parts: int, renewed := false) -> void:
 	for old in _heard.get_children():
 		old.queue_free()
-	heard_text = Facts.name_of(id)
+	heard_text = Facts.name_of(id, parts)
 	var box := PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_stylebox_override("panel", Lettering.box(20))
 	var row := VBoxContainer.new()
 	row.add_theme_constant_override("separation", -2)
-	row.add_child(Lettering.label(("Heard again: " if renewed else "Heard: ") + Facts.name_of(id), Lettering.sans(560), 20, Lettering.GOLD))
+	row.add_child(Lettering.label(("Heard again: " if renewed else "Heard: ") + heard_text, Lettering.sans(560), 20, Lettering.GOLD))
 	var words := ""
 	for part: int in Facts.PARTS:
 		words += ("●  " if parts & part else "○  ") + str(Facts.PART_NAMES[part]).to_lower() + "     "

@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -503,6 +503,99 @@ func knots() -> void:
 	# What is said and what is so are two things, and neither hangs on who says it.
 	t.check(not Facts.is_so("station_road", Facts.JULY) and Facts.is_so("quiet_door", Facts.AUGUST), "beliefs can be false or true")
 	t.same(Facts.count(Facts.ALL), 3, "parts of a belief")
+
+
+## Hearing the date alone must not put an answer on a knot or in a
+## notice. Pick up the rest of the report later, with the cloth open.
+func hearing_parts() -> void:
+	const Cloth := preload("res://scripts/ui/handkerchief_view.gd")
+	const HUD := preload("res://scripts/ui/hud.gd")
+	var script := Settings.punjabi
+	var notice := HUD.new()
+	t.root.add_child(notice)
+	for id: String in Facts.FACTS:
+		for bits in range(1,8):
+			var named := Facts.name_of(id,bits)
+			t.check(not named.is_empty() and (named == Facts.name_of(id)) == bool(bits & Facts.Part.WHAT), "no title before the report for " + id)
+		for season: String in [Facts.JULY,Facts.AUGUST]:
+			for part: int in Facts.PARTS:
+				var report := Facts.words(id, part, season)
+				t.check(CaptionDisplay.Punjabi.LINES.has(report),"can recall " + report)
+	for which in 4:
+		Settings.punjabi = which
+		var k := Handkerchief.new()
+		k.hear("train_lamp",Facts.Part.TIME,Facts.JULY)
+		k.hear("train_lamp",Facts.Part.CAUSE,Facts.JULY)
+		k.tie("train_lamp")
+		var cloth := Cloth.new()
+		cloth.knots = k
+		t.root.add_child(cloth)
+		for full in [false,true]:
+			if full:
+				k.hear("train_lamp",Facts.Part.WHAT,Facts.JULY)
+			notice.show_heard("train_lamp",k.parts("train_lamp"))
+			await t.process_frame
+			var expected := "Twenty to nine" if full else "The lampman"
+			t.same(notice.heard_text,expected,"notification")
+			t.same(cloth._marks[0].text,expected,"knot label")
+			var side: Array[Node] = cloth._page.find_children("*","Label",true,false)
+			var all := ""
+			for line: Label in side:
+				all += " " + line.text.replace("\n"," ")
+			t.check(expected in all and ("twenty to nine" in all.to_lower()) == full,"only heard words in the cloth " + all)
+			t.same(cloth._page.find_children("Punjabi","Label",true,false).size(),0 if which==3 else (3 if full else 2),"one reading per known part")
+		cloth.queue_free()
+		await t.process_frame
+	notice.queue_free()
+	Settings.punjabi = script
+	await t.process_frame
+
+
+func cloth_layout() -> void:
+	const Cloth := preload("res://scripts/ui/handkerchief_view.gd")
+	var before := [t.root.size,Lettering.grow,Lettering.corner,Lettering.across,Controls.pad,Settings.punjabi,Settings.text_size]
+	Settings.text_size = 1.6
+	for screen: Vector2i in [Vector2i(667,331),Vector2i(844,390),Vector2i(750,331),Vector2i(1280,720),Vector2i(1024,768),Vector2i(1720,720)]:
+		t.root.size = screen
+		var small := screen.x < 1000
+		Controls.pad = Controls.TOUCH if small else before[4]
+		Lettering.fit_to(t.root,small)
+		Lettering.corner = Vector2(201,64)*t.root.get_visible_rect().size / Vector2(screen)
+		var k := Handkerchief.new()
+		for id: String in Facts.FACTS:
+			k.hear(id,Facts.ALL,Facts.JULY)
+		for id: String in ["train_lamp","lamp_man","quiet_door","train_late"]:
+			k.tie(id)
+		var cloth := Cloth.new()
+		cloth.knots = k
+		cloth.asking = true
+		cloth.may_say_nothing = true
+		t.root.add_child(cloth)
+		for i in 4:
+			Settings.punjabi = i
+			for id: String in Facts.FACTS:
+				cloth._choose(k.corner_of(id) if k.is_tied(id) else id)
+				if id == "dyers_gate":
+					cloth.tie_or_untie()
+					t.check("full" in cloth._note.text and not k.is_tied(id),"a fifth knot must wait")
+				for frame in 3:
+					await t.process_frame
+				var label := "%s reading %s of %s" % [screen,i,id]
+				_all_inside(label)
+				t.check(cloth._basket.size.y + 1.0 >= cloth._first_row(),"one whole loose memory in " + label)
+				t.check(cloth._page.size.x <= cloth._wide + 1.0,"inside the measure in " + label)
+				t.check(cloth._side.get_rect().end.y <= cloth._deeds.position.y + 1.0,"buttons free in " + label)
+				if id == "dyers_gate":
+					cloth.note("")
+		cloth.queue_free()
+		await t.process_frame
+	t.root.size = before[0]
+	Lettering.grow = before[1]
+	Lettering.corner = before[2]
+	Lettering.across = before[3]
+	Controls.pad = before[4]
+	Settings.punjabi = before[5]
+	Settings.text_size = before[6]
 
 
 # ---------------------------------------------------------------- saving

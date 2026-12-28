@@ -16,6 +16,15 @@ from body import BASE, normals
 SKIN = BASE.f[BASE.faces("body")]
 
 
+def no_hands(body):
+    w = body.rig.w
+    hand = np.zeros(len(w))
+    for n, i in body.rig.index.items():
+        if n.startswith(("hand", "f1", "f2", "f3", "f4", "f5")):
+            hand += w[:, i]
+    return SKIN[hand[SKIN].max(1) < 0.35]
+
+
 def _thin(body, v, share):
     """The body drawn in toward its bones, so that nobody has to be squeezed into a sleeve."""
     n = normals(v, SKIN)
@@ -54,9 +63,14 @@ def movement(body, steps=9):
             base = h0["upperarm." + s] * (1 - u) + h1["upperarm." + s] * u
             pose["wrist." + s] = base + way * (la * (1 - u) + lb * u)
             pose["elbow." + s] = np.array(start["elbow." + s]) * (1 - u) + np.array(end["elbow." + s]) * u
-            pa, pb = start["palm." + s], end["palm." + s]
-            pose["palm." + s] = tuple(np.array(pa[j]) * (1 - u) + np.array(pb[j]) * u + (0 if j else 1e-3) for j in (0, 1))
         pose["fingers"] = {"all": (6, 8, 6)}
+        # The hand first goes where the falling arm takes it, and turns to its own place only toward the end.
+        free = body.rig.solve(pose)
+        for s in R.SIDES:
+            now = free["hand." + s][:3, :3] @ body.rig.hand_frame[s]
+            pb = end["palm." + s]
+            k = u ** 2
+            pose["palm." + s] = tuple(now[:, j] * (1 - k) + np.array(pb[j]) / np.linalg.norm(pb[j]) * k for j in (0, 1))
         out.append(body.rig.bend(body.rig.solve(pose)))
     return out
 
@@ -103,7 +117,7 @@ def tunic(body, start, hem, ease=0.085, flare=0.07, sleeve=0.95, cuff=0.078, upp
     top = []
     for x in xs:
         near = skin[(abs(skin[:, 0] - x) < 0.018) & (skin[:, 1] > arm_y - 0.03)]
-        near = near[near[:, 1] < h["neck"][1] + 0.022] if x < 0.09 else near
+        near = near[near[:, 1] < h["neck"][1] - 0.004 * body.scale] if x < 0.10 else near
         top.append(near[:, 1].max() if len(near) else arm_y + 0.03)
     top = np.array(top)
     # From the root of the neck outward the shoulder seam is straight.
@@ -219,7 +233,10 @@ def legs(body, start, top, cuff_y, wide=0.150, ankle=0.066, step=0.0135):
             c = np.array([np.interp(y, [foot[1], knee[1], hip[1]], [q[i] for q in (foot, knee, hip)]) for i in (0, 2)])
             # Straight almost to the ankle, then drawn together into the narrow band.
             u = np.clip((y - cuff_y) / 0.10, 0, 1)
-            r = ankle + (wide * (0.82 + 0.18 * np.clip((y - cuff_y) / 0.5, 0, 1)) - ankle) * np.sqrt(1 - (1 - u) ** 2)
+            # Fullest at the calf; close to the body where the shirt lies over it.
+            high = np.clip((y - (knee[1] + 0.06)) / max(top - knee[1] - 0.06, 0.01), 0, 1)
+            body_r = body.scale * 0.092
+            r = ankle + (wide * (1 - high) + body_r * high - ankle) * np.sqrt(1 - (1 - u) ** 2)
             for i in range(cols):
                 a = 2 * np.pi * i / cols
                 pleat = 1 + 0.10 * np.sin(a * 11 + s.__hash__() % 7) * (1 - u) * (u > 0)
@@ -308,7 +325,6 @@ def sheet(control, long, wide, step=0.0135, lift=0.0, seed=1):
     f = np.stack([q, q + nb + 1, q + nb + 2, q + 1], 1)
     p = Piece(v.reshape(-1, 3), f, uv)
     p.fuv = p.uv[p.f]
-    p.rest = np.stack([uv[:, 0], uv[:, 1], np.zeros(len(uv))], 1)
     p.size = (na + 1, nb + 1)
     return p
 
@@ -351,8 +367,8 @@ def around(piece, body_v, faces=None, room=0.012, rounds=40, hold=None):
     return piece
 
 
-def fall(piece, frames, settle=45, dress=4, beat=5, stiff=30.0, bend=0.06, mass=0.30, gap=0.0045, quality=7, self_hit=True, extra=None,
-         follow=None, thin=0.004, shrink=0.0, damping=1.2, friction=8.0, wind=None, faces=None, quiet=True):
+def fall(piece, frames, settle=45, dress=4, beat=6, stiff=30.0, bend=0.06, mass=0.30, gap=0.0045, quality=7, self_hit=True, extra=None,
+         follow=None, thin=0.004, shrink=0.0, damping=1.2, friction=2.5, wind=None, faces=None, quiet=True):
     """Runs the solver. `frames`: the body moving. `extra`: other clothes already on it (vertices, quads).
     `follow`: (indices, positions per frame) of vertices that are held and carried along."""
     scene = bpy.context.scene

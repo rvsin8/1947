@@ -1,0 +1,231 @@
+extends SkeletonModifier3D
+## Lays what the game decides over the authored movement: where somebody looks, how they lean, where their feet and a
+## stick come down, what their hands have to reach. It only reads the Person. Everything is in the figure's own metres.
+
+const YAW := Vector3.UP
+const PITCH := Vector3.RIGHT
+const ROLL := Vector3.BACK
+## How far an eye turns before the head has to follow, in radians.
+const EYE_WIDE := 0.50
+const EYE_HIGH := 0.30
+
+var person: Node3D
+## True while an authored movement needs both hands, or while something is carried.
+var hands_taken := false
+## A point the eyes go to first, set for a glance; null leaves it to the Person.
+var glance: Variant = null
+## 0..1, how much of the head's turn toward `glance` is given.
+var glancing := 0.0
+
+var _bones := {}
+var _arm_bones: PackedInt32Array = []
+var _eyes := Vector2.ZERO
+var _dart := Vector2.ZERO
+var _dart_in := 0.7
+var _glance_turn := Vector2.ZERO
+var _swing := 0.0
+var _stick_top := Vector3.ZERO
+var _stick_foot := Vector3.ZERO
+var _stick_wrist := Vector3.ZERO
+var _rng := RandomNumberGenerator.new()
+
+
+func prepare(skeleton: Skeleton3D, who: String) -> void:
+	_rng.seed = hash(who)
+	_swing = {"father": 0.30, "reader": 0.26, "sister": 0.40, "neighbour": 0.12, "mother": 0.14, "grandfather": 0.16}.get(who, 0.2)
+	for i in skeleton.get_bone_count():
+		var called := skeleton.get_bone_name(i)
+		_bones[called] = i
+		if called.begins_with("clavicle") or called.begins_with("upperarm") or called.begins_with("forearm") or called.begins_with("twist") \
+				or called.begins_with("hand") or (called.begins_with("f") and called.length() == 5 and called.substr(1, 2).is_valid_int()):
+			_arm_bones.append(i)
+	if _bones.has("stick"):
+		var rest := skeleton.get_bone_global_rest(_bones["stick"])
+		_stick_top = rest.origin
+		_stick_foot = Vector3(_stick_top.x - 0.035, 0.0, _stick_top.z + 0.075)
+		_stick_wrist = skeleton.get_bone_global_rest(_bones["hand.R"]).origin
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var s := get_skeleton()
+	if s == null or not is_instance_valid(person) or _bones.is_empty():
+		return
+	var gait: float = person.get("_gait")
+	var steps: Object = person.get("_steps")
+	var face: Object = person.get("_face")
+	var acts: Variant = person.get("performance")
+	var look: Vector2 = acts.head if acts != null else person.get("_look")
+	var posture: Vector2 = acts.posture(person.get("figure"), gait) if acts != null else Vector2.ZERO
+	var gesture: Vector4 = face.gesture
+	if gait > 0.001:
+		_step(s, steps, gait)
+	_lean(s, posture, gesture, gait)
+	_head(s, look, gesture, delta)
+	_look_at(s, acts, gesture, face.expression.x, delta)
+	var arms: Variant = person.get("_arms")
+	if arms != null:
+		_reach_for(s, arms)
+	elif _bones.has("stick"):
+		_stick(s, steps, gait)
+
+
+func _turn(s: Skeleton3D, bone: String, by: Basis) -> void:
+	var i: int = _bones[bone]
+	var pose := s.get_bone_global_pose(i)
+	pose.basis = by * pose.basis
+	s.set_bone_global_pose(i, pose)
+
+
+func _lean(s: Skeleton3D, posture: Vector2, gesture: Vector4, gait: float) -> void:
+	var stride: float = person.get("_stride")
+	var forward := posture.y + gesture.y + 0.028 * gait
+	var turn := posture.x - 0.075 * gait * cos(stride - 0.31)
+	if absf(forward) + absf(turn) < 0.0005:
+		return
+	for part: Array in [["spine", 0.38, 0.25], ["chest", 0.34, 0.35], ["ribs", 0.28, 0.40]]:
+		_turn(s, part[0], Basis(YAW, turn * part[2]) * Basis(PITCH, forward * part[1]))
+	# The head keeps its own direction while the shoulders go.
+	_turn(s, "neck", Basis(PITCH, -forward * 0.45))
+
+
+func _head(s: Skeleton3D, look: Vector2, gesture: Vector4, delta: float) -> void:
+	var yaw := look.x
+	var pitch := clampf(look.y, -0.55, 0.52)
+	if glance is Vector3 or glancing > 0.001:
+		var want := _glance_turn
+		if glance is Vector3:
+			var at: Vector3 = person.to_local(glance) - Vector3(0, person.get("eye"), 0)
+			want = Vector2(clampf(atan2(at.x, at.z), -1.05, 1.05), clampf(-atan2(at.y, Vector2(at.x, at.z).length()), -0.35, 0.35))
+		_glance_turn = _glance_turn.lerp(want, 1.0 - exp(-delta * 5.0))
+		yaw = lerpf(yaw, _glance_turn.x, glancing)
+		pitch = lerpf(pitch, _glance_turn.y, glancing)
+	var beyond := clampf(absf(yaw) - 0.45, 0.0, 0.6) * signf(yaw)
+	if beyond != 0.0:
+		_turn(s, "ribs", Basis(YAW, beyond * 0.35))
+		yaw -= beyond * 0.35
+	var cant := gesture.x
+	_turn(s, "neck", Basis(YAW, yaw * 0.36) * Basis(PITCH, pitch * 0.38) * Basis(ROLL, cant * 0.35))
+	_turn(s, "head", Basis(YAW, yaw * 0.64) * Basis(PITCH, pitch * 0.62) * Basis(ROLL, cant * 0.65))
+
+
+## What the eyes are on. They get there first, stay a little, and slip off for a moment as eyes do.
+func _look_at(s: Skeleton3D, acts: Variant, gesture: Vector4, lid: float, delta: float) -> void:
+	var at: Variant = glance
+	if at == null and acts != null and acts.attending:
+		at = acts._point(acts._target)
+	if at == null:
+		at = person.get("gaze")
+	if at is Node3D and is_instance_valid(at):
+		at = (at as Node3D).call("eyes") if (at as Node3D).has_method("eyes") else (at as Node3D).global_position
+	var head: int = _bones["head"]
+	var turned := s.get_bone_global_pose(head).basis.orthonormalized() * s.get_bone_global_rest(head).basis.orthonormalized().inverse()
+	var want := Vector2(gesture.z, gesture.w) * 0.8
+	if at is Vector3 and s.is_inside_tree():
+		var from := (s.get_bone_global_pose(_bones["eye.L"]).origin + s.get_bone_global_pose(_bones["eye.R"]).origin) * 0.5
+		var way: Vector3 = turned.inverse() * (s.global_transform.affine_inverse() * (at as Vector3) - from)
+		var side := atan2(way.x, way.z)
+		if absf(side) < 1.25:
+			want = Vector2(clampf(side, -EYE_WIDE, EYE_WIDE), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -EYE_HIGH, EYE_HIGH)) + Vector2(gesture.z, gesture.w) * 0.12
+	_dart_in -= delta
+	if _dart_in <= 0.0:
+		_dart_in = _rng.randf_range(0.5, 2.6)
+		_dart = Vector2(_rng.randfn(0.0, 0.022), _rng.randfn(0.0, 0.012))
+	_eyes = _eyes.lerp(want + _dart, 1.0 - exp(-delta * 22.0))
+	for eye: String in ["eye.L", "eye.R"]:
+		var i: int = _bones[eye]
+		var pose := s.get_bone_global_pose(i)
+		pose.basis = turned * (Basis(YAW, _eyes.x) * Basis(PITCH, _eyes.y + 0.10 * lid)) * turned.inverse() * pose.basis
+		# The closing lid is given room.
+		pose.origin -= turned.z * 0.0009 * lid
+		s.set_bone_global_pose(i, pose)
+
+
+## The feet come down where Stride says, so that the ground under them stands still.
+func _step(s: Skeleton3D, steps: Object, gait: float) -> void:
+	var stride: float = person.get("_stride")
+	if not hands_taken:
+		for i in _arm_bones:
+			s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp(s.get_bone_rest(i).basis.get_rotation_quaternion(), gait * 0.92))
+		var way := sin(stride - 0.43) * _swing * gait
+		_turn(s, "upperarm.L", Basis(PITCH, -way))
+		_turn(s, "upperarm.R", Basis(PITCH, way))
+		_turn(s, "forearm.L", Basis(PITCH, -maxf(way, 0.0) * 0.55))
+		_turn(s, "forearm.R", Basis(PITCH, -maxf(-way, 0.0) * 0.55))
+	var hips: int = _bones["hips"]
+	var rest_l := s.get_bone_global_rest(_bones["foot.L"])
+	var rest_r := s.get_bone_global_rest(_bones["foot.R"])
+	var pose := s.get_bone_global_pose(hips)
+	var base := s.get_bone_global_rest(hips)
+	pose.origin = pose.origin.lerp(base.origin, gait) + Vector3(steps.body.y, steps.body.x - 0.004, 0.012) * gait
+	pose.basis = Basis(YAW, 0.060 * gait * cos(stride - 0.10)) * Basis(ROLL, 0.022 * gait * sin(stride)) * pose.basis
+	s.set_bone_global_pose(hips, pose)
+	# Stride's left is the side of -X, which is the right foot of somebody who faces +Z.
+	_leg(s, "R", rest_r, steps.left, steps.body.z, steps.stance.x, gait)
+	_leg(s, "L", rest_l, steps.right, steps.body.w, steps.stance.y, gait)
+
+
+func _leg(s: Skeleton3D, side: String, rest: Transform3D, plant: Vector4, curl: float, stance: float, gait: float) -> void:
+	var thigh: int = _bones["thigh." + side]
+	var shin: int = _bones["shin." + side]
+	var foot: int = _bones["foot." + side]
+	var goal := Vector3(rest.origin.x * (1.0 - 0.28 * gait), rest.origin.y + plant.y * gait, lerpf(rest.origin.z, stance + plant.x, gait))
+	_two_links(s, thigh, shin, foot, goal, Vector3(rest.origin.x * 0.6, 0.0, 1.0))
+	var pose := s.get_bone_global_pose(foot)
+	pose.basis = Basis(PITCH, curl * gait) * rest.basis
+	s.set_bone_global_pose(foot, pose)
+	_turn(s, "toes." + side, Basis(PITCH, -curl * 0.85 * gait))
+
+
+func _two_links(s: Skeleton3D, upper: int, lower: int, end: int, goal: Vector3, pole: Vector3) -> void:
+	var a := s.get_bone_global_pose(upper)
+	var b := s.get_bone_global_pose(lower).origin
+	var c := s.get_bone_global_pose(end).origin
+	var la := a.origin.distance_to(b)
+	var lb := b.distance_to(c)
+	var way := goal - a.origin
+	var d := clampf(way.length(), absf(la - lb) + 0.004, (la + lb) * 0.9992)
+	way = way.normalized()
+	var out := pole.slide(way)
+	if out.length_squared() < 0.0001:
+		return
+	var along := (la * la - lb * lb + d * d) / (2.0 * d)
+	var joint := a.origin + way * along + out.normalized() * sqrt(maxf(la * la - along * along, 0.0))
+	a.basis = Basis(Quaternion((b - a.origin).normalized(), (joint - a.origin).normalized())) * a.basis
+	s.set_bone_global_pose(upper, a)
+	var m := s.get_bone_global_pose(lower)
+	c = s.get_bone_global_pose(end).origin
+	m.basis = Basis(Quaternion((c - m.origin).normalized(), (a.origin + way * d - m.origin).normalized())) * m.basis
+	s.set_bone_global_pose(lower, m)
+
+
+## The game already works out where the hands hold the tin, the newspaper or a printing block (arms.gd). Take those places.
+func _reach_for(s: Skeleton3D, arms: Object) -> void:
+	for one: Array in [["R", arms.left], ["L", arms.right]]:
+		var arm: Object = one[1]
+		var hand: int = _bones["hand." + one[0]]
+		var pose := s.get_bone_global_pose(hand)
+		var palm := s.get_bone_global_pose(_bones["f31." + one[0]]).origin - pose.origin
+		var goal: Vector3 = arm.hand - palm * 1.15
+		var pole: Vector3 = arm.pole
+		_two_links(s, _bones["upperarm." + one[0]], _bones["forearm." + one[0]], hand, goal, pole)
+		var after := s.get_bone_global_pose(hand)
+		after.basis = pose.basis
+		s.set_bone_global_pose(hand, after)
+
+
+## Grandfather's hand stays on his stick, and the stick's end stays on the ground until he lifts it.
+func _stick(s: Skeleton3D, steps: Object, gait: float) -> void:
+	var top := _stick_top + Vector3(0, steps.body.x * 0.6, 0.02) * gait
+	var foot := _stick_foot + Vector3(-0.05, steps.staff.y, steps.staff.x) * gait
+	var was := (_stick_foot - _stick_top).normalized()
+	var i: int = _bones["stick"]
+	var pose := s.get_bone_global_rest(i)
+	pose.basis = Basis(Quaternion(was, (foot - top).normalized())) * pose.basis
+	pose.origin = top
+	s.set_bone_global_pose(i, pose)
+	var hand: int = _bones["hand.R"]
+	var before := s.get_bone_global_rest(hand).basis
+	_two_links(s, _bones["upperarm.R"], _bones["forearm.R"], hand, top + _stick_wrist - _stick_top, Vector3(-0.5, 0.0, -1.0))
+	var held := s.get_bone_global_pose(hand)
+	held.basis = before
+	s.set_bone_global_pose(hand, held)

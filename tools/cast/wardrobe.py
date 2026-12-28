@@ -34,7 +34,7 @@ def marks(b):
             "neck": b.heads["neck"], "sl": b.heads["upperarm.L"], "sr": b.heads["upperarm.R"], "hip": b.heads["thigh.L"], "knee": b.heads["shin.L"]}
 
 
-def dupatta(b, m, long=2.25, wide=0.86, step=0.0135):
+def dupatta(b, m, long=2.35, wide=0.80, step=0.0150):
     """Over the hair; the left side falls behind the shoulder, the right side crosses the breast and is thrown over it."""
     k = b.v[:, 1].max() / 1.567
     e, c = m["eyes"], m["crown"]
@@ -66,7 +66,7 @@ def dupatta(b, m, long=2.25, wide=0.86, step=0.0135):
     return p
 
 
-def shawl(b, m, long=2.3, wide=0.95, step=0.0145):
+def shawl(b, m, long=2.2, wide=0.90, step=0.0155):
     """A light cotton chadar across the back and over both shoulders, one end lower than the other."""
     k = b.v[:, 1].max() / 1.609
     sy, sx, sz = m["sl"][1] + 0.060, m["sl"][0], m["sl"][2]
@@ -88,14 +88,30 @@ def shawl(b, m, long=2.3, wide=0.95, step=0.0145):
 
 
 WEARS = {
-    "mother": {"legs": dict(wide=0.135, ankle=0.055), "tunic": dict(over_knee=0.015, ease=0.060, flare=0.16, sleeve=0.93, cuff=0.054, upper=0.092, slit=0.26, neck=(0.066, 0.075, 0.018))},
-    "father": {"wrap": dict(turns=1.45, flare=0.16), "tunic": dict(over_knee=0.115, ease=0.085, flare=0.10, sleeve=1.02, cuff=0.064, upper=0.108, slit=0.24, neck=(0.064, 0.045, 0.012))},
-    "grandfather": {"wrap": dict(turns=1.40, flare=0.14), "tunic": dict(over_knee=0.045, ease=0.10, flare=0.10, sleeve=1.02, cuff=0.068, upper=0.112, slit=0.24, neck=(0.064, 0.045, 0.012))},
+    "mother": {"legs": dict(wide=0.112, ankle=0.055), "tunic": dict(over_knee=0.015, ease=0.060, flare=0.10, sleeve=0.93, cuff=0.054, upper=0.092, slit=0.26, neck=(0.066, 0.075, 0.018))},
+    "father": {"wrap": dict(turns=1.45, flare=0.16), "tunic": dict(over_knee=0.115, ease=0.085, flare=0.10, sleeve=1.02, cuff=0.064, upper=0.108, slit=0.24, neck=(0.055, 0.040, 0.010))},
+    "grandfather": {"wrap": dict(turns=1.40, flare=0.14), "tunic": dict(over_knee=0.045, ease=0.10, flare=0.10, sleeve=1.02, cuff=0.068, upper=0.112, slit=0.24, neck=(0.055, 0.040, 0.010))},
     "sister": {"legs": dict(wide=0.098, ankle=0.042, step=0.0105), "tunic": dict(over_knee=0.005, ease=0.055, flare=0.26, sleeve=0.86, cuff=0.046, upper=0.074, slit=0.0, neck=(0.052, 0.036, 0.012), step=0.0098)},
-    "neighbour": {"legs": dict(wide=0.140, ankle=0.058), "tunic": dict(over_knee=-0.03, ease=0.085, flare=0.16, sleeve=1.0, cuff=0.060, upper=0.100, slit=0.26, neck=(0.066, 0.060, 0.018))},
-    "reader": {"legs": dict(wide=0.125, ankle=0.085), "tunic": dict(over_knee=0.02, ease=0.080, flare=0.08, sleeve=1.02, cuff=0.060, upper=0.104, slit=0.30, neck=(0.062, 0.045, 0.012))},
+    "neighbour": {"legs": dict(wide=0.120, ankle=0.058), "tunic": dict(over_knee=-0.03, ease=0.085, flare=0.16, sleeve=1.0, cuff=0.060, upper=0.100, slit=0.26, neck=(0.066, 0.060, 0.018))},
+    "reader": {"legs": dict(wide=0.125, ankle=0.085), "tunic": dict(over_knee=0.02, ease=0.080, flare=0.08, sleeve=1.02, cuff=0.060, upper=0.104, slit=0.30, neck=(0.054, 0.040, 0.010))},
 }
 OVER = {"mother": dupatta, "neighbour": dupatta, "grandfather": shawl}
+
+
+def drape(name, keep):
+    """Only the outermost cloth, over what was put on before."""
+    t0 = time.time()
+    b = B.Body(name)
+    old = dict(np.load(Path(keep) / (name + ".npz")))
+    shirt = old["tunic_v"], old["tunic_f"]
+    p = OVER[name](b, marks(b))
+    cv, cf = together((b.v, T.SKIN), shirt)
+    T.around(p, cv, cf, room=0.014, rounds=20)
+    old["over_start"] = p.v
+    v = T.fall(p, [b.v], settle=52, extra=shirt, thin=0.0, bend=0.05, stiff=22.0, mass=0.25, friction=14.0, quality=5)
+    old["over_v"], old["over_f"], old["over_uv"], old["over_part"] = v, p.f, p.fuv, p.part
+    np.savez(Path(keep) / (name + ".npz"), **old)
+    print(name, "shawl", round(time.time() - t0), flush=True)
 
 
 def dress(name, keep):
@@ -112,7 +128,8 @@ def dress(name, keep):
         T.around(p, frames[0], room=0.010, rounds=16)
         v = T.fall(p, [frames[0]], settle=34, bend=0.05, thin=0.0)
         out["legs"] = p, v
-        under = v, p.f
+        # The shirt only has to clear what shows below it.
+        under = v, p.f[v[p.f][:, :, 1].max(1) < m["knee"][1] + 0.16 * b.scale]
     else:
         p = T.wrap(b, frames[0], m["hip"][1] + 0.135, 0.105 * m["knee"][1] / 0.45, **wears["wrap"])
         T.around(p, frames[0], room=0.008, rounds=10)
@@ -126,26 +143,23 @@ def dress(name, keep):
     T.around(p, frames[0])
     v, f = together((frames[0], T.SKIN), under)
     T.around(p, v, f, room=0.012, rounds=14)
-    v = T.fall(p, frames, settle=34, extra=under)
+    v = T.fall(p, frames, settle=30, extra=under, faces=T.no_hands(b))
     out["tunic"] = p, v
     print(name, "shirt", round(time.time() - t0), flush=True)
-    if name in OVER:
-        shirt = v, p.f
-        p = OVER[name](b, m)
-        cv, cf = together((b.v, T.SKIN), shirt)
-        T.around(p, cv, cf, room=0.014, rounds=20)
-        v = T.fall(p, [b.v], settle=70, extra=shirt, thin=0.0, bend=0.04, stiff=22.0, mass=0.22, friction=18.0)
-        out["over"] = p, v
-        print(name, "shawl", round(time.time() - t0), flush=True)
     flat = {"body": b.v}
     for k, x in out.items():
         if k != "body":
             flat[k + "_v"], flat[k + "_f"], flat[k + "_uv"], flat[k + "_part"], flat[k + "_start"] = x[1], x[0].f, x[0].fuv, x[0].part, x[0].v
     np.savez(Path(keep) / (name + ".npz"), **flat)
+    if name in OVER:
+        drape(name, keep)
 
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
     for who in sys.argv[2:]:
-        dress(who, sys.argv[1])
+        if who.startswith("over:"):
+            drape(who[5:], sys.argv[1])
+        else:
+            dress(who, sys.argv[1])

@@ -4,7 +4,7 @@ import numpy as np
 import mh
 import rig as R
 from people import PEOPLE
-from stance import EYES, STANCE
+from stance import EYES, SEATED, STANCE
 
 BASE = mh.Base()
 
@@ -16,6 +16,28 @@ class Body:
         soles = raw[BASE.verts("body"), 1].min()
         raw[:, 1] -= soles
         self.name = name
+        self.seated = stance in SEATED
+        self.stance = stance
+        if self.seated:
+            # The same body as standing; the hips are let down until the eyes are where the game has them.
+            up = Body(name)
+            scale = up.scale
+            v = raw * scale
+            rig = R.Rig(v)
+            pose = dict(STANCE[stance])
+            for s in R.SIDES:
+                foot = np.array(pose["ankle." + s], float)
+                pose["ankle." + s] = foot
+            y = 0.0
+            for _ in range(5):
+                pose["move"] = np.array([0, y, 0.0]) - np.array([0, 0, rig.head["thigh.L"][2]])
+                world = rig.solve(pose)
+                now = rig.bend(world)
+                y += EYES[stance] - now[np.r_[BASE.verts("helper-l-eye"), BASE.verts("helper-r-eye")], 1].mean()
+            self.scale, self.rig, self.pose, self.world, self.v, self.flat = scale, rig, pose, world, now, v
+            self.heads, self.tails = rig.joints(world)
+            self.standing = up
+            return
         scale = EYES[stance] / raw[BASE.verts("helper-l-eye"), 1].mean()
         for _ in range(4):
             v = raw * scale

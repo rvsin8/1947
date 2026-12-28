@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ##   godot --path . --resolution 960x720 --fixed-fps 30 --script res://tools/cast/look.gd -- OUT figure:view[:look] ...
 ##
-## figure: an old asset name ("mother"), or "new.mother" for one from assets/cast.
+## figure: an old asset name ("mother"), or "new.mother" for the cast's own. "new.mother@fold@6.5" stops a movement there.
 ## view: full, bust, face, side, back, hands, feet, child (from an eleven-year-old's eyes, 1.40 m).
 
 const Person := preload("res://scripts/world/person.gd")
@@ -41,29 +41,55 @@ func _run() -> void:
 		var bits := spec.split(":")
 		var look := bits[2] if bits.size() > 2 else "july"
 		stage.season.change(look)
-		var who := bits[0]
+		var play := bits[0].split("@")
+		var who := play[0]
 		var asset := who.trim_prefix("new.")
 		var person := Person.new(NAMES.get(asset, asset), asset)
 		root.add_child(person)
 		person.stand(MARK, 0.0)
 		person.be(true)
+		var figure: Node3D = null
 		if who.begins_with("new."):
-			load("res://scripts/cast/cast.gd").attach(person)
+			figure = load("res://scripts/cast/cast.gd").attach(person)
+		if play.size() > 1 and play[1] == "hold":
+			person.carry("newspaper" if asset == "reader" else "bundle", Vector3(0.0, 1.02, 0.37) if asset == "reader" else (Vector3(0.0, 1.02, 0.25) if asset == "mother" else Vector3(0.0, 1.10, 0.27)),
+					{"wide": 0.46, "tall": 0.33} if asset == "reader" else {"size": 0.15 if asset == "mother" else 0.17, "cloth": "khes" if asset == "mother" else "madder"}, Vector3(24, 0, 0) if asset == "reader" else Vector3.ZERO)
 		frame_view(bits[1], person)
 		person.gaze = camera if bits[1] != "side" and bits[1] != "back" else null
 		root.disable_3d = false
+		if figure != null and figure.wearing() and play.size() > 1:
+			await process_frame
+			if play[1] == "glance":
+				figure.perform(&"glance", MARK + Vector3(-6.0, 1.6, 3.0))
+			elif play[1] == "walk":
+				person.walk([MARK + Vector3(0, 0, 30.0)] as Array[Vector3], 1.1)
+			elif play[1] != "hold":
+				figure.perform(StringName(play[1]))
+			await process_frame
+			if play[1] != "walk":
+				figure.player.active = true
+				figure.player.play(StringName(play[1]), 0.0)
+				figure.player.seek(float(play[2]) if play.size() > 2 else 1.0, true)
+				figure.player.speed_scale = 0.0005
 		for i in 24:
 			person._process(0.05)
+			if figure != null and figure.wearing():
+				figure._process(0.05)
+		if play.size() > 1 and play[1] == "walk":
+			while person.get("_stride") < float(play[2]) if play.size() > 2 else false:
+				person._process(1.0 / 60.0)
+			person.set_process(false)
+			frame_view(bits[1], person, person.position)
 		for i in 6:
 			await RenderingServer.frame_post_draw
 		var picture := root.get_texture().get_image()
-		picture.save_png(out.path_join(spec.replace(":", "_") + ".png"))
+		picture.save_png(out.path_join(spec.replace(":", "_").replace("@", "-") + ".png"))
 		print(spec, " saved")
 		person.free()
 	quit()
 
 
-func frame_view(view: String, person: Node3D) -> void:
+func frame_view(view: String, person: Node3D, mark := MARK) -> void:
 	var eye: float = person.eye
 	var from := Vector3(0.0, 1.0, 3.4)
 	var to := Vector3(0.0, eye * 0.52, 0.0)
@@ -99,5 +125,5 @@ func frame_view(view: String, person: Node3D) -> void:
 			from = Vector3(-0.25, 1.40, 1.7)
 			to = Vector3(0.0, 1.28 if eye > 1.3 else eye - 0.1, 0.1)
 			camera.fov = 50.0
-	camera.position = MARK + from
-	camera.look_at(MARK + to)
+	camera.position = mark + from
+	camera.look_at(mark + to)

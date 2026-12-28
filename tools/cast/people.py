@@ -11,8 +11,8 @@ PEOPLE = {
         "age": 33, "male": 0.0, "muscle": 0.42, "weight": 0.47, "height": 0.5, "descent": PUNJAB,
         "detail": {
             "head/head-oval": 0.55, "head/head-fat": -0.10,
-            "forehead/forehead-scale-vert": -0.15,
-            "cheek/*-cheek-bones": 0.35, "cheek/*-cheek-volume": 0.05, "cheek/*-cheek-inner": -0.12,
+            "forehead/forehead-scale-vert": -0.35,
+            "cheek/*-cheek-bones": 0.38, "cheek/*-cheek-volume": 0.16, "cheek/*-cheek-inner": -0.12,
             "eyes/*-eye-scale": 0.30, "eyes/*-eye-corner2": 0.20, "eyes/*-eye-height2": 0.25, "eyes/*-eye-bag": 0.12,
             "eyes/*-eye-eyefold-angle": -0.15,
             "eyebrows/eyebrows-trans-down": 0.18, "eyebrows/eyebrows-angle-down": 0.12,
@@ -20,7 +20,7 @@ PEOPLE = {
             "nose/nose-point-width": 0.10, "nose/nose-point": -0.10, "nose/nose-scale-vert": 0.12,
             "mouth/mouth-scale-horiz": 0.08, "mouth/mouth-lowerlip-volume": 0.15, "mouth/mouth-upperlip-volume": 0.05,
             "mouth/mouth-angles": -0.10,
-            "chin/chin-width": -0.18, "chin/chin-prominent": 0.12, "chin/chin-bones": 0.10,
+            "chin/chin-width": -0.30, "chin/chin-prominent": 0.06, "chin/chin-bones": -0.15, "neck/neck-scale-horiz": -0.15,
         },
     },
     # Thirty-eight. Long face, deep-set eyes, a nose that was broken once, hollow under the cheekbones.

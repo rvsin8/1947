@@ -17,6 +17,13 @@ Please read each exchange in sequence, including interruptions. Keep separate no
 - At the station, the reader’s watch is twelve minutes slow. The tea seller uses the station clock. Check the local constructions for minutes, half hours, quarters and twenty to nine. Both the wording and the minute determine what a player may believe.
 - Kiran can give her name, keep it private, claim a different identity or decline to answer. Check the register of each possible answer, including silence. A name, language, form of dress or choice of script cannot be used to judge a person’s loyalties. The final word *insaan* is written in several hands and scripts.
 
+## Read the two voices together
+
+- Kiran asks Masi to leave an uneven stitch and later asks her sister to leave a line alone. The different forms of *rehn dio* and *rehn de* carry their relationships. Try these beside the bit about Grandfather’s account. Also check whether the children would use *galaas* for the brass drinking cup.
+- Sakina calls Bashir *Chaacha ji*. He calls her his *bhateeji*. This draft makes him a younger brother of her father. Check the pair together. Compare *atti* for the loop of yarn in his hands with the word used for the end he gives Kiran.
+- Devki and Bimla both say *pul*. A word or gesture that specifies the railway or the water too soon would tell the player something neither sister knows. On another path the two women meet on their own.
+- Kiran's sister has a new answer after the height is marked. After a call on the tin telephone she talks about the sparrows. Try these replies after both an immediate return and a long absence.
+
 ## Words in the built world
 
 | Word | Intended use | Review question |
@@ -31,9 +38,9 @@ Please read each exchange in sequence, including interruptions. Keep separate no
 
 ## Taking a reading copy
 
-Run `python3 tools/reading_list.py --csv readings.csv` at the project root. The sheet includes repetitions, speakers, the purpose of each line and the passage it came from. For the two clocks, read the time in place of the percent sign and s. Each distinct use gets space for the reader’s name, a suggested change and the place and period behind it. Preserve the source column so a change can be checked in the game. Keep filled sheets private unless the reader agrees to share them.
+Run `python3 tools/reading_list.py --strict --csv readings.csv` at the project root. The sheet includes repetitions, speakers, the purpose of each line and the passage it came from. For the two clocks, read the time in place of the percent sign and s. Each distinct use gets space for the reader’s name, a suggested change and the place and period behind it. Preserve the source column so a change can be checked in the game. Keep filled sheets private unless the reader agrees to share them.
 
-Run `python3 tools/reading_list.py --list-missing` to look for gaps while drafting. The `--strict` option fails if it finds a gap or an unused reading. These checks cover text that the tool recognises. Test new conversations in the game and check that all the expected lines appear on the sheet.
+Run `python3 tools/reading_list.py --list-missing` to look for gaps while drafting. The `--strict` option fails if it finds a gap or an unused reading. These checks cover text that the tool recognises. During playthroughs the test player also checks the words of each speaker and each ordinary dialogue choice against the readings available at that moment. Test new conversations in the game and check that all the expected lines appear on the sheet.
 
 ## Files
 

@@ -290,6 +290,12 @@ const TALKS := {
 	},
 }
 
+## What the little operator says after measuring a height or placing a call.
+const AFTER_GAME := {
+	"sister_mark": ["What shall I do if I grow in the night?", "I think I did. Check again."],
+	"sister_wire": ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."],
+}
+
 ## Things people say when the child walks up and talks to them. One after the other, then the last again.
 const CHATS := {
 	"radio": {

@@ -74,11 +74,19 @@ def uses(name, group, row, person):
         for _, words in PAIR.findall(row):
             yield "child", words, "Choice"
         return
-    if name in ("script_text", "morning_text") and group == "CHATS":
+    if name in ("script_text", "morning_text") and group in ("CHATS", "AFTER_GAME"):
         match = re.match(r'\s*"(\w+)":\s*\[([^\[\]]+)\]', row)
         if match:
             for words in TEXT.findall(match[2]):
                 yield match[1].split("_")[0], words, "Talk"
+        return
+    if name == "morning_text" and group == "CALLS":
+        # The first item names the speaker. Every subsequent item
+        # can take a turn at the next call.
+        fields = TEXT.findall(row)
+        if len(fields) > 2 and fields[1] != "narrator":
+            for words in fields[2:]:
+                yield fields[1], words, "Talk"
         return
     if name == "facts" and group == "FACTS":
         for words in re.findall(r'"(?:what|cause|time)":\s*' + QUOTE, row):

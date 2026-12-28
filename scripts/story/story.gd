@@ -836,9 +836,9 @@ func _called(role: String) -> String:
 func _chat(b: String, role: String) -> void:
 	var lines: Array = Text.CHATS[b][role]
 	if b=="bundle" and role=="sister" and doings.measure=="mark":
-		lines = ["What shall I do if I grow in the night?", "I think I did. Check again."]
+		lines = Text.AFTER_GAME.sister_mark
 	if b in ["errand_out","errand_back","tell"] and role=="sister" and doings.number in ["masi","moon","self"]:
-		lines = ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."]
+		lines = Text.AFTER_GAME.sister_wire
 	var key := b + role
 	var n: int = _chats.get(key, 0)
 	_chats[key] = n + 1

@@ -407,8 +407,13 @@ func _script() -> void:
 		for role: String in Text.CHATS[beat]:
 			for words: String in Text.CHATS[beat][role]:
 				lines.append([role, words])
+	for replies: Array in Text.AFTER_GAME.values():
+		for words: String in replies:
+			lines.append(["sister", words])
 	var all := ""
 	for line in lines:
+		if line[0]!="narrator":
+			t.check(CaptionDisplay.Punjabi.LINES.has(line[1]),"a reading for "+str(line))
 		t.check(Text.NAMES.has(line[0]) and str(line[1]).strip_edges() != "", "somebody says something: %s" % [line])
 		t.check(str(line[1]).length() < 150, "short enough for a caption: %s" % line[1])
 		_even("%s: “%s”" % [Text.NAMES.get(line[0], ""), line[1]], 27, 1100.0)

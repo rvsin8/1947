@@ -669,8 +669,11 @@ func say(lines: Array, freeze := false, on_line: Callable = Callable()) -> void:
 		player.can_move = could
 
 
-func _say_one(line: Array, on_line: Callable) -> void:
-	var seconds := Conversation.reading_time(line[1])
+func _say_one(line: Array, on_line: Callable, elapsed := 0.0) -> void:
+	var duration := Conversation.reading_time(line[1])
+	if elapsed >= duration + .2:
+		return
+	var seconds := maxf(.01,duration-elapsed)
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
 	if on_line.is_valid():
@@ -680,10 +683,10 @@ func _say_one(line: Array, on_line: Callable) -> void:
 		(speaker as Person).speak_pose(line[1], seconds, beat == "radio" and doings.tap.is_empty())
 	if speaker != null:
 		sounds.speak(line[0], speaker, seconds, 1.0)
-	var left := seconds + 0.2
+	var left := duration + .2 - elapsed
 	while left > 0.0:
 		left -= await ticked
-		if _use_now and left < seconds - 0.15:
+		if _use_now and left < duration - 0.15:
 			sounds.hush(line[0])
 			if speaker is Person:
 				(speaker as Person).fall_quiet()

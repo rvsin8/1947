@@ -22,12 +22,25 @@ var time := 0.0
 var apart := false
 var offer := ""
 var scrap := ""
+## A heard line belongs to a particular traveller and moment. Only
+## the position within the scene goes in a save, never dialogue text.
+var voice := ""
+var line := 0
+var elapsed_line := 0.0
 var seen: Array[String] = []
 var where: Array = []
 
 
 func advance(delta: float) -> void:
 	time = clampf(time + maxf(delta, 0.0), 0.0, 3600.0)
+	if voice != "" and voice != "answer":
+		elapsed_line += maxf(delta, 0.0)
+
+
+func at_line(scene: String, index := 0) -> void:
+	voice = scene
+	line = index
+	elapsed_line = 0.0
 
 
 ## Constant acceleration to running speed. The halt and the final stop
@@ -54,7 +67,8 @@ static func grade(x: float) -> float:
 
 
 func to_save() -> Dictionary:
-	return {"apart":apart,"time":time, "offer":offer, "scrap":scrap, "seen":seen.duplicate(), "where":where.duplicate()}
+	return {"apart":apart,"time":time, "offer":offer, "scrap":scrap, "seen":seen.duplicate(),
+		"where":where.duplicate(),"voice":voice,"line":line,"elapsed_line":elapsed_line}
 
 
 static func _number(n: Variant) -> bool:
@@ -62,6 +76,13 @@ static func _number(n: Variant) -> bool:
 
 
 func restore(d: Variant, rail: bool) -> void:
+	time = 0.0
+	apart = false
+	offer = ""
+	scrap = ""
+	seen.clear()
+	where = []
+	at_line("")
 	if not d is Dictionary:
 		return
 	apart = is_same(d.get("apart"),true)
@@ -69,14 +90,28 @@ func restore(d: Variant, rail: bool) -> void:
 		time = clampf(d.time, 0, 3600)
 	if d.get("offer") in ["invited","known","called","private","declined"]:
 		offer = d.offer
-	if offer != "" and offer != "declined" and d.get("scrap") in ["kept","given"]:
+	if offer in ["known","called","private"] and d.get("scrap") in ["kept","given"]:
 		scrap = d.scrap
-	seen.clear()
 	if d.get("seen") is Array:
 		for id: Variant in d.seen:
 			if id in ["start","bell","waiting","left","wheel","word","orchard","arrived","child","seam","water","sun","bar","canal"] and not id in seen:
 				seen.append(id)
-	where = []
+	var scene: String = d.voice if d.get("voice") is String else ""
+	if offer == "invited":
+		at_line("answer" if scene == "answer" else "request")
+	elif scene == "acknowledge" and offer in ["known","called","private","declined"]:
+		voice = "acknowledge"
+	elif scene == "echo" and rail and offer == "known":
+		voice = "echo"
+	elif scene == "opening" and "start" in seen:
+		voice = "opening"
+	elif scene in seen and (scene == "start" or (scene == "seam" if rail else scene in ["wheel","orchard","canal","child"])):
+		voice = scene
+	if voice != "" and voice != "answer":
+		if _number(d.get("line")):
+			line = clampi(int(d.line),0,12)
+		if _number(d.get("elapsed_line")):
+			elapsed_line = clampf(d.elapsed_line,0.,30.)
 	var pt: Variant = d.get("where")
 	if pt is Array and pt.size() == 4 and pt.all(_number):
 		if rail and pt[0] > -25 and pt[0] < -10 and absf(pt[1]) <= 1.4:

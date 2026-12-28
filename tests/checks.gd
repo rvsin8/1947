@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -3197,6 +3197,114 @@ func _cross_fields(route: String, answer: String) -> void:
 	t.check(j.road.scrap=="given" and j.message=="corner","Sakina receives the message without leaving a public address")
 	await plays.last_pages()
 
+
+
+func quilt_reply() -> void:
+	for route: String in ["five","gate"]:
+		for answer: String in ["known","called","private","declined"]:
+			var family := Journey.new()
+			family.route = route
+			family.road.offer = answer
+			family.road.scrap = "kept" if answer != "declined" else ""
+			var back := Journey.new()
+			t.check(back.from_save(family.to_save()),"the corner can come by either way")
+			back.record_claim("hindu")
+			t.same(back.overheard,route=="five" and answer=="known","only a name called along the train is heard at the arch")
+	var data := arrival("five")
+	data.beat = "passage"
+	data.journey.road = {"time":59,"where":[-13.18,-.54,0,-14],"seen":["start"]}
+	await _continue(data)
+	if not await plays.offer("naseem") or not await robot.use("naseem"):
+		return
+	if not await robot.until(func() -> bool: return "Sakina" in main.hud.spoken,24.,"her other daughter"):
+		return
+	await robot.rest(.92)
+	main.story.checkpoint()
+	var midway := SaveGame.read()
+	await _continue(midway)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the same halt")
+	await robot.rest(.1)
+	t.check("Sakina" in main.hud.spoken and main.hud.lids.closure==0.,"resume in sight at her daughter's name")
+	var remaining := Conversation.reading_time(main.hud.original) - float(midway.journey.road.elapsed_line)
+	t.near(main.hud._spoken_left,remaining-.1,.065,"keep just the unread time")
+	if not await robot.until(func() -> bool: return main.story.reply!=null,40.,"Kiran's answer"):
+		return
+	main.story.checkpoint()
+	var open := SaveGame.read()
+	await _continue(open)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"resume with a choice")
+	await robot.rest(.2)
+	if not t.check(main.story.reply!=null,"no repeated introduction as the train leaves"):
+		return
+	t.near(main.story.journey.road.time,open.journey.road.time+.2,.08,"no debt for the closed game")
+	await plays.answer("private")
+	main.story.checkpoint()
+	var told := SaveGame.read()
+	t.same(told.journey.road.offer,"private","the choice was made before the next save")
+	await _continue(told)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the reply")
+	await robot.rest(.12)
+	t.check("white stitches" in main.hud.spoken,"the clue to finding her is still heard")
+	await robot.until(func() -> bool: return not main.story.speaking,14.,"the promise is made once")
+	t.check(not main.story.journey.name_known() and not "Kiran Kaur" in str(robot.heard),"the conversation can stay private")
+	t.check(main.story.journey.road.scrap=="kept" and not main.story.passage._reachable(),"no extra corner")
+	main.story.checkpoint()
+	var last := SaveGame.read()
+	await _continue(last)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the train continues")
+	await robot.rest(.46)
+	t.check(not main.story.speaking and main.story.reply==null,"no invitation or answer repeated after the talk")
+	# With the full name, an interrupted echo can be heard again
+	# without taking a second scrap.
+	await _continue(open)
+	await plays.answer("known",17.)
+	await robot.until(func()->bool: return "other end" in main.hud.spoken,23.,"the far carriage calls back")
+	main.story.checkpoint()
+	var echo := SaveGame.read()
+	await _continue(echo)
+	await robot.until(func()->bool: return main.story.passage.live,15.,"hear what the other passengers heard")
+	await robot.rest(.16)
+	t.check("Kiran Kaur?" in main.hud.spoken and main.story.journey.name_known(),"a public name travels")
+	t.check(main.story.journey.road.scrap=="kept" and main.story.journey.road.voice=="echo","the echo is not a second exchange")
+
+
+func passage_words() -> void:
+	var road := Journey.PassageTime.new()
+	road.restore({"time":123,"offer":"known","scrap":"kept","voice":"echo","line":1},true)
+	t.same(road.voice,"echo","the last carriage answers")
+	road.restore({"time":129,"offer":"invited","scrap":"given","voice":[],"elapsed_line":{}},false)
+	t.check(road.voice=="request" and road.scrap=="" and road.line==0 and road.elapsed_line==0.,"the unfinished invitation in an older save")
+	road.restore({"voice":"echo","offer":"private","seen":["start"]},true)
+	t.same(road.voice,"","a private name cannot be called out")
+	road.restore({"seen":["start","orchard"],"voice":"orchard"},true)
+	t.same(road.voice,"","no mango seller on the train")
+	road.restore({"seen":["start","seam"],"voice":"seam"},false)
+	t.same(road.voice,"","no railway bowls on the cart road")
+	road.restore({"voice":"orchard","seen":["start"]},false)
+	t.same(road.voice,"","no conversation before a visit")
+	var data := arrival("gate")
+	data.beat = "passage"
+	data.journey.road = {"time":126.5,"where":[292.,24.1,0,0],"seen":["start"]}
+	await _continue(data)
+	if not await plays.offer("orchard") or not t.check(await robot.use("orchard"),"stop by the trees"):
+		return
+	if not await robot.until(func() -> bool: return "leaving too" in main.hud.spoken,10.,"ask the seller"):
+		return
+	await robot.rest(.54)
+	main._pause()
+	var save := SaveGame.read()
+	main._resume()
+	t.check(save.journey.road.voice=="orchard" and save.journey.road.line==1,"stop on Kiran's question")
+	await _continue(save)
+	if not await robot.until(func() -> bool: return main.story.passage.live,15.,"the orchard"):
+		return
+	await robot.rest(.14)
+	t.check("leaving too" in main.hud.spoken and not main.story.player.can_move,"stay to hear the answer")
+	t.near(main.story.journey.road.elapsed_line,save.journey.road.elapsed_line+.14,.06,"only the time spent here")
+	await robot.until(func() -> bool: return "since he was ten" in main.hud.spoken,22.,"the seller finishes his story")
+	await robot.until(func() -> bool: return main.story.player.can_move,13.,"step back onto the road")
+	t.check(main.story.journey.road.voice=="" and main.story.journey.road.seen.count("orchard")==1,"the meeting is over")
+	t.check(main.story.spots.all(func(s: RefCounted) -> bool: return s.id!="orchard" or not s.offered()),"heard just once")
 
 
 func country_reload() -> void:

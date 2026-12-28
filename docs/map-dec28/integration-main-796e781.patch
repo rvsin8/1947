@@ -1,0 +1,41 @@
+diff --git a/scripts/world/lahore_stage.gd b/scripts/world/lahore_stage.gd
+index 23edd06..d7ef3ac 100644
+--- a/scripts/world/lahore_stage.gd
++++ b/scripts/world/lahore_stage.gd
+@@ -15,6 +15,7 @@ const Season := preload("res://scripts/world/season.gd")
+ const Washing := preload("res://scripts/world/detail/washing.gd")
+ const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
+ const Dress := preload("res://scripts/world/detail/dress.gd")
++const OldCity := preload("res://scripts/world/old_city/old_city.gd")
+ const Gather := preload("res://scripts/world/gather.gd")
+ const Solid := preload("res://scripts/world/solid.gd")
+ const DomeShader: Shader = preload("res://shaders/haze_dome.gdshader")
+@@ -111,6 +112,7 @@ func build() -> void:
+ func tasks() -> Array[Callable]:
+ 	var work: Array[Callable] = [_build_light,_build_sky,_build_courtyard,_build_lane,_build_streets,_build_solids,_weather]
+ 	work.append_array(Dress.new().tasks(self))
++	work.append_array(OldCity.new().tasks(self))
+ 	work.append(_finish)
+ 	return work
+ 
+diff --git a/scripts/world/rail/station.gd b/scripts/world/rail/station.gd
+index b30b336..2fae8dd 100644
+--- a/scripts/world/rail/station.gd
++++ b/scripts/world/rail/station.gd
+@@ -20,6 +20,7 @@ const Byway := preload("res://scripts/world/landmarks/byway.gd")
+ const Train := preload("res://scripts/world/rail/train.gd")
+ const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
+ const Ways := preload("res://scripts/world/ways.gd")
++const OldCityRoad := preload("res://scripts/world/old_city/rail_approach.gd")
+ 
+ const STREET := -0.12
+ const FLOOR := 0.78  ## Of the hall and the platform.
+@@ -94,7 +95,7 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
+ 		byway = Byway.new()
+ 		add_child(byway)
+ 	_make_room(stage)
+-	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, _build_people]:
++	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, OldCityRoad.dress.bind(self), _build_people]:
+ 		part.call()
+ 		await get_tree().process_frame
+ 	_build_solids()

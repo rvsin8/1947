@@ -456,7 +456,7 @@ def moustache(h, count=260, tone=1.0, long=1.0, droop=0.45):
                  bend=bend, segments=3, soft=n, taper=0.55)
 
 
-def beard(h, count=900, tone=1.0, long=0.15, short=0.018, segments=4):
+def beard(h, count=900, tone=1.0, long=0.15, short=0.018, segments=3):
     w = np.zeros(len(h.v))
     w[:13380] = region(h, "beard")[:13380]
     p, n, q = h.scatter(w, count)
@@ -498,7 +498,7 @@ def side_hair(h, count=130, tone=1.0, long=1.0):
 
 # ------------------------------------------------------------------ the pagri
 
-def pagri(h, wraps=6, full=1.0, seed=3, tilt=1.0, tone=1.0, around=72, across=15):
+def pagri(h, wraps=6, full=1.0, seed=3, tilt=1.0, tone=1.0, around=56, across=11):
     """Lengths of soft cotton wound round the head, each laid across the last. Round and low, with no peak and no fan:
     the everyday turban of a man of any faith in that lane."""
     rng = np.random.default_rng(seed)

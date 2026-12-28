@@ -48,11 +48,13 @@ func _meet(node: Node) -> void:
 	if node is Story:
 		story = node
 	elif node is Person:
-		_dress.call_deferred(node)
+		# Somebody may be gone again before their turn comes.
+		_dress.call_deferred(node.get_instance_id())
 
 
-func _dress(person: Node) -> void:
-	if is_instance_valid(person) and person.is_inside_tree():
+func _dress(id: int) -> void:
+	var person := instance_from_id(id) as Node3D
+	if is_instance_valid(person) and person.is_inside_tree() and not person.is_queued_for_deletion():
 		var figure := Cast.attach(person)
 		if not figure in figures:
 			figures.append(figure)

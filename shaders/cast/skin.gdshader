@@ -16,7 +16,8 @@ void fragment() {
 	float open;
 	float thin = 0.0;
 	if (limb) {
-		c = pow(COLOR.rgb, vec3(2.2));
+		// OpenGL adds up its light in the colours of the screen (folk.gdshader does the same).
+		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 		open = COLOR.a;
 		ROUGHNESS = 0.62;
 		NORMAL_MAP = texture(grain_tex, UV).xyz;

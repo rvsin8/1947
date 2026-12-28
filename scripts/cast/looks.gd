@@ -92,7 +92,7 @@ static func material(kind: String, tint: Color, who: String) -> Material:
 		"leather":
 			var s := StandardMaterial3D.new()
 			s.vertex_color_use_as_albedo = true
-			s.vertex_color_is_srgb = true
+			s.vertex_color_is_srgb = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 			s.roughness = 0.62
 			s.metallic_specular = 0.3
 			s.cull_mode = BaseMaterial3D.CULL_DISABLED

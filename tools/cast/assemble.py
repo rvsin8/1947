@@ -285,7 +285,7 @@ class Person:
                 size = np.array([uv[..., 0].max(), uv[..., 1].max()])
                 p.border = self.border(uv, size)
             p.colour[:, 3] = loose
-            p, got, near = self.thin_out(p, got, {"legs": 0.42 if self.stance != "sister_sat" else 0.80, "wrap": 0.40, "over": 0.18, "tunic": 0.52}[kind])
+            p, got, near = self.thin_out(p, got, {"legs": 0.42 if self.stance != "sister_sat" else 0.80, "wrap": 0.40, "over": 0.16, "tunic": 0.50}[kind])
             if kind == "tunic":
                 p, got = self.finish_tunic(p, got, part_ids[near])
             p, got = self.hem(p, got)
@@ -669,8 +669,8 @@ class Person:
         if n in ("father", "reader"):
             self.on_head(H.moustache(h, 520 if n == "father" else 380, 1.0, 0.80 if n == "father" else 0.60, 1.15))
         if n == "grandfather":
-            self.on_head(H.moustache(h, 320, 1.0, 1.55, 0.95))
-            p = H.beard(h, 1250, 1.0, 0.098, 0.019)
+            self.on_head(H.moustache(h, 260, 1.0, 1.55, 0.95))
+            p = H.beard(h, 1050, 1.0, 0.098, 0.019)
             self.on_head(p)
             # Its end lies on the breast and lags behind the head.
             free = S.smooth(-0.135, -0.24, (p.v[:, 1] - np.concatenate(self.b.eyes())[:, 1].mean()) / self.b.scale)

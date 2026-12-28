@@ -140,7 +140,6 @@ func wearing_shoes() -> bool:
 
 ## Puts something into a figure's hands. `spot` names a point in the figure, or gives one.
 func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> Node3D:
-	put_down(what)
 	var settings := params.duplicate()
 	settings["held"] = true
 	var thing := AssetFactory.create(what, settings)
@@ -150,16 +149,39 @@ func carry(what: String, spot: Variant, params := {}, turn := Vector3.ZERO) -> N
 	else:
 		var mark := _holder.find_child(str(spot), true, false) as Node3D
 		at = mark.position * _size if mark != null else Vector3(0, 1.0, 0.3)
+	return carry_piece(what,thing,at,turn)
+
+
+## A piece made in the lane can travel with its owner.
+func carry_piece(what: String, thing: Node3D, at: Vector3, turn := Vector3.ZERO) -> Node3D:
+	put_down(what)
 	thing.position = at
 	thing.set_meta("grip",at)
 	thing.rotation_degrees = turn
-	add_child(thing)
+	if thing.get_parent()!=null:
+		thing.reparent(self,false)
+	else:
+		add_child(thing)
 	_carried[what] = thing
 	return thing
 
 
 func held(what: String) -> Node3D:
 	return _carried.get(what)
+
+
+## A handover keeps the original object. Only its new owner should move
+## it with her steps, or remove it when she changes her clothes.
+func hand_over(what: String) -> Node3D:
+	var piece := held(what)
+	_carried.erase(what)
+	return piece
+
+
+func move_grip(what: String, at: Vector3) -> void:
+	var piece := held(what)
+	piece.set_meta("grip",at)
+	piece.position = at+Vector3.RIGHT*_aside
 
 
 func put_down(what: String) -> void:
@@ -176,6 +198,20 @@ func take_tin(at: Vector3, lift: float) -> void:
 		_arms = Arms.new()
 		_arms.for_child()
 	_arms.clasp(at,lift)
+
+
+func handle_block(at: Vector3, reach: float, lift := .0) -> void:
+	if _arms==null:
+		if reach==0. or figure not in ["mother","aunt"]:
+			return
+		_arms = Arms.new()
+		_arms.for_printer(figure=="mother")
+	_arms.print_at(to_local(at)/_size,reach,lift)
+
+
+func support(at: Vector3, weight: float) -> void:
+	if figure=="mother" and _arms!=null:
+		_arms.support(to_local(at)/_size,clampf(weight,.0,1.))
 
 
 func stand(at: Vector3, turn_deg: float) -> void:

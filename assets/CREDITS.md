@@ -27,9 +27,13 @@ The figures are fictional. The production notes describe script-built clothing,
 shawls, turbans and hair, with generated skin and textile materials. Seven
 owner-supplied photographs informed clothing. The actual photographs are
 absent from this project. Their provenance and the exact ancestry of each
-mesh still need owner confirmation. The reconciliation retains the pre-existing
-base `girl_up` and `reader` meshes, not the newly modified versions; specialized
-arm-weight deformation is not enabled for retained meshes.
+mesh still need owner confirmation. The four meshes with working arms are
+derived from the existing project meshes at `bd54807578cc6ae6432385486b4eb76fe51f65db`.
+The scripts `tools/reader_sleeves.py`, `tools/child_sleeves.py` and
+`tools/printer_sleeves.py` assign weights in the vertex colour channels.
+Rebuilding from that revision reproduced `reader`, `girl_up`, `mother` and
+`aunt` byte for byte. This verifies the edit and leaves the underlying
+source permissions open for the owner to review.
 
 ## Other artwork
 
@@ -38,6 +42,9 @@ documents procedurally made plaster, brick, earth, wood, weave, clay,
 newsprint, foliage, footprints and block prints. The project includes the
 animal and detail-texture source tools. Buildings, vehicles, the well, crop
 movement, water, furniture, shop objects and the quilt corner use game code.
+The two bird designs in `assets/prints/birds.svg` are original to this story.
+They appear on the blocks, on the bench and in Kiran’s handkerchief. The
+working hands use vertex weights from `tools/printer_sleeves.py`.
 
 The original map credits identify [Natural Earth](https://www.naturalearthdata.com/)
 for public-domain coastlines, borders, rivers and lakes. The terrain source was

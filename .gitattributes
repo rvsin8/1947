@@ -1,0 +1,2 @@
+# Keep working references and retired scenes out of source distributions.
+/archive export-ignore

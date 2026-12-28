@@ -1,6 +1,8 @@
 extends Node3D
 ## Two sisters' make-believe tea stall. The order of service matters. The first
 ## customer pays with a promise, and the youngest insists on keeping the account.
+const Mill := preload("res://scripts/story/mill.gd")
+const ShopTray := preload("res://scripts/world/detail/shop_tray.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
@@ -121,28 +123,28 @@ func play(s: Node) -> void:
 	s.person("sister").gaze = s.player
 	s.person("father").turn_to(TRAY)
 	var d: RefCounted = s.doings
-	var kit := Craft.new(27)
-	Things.plate(kit, 0.20)
-	var tray := kit.hang(self, "SistersTray")
-	tray.position = TRAY
+	var plate := ShopTray.place(self,TRAY,d.tea.size())
 	for i in 3:
 		var cup := tumbler(self, i)
 		if i < d.tea.size():
 			cup.position = PLACES[d.tea[i]]
 		else:
-			cup.position = TRAY + Vector3(0.091, 0.01, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+			cup.position = TRAY + Vector3(0.091, 0.0057, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
 		cups.append(cup)
 	if d.tea.is_empty():
 		s.hud.aim("My sister wants me to play shop. She’s sitting by the radio.")
+		Mill.new().offer(s,s.stage.mill)
 		s.add_spot("shop_game", "play shop with my sister", s.person("sister"), func() -> void: _served = "sister").reaching(2.4)
 		await s.until(func() -> bool: return _served != "")
 		s.drop_spot("shop_game")
+		s.drop_spot("mill")
 		await s.say(OPEN)
 		s.look_ahead()
 	while d.tea.size() < 3:
 		var customers := []
 		_served = ""
 		var cup := cups[d.tea.size()]
+		plate.set_shader_parameter("served",d.tea.size()+1)
 		await _take(cup)
 		for who: String in CUSTOMERS:
 			if who in d.tea:

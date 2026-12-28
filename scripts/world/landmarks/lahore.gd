@@ -7,6 +7,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 const Mosque := preload("badshahi.gd")
 const Dera := preload("dera_sahib.gd")
 const GROUND := -3.74
+const WAY_IN := 294.0
 const CENTRE := 68.0
 const BADSHAHI := Vector2(74.30944, 31.58806)
 const PAVILION := Vector2(74.3118, 31.5884)
@@ -14,6 +15,7 @@ const DERA := Vector2(74 + 18 / 60.0 + 42.5 / 3600.0, 31 + 35 / 60.0 + 23.3 / 36
 const RED := Color("a75d48")
 const LIME := Color("f1dcbc")
 const SHADE := Color("926858")
+var open_south := false
 var kit := Craft.new(1818)
 var garden := Node3D.new()
 
@@ -102,7 +104,12 @@ func enclose() -> void:
 	kit = Craft.new(1818)
 	# Enclose the study area. Leave the gate approach open.
 	for x in [-69, 189]:
-		wall(Vector3(x, 2.4, 265), Vector3(1, 4.8, 178), SHADE)
+		if not open_south or x > 0:
+			wall(Vector3(x, 2.4, 265), Vector3(1, 4.8, 178), SHADE)
+			continue
+		for interval in [Vector2(176,WAY_IN-1.76),Vector2(WAY_IN+1.76,354)]:
+			var span: float = interval.y-interval.x
+			wall(Vector3(x,2.4,interval.x+span*.5),Vector3(1,4.8,span),SHADE)
 	wall(Vector3(-39.5, 1.7, 176), Vector3(59, 3.4, 1), RED)
 	wall(Vector3(99.5, 1.7, 176), Vector3(179, 3.4, 1), RED)
 	for s in [-1, 1]:

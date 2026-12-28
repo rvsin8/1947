@@ -16,6 +16,12 @@ const CHALK := Color(0.86, 0.85, 0.80)
 const SLATE := Color(0.028, 0.034, 0.032)
 const ROUND := 10
 
+## The gauge is measured between the running faces of the two heads.
+const GAUGE := 1.6764
+const HEAD := .068
+const CENTRE := (GAUGE+HEAD)*.5
+const TOP := .256
+
 
 # ---------------------------------------------------------------- walls with arches
 
@@ -427,8 +433,12 @@ static func track(kit: Craft, from: float, to: float) -> void:
 	for s: float in [-1, 1]:
 		kit.box("heap", Vector3(middle, 0.036, s * 1.847), Vector3(to - from, 0.032, 0.49), Color(0.121, 0.108, 0.102), Vector3(s * 8, 0, 0), 0)
 	for s: float in [-1.0, 1.0]:
-		kit.box("metal", Vector3(middle, 0.185, s * 0.838), Vector3(to - from, 0.13, 0.068), Color(0.19, 0.145, 0.115), Vector3.ZERO, 0.0)
-		kit.box("metal", Vector3(middle, 0.252, s * 0.838), Vector3(to - from, 0.008, 0.050), Color(0.55, 0.53, 0.50), Vector3.ZERO, 0.0)
+		var z := s*CENTRE
+		var rust := Color(.19,.145,.115)
+		kit.box("metal",Vector3(middle,.144,z),Vector3(to-from,.017,.134),rust,Vector3.ZERO,.0)
+		kit.box("metal",Vector3(middle,.186,z),Vector3(to-from,.069,.017),rust*.81,Vector3.ZERO,.0)
+		kit.box("metal",Vector3(middle,TOP-.022,z),Vector3(to-from,.035,HEAD),rust,Vector3.ZERO,.0)
+		kit.box("metal",Vector3(middle,TOP-.003,z),Vector3(to-from,.006,.057),Color(.55,.53,.50),Vector3.ZERO,.0)
 	var count := int((to - from) / 0.78)
 	for i in count:
 		var x := from + (i + 0.5) * (to - from) / count
@@ -452,7 +462,7 @@ static func wagon(kit: Craft, long: float, paint: Color) -> void:
 		kit.box("painted", Vector3(0, 2.0, s * 1.335), Vector3(long * 0.30, 1.95, 0.04), paint * 0.85, Vector3.ZERO, 0.004)
 		for x: float in [-0.33, 0.33]:
 			for z: float in [-1.0, 1.0]:
-				wheel(kit, Vector3(x * long, 0.70, z * 0.84), 0.45, false)
+				wheel(kit, Vector3(x * long, TOP + 0.45, z * CENTRE), 0.45, false)
 		kit.box("painted", Vector3(s * long * 0.5, 2.05, 0), Vector3(0.05, 2.1, 2.55), paint * 0.9)
 		kit.rod("iron", Vector3(s * (long * 0.5 + 0.02), 0.98, -0.62), Vector3(s * (long * 0.5 + 0.42), 0.98, -0.62), 0.06)
 		kit.rod("iron", Vector3(s * (long * 0.5 + 0.02), 0.98, 0.62), Vector3(s * (long * 0.5 + 0.42), 0.98, 0.62), 0.06)

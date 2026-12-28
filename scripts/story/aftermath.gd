@@ -33,6 +33,18 @@ static func lines(ending: String, doings: Doings, knots: Handkerchief, settled :
 
 static func shops(doings: Doings) -> Array[String]:
 	var out: Array[String] = []
+	var birds := doings.impressions
+	if birds.x>=.0 and birds.y>=.0:
+		if absf(birds.x-birds.y)<.22:
+			out.append("When the cloth was wet you could hardly make out the two birds. I used to hold it to the light and count their feet.")
+		elif birds.x<birds.y:
+			out.append("My sister put a crumb between the two birds on Mother's cloth. By morning there were ants all the way down the leg of the bed.")
+		else:
+			out.append("Shanti's bird looked one way and Farida's the other. If I put a pleat in the cloth I could get them to touch tails.")
+	elif birds.x>=.0:
+		out.append("I tried to draw another bird beside Shanti's. I could get the beak quite right. The legs were always too long.")
+	elif birds.y>=.0:
+		out.append("Farida's bird kept its berry. My sister said it was taking the long way home.")
 	match doings.number:
 		"masi":
 			out.append("At the shop in Amritsar I tried saying ‘It's me’ from behind the curtain. Masi knew which niece I was.")
@@ -42,6 +54,13 @@ static func shops(doings: Doings) -> Array[String]:
 			out.append("In Amritsar I taught my sister to be the telephone exchange. When I asked for our roof, she wanted to know which one.")
 		"late":
 			out.append("I could hear the empty tin knocking on the wood of Noor's window. The thread was still good.")
+	match doings.measure:
+		"mark":
+			out.append("On our door in Lahore there were three of us. I could have picked out Salma's height with my eyes shut. The pencil had caught in a nick in the wood.")
+		"spool":
+			out.append("I brought Salma's height back to Amritsar in my pocket. A piece of blue thread, with a knot where her feet went.")
+		"declined":
+			out.append("I always wondered which way Noor opened her shutters. I hoped the mark was on the inside, where Salma could see it.")
 	match doings.fold:
 		"until":
 			out.append("I put a ring round ‘until’. At school in Amritsar I found the same word in the first line of a sum. I drew the ring again.")
@@ -95,4 +114,13 @@ static func east(j: RefCounted) -> Dictionary:
 		"name":"The schoolmistress called me Kiran. Everyone who bought tea knew me as Billo.",
 		"empty":"The page stayed empty for a long time. There is a ring on it where somebody put down a cup.",
 	}
-	return {"title":"THE SHOP BOOK","text":"\n\n".join([paper,blue,entries.get(j.entry,entries.empty)])}
+	var pages := [paper,blue]
+	if j.paper.taken>=.0:
+		if j.paper.lifted and j.paper.named:
+			pages.append("My sister used to open the shop book and check whether Salma had grown.")
+		elif j.paper.lifted:
+			pages.append("I kept the bit of the door in our book. My sister would ask the children who came for tea if it was theirs.")
+		else:
+			pages.append("The paper went on leaving a little of the door on the page opposite.")
+	pages.append(entries.get(j.entry,entries.empty))
+	return {"title":"THE SHOP BOOK","text":"\n\n".join(pages)}

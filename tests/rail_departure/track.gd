@@ -103,13 +103,26 @@ func _minute(minute: float, metres: float, open: bool) -> void:
 
 
 func _passengers() -> void:
-	station.train.stand_at(510.0)
-	station.open_doorway(true)
-	station.move_people(510.0, func(_p: Vector3) -> bool: return true)
-	check(station._in.is_empty(), "nobody vanishes while watched")
-	station.move_people(510.0, func(_p: Vector3) -> bool: return false)
-	station.move_people(510.0, func(_p: Vector3) -> bool: return false)
-	same(station._in.size(), Station.BOARDING.size(), "each traveller got in once")
+	# Each traveller now walks the whole way in front of the child.
+	# A second sample of the same instant must not duplicate the walker.
+	var child := Vector3(-14.,Station.FLOOR,51.)
+	for leg in station.boarding.passengers:
+		station.train.stand_at(leg.door)
+		station.open_doorway(true)
+		station.move_people(leg.door,child)
+		var visible := leg.actor
+		station.move_people(leg.door,child)
+		check(is_instance_valid(visible) and leg.actor==visible and visible.is_visible_in_tree(),
+				"still crossing the step in full view")
+		check(not Crowd.is_here(station.waiting,leg.who) and not Crowd.is_here(station.aboard,leg.slot),
+				"the walker has no stationary double")
+	var finish := Train.LEAVES-.01
+	station.train.stand_at(finish)
+	station.move_people(finish,child)
+	station.move_people(finish,child)
+	var seated := station.boarding.passengers.filter(func(leg: RefCounted) -> bool:
+		return leg.actor==null and station.has_boarded(leg.who))
+	same(seated.size(), Station.BOARDING.size(), "each traveller got in once")
 	same(station.aboard.get_parent(), station.train, "the crowd rides in the moving train")
 	for i in Station.BOARDING.size():
 		var n: int = Station.BOARDING[i][0]

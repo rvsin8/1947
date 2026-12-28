@@ -18,7 +18,8 @@
       "claim": "3 June. A plan for partition is announced. Two countries will emerge, India and Pakistan.",
       "date": "1947-06-03",
       "used_in": [
-        "scripts/intro/intro_director.gd"
+        "scripts/intro/intro_director.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Review scope and wording.",
       "source": "Partition Museum, The Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india/#punjab",
@@ -90,7 +91,8 @@
       "claim": "In March, violence broke out in Lahore and Amritsar.",
       "date": "1947-03",
       "used_in": [
-        "scripts/intro/intro_director.gd"
+        "scripts/intro/intro_director.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Review scope and wording.",
       "source": "Partition Museum, The Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india/#punjab",
@@ -295,7 +297,8 @@
       "claim": "The Punjab Boundary Commission chairman’s report bears the date 12 August 1947, New Delhi, and the name Cyril Radcliffe.",
       "date": "1947-08-12",
       "used_in": [
-        "scripts/story/facts.gd"
+        "scripts/story/facts.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "The date on the report is distinct from publication, and does not date every decision or say when rumours reached a particular lane. The public date appears in the book.",
       "source": "Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, final paragraph immediately before the Schedule to the Punjab award.",
@@ -309,7 +312,8 @@
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd",
-        "scripts/story/seventeenth.gd"
+        "scripts/story/seventeenth.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Check contemporary Lahore reactions. The script gives the date of publication, without assigning an hour or describing the two countries as celebrating the same anniversary.",
       "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india. Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, Annexure A, especially paragraphs 2–3 and 6. Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted, sections 2 and 4.",
@@ -400,7 +404,8 @@
       "date": "1947",
       "used_in": [
         "scripts/story/script_text.gd",
-        "scripts/story/facts.gd"
+        "scripts/story/facts.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Totals differ in dates and geographic coverage. Avoid a single exact number and any assumption that every person left or chose the same path.",
       "source": "National Army Museum, Independence and Partition, 1947, https://www.nam.ac.uk/explore/independence-and-partition-1947, section on migration. The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india.",
@@ -409,14 +414,14 @@
     },
     {
       "id": "story_four_rulers",
-      "claim": "Somebody of Grandfather's age had seen four rulers' faces on the rupee.",
+      "claim": "British Indian one-rupee issues carried the portraits of Victoria, Edward VII, George V and George VI in succession.",
       "date": "",
       "used_in": [
         "scripts/story/script_text.gd"
       ],
-      "to_check": "Meant are Victoria, Edward VII, George V and George VI. Confirm that all four were on money in daily use in Punjab in one lifetime.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Grandfather remembers four faces over his lifetime. He is fictional. The catalogue identifies the designs. It cannot establish the mix of coins in a particular Lahore shop in July.",
+      "source": "J. Franklin Campbell, The Coins of British India. Compare the rupee obverses for 1883 Bombay, 1909, 1911 Calcutta and George VI. https://jfcampbell.us/india/victoria/index.htm , https://jfcampbell.us/india/edward7/edward7.htm , https://jfcampbell.us/india/george5/george5.htm , https://jfcampbell.us/india/george6/george6.htm",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -595,19 +600,6 @@
       "needs_review": true
     },
     {
-      "id": "story_packing",
-      "claim": "In the days before 14 August 1947 families in Lahore packed in secret and gave other reasons when neighbours asked.",
-      "date": "1947-08",
-      "used_in": [
-        "scripts/story/script_text.gd",
-        "scripts/story/packing.gd"
-      ],
-      "to_check": "The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
-      "source": "",
-      "status": "UNVERIFIED",
-      "needs_review": true
-    },
-    {
       "id": "story_morning_sun",
       "claim": "On 13 August 1947 the sun over Lahore stood about 12 degrees high in the east at seven o'clock and about 36 degrees high at ten to nine.",
       "date": "1947-08-13",
@@ -616,6 +608,19 @@
         "scripts/story/morning_text.gd"
       ],
       "to_check": "Reckoned for this project with the usual solar equations for 31.55 N, 74.34 E and Indian Standard Time (UTC+5:30), not taken from a document. Confirm which time homes and the railway in Lahore kept that week. The yard, the wall and the child's bed are invented, and so is what Grandfather says about them.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
+      "id": "story_packing",
+      "claim": "In the days before 14 August 1947 families in Lahore packed in secret and gave other reasons when neighbours asked.",
+      "date": "1947-08",
+      "used_in": [
+        "scripts/story/script_text.gd",
+        "scripts/story/packing.gd"
+      ],
+      "to_check": "The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -776,7 +781,8 @@
       "date": "1947",
       "used_in": [
         "scripts/world/detail/furnish.gd",
-        "scripts/world/detail/things.gd"
+        "scripts/world/detail/things.gd",
+        "scripts/world/detail/hand_mill.gd"
       ],
       "to_check": "Check shapes and materials against museum pieces and photographs.",
       "source": "",
@@ -839,7 +845,8 @@
       "date": "",
       "used_in": [
         "scripts/world/detail/workroom.gd",
-        "shaders/phulkari.gdshader"
+        "shaders/phulkari.gdshader",
+        "scripts/world/detail/evening_shawl.gd"
       ],
       "to_check": "Confirm the way the shawl hangs and the fall of the floss with an embroiderer. The pattern, palette and division of stitches between the sisters are original. The garment is distinct from the blue quilt.",
       "source": "Impart, Phulkari, https://imp-art.org/articles/phulkari/ and Philadelphia Museum of Art, Phulkari, 23 January 2017, https://press.philamuseum.org/phulkari-the-embroidered-textiles-of-punjab-from-the-jill-and-sheldon-bonovitz-collection/",
@@ -980,10 +987,11 @@
     },
     {
       "id": "politics_punjab",
-      "claim": "A coalition headed by Unionist premier Khizr Hayat Tiwana included Congress and Sikh ministers after the Punjab election of 1946. It fell on 2 March 1947.",
+      "claim": "In Punjab’s 1946 election the Muslim League won the most seats but fell short of a majority. A coalition headed by Unionist premier Khizr Hayat Tiwana included Congress and Sikh ministers after the Punjab election of 1946. It fell on 2 March 1947.",
       "date": "",
       "used_in": [
-        "scripts/story/script_text.gd"
+        "scripts/story/script_text.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "The relative who voted Unionist is fictional. Political views in a single family do not stand for all members of a faith or party.",
       "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india",
@@ -1067,8 +1075,8 @@
         "scripts/story/script_text.gd"
       ],
       "to_check": "Review the domestic details with families familiar with the city. No market-wide closing hour is implied.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "source": "Original fiction",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -1108,104 +1116,363 @@
         "scripts/story/aftermath.gd"
       ],
       "to_check": "The family, balcony, toy and game are fictional. Check materials, domestic play and children’s familiarity with an exchange with Lahore families. The toy gives no information about actual telephone service.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "source": "Original fiction",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "three_heights",
+      "claim": "Noor’s cousin Salma comes west from Amritsar with her mother. She misses the lines on a doorpost. Her height travels to Kiran on a blue thread.",
+      "date": "1947-08-10",
+      "used_in": [
+        "scripts/story/green_window.gd",
+        "scripts/story/measure.gd",
+        "scripts/world/detail/reel.gd",
+        "scripts/world/detail/height_marks.gd",
+        "scripts/world/detail/yardstick.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "An invented family, movement, errand and means of measuring. Ask families about dressmaking, measuring children, domestic travel before the award and the terms of address. The fitting time is a story event.",
+      "source": "Original fictional dialogue",
+      "status": "FICTION",
       "needs_review": true
     },
     {
       "id": "landmark_amritsar_streetlights",
-      "claim": "Macfarquhar reported more than 6,500 electric streetlights in Amritsar.",
+      "claim": "Macfarquhar recorded more than 6,500 electric streetlights in Amritsar in his account of conditions at the time of the district settlement.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/amritsar.gd"
       ],
-      "to_check": "The July 1947 preface dates the account to wartime settlement conditions. Pole locations, fixture design and service in August remain unverified.",
-      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, p. 243. https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
-      "status": "UNVERIFIED",
+      "to_check": "The preface explains why the manuscript preserves earlier wartime conditions. Pole locations, fixture design and service in August 1947 remain unverified.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and p. 243, Electric lighting. https://archive.org/details/dli.csl.2859/page/n1/mode/1up and https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_dera",
-      "claim": "Gurdwara Dera Sahib stood near the fort in Lahore before Partition.",
+      "claim": "A shrine commemorating Guru Arjan stood on the road from Hazuri Bagh in front of the mausoleum of Ranjit Singh. Butalia identifies Gurdwara Dera Sahib and describes its property before 1947.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/dera_sahib.gd"
       ],
-      "to_check": "Confirm the depicted building against a dated plan and distinguish it from the adjacent samadhi.",
-      "source": "T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
-      "status": "UNVERIFIED",
+      "to_check": "Review the model against a dated plan. The shrine and the neighbouring samadhi are distinct. The buildings could have changed since the first account.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up and T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_dera_materials",
-      "claim": "The 1947 Dera Sahib study provisionally retains silk, marble railings and mirror-inlaid stucco described by Latif in 1892.",
+      "claim": "Latif described a silk awning, marble platform and railings, and stucco with mirror fragments at the shrine in 1892.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/dera_sahib.gd"
       ],
-      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout and ornament are reconstruction choices.",
-      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10 and plate of Guru Arjan’s shrine. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
-      "status": "UNVERIFIED",
+      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout, ornament and retention of the awning are reconstruction choices.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_badshahi_reservoir",
-      "claim": "The 1947 Badshahi Mosque study provisionally retains the central ablution reservoir described by Latif in 1892.",
+      "claim": "Latif located a reservoir for ablutions at the centre of the Badshahi Mosque courtyard in 1892.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/badshahi.gd"
       ],
-      "to_check": "Check the 1947 water level, coping and restoration condition. The 50 ft square and 3 ft depth come from the secondary measurement table.",
-      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
-      "status": "UNVERIFIED",
+      "to_check": "Check the 1947 water level, coping and restoration condition. Check the model’s 50 ft square and 3 ft depth independently. These dimensions come from a later secondary table at https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113, section 5. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_badshahi",
-      "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
+      "claim": "The raised east entrance to Badshahi Mosque has twenty-two steps. Three large domes rise above the prayer hall.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/badshahi.gd"
       ],
       "to_check": "Check the restoration stage in summer 1947, particularly the paving and finishes.",
-      "source": "Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
-      "status": "UNVERIFIED",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113, section 5. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_durgiana",
-      "claim": "Hindu pilgrims visited the Durgiana tank near Fort Gobindgarh in Amritsar before Partition.",
+      "claim": "The 1892–93 gazetteer describes Hindu visitors to Durgiana tank near Fort Gobindgarh and gives its dimensions as 541 by 432 feet.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/durgiana.gd"
       ],
-      "to_check": "Confirm the post-rebuild island, bridge and peripheral shrines with dated photographs.",
+      "to_check": "The game converts these earlier measurements to metres. Check the 1947 footprint, post-rebuild island, bridge, bank orientation and peripheral shrines against dated plans and photographs.",
       "source": "Gazetteer of the Amritsar District, 1892–93, chapter VI, p. 162. https://archive.org/details/in.ernet.dli.2015.105589",
-      "status": "UNVERIFIED",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_garden",
-      "claim": "Hazuri Bagh stood between Badshahi Mosque and Lahore Fort.",
+      "claim": "Hazuri Bagh with its marble pavilion occupied the space between Badshahi Mosque and Lahore Fort.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/lahore.gd"
       ],
-      "to_check": "Verify the open pathways, the condition of the pavilion after 1932 and the lane to Dera Sahib.",
-      "source": "Pakistan, UNESCO tentative list entry 1277 and the photograph catalogued as The Hazuri Bagh Pavilion (1870). https://commons.wikimedia.org/wiki/File:The_Hazuri_Bagh_Pavilion_(1870).jpg",
-      "status": "UNVERIFIED",
+      "to_check": "Verify the open paths, the pavilion after 1932 and the lane to Dera Sahib. The study uses a single storey. The nineteenth-century plate shows an earlier state.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, pp. 113, 118 and plate of the marble baradari. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n165/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_rail",
-      "claim": "The Lahore line ran through Atari, Gurusar Sutlani, Khasa and Chheharta toward Amritsar. The Amritsar district section was double track.",
+      "claim": "Macfarquhar lists Atari, Gurusar Sutlani, Khasa and Chheharta in that order on the North Western Railway from Lahore toward Amritsar. He describes a double line through Amritsar district.",
       "date": "1947",
       "used_in": [
-        "scripts/world/landmarks/passage.gd"
+        "scripts/world/landmarks/passage.gd",
+        "scripts/world/detail/fields.gd",
+        "scripts/ui/story_notes.gd"
       ],
-      "to_check": "Verify summer service and travel conditions against a period timetable. The game duration and cart connections are fictional.",
-      "source": "A. Macfarquhar, Amritsar District, section G, p. 175, paragraph 2. https://archive.org/details/dli.csl.2859/page/n185/mode/1up and Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
-      "status": "UNVERIFIED",
+      "to_check": "Check the summer service and travel conditions against a period timetable. The departure, halt, duration, spacings, connections and passengers are fictional. Double track within the district does not establish how many tracks there were everywhere between the cities.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and p. 175, section G, paragraph 2. https://archive.org/details/dli.csl.2859/page/n1/mode/1up and https://archive.org/details/dli.csl.2859/page/n185/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "station_garden_walk",
+      "claim": "The street beyond the tonga stand, well and southern cut-through are invented. Kiran can walk from the station to Hazuri Bagh without a break in the household clock.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/world/landmarks/byway.gd",
+        "scripts/world/landmarks/lahore.gd",
+        "scripts/world/rail/station.gd",
+        "scripts/story/morning.gd"
+      ],
+      "to_check": "The route compresses and invents streets and the access point. No claim about a particular family’s route, transit times, religious access, safety or the availability of a service on this date. Verify access conditions separately.",
+      "source": "Original fictional geography. See docs/punjab-landmarks.md for the separate architectural references.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_cotton_prints",
+      "claim": "Lahore had a trade in printing cotton cloth. A late nineteenth-century district gazetteer describes printing on locally woven cotton and imported calico, including furnishing fabrics.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/printing_table.gd",
+        "scripts/story/printers.gd"
+      ],
+      "to_check": "This colonial source records the earlier craft. Check continuity, workshop organisation, tools, division of labour and street access in the 1940s with residents, practitioners and textile historians.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter IV, Production and Distribution, p. 188, cotton fabrics. https://archive.org/details/in.gov.ignca.30664",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "two_cotton_birds",
+      "claim": "Shanti, Farida and Salma, the use of the well and table, movement between cities, a child borrowing a block and the two birds are invented.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/story/printers.gd",
+        "scripts/story/aftermath.gd",
+        "scripts/world/detail/printing_table.gd",
+        "assets/prints/birds.svg"
+      ],
+      "to_check": "Check names, geography, working postures and textile process with advisers. The two colours and instant transfer are expressive simplifications. The wash and fixing stages lie outside the scene.",
+      "source": "Original fictional scene and vector designs. The separate entry lahore_cotton_prints describes the historical background.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "crossing_at_amritsar",
+      "claim": "The footbridge, line of houses, rooflines, lamps, water supply and route from the fictional Amritsar platform to Durgiana tank are conjectural. The signal, bells, passers-by and train follow an invented timetable.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/east.gd",
+        "scripts/world/landmarks/footbridge.gd",
+        "scripts/world/landmarks/rail_approach.gd",
+        "scripts/world/landmarks/tank_rim.gd",
+        "scripts/story/crossing.gd"
+      ],
+      "to_check": "Verify access, orientation and the street plan in August and September with a local architectural historian. No claim about a particular pedestrian crossing, ceremony or day of safe passage.",
+      "source": "Fictional staging. See landmark_durgiana and the separate site notes for documentary evidence on the tank.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "door_above_the_tracks",
+      "claim": "A child can recognize Farida’s painted door in Amritsar and put paper over the grooves made while measuring Salma. Its location, the wrapping paper, the pencil, the family and the October conversation are invented.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/rubbing.gd",
+        "scripts/world/detail/salma_door.gd",
+        "scripts/story/crossing.gd",
+        "scripts/ui/shop_book.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "Check the household objects and form of address with families. No claim about ownership, return, a particular street or a general custom of making rubbings.",
+      "source": "Original fiction. See three_heights for the Lahore connection.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "two_bridges",
+      "claim": "Devki and Bimla understand a meeting place differently. The sisters, the arrangement to use Farida’s front room, the key, the shawl and the afternoon market are fictional.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/which_bridge.gd",
+        "scripts/story/journey.gd",
+        "scripts/world/detail/bazaar.gd",
+        "scripts/story/shawl_exchange.gd"
+      ],
+      "to_check": "Review the plausibility of private arrangements for temporary shelter, terms of address and market activity near the temple on the story dates. The scene makes no claim of legal ownership or formal allocation of property.",
+      "source": "Original fiction in Kiran’s story. See landmark_durgiana for the tank.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "broad_gauge_passenger",
+      "claim": "Plate 5 of the Indian locomotive standards report depicts a broad-gauge 4-6-0 passenger engine with a 4,000 gallon tender. The plate gives 5 ft 6 in gauge, 6 ft 2 in coupled wheels and a 26 in piston stroke.",
+      "date": "",
+      "used_in": [
+        "scripts/world/rail/steam_motion.gd",
+        "scripts/world/rail/station_shapes.gd",
+        "scripts/world/rail/boiler.gd"
+      ],
+      "to_check": "Check axle spacings against a high-resolution drawing. Check NWR roster, livery and route use separately. The engineering standard alone cannot establish the engine on a particular service.",
+      "source": "Engineering Standards Committee, Second report of the Locomotive Committee on standard locomotives for Indian railways, no. 26, February 1907, plate 5, standard 4-6-0 type engine with 4000 gallon tender. HathiTrust, Ohio State copy, https://babel.hathitrust.org/cgi/ssd?id=osu.32435015707664;seq=23;num=5",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "engine_eye",
+      "claim": "Kiran can lose herself in a bead of oil or hear an explanation of the rods. The train, specific linkage arrangement, colours, crew, operating times and passengers belong to this fictional journey.",
+      "date": "1947-08",
+      "used_in": [
+        "scripts/story/morning_text.gd",
+        "scripts/world/rail/train.gd",
+        "scripts/world/rail/station.gd"
+      ],
+      "to_check": "A railway historian should review the visual interpretation and the account of the running gear. No service number, exact engine or testimony is asserted.",
+      "source": "Original fiction. See broad_gauge_passenger for the dimensions used.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "regional_courtyard",
+      "claim": "The Amritsar district account of village housing describes an open courtyard, a veranda with roof access by steps or a wooden ladder, and cooking in a partly roofed corner or in the open.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/lane.gd",
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/east.gd",
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "Compare urban Lahore and Amritsar plans separately. This is a district description of villages. It does not establish the plan, class or dimensions of either city home.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 70, Dwellings. https://archive.org/details/dli.csl.2859/page/n80/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "regional_yard_work",
+      "claim": "The account places bedsteads, water pots and spinning wheels in yards in Amritsar district. It mentions drying chillies and maize on roofs and describes overflow from domestic hand pumps.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/things.gd",
+        "scripts/world/east.gd",
+        "scripts/world/detail/furnish.gd",
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "Check the designs and placement in the particular urban streets and houses. The district account does not establish that a pump stood near a well in Kiran’s yard.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 71, Dwellings. https://archive.org/details/dli.csl.2859/page/n81/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "regional_hand_goods",
+      "claim": "The district account lists tea sets, enamelware, metal trunks, lamps and clocks in its discussion of living standards in Amritsar villages.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "Review distribution across class and place with local readers. An official account that generalises about ownership should not be read as a household inventory.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 68, paragraph 20. https://archive.org/details/dli.csl.2859/page/n78/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "assembly_parts",
+      "claim": "The plan announced on 3 June proposed separate votes in the Punjab Assembly by members for Muslim-majority districts and by those for the remaining districts, excluding European members. A simple majority for partition in either part would divide the province. A commission would determine the boundary.",
+      "date": "1947-06-03",
+      "used_in": [
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "Check the summary against the announcement. It describes the proposed procedure and does not give vote totals or a voting date.",
+      "source": "UK House of Commons, India (Transfer of Power), 3 June 1947, Hansard, cols. 36–38, https://api.parliament.uk/historic-hansard/commons/1947/jun/03/india-transfer-of-power",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "return_jalandhar",
+      "claim": "The Partition Museum describes Ijaz Khan’s account of the welcome his father and relatives received from Hindu friends and neighbours when they returned to their home in Jalandhar a few years after Partition.",
+      "date": "",
+      "used_in": [
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "An attributed paraphrase of a published oral history summary. Check the wording with the museum and a specialist. It does not represent all returns, imply a permanent return, or supply dialogue to any character.",
+      "source": "The Partition Museum, Oral Histories, Ijaz Khan entry, https://www.partitionmuseum.org/oral-history",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_roof_sleep",
+      "claim": "The Lahore district gazetteer describes brick houses several storeys high, a small room at the back of the upper floor and people sleeping on an open roof. It also mentions low seats woven with cotton and cots in a trader’s home.",
+      "date": "",
+      "used_in": [
+        "scripts/world/lahore_stage.gd",
+        "scripts/world/detail/terrace.gd"
+      ],
+      "to_check": "This is a late nineteenth-century colonial account. The author notes the limits of his knowledge. The particular room plan, roof parapet, joinery and how one family used the roof in 1947 require local review.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter III, section B, pp. 62–63. Archaeological Survey of India Library copy 30664. https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_house_work",
+      "claim": "The gazetteer mentions spinning, cleaning cotton, needlework and grinding grain for cooking in Lahore homes. It places sounds of grinding, calls to prayer and temple bells in its description of the city at daybreak.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd",
+        "scripts/world/detail/hand_mill.gd"
+      ],
+      "to_check": "Review these activities across different social settings and seasons. This account does not establish the mechanism, dimensions, position or sound of any one family's grinding stone.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter III, section B, pp. 62–63, City life in Lahore and Daily occupations. https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_street_fronts",
+      "claim": "Latif describes winding streets with shops on the ground floor and projecting woodwork above. He mentions carved and coloured balconies, painted fronts and ornamented awnings.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/fronts.gd",
+        "scripts/world/lane.gd"
+      ],
+      "to_check": "The author dates this description to an earlier city and also notes that newer buildings differed. Confirm the particular frontage designs, materials and extent of the paint in 1947.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 272, The streets of Lahore. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n415/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "mill_mouse",
+      "claim": "The sisters imagine a mouse under the grinding stone in Lahore. The squeaking spindle, their joke, their aunt's mill and the sound that answers Kiran in October are fictional.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/mill.gd",
+        "scripts/world/detail/hand_mill.gd",
+        "scripts/world/detail/mill_hand.gd",
+        "scripts/audio/spot_sounds.gd"
+      ],
+      "to_check": "Ask readers about the hand position, the wear on the mill, and the children's use of the words chakki, puṛ and manji.",
+      "source": "Original fiction in Kiran’s story. See lahore_house_work for grain grinding in the city.",
+      "status": "FICTION",
       "needs_review": true
     }
   ]

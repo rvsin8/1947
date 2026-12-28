@@ -43,8 +43,11 @@ conditions. Choosing a fresh start twice replaces your current journey.
 
 Look for the child in green by the radio. Stand nearby, look towards
 her and press E. If an action asks you to hold the key, keep it down.
-People speak in captions. Selected lines have Punjabi text, with a choice
-of Gurmukhi, Shahmukhi or Latin script. These are translation drafts.
+People speak in captions. Settings offers English alone or paired with
+Punjabi in Gurmukhi, Shahmukhi or Latin script. These are draft readings.
+Pause and open Recent lines to read up to 24 lines again. Story notes
+gives context before play and in the pause menu. See History.md for
+sources. Places of refuge lets you visit the three sites separately.
 
 How to play
 Walk with W A S D or the arrow keys. Look with the mouse. Shift hurries.
@@ -72,7 +75,7 @@ and death. It contains references to communal violence. You may pause
 and leave at any time. The family, their words, the neighbourhood,
 the train timetable and the sequence of private events are fictional.
 Routes, distances and hours are compressed. See CREDITS.md for sources
-of the artwork, voices, fonts, map, engine and licensing notices.
+of the artwork, sound, fonts, map, engine and licensing notices.
 
 Executable SHA-256
 {digest}
@@ -95,8 +98,7 @@ def pack(platform, exe, launch, executable):
         for path in licences:
             z.write(path,root+"Licences/"+path.name)
         history = src / "data" / "historical_notes.md"
-        if history.exists():
-            z.write(history,root+"History.md")
+        z.write(history,root+"History.md")
     with ZipFile(archive) as z:
         failure = z.testzip()
         if failure:

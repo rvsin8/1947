@@ -12,6 +12,7 @@ const Lettering := preload("res://scripts/core/lettering.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const StoryNotes := preload("res://scripts/ui/story_notes.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 const Picture: Texture2D = preload("res://assets/cover/knot.png")
 
@@ -37,6 +38,7 @@ var _menu: PanelContainer
 var _first: Button
 var _begin: Button
 var _morning: Button
+var _notes: Button
 var _black: ColorRect
 var _chosen: Signal
 var _seconds := 0.0
@@ -87,7 +89,7 @@ func _build_menu() -> void:
 		if kept_words != "":
 			var where := MenuKit.text(kept_words, 15, 0.0, Color("7d3528"))
 			var inset := MarginContainer.new()
-			inset.add_theme_constant_override("margin_left", 15)
+			where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			inset.add_theme_constant_override("margin_bottom", 6)
 			inset.add_child(where)
 			list.add_child(inset)
@@ -99,9 +101,11 @@ func _build_menu() -> void:
 		_first = _begin
 	_morning = MenuKit.button(Text.PARTS["train"], func() -> void: _on_begin(_morning, morning))
 	list.add_child(_morning)
-	list.add_child(MenuKit.button("Settings", _open_settings))
-	list.add_child(MenuKit.button("Credits", _open_credits))
 	list.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
+	list.add_child(MenuKit.button("Settings", _open_settings))
+	_notes = MenuKit.button("Story notes",_open_notes)
+	list.add_child(_notes)
+	list.add_child(MenuKit.button("Credits", _open_credits))
 	if not Controls.in_browser:
 		list.add_child(MenuKit.button("Quit", func() -> void: _leave(quitted)))
 	for item in list.get_children():
@@ -163,9 +167,13 @@ func _ink(item: Button) -> void:
 	item.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item.custom_minimum_size.x = 280
 	var primary := item == _first
+	var deep := can_continue or unreadable
 	item.add_theme_font_override("font", Lettering.serif(610, 0) if primary else Lettering.sans(510))
-	item.custom_minimum_size.y = Lettering.grown(43)
-	item.add_theme_font_size_override("font_size", Lettering.grown(26 if primary else 23))
+	# Leave space for the title and the chapter under Continue at large type.
+	var height := mini(Lettering.grown(43), 50 if deep else 57)
+	item.custom_minimum_size.y = height
+	var px := mini(Lettering.grown(26 if primary else 23), 34 if deep else 39)
+	item.add_theme_font_size_override("font_size",px)
 	for state: String in ["normal", "focus", "hover", "hover_pressed", "pressed"]:
 		var colour := "font_color" if state == "normal" else "font_" + state + "_color"
 		item.add_theme_color_override(colour, Color("17263f"))
@@ -175,7 +183,11 @@ func _ink(item: Button) -> void:
 		if state != "normal":
 			style.border_width_left = 4
 			style.border_width_bottom = 2
-		style.set_content_margin_all(5)
+		# The last native control can fall across the engine on a short screen.
+		if state == "normal" and item.text == "Quit" and deep and Lettering.grow > 1.25:
+			style.bg_color = Color("ffebc2c4")
+			style.set_corner_radius_all(5)
+		style.set_content_margin_all(4 if deep and Lettering.grow>1.25 else 5)
 		style.content_margin_left = 16
 		style.content_margin_right = 16
 		item.add_theme_stylebox_override(state, style)
@@ -184,14 +196,18 @@ func _ink(item: Button) -> void:
 func _place_menu() -> void:
 	var centre := Vector2(_corner.size.x * 0.66, _corner.size.y * 0.54)
 	_menu.position = (centre - _menu.size * 0.5).floor()
-	_menu.position.y = minf(_menu.position.y, _corner.size.y * 0.89 - _menu.size.y)
-	var reserved := Rect2(_corner.size - Lettering.corner, Lettering.corner)
-	if Lettering.corner != Vector2.ZERO and Rect2(_menu.position, _menu.size).intersects(reserved):
-		var above := reserved.position.y - _menu.size.y - 8.0
-		if above >= 8.0:
-			_menu.position.y = minf(_menu.position.y, above)
+	# A tall menu with Continue needs the space beside a page marker.
+	# Keep the title and the last line clear even on a small phone.
+	var last := _corner.size.y - _menu.size.y
+	var title := 110.0 + _subtitle.get_combined_minimum_size().y
+	_menu.position.y = clampf(_menu.position.y, minf(title,last-8.0), maxf(title,last-_corner.size.y*0.11))
+	if Lettering.corner != Vector2.ZERO:
+		var top := last - Lettering.corner.y - 8.0
+		if top >= title:
+			_menu.position.y = minf(_menu.position.y, floorf(top))
 		else:
-			_menu.position.x = maxf(8.0, minf(_menu.position.x, reserved.position.x - _menu.size.x - 8.0))
+			var remaining := _corner.size.x - Lettering.corner.x - 8.0
+			_menu.position.x = minf(_menu.position.x, floorf(remaining - _menu.size.x))
 
 
 func clear_corner() -> void:
@@ -222,6 +238,16 @@ func _open_settings() -> void:
 	var panel := SettingsPanel.new()
 	panel.closed.connect(func() -> void: _show_menu(true))
 	_open(panel)
+
+
+func _open_notes() -> void:
+	_show_menu(false)
+	var notes := StoryNotes.new()
+	notes.closed.connect(func() -> void:
+		_show_menu(true)
+		_notes.grab_focus())
+	add_child(notes)
+	move_child(notes,_black.get_index())
 
 
 func _open_credits() -> void:
@@ -301,9 +327,11 @@ func _frame() -> void:
 	_picture.size = full * fill * closer
 	_picture.position = (size - _picture.size) * Vector2(HEART.x, 0.54)
 	var w := size.x * 0.64
+	# With a page marker, the column can move left of the usual centre.
+	var mid := clampf(_menu.get_rect().get_center().x,size.x*.57,size.x*.66)
 	for l: Label in [_title, _subtitle]:
-		l.position.x = size.x * 0.66 - w * 0.5
+		l.position.x = roundf(mid - w * .5)
 		l.size.x = w
-	var high := minf(size.y * 0.13, _menu.position.y - 156.0)
+	var high := minf(size.y * 0.13, _menu.position.y - 108.0 - _subtitle.get_combined_minimum_size().y)
 	_title.position.y = maxf(2.0, high)
 	_subtitle.position.y = _title.position.y + 87.0

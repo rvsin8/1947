@@ -161,7 +161,7 @@ const FOURTH := [
 ]
 const STITCHED := [
 	["aunty","What shall I do when I get to your bit?"],
-	["child","Leave it."],
+	["child","Leave it, Masi."],
 	["aunty","Even if I can do it neater?"],
 	["child","Especially then."],
 ]

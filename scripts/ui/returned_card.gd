@@ -31,6 +31,8 @@ var _turn := 1.0
 var _scale := 1.0
 var _lang := 0
 var _script := FontVariation.new()
+var _faces: Array[FontVariation] = []
+var _new_line: Label
 var _hand := Lettering.serif(540,0)
 var _caps := Lettering.sans(580,2)
 var _normal := Lettering.sans(560)
@@ -40,6 +42,12 @@ var _write := 0.0
 
 func _ready() -> void:
 	name = "Postcard"
+	for i in 3:
+		var face := Punjabi.typeface(i)
+		if i == 1:
+			face.spacing_top = -4
+			face.spacing_bottom = -6
+		_faces.append(face)
 	_script.base_font = Slant
 	_script.variation_opentype = {"weight":480}
 	add_to_group(Lettering.IN_CORNER)
@@ -69,6 +77,11 @@ func _ready() -> void:
 	_ink.draw.connect(_draw_ink)
 	_ink.gui_input.connect(_touch)
 	_card.add_child(_ink)
+	_new_line = Label.new()
+	_new_line.name = "NewPencil"
+	_new_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_new_line.add_theme_color_override("font_color", OXIDE)
+	_ink.add_child(_new_line)
 	_box = PanelContainer.new()
 	_box.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	_board.add_child(_box)
@@ -104,6 +117,13 @@ func _build() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size = Vector2((SIZE.x+12)/_layer.columns-12,70)
 		_layer.add_child(b)
+		var note := Label.new()
+		note.name = "Reading"
+		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		note.add_theme_color_override("font_color", GOLD)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_stylebox_override("hover_pressed", b.get_theme_stylebox("pressed").duplicate())
+		b.add_child(note)
 		_buttons.append(b)
 	var tall := 148.0 if d.reading=="pencil" else 70.0
 	_box.position = Vector2(0,505 if tall>100 else 535)
@@ -132,11 +152,43 @@ func _lay_out() -> void:
 	_scale = Settings.text_size
 	_lang = Settings.punjabi
 	for b in _buttons:
-		var pt := clampi(roundi(30.0*_scale),26,37)
-		while pt>21 and _normal.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>b.custom_minimum_size.x-42:
+		var note: Label = b.get_node("Reading")
+		_note(note,b.text, b.custom_minimum_size.x-18,25)
+		var pt := 23 if note.visible else clampi(roundi(30.0*_scale),26,37)
+		while pt>19 and _normal.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>b.custom_minimum_size.x-42:
 			pt-=1
 		b.add_theme_font_size_override("font_size",pt)
+		var space := note.size.y if note.visible else 0.0
+		note.position = Vector2(9,69-space)
+		for mode: String in ["normal","hover","pressed","focus","hover_pressed"]:
+			var style := b.get_theme_stylebox(mode)
+			style.content_margin_top = 0
+			style.content_margin_bottom = space
+	_fresh_ink()
 	_ink.queue_redraw()
+
+
+func _note(label: Label, source: String, width: float, pt: int) -> void:
+	label.visible = _lang < 3 and Punjabi.LINES.has(source)
+	if not label.visible:
+		return
+	var face := _faces[_lang]
+	label.text = Punjabi.LINES[source][_lang]
+	label.language = ["pa_Guru","pa_Arab","pa_Latn"][_lang]
+	label.text_direction = Control.TEXT_DIRECTION_RTL if _lang == 1 else Control.TEXT_DIRECTION_LTR
+	while pt>17 and face.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>width-3:
+		pt-=1
+	label.add_theme_font_override("font",face)
+	label.add_theme_font_size_override("font_size",pt)
+	label.size = Vector2(width,label.get_minimum_size().y)
+
+
+func _fresh_ink() -> void:
+	_note(_new_line, Back.ADDED.get(d.pencil,"") if back else "",620,33)
+	_new_line.visible_characters_behavior = TextServer.VC_GLYPHS_RTL if _lang == 1 else TextServer.VC_GLYPHS_LTR
+	_new_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if _lang == 1 else HORIZONTAL_ALIGNMENT_LEFT
+	_new_line.position = Vector2(60,365)
+	_new_line.visible_ratio = 1.0 if _write<=0 else smoothstep(.03,1.15,_write)
 
 
 func _touch(event: InputEvent) -> void:
@@ -166,6 +218,7 @@ func _say(id: String) -> void:
 			d.pencil = id
 			d.reading = "show"
 			_write = 0.001
+			_fresh_ink()
 			_box.hide()
 			changed.emit("pencil")
 		"away","speak":
@@ -193,6 +246,7 @@ func _process(delta: float) -> void:
 			_build()
 	if _write>0:
 		_write += delta
+		_new_line.visible_ratio = smoothstep(.03,1.15,_write)
 		_ink.queue_redraw()
 		if _write>1.22 or Settings.steady_view:
 			_write = 0.0
@@ -215,6 +269,16 @@ func _line(words: String, at: Vector2, wide: float, face: Font, size: int, colou
 	_ink.draw_string(face,at,words.left(ceili(words.length()*ratio)),HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,colour)
 
 
+func _read_line(words: String, at: Vector2, colour: Color) -> void:
+	var face := _faces[_lang]
+	var text: String = Punjabi.LINES[words][_lang]
+	var pt := 34
+	while pt>17 and face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>890:
+		pt -= 1
+	var align := HORIZONTAL_ALIGNMENT_RIGHT if _lang==1 else HORIZONTAL_ALIGNMENT_LEFT
+	_ink.draw_string(face,at,text,align,890,pt,colour)
+
+
 func _draw_ink() -> void:
 	if not back:
 		var rule := Sketch.new(_ink,195)
@@ -224,6 +288,8 @@ func _draw_ink() -> void:
 			rule.line(57,y+10,951,y+8,1.4,Color(INK,0.30))
 			var key: String = ["what","how","when"][i]
 			var text: String = Text.CARD[key].get(d.card[key],"")
+			if _lang<3 and Punjabi.LINES.has(text):
+				_read_line(text, Vector2(61,y-42), INK)
 			_line(text,Vector2(61,y),890,_script,36,INK)
 		_line("Billo",Vector2(810,445),137,_script,41,INK)
 		if d.card.what=="well" and d.card_worth()=="whole":
@@ -231,8 +297,11 @@ func _draw_ink() -> void:
 			rule.arc(word_at+32*_scale,154,34*clampf(_scale,1,1.4),25,1.1,Color(PENCIL,0.32),0.05,6.1)
 		return
 	_house()
-	_line("IN MASI’S PENCIL",Vector2(59,76),546,_caps,20,OXIDE)
-	_line(Back.MARKS[d.card.what][d.card_worth()],Vector2(58,136),898,_hand,36,PENCIL)
+	_line("IN MASI’S PENCIL",Vector2(59,43),546,_caps,20,OXIDE)
+	var mark: String = Back.MARKS[d.card.what][d.card_worth()]
+	if _lang<3 and Punjabi.LINES.has(mark):
+		_read_line(mark, Vector2(58,90), PENCIL)
+	_line(mark,Vector2(58,139),898,_hand,36,PENCIL)
 	var line := Sketch.new(_ink,445)
 	line.line(58,167,951,164,1.34,Color(OXIDE,0.43))
 	_line("Third door",Vector2(62,242),490,_script,39,INK)
@@ -242,7 +311,7 @@ func _draw_ink() -> void:
 		_line(Punjabi.SIGNS.city[_lang],Vector2(283,352),255,Punjabi.FACES[_lang],34,INK)
 	if d.pencil!="":
 		var ratio := 1.0 if _write==0 else smoothstep(0.03,1.15,_write)
-		_line(Back.ADDED[d.pencil],Vector2(60,439),620,_script,40,OXIDE,ratio)
+		_line(Back.ADDED[d.pencil],Vector2(60,448),620,_script,36,OXIDE,ratio)
 	elif d.reading=="pencil":
 		line.line(61,446,577,446,1.3,Color(OXIDE,0.63))
 

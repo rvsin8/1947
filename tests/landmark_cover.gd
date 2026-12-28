@@ -16,11 +16,16 @@ func run() -> void:
 	var before := FileAccess.get_sha256(Save.path)
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
-	var button := current_scene.find_child("Placesofrefuge", true, false) as Button
-	if not button:
+	while not current_scene.world_ready:
+		await process_frame
+	var visits: Array[Button] = []
+	for item: Button in current_scene.cover.find_children("*", "Button", true, false):
+		if item.text == "Places of refuge":
+			visits.append(item)
+	if visits.size() != 1:
 		finish(false)
 		return
-	button.pressed.emit()
+	visits[0].pressed.emit()
 	for i in 150:
 		await process_frame
 		if current_scene != null and current_scene.name == "LandmarkReview":
@@ -31,6 +36,8 @@ func run() -> void:
 	current_scene.set_menu(true)
 	current_scene.find_child("Returntothecover", true, false).pressed.emit()
 	await scene_changed
+	while not current_scene.world_ready:
+		await process_frame
 	finish(current_scene.cover.can_continue and FileAccess.get_sha256(Save.path) == before)
 
 

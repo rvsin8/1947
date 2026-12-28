@@ -1,17 +1,26 @@
+<!-- From the project research branch, dc977c2. Images link to the source revision. -->
 # Three places of worship in August 1947
-Research register • preliminary • baseline d48d1bd
+This register describes the architectural work on `d48d1bd` through `dc977c2`. The map audit and demonstration clips refer to that version. The current family story also reaches Amritsar.
 
-## Review scope
+## Family route in this branch
+
+Kiran can reach the three places during the family story. From the tea stall in Lahore, follow the lane past the printers’ well. The train clock still runs as you cross Hazuri Bagh. From the Amritsar station sign, keep the train on your right and follow the platform to the iron footbridge. The market is at the bottom of the far stair. The street leads to the bank at Durgiana. Turn right for the causeway. There is an open circuit and a screened centre.
+
+On this walk the engine can leave and the runner can take a copy of the board. A later edit changes only the slate. You can walk all the way back and continue the search for Masi. Pausing and returning to the game keeps the same clock, including on the stairs and on the island.
+
+These links through each city, including the footbridge and the length of the market, are fictional. The old gazetteer gives dimensions for the tank. Street bearings, access and shrine details in 1947 still need review. See the [claim register](../data/historical_claims.json). The earlier studies remain separately selectable under **Places of refuge**.
+
+## Earlier review scope
 
 The optional **Places of refuge** chapter shares a clock across three visits. The existing family route and its timed train remain separate. These are playable architectural studies. The primary sources cited below establish individual features at particular dates. They do not certify every detail for August 1947.
 
 | Landmark | Walkable in this build | Evidence still needed |
 | --- | --- | --- |
-| [Dera Sahib](dera-study.mp4) | Ground hall and passage around the railed platform | A dated plan locating the platform, chambers, staircase and well, plus records of the 1947 fittings and access |
-| [Badshahi Mosque](badshahi-court.mp4) | East steps, gate, court, both sides of the reservoir and [prayer hall](badshahi-study.mp4) | Restoration drawings or site records for 1939–60, including paving levels, side rooms, towers and access restrictions |
-| [Durgiana Mandir](durgiana-study.mp4) | Bank, crossing and lower circuit around the screened centre | A dated bridge survey and construction sequence, including upper-floor access and sanctum boundaries |
+| [Dera Sahib](https://github.com/rvsin8/1947/blob/dc977c2/docs/dera-study.mp4) | Ground hall and passage around the railed platform | A dated plan locating the platform, chambers, staircase and well, plus records of the 1947 fittings and access |
+| [Badshahi Mosque](https://github.com/rvsin8/1947/blob/dc977c2/docs/badshahi-court.mp4) | East steps, gate, court, both sides of the reservoir and [prayer hall](https://github.com/rvsin8/1947/blob/dc977c2/docs/badshahi-study.mp4) | Restoration drawings or site records for 1939–60, including paving levels, side rooms, towers and access restrictions |
+| [Durgiana Mandir](https://github.com/rvsin8/1947/blob/dc977c2/docs/durgiana-study.mp4) | Bank, crossing and lower circuit around the screened centre | A dated bridge survey and construction sequence, including upper-floor access and sanctum boundaries |
 
-The [Lahore walk](lahore-walk.mp4) stays in one scene. The [rail journey](rail-passage.mp4) swaps cities while the child travels. Historical review of the reconstructed spaces, practices and language remains outstanding. See the [claim register](../data/historical_claims.json) and [language review](../data/language_review.md).
+The [Lahore walk](https://github.com/rvsin8/1947/blob/dc977c2/docs/lahore-walk.mp4) stays in one scene. The [rail journey](https://github.com/rvsin8/1947/blob/dc977c2/docs/rail-passage.mp4) swaps cities while the child travels. Historical review of the reconstructed spaces, practices and language remains outstanding. See the [claim register](../data/historical_claims.json) and [language review](../data/language_review.md).
 
 ## Baseline map audit
 
@@ -53,7 +62,7 @@ The following Commons reproductions were inspected directly. Dates and attributi
 * [Dera Sahib, circa 1909](https://commons.wikimedia.org/wiki/File:Photograph_of_Gurdwara_Dera_Sahib_in_Lahore,_India_(now_Pakistan),_circa_1909.jpg). The foreground wall hides the base. Three lower openings line up beneath a smaller three-opening upper pavilion. A tall finial extends well above the dome. Do not use the foreground wall as the plinth datum.
 * [Dera Sahib, colour view labelled 1914](https://commons.wikimedia.org/wiki/File:True-colour_photograph_-_Lahore,_India_(now_Pakistan)._Sikh_Temple_in_1914_(Gurdwara_Dera_Sahib_in_Lahore).jpg). The corner angle reveals a deep projecting cornice, a pierced parapet, small open corner pavilions, panel borders and trees within the enclosure. The sky and dome lose detail in the highlights. Gold colour cannot be sampled reliably. The side is partly obscured.
 
-[Eight-second study](dera-study.mp4) • [model](../scripts/world/landmarks/dera_sahib.gd) • [camera](../tests/landmark_camera.gd)
+[Eight-second study](https://github.com/rvsin8/1947/blob/dc977c2/docs/dera-study.mp4) • [model](../scripts/world/landmarks/dera_sahib.gd) • [camera](../tests/landmark_camera.gd)
 
 The revised study follows the 1914 corner view from the eaves upward. Beneath the projecting cornice is a row of short supports. Above it the parapet has repeated arched openings and dark caps. The upper pavilion has a group of three small openings between two outlying ones under a scalloped eave. The 1909 view corroborates the raised central profile and tall finial. The lower side panels are visible only above the enclosure wall. The model extends their arched borders down to a conjectural sill. It represents the five upper openings as shaded recesses. Their depth, the bracket spacing, the parapet count, and the repetition around the unseen faces are inferred. Neither view establishes the condition of the paint in 1947. The model omits the painted scenes and uses bands of colour for legibility.
 
@@ -85,7 +94,7 @@ The [model](../scripts/world/landmarks/badshahi.gd) uses a local east-facing axi
 
 ### Central ablution reservoir
 
-[Courtyard walkthrough](badshahi-court.mp4). [Latif, Lahore (1892), printed p. 113](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up) places a reservoir for ablutions at the centre of the court. The [scan](https://archive.org/download/McGillLibrary-isl_lahore_DS486L3L31892-22490/isl_lahore_DS486L3L31892/page/n160.jpg) also describes brick paving with black marble prayer borders already in disrepair. His court dimensions of 530 ft north–south and 527 ft east–west convert to 161.54 and 160.63 m. Both are within 0.55 m of the current model.
+[Courtyard walkthrough](https://github.com/rvsin8/1947/blob/dc977c2/docs/badshahi-court.mp4). [Latif, Lahore (1892), printed p. 113](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up) places a reservoir for ablutions at the centre of the court. The [scan](https://archive.org/download/McGillLibrary-isl_lahore_DS486L3L31892-22490/isl_lahore_DS486L3L31892/page/n160.jpg) also describes brick paving with black marble prayer borders already in disrepair. His court dimensions of 530 ft north–south and 527 ft east–west convert to 161.54 and 160.63 m. Both are within 0.55 m of the current model.
 
 The [New World Encyclopedia measurement table](https://www.newworldencyclopedia.org/entry/Badshahi_Mosque) gives a 50 ft square tank, 3 ft deep. We treat this as a clear opening 15.24 m across and a bed 0.9144 m below court level. The 1947 state of repair, precise rim, stone joints and water level remain UNVERIFIED. The filled basin is an interpretation. A boundary stops the player at the coping without blocking sight. The water carrier’s pot remains separate from this facility. The game asks for no ritual action.
 
@@ -93,12 +102,12 @@ The capsule test goes south of the basin, checks all four edges and probes the b
 
 ### Prayer hall ceiling study
 
-[Three upward views from the central bay to a side dome](badshahi-vaults.jpg). The earlier walkthrough predates this revision. Reproduce the views with `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/vault 3 badshahi vaults`.
+[Three upward views from the central bay to a side dome](https://github.com/rvsin8/1947/blob/dc977c2/docs/badshahi-vaults.jpg). The earlier walkthrough predates this revision. Reproduce the views with `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/vault 3 badshahi vaults`.
 
 The [architecture account](https://www.newworldencyclopedia.org/entry/Badshahi_Mosque) distinguishes three double domes, four curved compartments with a central rib under a flat roof, and a flat front aisle with a curved cornice. This secondary description gives no measured interior section or dated condition during restoration. The model places separate inner shells beneath the three exterior domes. Their radii of 9.25 and 7.3 metres, rises of 9.5 and 7 metres above short collars, transverse ribs, circular bands, colours and simplified transitions from rectangular bays are design estimates. The flat aisle has two curved borders. No inscription or restored marble pattern has been inferred. Thin bright seams near the rings remain visible in the software-rendered shadow pass. Check against dated sections and conservation records before treating any of these details as a 1947 finish.
 
 
-[Camera pass](badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
+[Camera pass](https://github.com/rvsin8/1947/blob/dc977c2/docs/badshahi-study.mp4) at 1.4 m eye level, accelerated for review. To regenerate the frames append `badshahi` after the frame count in the camera command. This is a study under neutral light. The free camera moves faster than the child.
 
 Run `godot --headless --fixed-fps 60 --script tests/badshahi_study.gd`. A 0.23 m radius capsule walks from the east apron over a continuous inclined collider beneath 22 treads, through the gate and across the court to 21 m inside the hall. Ten lateral openings receive eye-level ray checks only. Godot 4.7.2 reported a Jolt job pool warning during the accelerated run. No mobile timing is inferred.
 
@@ -108,15 +117,15 @@ The [Shri Durgiana Committee's account](https://www.durgianamandir.in/shri-durgi
 
 [Bridge view](https://commons.wikimedia.org/wiki/File:Bridge_to_the_Durgiana_Temple,_Amritsar.jpg) and [oblique view across the tank](https://commons.wikimedia.org/wiki/File:Durgiana_Temple,_Amritsar.jpg) were inspected as modern comparisons. The raised bank, axial crossing, two tiers of recessed bays and dome above the parapet guide the silhouette only. [Singh and Bassi, Hindustan Times, 7 October 2014](https://www.hindustantimes.com/punjab/durgiana-temple-renovation-work-gains-momentum/story-Y7H3sIE5s8UaHEFF620g1J.html) document planning for substantial changes around the precinct. Do not infer period approaches from the present plaza.
 
-[Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The bank gateway and historical alignment of the station approach remain outstanding. The street in the connected scene is conjectural.
+[Model](../scripts/world/landmarks/durgiana.gd) and [camera pass](https://github.com/rvsin8/1947/blob/dc977c2/docs/durgiana-study.mp4). The 30 m island, 6 m crossing, six bays per side, railing, roof profile, timber-coloured screen and walkable circuit are hypotheses. The screen protects an unresolved area without representing sacred images or asserting a 1947 access rule. The bare upper storey has no stairs. No claim is made for the orientation, finishes, position of side shrines or historical street boundaries. Modern overhead frames, fountains, gilded wall panels and silver doors are excluded pending dating. The tank has a surface only. The bank gateway and historical alignment of the station approach remain outstanding. The street in the connected scene is conjectural.
 
-[View from the bank](durgiana-bank.jpg). The [water shader](../shaders/durgiana_tank.gdshader) uses one plane measuring 164.8968 × 131.6736 m. The ripples, waterline and colour are artistic choices. A reflected sightline intersects a simplified hall and dome. It omits bridge rails, people, trees and surrounding buildings. This replaces 840 small highlight boxes without adding another camera. The fragment cost on phones remains unmeasured. To reproduce the bank view, run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/bank 3 durgiana bank` and inspect frame zero.
+[View from the bank](https://github.com/rvsin8/1947/blob/dc977c2/docs/durgiana-bank.jpg). The [water shader](../shaders/durgiana_tank.gdshader) uses one plane measuring 164.8968 × 131.6736 m. The ripples, waterline and colour are artistic choices. A reflected sightline intersects a simplified hall and dome. It omits bridge rails, people, trees and surrounding buildings. This replaces 840 small highlight boxes without adding another camera. The fragment cost on phones remains unmeasured. To reproduce the bank view, run `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_camera.gd -- /tmp/bank 3 durgiana bank` and inspect frame zero.
 
 Run `godot --headless --fixed-fps 60 --script tests/durgiana_study.gd` for the water dimensions, capsule crossing, complete circuit and return, six checks along the bridge rails and four at the protected centre. The render command takes `durgiana` after the frame count.
 
 ## Places of refuge
 
-![Three approach encounters and the visit menu](landmark-encounters.jpg)
+![Three approach encounters and the visit menu](https://github.com/rvsin8/1947/blob/dc977c2/docs/landmark-encounters.jpg)
 
 Choose **Places of refuge** on the cover. The visits begin on a fictional summer morning. Press Esc, Start or Pause to choose a site, resume or return to the cover. Desktop shortcuts 1, 2 and 3 select Dera Sahib, Badshahi and Durgiana respectively. R returns to the approach. WASD and the mouse work as in the story. Use E or the on-screen Use control near a person. Standalone launch remains available with `godot scenes/landmark_review.tscn` after project import.
 
@@ -137,13 +146,13 @@ Run `godot --headless --fixed-fps 60 --script tests/NAME.gd` with each name belo
 * `landmark_review` switches locations and walks with the child controller.
 * `landmark_encounters` checks early and late dialogue, movement, pause, reunion, one-time rest and persistence across visits.
 * `landmark_cover` enters from the cover, returns and checks Continue and the digest of a temporary save.
-* `landmark_touch` sends simulated taps at 750 × 331. Append `-- narrow` for 640 × 360. Both runs use enlarged touch lettering and check the first dialogue at each site against the top caption, screen limits and innermost action button. The test also checks pause, menu bounds and the journey controls. For rendered evidence run `godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 640x360 --script tests/landmark_touch.gd -- narrow capture` on Linux. The three PNGs go to /tmp. See [Dera Sahib](touch-review/visit-0.png), [Badshahi](touch-review/visit-1.png) and [Durgiana](touch-review/visit-2.png). These Godot 4.8 software renders show the revised contrast and lettering after the earlier browser review. Physical phone performance and daylight readability remain untested.
+* `landmark_touch` sends simulated taps at 750 × 331. Append `-- narrow` for 640 × 360. Both runs use enlarged touch lettering and check the first dialogue at each site against the top caption, screen limits and innermost action button. The test also checks pause, menu bounds and the journey controls. For rendered evidence run `godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 640x360 --script tests/landmark_touch.gd -- narrow capture` on Linux. The three PNGs go to /tmp. See [Dera Sahib](https://github.com/rvsin8/1947/blob/dc977c2/docs/touch-review/visit-0.png), [Badshahi](https://github.com/rvsin8/1947/blob/dc977c2/docs/touch-review/visit-1.png) and [Durgiana](https://github.com/rvsin8/1947/blob/dc977c2/docs/touch-review/visit-2.png). These Godot 4.8 software renders show the revised contrast and lettering after the earlier browser review. Physical phone performance and daylight readability remain untested.
 
 Checks run in Godot 4.7.2. Accelerated tests sometimes emit a Jolt job pool warning. The cover test also reported an ObjectDB instance at shutdown. Physical mobile frame times and final fidelity remain unverified. See the deployment notes below.
 
 ## Walking from Dera Sahib to Badshahi Mosque
 
-[Accelerated camera pass](lahore-walk.mp4) · [Scene](../scripts/world/landmarks/lahore.gd) · [Walking test](../tests/lahore_walk.gd)
+[Accelerated camera pass](https://github.com/rvsin8/1947/blob/dc977c2/docs/lahore-walk.mp4) · [Scene](../scripts/world/landmarks/lahore.gd) · [Walking test](../tests/lahore_walk.gd)
 
 At Dera Sahib, face the three arches and pass through the central opening. Walk around the marble railing and continue through the far side to the lane between two brick bands. Turn left and follow the lane toward the garden. Turn right at the white pavilion, ascend its steps and pass through. The east gate of the mosque is straight ahead. Beyond the gate, walk around either side of the central reservoir to the prayer hall. The reverse walk uses the same ground and stairs. Both encounters share the Lahore clock. An early departure may therefore lead to a late greeting.
 
@@ -163,7 +172,7 @@ Run `godot --headless --fixed-fps 60 --script tests/lahore_walk.gd` to walk both
 
 ## Railway passage between the two cities
 
-[Review film](rail-passage.mp4) · [Carriage and track](../scripts/world/landmarks/passage.gd) · [Amritsar approach](../scripts/world/landmarks/amritsar.gd)
+[Review film](https://github.com/rvsin8/1947/blob/dc977c2/docs/rail-passage.mp4) · [Carriage and track](../scripts/world/landmarks/passage.gd) · [Amritsar approach](../scripts/world/landmarks/amritsar.gd)
 
 From the mosque steps face the fort, walk to the white pavilion and turn right. The cart waits under a tree south of the pavilion. At the temple, face the bridge from the bank, turn left and follow the street away from the water. Approach the two-wheeled cart and press E or Use. Press again to accept, or walk away to cancel. During the ride look around, pause, or press Use to skip to arrival. At Amritsar head toward the water, turn right along the bank and cross the bridge. In Lahore walk straight from the cart toward the pavilion.
 
@@ -184,7 +193,7 @@ Macfarquhar, [Amritsar District, section G, p. 175, paragraph 2](https://archive
 | Chheharta | 82 |
 | Amritsar | 120 |
 
-These positions are for readability from the window. The [four window views](district-stations.jpg) and rail film show the physical boards without the live passing captions because the capture script suspends normal physics updates. During play the nearest station name appears in the lower caption between the first and last boards. The second track extends through the short scene to avoid an artificial dead end. The model uses the existing 1.676 m rail centre spacing within a track and an estimated 5.1 m between track axes. The platforms, signs, telegraph lines, benches and baskets are reconstruction choices.
+These positions are for readability from the window. The [four window views](https://github.com/rvsin8/1947/blob/dc977c2/docs/district-stations.jpg) and rail film show the physical boards without the live passing captions because the capture script suspends normal physics updates. During play the nearest station name appears in the lower caption between the first and last boards. The second track extends through the short scene to avoid an artificial dead end. The model uses the existing 1.676 m rail centre spacing within a track and an estimated 5.1 m between track axes. The platforms, signs, telegraph lines, benches and baskets are reconstruction choices.
 
 The University of Texas [Army Map Service NH 43-2, Lahore, recto](https://maps.lib.utexas.edu/maps/ams/india/nh-43-02a.jpg) shows paired cross-ticks on the Lahore approach, consistent with the multiple-track legend. The lower margin dates compilation to 1955 from Survey of India one-inch sheets of 1937–43 and half-inch sheets of 1921–43. The map also carries a 1956 notice. Use it only as a later comparison. The [verso, Amritsar and Vicinity, approximately 1:25,000](https://maps.lib.utexas.edu/maps/ams/india/nh-43-02b.jpg) shows the goods shed, Gobind Garh Fort, Hathi Gate and Lohgarh Gate but does not resolve the island crossing. The [1930 Mahan Kosh map](https://commons.wikimedia.org/wiki/File:Map_of_Amritsar_with_the_locations_of_Sikh_sites_labelled,_as_published_in_the_Mahan_Kosh_(1930).jpg) focuses on Sikh sites in the old city. Neither is a basis for asserting a surveyed bridge angle or placing a modern national boundary in the scene.
 
@@ -192,7 +201,7 @@ The University of Texas [Army Map Service NH 43-2, Lahore, recto](https://maps.l
 
 A. Macfarquhar, *Punjab District Gazetteers, Amritsar District*, [preface, July 1947](https://archive.org/details/dli.csl.2859/page/n1/mode/1up), explains that the manuscript retained conditions from the wartime settlement. This is a later printing of an earlier account. [Page 176](https://archive.org/details/dli.csl.2859/page/n186/mode/1up) describes the Lahore railway link. [Page 243, Electric lighting](https://archive.org/details/dli.csl.2859/page/n253/mode/1up) records more than 6,500 electric streetlights and service extending to the outer municipal area. The [scanned page](https://archive.org/download/dli.csl.2859/2859/page/n253.jpg) establishes the citywide technology. It cannot locate individual poles, establish uninterrupted service during Partition, or date lighting inside the temple precinct. I found no bridge bearing in this account.
 
-[Same street at 08:00, 18:00 and 20:00](amritsar-light.jpg). Three wood poles, suspended wires, bracket lamps and their spacing are interpretive. The lights follow estimated solar elevation, without implying a historical switching schedule. The sky and indirect illumination now change during visits and rail travel. This model uses an approximate summer declination and a noon-centred solar day. It does not reproduce a specific civil sunset. Run `godot --headless --script tests/landmark_lighting.gd` to check morning, evening, night and next morning. To generate the four images on Linux use `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_lighting.gd -- capture`. The captures use software rendering in Godot 4.8.
+[Same street at 08:00, 18:00 and 20:00](https://github.com/rvsin8/1947/blob/dc977c2/docs/amritsar-light.jpg). Three wood poles, suspended wires, bracket lamps and their spacing are interpretive. The lights follow estimated solar elevation, without implying a historical switching schedule. The sky and indirect illumination now change during visits and rail travel. This model uses an approximate summer declination and a noon-centred solar day. It does not reproduce a specific civil sunset. Run `godot --headless --script tests/landmark_lighting.gd` to check morning, evening, night and next morning. To generate the four images on Linux use `godot --rendering-method gl_compatibility --resolution 960x540 --script tests/landmark_lighting.gd -- capture`. The captures use software rendering in Godot 4.8.
 
 Modern [Lahore Junction](https://en.wikipedia.org/wiki/Lahore_Junction_railway_station) and [Amritsar Junction](https://en.wikipedia.org/wiki/Amritsar_Junction_railway_station) coordinates give about 51 km straight-line distance. The [committee’s account](https://www.durgianamandir.in/shri-durgiana-temple) places the shrine half a kilometre from the station. With Amritsar Junction at 31.63278° N, 74.86722° E, the [rounded map pin](https://en.wikipedia.org/wiki/Durgiana_Temple) at 31.64° N, 74.86° E falls about 1,055 m away. [Wikidata Q5316436, P625](https://www.wikidata.org/wiki/Q5316436#P625) gives 31.62723° N, 74.86741° E, about 617 m away. That statement has no supporting reference and coarse precision. Neither point establishes the orientation of the 1947 bridge. The short street is an interpretive approach and does not fix the station at the edge of the tank.
 
@@ -206,7 +215,7 @@ Run `godot --headless --fixed-fps 60 --script tests/landmark_rail.gd` to test bo
 
 The first browser review below covers Netlify deployment `6b2f3bd5ab6ca045c07b5828` of the [game](https://rvsin8-punjab-1947.netlify.app/). Release branch commit `5589c6b` documents the export. The production page returned HTTP 200 with `X-Robots-Tag: noindex` and `X-Content-Type-Options: nosniff`. Byte comparisons against the local export passed for `index.js`, `index.wasm.gz` and `index.pck.gz`.
 
-Godot 4.8 stable, Compatibility renderer, reduced web assets. Geography, landmark review, touch, encounters, rail, Lahore walk and cover tests passed headlessly. Chromium ran the exported WebGL build locally at 844 × 390 with software rendering. From the cover, keyboard navigation opened [Dera Sahib](browser-review/qa47-dera.png), then the visit shortcuts opened [Badshahi Mosque](browser-review/qa47-mosque.png) and [Durgiana Mandir](browser-review/qa47-mandir.png). Escape opened the [visit menu](browser-review/qa47-menu.png).
+Godot 4.8 stable, Compatibility renderer, reduced web assets. Geography, landmark review, touch, encounters, rail, Lahore walk and cover tests passed headlessly. Chromium ran the exported WebGL build locally at 844 × 390 with software rendering. From the cover, keyboard navigation opened [Dera Sahib](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/qa47-dera.png), then the visit shortcuts opened [Badshahi Mosque](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/qa47-mosque.png) and [Durgiana Mandir](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/qa47-mandir.png). Escape opened the [visit menu](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/qa47-menu.png).
 
 These captures establish browser rendering and navigation. The small text and bright paving warrant on-device review. Software rendering and synthetic touch input cannot establish sustained phone frame rates, thermal behaviour or legibility in daylight. Architectural evidence limits remain as described above.
 
@@ -222,11 +231,11 @@ Each row shows total frames divided by their total elapsed time, the nearest-ran
 
 For a physical device comparison record the model, OS, browser, power mode and displayed resolution and scale. Save a screenshot of all six rows. Repeat after ten minutes of active play, keeping settings and orientation fixed. Check touch responsiveness separately during a full visit and train journey. Desktop software rendering and browser emulation cannot establish sustained handset frame rates, heat or battery use.
 
-[Chromium software-renderer check](browser-review/frame-test.png). At 640 × 360, 100% 3D scale and touch enabled, SwiftShader produced only 1–10 measured intervals per view, with reported rates of 0.2–1.7 fps. All six views reached the report without browser errors. This is a functional check of the test and a poor result for this renderer. It is insufficient for a mobile performance verdict.
+[Chromium software-renderer check](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/frame-test.png). At 640 × 360, 100% 3D scale and touch enabled, SwiftShader produced only 1–10 measured intervals per view, with reported rates of 0.2–1.7 fps. All six views reached the report without browser errors. This is a functional check of the test and a poor result for this renderer. It is insufficient for a mobile performance verdict.
 
 ### Submission counts at the camera midpoints
 
-[Six paired views](landmark-culling.jpg), baseline on the left and revised on the right. Reproduce with Godot 4.8, Compatibility, Mesa llvmpipe, the reduced web assets and a 640 × 360 window using `godot --rendering-method gl_compatibility --resolution 640x360 --script tests/landmark_render.gd -- /tmp/view`. This diagnostic starts the review scene directly and skips the cover settings. Read the viewport counters after four frames per view. The columns below show before → after. The Compatibility driver reported zero shadow draw calls throughout, so only visible draw calls are tabulated.
+[Six paired views](https://github.com/rvsin8/1947/blob/dc977c2/docs/landmark-culling.jpg), baseline on the left and revised on the right. Reproduce with Godot 4.8, Compatibility, Mesa llvmpipe, the reduced web assets and a 640 × 360 window using `godot --rendering-method gl_compatibility --resolution 640x360 --script tests/landmark_render.gd -- /tmp/view`. This diagnostic starts the review scene directly and skips the cover settings. Read the viewport counters after four frames per view. The columns below show before → after. The Compatibility driver reported zero shadow draw calls throughout, so only visible draw calls are tabulated.
 
 | View | Visible primitives | Shadow primitives | Visible draw calls |
 | --- | ---: | ---: | ---: |
@@ -239,7 +248,7 @@ For a physical device comparison record the model, OS, browser, power mode and d
 
 The earlier mosque was one mesh spanning the hall, court and gateway. Smaller bounds now let the renderer omit individual sections outside a camera or shadow frustum. The island crossing, railings and shrine have separate bounds. In Lahore the garden, fort edge and pavilion are separate, with groups of nearby trees sharing instances. OpenGL and mobile use two shadow cascades over 44 m. This trades distant shadow coverage and some extra visible draw calls for fewer shadow submissions. Geometry counts cannot predict frame time by themselves.
 
-[Repeat browser run after splitting the meshes](browser-review/frame-after.png). Chromium with SwiftShader at 640 × 360 and 100% 3D scale returned 0.4–2.6 fps. The six passes had 1, 2, 9, 10, 16 and 8 measured intervals. All remain below the reporting threshold for a percentile. Neither run supports a reliable speed comparison or a claim of playable performance on phones.
+[Repeat browser run after splitting the meshes](https://github.com/rvsin8/1947/blob/dc977c2/docs/browser-review/frame-after.png). Chromium with SwiftShader at 640 × 360 and 100% 3D scale returned 0.4–2.6 fps. The six passes had 1, 2, 9, 10, 16 and 8 measured intervals. All remain below the reporting threshold for a percentile. Neither run supports a reliable speed comparison or a claim of playable performance on phones.
 
 ## Clean regression run
 

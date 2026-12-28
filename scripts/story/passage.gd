@@ -17,6 +17,10 @@ const Station := preload("res://scripts/world/rail/station.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Words := preload("res://scripts/story/passage_text.gd")
 const Company := preload("res://scripts/story/company.gd")
+const BY_THE_WAY := {
+	"seam":Words.IN_CAR, "wheel":Words.WELL, "orchard":Words.MANGO,
+	"canal":Words.CANAL, "child":Words.CHALK,
+}
 const AISLE := Rect2(-23.53,-1.08,10.72,0.88)
 
 var story: Node
@@ -95,7 +99,8 @@ func play() -> void:
 	_tick(0.0)
 	story.ticked.connect(_tick)
 	if not shared:
-		story.hud.lids.move_to(0.0,1.89)
+		# Don't run out the remaining words behind closed eyelids.
+		story.hud.lids.move_to(0.0,1.89 if road.voice == "" else 0.0)
 	story._free()
 	story.hud.plate("THE LINE EAST   ·   13 AUGUST 1947" if j.by_rail() else "THE CART ROAD   ·   SEPTEMBER 1947")
 	checkpoint()
@@ -103,13 +108,20 @@ func play() -> void:
 		_carry_scrap()
 	if "start" not in road.seen:
 		road.seen.append("start")
-		await story.wait(1.13)
+		road.at_line("opening")
+		checkpoint()
+	if road.voice == "opening":
+		await story.wait(maxf(0.,1.13-road.elapsed_line))
+		road.at_line("start")
+	if road.voice == "start":
 		if road.apart and j.route in ["five","four"]:
-			await story.say([["father","Your mother is in the next carriage."],["child","When we get off, don't walk any faster than me."]])
+			await _read("start",[["father","Your mother is in the next carriage."],["child","When we get off, don't walk any faster than me."]])
 		else:
-			await story.say(Words.RAIL[j.route] if j.by_rail() else Words.WALK[j.route])
-	if road.offer == "invited":
+			await _read("start", Words.RAIL[j.route] if j.by_rail() else Words.WALK[j.route])
+	if road.voice in ["request","answer","acknowledge","echo"] or road.offer=="invited":
 		await _naseem()
+	elif road.voice in BY_THE_WAY:
+		await _visit(road.voice)
 	_listen()
 	await story.until(func() -> bool: return _going_down)
 	story.spots.clear()
@@ -323,12 +335,12 @@ func _listen() -> void:
 			story.add_spot("down"+id,"step down in Amritsar",_seats[id],func() -> void:
 				_doing = id
 				_going_down = true).reaching(1.82).only(func() -> bool: return not _busy and road.time>=Road.END)
-		_contour("seam","listen to the brass bowls",train.basket,Words.IN_CAR,2.62)
+		_contour("seam","listen to the brass bowls",train.basket,2.62)
 	else:
-		_contour("wheel","stand by the water wheel",Country.WELL+Vector3.UP*1.15,Words.WELL,3.69)
-		_contour("orchard","ask about the fruit",Country.ORCHARD+Vector3.UP*0.73,Words.MANGO,3.17)
-		_contour("canal","lean on the stone rail",Country.BRIDGE+Vector3.UP*0.7,Words.CANAL,2.88)
-		_contour("child","see what the children are selling",Vector3(357.46,0.2,40.0),Words.CHALK,2.87)
+		_contour("wheel","stand by the water wheel",Country.WELL+Vector3.UP*1.15,3.69)
+		_contour("orchard","ask about the fruit",Country.ORCHARD+Vector3.UP*0.73,3.17)
+		_contour("canal","lean on the stone rail",Country.BRIDGE+Vector3.UP*0.7,2.88)
+		_contour("child","see what the children are selling",Vector3(357.46,0.2,40.0),2.87)
 	if road.scrap=="kept":
 		_offer_scrap()
 
@@ -341,37 +353,64 @@ func _reachable() -> bool:
 	return road.time < Road.CART_LEAVES
 
 
-func _contour(id: String, label: String, where: Variant, words: Array, reach: float) -> void:
-	story.add_spot(id,label,where,func() -> void:
-		_busy = true
+func _contour(id: String, label: String, where: Variant, reach: float) -> void:
+	story.add_spot(id,label,where,_visit.bind(id)).reaching(reach).only(
+		func() -> bool: return not _busy and not id in road.seen)
+
+
+func _visit(id: String) -> void:
+	_busy = true
+	if not id in road.seen:
 		road.seen.append(id)
+	story.hud.aim("")
+	_aim = ""
+	await _read(id,BY_THE_WAY[id],true)
+	_busy = false
+	_directions()
+
+
+## The journey keeps going during the conversation. On Continue the
+## listener only owes the unread part of the current line.
+func _read(scene: String, lines: Array, freeze := false) -> void:
+	var could := child.can_move
+	if freeze:
+		child.can_move = false
+	story.speaking = true
+	if road.voice != scene or road.line >= lines.size():
+		road.at_line(scene)
+	for n in range(road.line,lines.size()):
+		if road.line != n:
+			road.at_line(scene,n)
 		checkpoint()
-		story.hud.aim("")
-		_aim = ""
-		await story.say(words,true)
-		_busy = false
-		_directions()).reaching(reach).only(func() -> bool: return not _busy and not id in road.seen)
+		await story._say_one(lines[n],Callable(),road.elapsed_line)
+	road.at_line("")
+	story.speaking = false
+	if freeze:
+		child.can_move = could
+	checkpoint()
 
 
 func _naseem() -> void:
 	_busy = true
-	road.offer = "invited"
 	_aim = ""
 	story.hud.aim("")
-	checkpoint()
-	# Once she has pressed the corner into Kiran’s hand the encounter is
-	# hers. A player who reads slowly can always finish the conversation.
-	await story.say(Words.ASK,true)
-	road.offer = await story.ask(Words.NAME)
-	if road.offer != "declined":
-		road.scrap = "kept"
-		_carry_scrap()
-		_offer_scrap()
-		story.sounds.play("cloth")
-	checkpoint()
-	await story.say(Words.ANS[road.offer])
-	if j.by_rail() and road.offer=="known":
-		await story.say(Words.ECHO)
+	if road.offer == "" or road.offer == "invited":
+		road.offer = "invited"
+		if road.voice != "answer":
+			await _read("request",Words.ASK,true)
+			road.at_line("answer")
+			checkpoint()
+		road.offer = await story.ask(Words.NAME)
+		if road.offer != "declined":
+			road.scrap = "kept"
+			_carry_scrap()
+			_offer_scrap()
+			story.sounds.play("cloth")
+		road.at_line("acknowledge")
+	if road.voice == "acknowledge":
+		await _read("acknowledge",Words.ANS[road.offer])
+	if j.by_rail() and road.offer == "known":
+		await _read("echo",Words.ECHO)
 	story.look_ahead()
 	_busy = false
 	_directions()

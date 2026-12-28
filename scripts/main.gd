@@ -62,6 +62,8 @@ func _ready() -> void:
 	Settings.apply(get_window())
 	Lettering.fit_to(get_window())
 	get_window().size_changed.connect(func() -> void:
+		if Controls.in_browser:
+			Settings.apply_render_scale(get_window())
 		Lettering.fit_to(get_window())
 		_watch_corner())
 	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
@@ -436,10 +438,6 @@ func touch_prompt() -> bool:
 
 
 func _exit_tree() -> void:
-	_clear_web_frame()
-
-
-func _clear_web_frame() -> void:
 	if _web_frames != null:
 		RenderingServer.frame_post_draw.disconnect(_frame_submitted)
 		_web_frames.clear()

@@ -143,11 +143,9 @@ static func apply(window: Window) -> void:
 	# OpenGL knows neither of these two finer tools.
 	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 and not on_opengl() else Viewport.SCREEN_SPACE_AA_DISABLED
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if picture == 0 or on_opengl() else Viewport.SCALING_3D_MODE_FSR
-	window.scaling_3d_scale = SHARES[_share()]
+	apply_render_scale(window)
 	if Controls.in_browser:
 		window.msaa_3d = Viewport.MSAA_DISABLED
-		# The UI keeps its native resolution while the 3D image stays within budget.
-		window.scaling_3d_scale = minf(window.scaling_3d_scale, minf(1.0, 640.0 / maxf(window.size.x, 1.0)))
 	RenderingServer.global_shader_parameter_set("brightness", brightness)
 	RenderingServer.global_shader_parameter_set("lost_darks", 0.027 if on_opengl() and _share() > 0 else 0.0)
 	# People have simpler shapes for further away. The lightest picture changes over to them sooner.
@@ -161,6 +159,15 @@ static func apply(window: Window) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(smooth)
 	for light: Node in window.get_tree().get_nodes_in_group(SHADOWS):
 		fit_shadows(light as Light3D)
+
+
+## The interface stays at display resolution. Recalculate the 3D budget after rotation.
+static func apply_render_scale(window: Window) -> void:
+	var scale_3d := SHARES[_share()]
+	if Controls.in_browser:
+		var longest_side := maxi(window.size.x, window.size.y)
+		scale_3d = minf(scale_3d, 640.0 / maxi(longest_side, 1))
+	window.scaling_3d_scale = scale_3d
 
 
 ## Every light that throws shadows gets them through here and joins the group SHADOWS, so that it

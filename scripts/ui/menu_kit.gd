@@ -34,7 +34,7 @@ static func button(text: String, chosen: Callable, size := 24) -> Button:
 
 static func _face(strength: float, marked: bool) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.36, 0.26, 0.17, strength)
+	style.bg_color = Color(Color("605d54"), strength)
 	style.border_color = Lettering.GOLD
 	style.border_width_left = 3 if marked else 0
 	style.content_margin_left = 14
@@ -79,10 +79,10 @@ static func panel(padding := 18) -> PanelContainer:
 
 static func frame(padding: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.105, 0.085, 0.070, 0.90)
-	style.border_color = Color(Lettering.PLATE_EDGE, 0.7)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
+	style.bg_color = Color("24282bf0")
+	style.border_color = Color(Lettering.PLATE_EDGE, 0.8)
+	style.border_width_top = 2
+	style.border_width_bottom = 1
 	style.set_content_margin_all(padding)
 	return style
 

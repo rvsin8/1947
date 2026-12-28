@@ -12,7 +12,7 @@ const CREAM := Color(0.95, 0.91, 0.82)
 const GOLD := Color(0.89, 0.81, 0.64)
 const PLATE := Color(0.205, 0.160, 0.122, 0.95)
 const PLATE_EDGE := Color(0.70, 0.59, 0.42)
-const BOX := Color(0.105, 0.085, 0.070, 0.80)
+const BOX := Color("18232de0")
 
 ## How much larger small lettering is set on the small screen of a telephone.
 static var grow := 1.0
@@ -132,7 +132,7 @@ static func box(size: int) -> StyleBoxFlat:
 static func box_for(size: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = BOX
-	style.set_corner_radius_all(roundi(size * 0.28))
+	style.set_corner_radius_all(2)
 	style.content_margin_left = size * 0.50
 	style.content_margin_right = size * 0.50
 	style.content_margin_top = size * 0.14
@@ -143,15 +143,12 @@ static func box_for(size: int) -> StyleBoxFlat:
 ## A plate for a date and place, meant to stand against the left edge of what it is added to.
 static func plate(text: String) -> PanelContainer:
 	var box := StyleBoxFlat.new()
-	box.bg_color = PLATE
+	box.bg_color = Color("24282bf0")
 	box.border_color = PLATE_EDGE
-	box.set_border_width_all(2)
-	box.border_width_left = 0
-	box.corner_radius_top_right = 6
-	box.corner_radius_bottom_right = 6
-	box.shadow_color = Color(0, 0, 0, 0.30)
-	box.shadow_size = 3
-	box.shadow_offset = Vector2(1, 2)
+	box.border_width_bottom = 1
+	box.border_width_left = 3
+	box.corner_radius_top_right = 2
+	box.corner_radius_bottom_right = 2
 	box.content_margin_left = 18.0
 	box.content_margin_right = 11.0
 	box.content_margin_top = 3.0

@@ -248,7 +248,7 @@ func _process(delta: float) -> void:
 		spoken = ""
 
 	_aim_fresh = maxf(_aim_fresh - delta, 0.0)
-	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.62, minf(delta * 3.0, 1.0))
+	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.86, minf(delta * 3.0, 1.0))
 
 	if _pad != Controls.pad:
 		_pad = Controls.pad

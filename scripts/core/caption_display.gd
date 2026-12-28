@@ -43,7 +43,7 @@ func _ready() -> void:
 	_label.name = "CaptionLabel"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 1)
+	column.add_theme_constant_override("separation", 4)
 	_box.add_child(column)
 	_punjabi = Label.new()
 	_punjabi.name = "Punjabi"
@@ -73,7 +73,10 @@ func set_size_now(pixels: int) -> void:
 	if _label == null:
 		return
 	_label.add_theme_font_size_override("font_size", _pixels())
-	_box.add_theme_stylebox_override("panel", Lettering.box_for(_pixels()))
+	var backing := Lettering.box_for(_pixels())
+	backing.content_margin_top = _pixels() * 0.24
+	backing.content_margin_bottom = _pixels() * 0.28
+	_box.add_theme_stylebox_override("panel", backing)
 	_place()
 
 

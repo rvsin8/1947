@@ -40,6 +40,7 @@ var _root: Control
 var _cloth: ColorRect
 var _side: PanelContainer
 var _wide := PAGE
+var _thread: Control
 var _paint: ShaderMaterial
 var _marks: Array[Button] = []
 var _page: VBoxContainer
@@ -70,6 +71,11 @@ func _ready() -> void:
 	_paint.set_shader_parameter("tied_tex", TIED)
 	_cloth.material = _paint
 	_root.add_child(_cloth)
+	_thread = Control.new()
+	_thread.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thread.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_thread.draw.connect(_draw_thread)
+	_cloth.add_child(_thread)
 	for i in Handkerchief.CORNERS:
 		var b := MenuKit.button("", func() -> void: _choose(i), 19)
 		b.name = "Corner%d" % i
@@ -167,6 +173,7 @@ func _choose(what: Variant) -> void:
 	if typeof(what) == typeof(_chosen) and what == _chosen:
 		return
 	_chosen = what
+	_thread.queue_redraw()
 	_draw_page()
 	_draw_keys()
 
@@ -181,9 +188,25 @@ func chosen_fact() -> String:
 
 # ---------------------------------------------------------------- drawing
 
+## A short running stitch joins the selected corner to its caption.
+func _draw_thread() -> void:
+	if not _chosen is int:
+		return
+	var corner: int = _chosen
+	var stitch := _cloth.size.y / CLOTH
+	var at := _cloth.size * KNOTS[corner]
+	var direction := Vector2.DOWN if corner < 2 else Vector2.UP
+	for step in 3:
+		var start := at + direction * (28.0 + step * 9.0) * stitch
+		var end := start + direction * 5.0 * stitch
+		_thread.draw_line(start, end, Color("f4e3bd"), 4.5 * stitch, true)
+		_thread.draw_line(start, end, Color("743d30"), 2.2 * stitch, true)
+
+
 func _draw_all() -> void:
 	if not is_node_ready():
 		return
+	_thread.queue_redraw()
 	for i in Handkerchief.CORNERS:
 		var c := knots.corners[i]
 		_paint.set_shader_parameter("tied_%d" % i, 0.0 if c == Handkerchief.EMPTY else 1.0)

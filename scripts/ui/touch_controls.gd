@@ -28,6 +28,7 @@ const NOBODY := -1
 
 var game: Node  # main.gd
 
+var _face := Lettering.sans(560)
 var _sheet: Control
 var _walker := NOBODY
 var _looker := NOBODY
@@ -205,7 +206,6 @@ func _draw_all() -> void:
 	_ring(middle, REACH * g, Color(Lettering.CREAM, 0.40 if walking else 0.22), 0.16)
 	var knob := middle + (_thumb - _from).limit_length(HURRY_FROM * g) if walking else middle
 	_sheet.draw_circle(knob, 25.0 * g, Color(Lettering.CREAM, 0.42 if walking else 0.18), true, -1.0, true)
-	var face := Lettering.sans(560)
 	for b: Array in BUTTONS:
 		if not is_offered(b[0]):
 			continue
@@ -213,10 +213,10 @@ func _draw_all() -> void:
 		var held: bool = b[0] in _held.values()
 		var lit := is_lit(b[0])
 		var color := Lettering.GOLD if lit or held else Lettering.CREAM
-		_ring(at, b[4] * g, Color(color, 0.95 if lit or held else 0.45), 0.72 if held else 0.46)
+		_ring(at, b[4] * g, Color(color, 0.95 if lit or held else 0.45), 0.80 if held else 0.58)
 		var size := roundi((21.0 if b[4] > 50.0 else 17.0) * g)
-		var wide := face.get_string_size(b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		_sheet.draw_string(face, at + Vector2(-wide * 0.5, size * 0.34), b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(color, 1.0 if lit or held else 0.85))
+		var wide := _face.get_string_size(b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		_sheet.draw_string(_face, at + Vector2(-wide * 0.5, size * 0.34), b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(color, 1.0 if lit or held else 0.95))
 
 
 func _ring(at: Vector2, radius: float, edge: Color, dark: float) -> void:

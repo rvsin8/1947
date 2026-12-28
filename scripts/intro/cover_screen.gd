@@ -53,8 +53,8 @@ func _ready() -> void:
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_picture)
 
-	_title = Lettering.label("PUNJAB, 1947", Lettering.serif(560, 7), 88, Color("17263f"))
-	_subtitle = Lettering.label("The Crossing", Lettering.serif(560, 2), 40, Color("8a3524"))
+	_title = Lettering.label("PUNJAB, 1947", Lettering.serif(530, 4), 80, Color("17263f"))
+	_subtitle = Lettering.label("The Crossing", Lettering.serif(480, 1), 38, Color("8a3524"))
 	for l: Label in [_title, _subtitle]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(l)
@@ -162,13 +162,19 @@ func _embroider() -> void:
 func _ink(item: Button) -> void:
 	item.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item.custom_minimum_size.x = 280
-	item.add_theme_font_override("font", Lettering.serif(570, 0))
-	item.add_theme_font_size_override("font_size", Lettering.grown(27))
+	var primary := item == _first
+	item.add_theme_font_override("font", Lettering.serif(610, 0) if primary else Lettering.sans(510))
+	item.custom_minimum_size.y = Lettering.grown(43)
+	item.add_theme_font_size_override("font_size", Lettering.grown(26 if primary else 23))
 	for state: String in ["normal", "focus", "hover", "hover_pressed", "pressed"]:
 		var colour := "font_color" if state == "normal" else "font_" + state + "_color"
-		item.add_theme_color_override(colour, Color("17263f") if state == "normal" else Color("fff0d1"))
+		item.add_theme_color_override(colour, Color("17263f"))
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color.TRANSPARENT if state == "normal" else Color("8a3524")
+		style.bg_color = Color.TRANSPARENT if state == "normal" else Color("f5e1bdc8")
+		style.border_color = Color("853e31")
+		if state != "normal":
+			style.border_width_left = 4
+			style.border_width_bottom = 2
 		style.set_content_margin_all(5)
 		style.content_margin_left = 16
 		style.content_margin_right = 16
@@ -300,4 +306,4 @@ func _frame() -> void:
 		l.size.x = w
 	var high := minf(size.y * 0.13, _menu.position.y - 156.0)
 	_title.position.y = maxf(2.0, high)
-	_subtitle.position.y = _title.position.y + 100.0
+	_subtitle.position.y = _title.position.y + 87.0

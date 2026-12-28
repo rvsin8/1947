@@ -57,6 +57,8 @@ static func of(kind: String) -> Material:
 		match kind:
 			"trodden", "swept", "open_ground", "drain_water":
 				m = _trodden(kind)
+			"enamel":
+				m = _with(preload("res://shaders/boiler.gdshader"),{})
 			"painted":
 				m = _with(PaintedShader, {"wood_tex": MATERIALS + "wood.webp", "wood_normal": MATERIALS + "wood_normal.jpg"})
 			"lattice":

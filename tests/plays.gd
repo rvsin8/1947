@@ -113,11 +113,20 @@ func show(id: String) -> void:
 ## Play the new tea service, then return to the radio without skipping either interaction.
 func first_tea(curious := true) -> void:
 	await r.go([Vector2(2.0, 1.08)])
+	var plate: Node = main.story.find_child("SistersTray",true,false)
+	if plate == null or not plate.has_node("phulkari") or not plate.has_node("brassware"):
+		r.trouble("the little shop has no embroidered cloth or tray")
+		return
+	var metal: ShaderMaterial = plate.get_node("brassware").material_override
+	if metal.get_shader_parameter("served") != 0:
+		r.trouble("the tray should begin with three cups")
 	await r.use("shop_game")
 	await r.until(func() -> bool: return main.hud.aim_text.begins_with("Who pays"), 50.0, "the sisters play shop")
 	await r.go([Vector2(2.50, -0.36)])
 	for who: String in (["mother", "father", "grandfather"] if curious else ["grandfather", "mother", "father"]):
 		await r.until(func() -> bool: return not main.story.speaking and main.story.spots.any(func(spot: RefCounted) -> bool: return spot.id == "serve_" + who), 42.0, "ready for the next cup")
+		if metal.get_shader_parameter("served") != main.story.doings.tea.size()+1:
+			r.trouble("an empty place on the tray should remain where the cup came from")
 		await r.use("serve_" + who, 40.0)
 	await answer("three" if curious else "one", 55.0)
 	await r.until(func() -> bool: return not main.story.speaking, 20.0, "back to the radio")

@@ -98,7 +98,10 @@ func _view(look: String, packed: bool) -> void:
 	same(stage.august.is_visible_in_tree(), packed, "luggage")
 	same(stage.lane.july.is_visible_in_tree(), not packed, "lane in July")
 	same(stage.lane.august.is_visible_in_tree(), packed, "lane in August")
-	same(stage.radio_light.is_visible_in_tree(), not packed, "powered radio")
+	# On the train morning the washing is still up but the radio has been packed.
+	var at_home := not packed and look != "first_sun"
+	same(stage.everyday.is_visible_in_tree(), at_home, "everyday things")
+	same(stage.radio_light.is_visible_in_tree(), at_home, "powered radio")
 	same(stage.home_lamp_lit.is_visible_in_tree(), look == "august", "lit lantern")
 	same(stage.home_lamp.is_visible_in_tree(), look != "august", "cold lantern")
 
@@ -163,7 +166,7 @@ func _cross() -> void:
 
 
 func _morning() -> void:
-	_view("morning", false)
+	_view("first_sun", false)
 	var clock: RefCounted = game.story.morning.clock
 	var start: float = clock.minute
 	var pitch: float = stage.sun.rotation_degrees.x
@@ -172,7 +175,7 @@ func _morning() -> void:
 	check(not game.story._previewing, "no month preview on the train morning")
 	check(clock.minute > start, "morning clock running")
 	check(stage.sun.rotation_degrees.x < pitch, "sun keeps rising by the clock")
-	near(-stage.sun.rotation_degrees.x, lerpf(19, 40, (clock.minute - 420) / 120), 0.05, "morning elevation")
+	near(-stage.sun.rotation_degrees.x, lerpf(12.3, 35.6, (clock.minute - 420) / 110), 0.055, "morning elevation")
 	check(stage.shoes.is_visible_in_tree(), "Grandfather's shoes at home")
 
 

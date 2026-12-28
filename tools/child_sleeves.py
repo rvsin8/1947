@@ -74,7 +74,8 @@ def weights(pos, tri, fabric):
     return result.astype(np.uint8)
 
 
-def rig(data):
+def surfaces(data):
+    """Yield writable arrays for the materials of a single figure."""
     size = struct.unpack_from("<I", data, 12)[0]
     info = json.loads(data[20:20 + size].decode())
     buf = memoryview(data)[size + 28:]
@@ -90,12 +91,17 @@ def rig(data):
 
     for p in info["meshes"][0]["primitives"]:
         fabric = info["materials"][p["material"]]["name"]
-        if fabric not in ("skin", "dots"):
-            continue
         attr = p["attributes"]
         colour = array(attr["COLOR_0"])
         assert colour.dtype == np.uint8
-        colour[:, 2:] = weights(array(attr["POSITION"]), array(p["indices"]).reshape(-1, 3), fabric)
+        yield fabric, colour, array(attr["POSITION"]), array(p["indices"]).reshape(-1, 3)
+
+
+def rig(data):
+    for fabric, colour, pos, tri in surfaces(data):
+        if fabric not in ("skin", "dots"):
+            continue
+        colour[:, 2:] = weights(pos, tri, fabric)
         print(fabric, np.sum(colour[:, 2] != 255), "vertices bound to the arms")
     return data
 

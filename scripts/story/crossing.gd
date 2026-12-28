@@ -1,7 +1,10 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Mill := preload("res://scripts/story/mill.gd")
 const Returned := preload("res://scripts/ui/returned_card.gd")
+const Bridges := preload("res://scripts/story/which_bridge.gd")
+const Slip := preload("res://scripts/world/detail/in_the_fold.gd")
 const Tin := preload("res://scripts/world/detail/tea_tin.gd")
 const Reverse := preload("res://scripts/story/card_back.gd")
 const September := preload("res://scripts/story/september.gd")
@@ -62,6 +65,8 @@ var _lower := -1.0
 var _under := false
 var _left_stall := false
 var _time_cue := ""
+var _last_turn := ""
+var bridges: Bridges
 var _keeper: Shopkeeper
 var _night: September
 var _tin: Node3D
@@ -111,17 +116,23 @@ func play() -> void:
 		_night.prepare()
 	story.get_viewport().disable_3d = false
 	story.ticked.connect(_tick)
-	_live = true
+	# Returning to a saved step must not spend time under the fade.
+	_live = arrived or j.position.is_empty()
 	_plate()
-	story.player.can_look = true
+	story.player.can_look = _live
 	if not arrived:
 		story.hud.lids.move_to(0.0,1.8)
 		await story.wait(1.54)
+	_live = true
 	story._free()
+	j.paper.resume(self)
 	while j.step != "done":
 		story.spots.clear()
 		story.look_ahead()
 		_doing = ""
+		j.paper.register(self)
+		if bridges!=null:
+			bridges.register()
 		match j.step:
 			"arrive": await _arrive()
 			"notice": await _notice()
@@ -278,7 +289,9 @@ func _place() -> void:
 		yaw = 0.0
 		pitch = -4.0
 	if not j.position.is_empty():
-		pos = Vector3(j.position[0],0.018,j.position[1])
+		var flat := Vector2(j.position[0],j.position[1])
+		pos = Vector3(flat.x,.018+East.Footbridge.ground_at(flat),flat.y)
+		east.south.approach(pos)
 		yaw = wrapf(j.position[2],-180,180)
 		pitch = clampf(j.position[3],-79,79)
 	story.player.place(East.ORIGIN+pos,yaw,pitch)
@@ -320,9 +333,45 @@ func _act() -> String:
 	return was
 
 
+func underfoot() -> String:
+	var p: Vector3 = story.player.global_position-East.ORIGIN
+	if p.y>.036 and p.x>=East.Footbridge.FLIGHT.x and p.z<East.Footbridge.FOOT:
+		return "span"
+	if p.z>=East.Footbridge.STREET+50.:
+		return "paving"
+	return ""
+
+
+func _turn(at: Vector3) -> void:
+	if story.reading() or story.choosing() or not story.player.can_move or _time_cue!="":
+		return
+	var note := ""
+	if at.z>112. and at.z<116. and at.x>14.:
+		note = "Durgiana Mandir. The crossing is at the other end of this bank."
+	elif at.z>37. and at.z<48.:
+		if j.paper.knows(story) and j.paper.taken<.0:
+			note = "A bird on a blue door. Left side of the market."
+		else:
+			note = "The market. Back up the steps for the station."
+	elif at.x>14.3 and at.z<10. and at.z>5.7 and at.x<17.:
+		note = "Over the railway to the market and Durgiana Mandir."
+	if note!="" and note!=_last_turn:
+		story.hud.hint(note,5.0)
+		_last_turn = note
+
+
 func _tick(delta: float) -> void:
 	if not _live:
 		return
+	var here: Vector3 = story.player.global_position-East.ORIGIN
+	east.south.approach(here)
+	if bridges==null and east.south.temple!=null and j.step in Bridges.WHEN:
+		bridges = Bridges.new()
+		east.south.add_child(bridges)
+		bridges.settle(self)
+	elif bridges!=null:
+		bridges.advance(delta)
+	j.paper.tick(self,delta)
 	if is_instance_valid(_held):
 		var step: float = story.player.velocity.length()
 		_carry += delta*(3.2+step)
@@ -354,7 +403,8 @@ func _tick(delta: float) -> void:
 	if before<Dyer.at_bar(j)+0.68 and Dyer.unbarred(j):
 		if east.back.lift<0.1:
 			story.sounds.play("bar",East.ORIGIN+East.BACK)
-			_time_cue = "( The bar behind the washing goes up. )"
+			if here.distance_to(East.BACK)<32.:
+				_time_cue = "( The bar behind the washing goes up. )"
 		east.reflect(j)
 		checkpoint()
 	if _under and Dyer.unbarred(j) and story.player.global_position.z<East.ORIGIN.z-8.47 and _doing=="":
@@ -363,20 +413,24 @@ func _tick(delta: float) -> void:
 		_lane_aim()
 	east.advance(j)
 	if story.ambience != null and j.by_rail():
-		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))
+		story.ambience.steam = 0.52*(1.0-smoothstep(54.0,84.0,j.elapsed))*(1.-smoothstep(17.,55.,here.z))
 	if before < Journey.TRAIN_MOVES and j.elapsed >= Journey.TRAIN_MOVES and j.by_rail():
 		story.sounds.play("whistle",East.ORIGIN+Vector3(3,2,14),-8.0,48.0)
-		_time_cue = "( The engine whistles. The carriages move away. )"
+		if here.distance_to(Vector3(3,2,14))<48.:
+			_time_cue = "( The engine whistles. The carriages move away. )"
 	if before < Journey.COPY_AT*0.5 and j.elapsed >= Journey.COPY_AT*0.5:
 		story.sounds.play("handbell",East.ORIGIN+East.SLATE,-1.0,50.0)
-		_time_cue = "( First bell. At the next one he'll copy the board. )"
+		if here.distance_to(East.SLATE)<50.:
+			_time_cue = "( First bell. At the next one he'll copy the board. )"
 	if took_copy:
 		east.reflect(j)
 		_send_copy()
 		story.sounds.play("handbell",East.ORIGIN+East.SLATE,1.0,65.0)
-		_time_cue = "( Second bell. The runner has taken his copy. )"
+		if here.distance_to(East.SLATE)<65.:
+			_time_cue = "( Second bell. The runner has taken his copy. )"
 	if j.copied != "":
 		_move_runner(delta)
+	_turn(here)
 	if _time_cue != "" and not story.choosing() and not story.reading():
 		story.hud.hint(_time_cue,5.0)
 		_time_cue = ""
@@ -977,9 +1031,12 @@ func _october() -> void:
 ## Optional work before the account is opened. Every length of thread
 ## stays where it went in, including a single stitch on a quiet route.
 func _offer_cloth() -> void:
+	Mill.new().offer(story,east.mill)
 	var prompt := "sew with Masi" if j.hem.is_empty() else ("look at my stitches" if j.hem.length()==4 else "pick up the needle")
 	_spot("needle",prompt,story.voices.aunty,1.96)
 	_spot("hem",prompt,east.sampler,1.82)
+	if east.bookmark!=null:
+		_spot("paper","hold up the rubbing",east.bookmark,1.85)
 	if _tin!=null:
 		_spot("tin","read the card under the tea tin",_tin,1.94)
 
@@ -987,6 +1044,43 @@ func _offer_cloth() -> void:
 func _mark(sound: String) -> void:
 	story.sounds.play(sound)
 	checkpoint()
+
+
+func _our_paper() -> void:
+	story.hud.aim("")
+	story.hud.drop_hint()
+	story.sounds.play("paper")
+	var slip := Slip.new()
+	story.player.can_move = false
+	story.player.can_look = false
+	slip.take(story.player.camera,east.bookmark,j.paper.taken)
+	await story.wait(.64)
+	var lines := East.Footbridge.Door.caught(j.paper.taken)
+	var known := j.paper.named
+	if j.paper.lifted:
+		await story.say([["sister","Give it here. I know which page it goes on."]])
+	else:
+		await story.say([["sister","Which way up does it go?"]])
+		if not known:
+			await story.say([["child","That way. It's a child's height. From one of the houses over the railway."],
+				["sister","Which child?"],["child","I don't know."]])
+		elif lines[0]==0:
+			await story.say([["child","This is how small Salma used to be."],
+				["sister","Was I that small?"],["child","You could walk under the table."]])
+		elif lines.has(5) and story.doings.measure=="mark":
+			await story.say([["child","This one was Salma before she came to Lahore."],["sister","And the one at home was her this year."],
+				["child","Which home?"],["sister","Ours. The one with the ladder."]])
+		else:
+			await story.say([["child","It's Salma. I got as much of her door as I could."],
+				["sister","You should have taken a bigger piece of paper."]])
+		await story.say([["sister","Here. Leave a bit of room at the top."]])
+		j.paper.lifted = true
+		checkpoint()
+	slip.tuck()
+	story.sounds.play("paper")
+	await story.wait(.59)
+	story._free()
+	story.look_ahead()
 
 
 func _read_card() -> void:
@@ -1021,6 +1115,9 @@ func _at_table() -> bool:
 		return true
 	_offer_cloth()
 	match await _act():
+		"paper":
+			await _our_paper()
+			return true
 		"needle","hem":
 			await _sew()
 			return true
@@ -1120,7 +1217,9 @@ func _sisters() -> void:
 func _write() -> void:
 	story.hud.aim("Write in our shop book. My sister is keeping accounts.")
 	_spot("book","open the red book",east.ledger,2.36,0.52)
-	if _tin!=null and story.doings.pencil.is_empty():
+	if east.bookmark!=null and not j.paper.lifted:
+		story.hud.hint("My rubbing is on the left of the book. I can show it to my sister.",8.)
+	elif _tin!=null and story.doings.pencil.is_empty():
 		story.hud.hint("A corner of my card sticks out from under Masi's green tea tin.",8.0)
 	elif "sewing" not in j.talked:
 		story.hud.hint("Before I write, I can sew with Masi by the red shawl.",8.0)
@@ -1132,6 +1231,7 @@ func _write() -> void:
 	spread.customer = story.doings.tea[0] if not story.doings.tea.is_empty() else ""
 	spread.rhythm = Tea.CODE.get(story.doings.tap, 0)
 	spread.hem = j.hem
+	spread.rubbing = j.paper.taken
 	spread.silk = Dyer.INKS.get(j.silk,spread.silk)
 	spread.inscribed.connect(_keep_entry)
 	story.sounds.play("paper")

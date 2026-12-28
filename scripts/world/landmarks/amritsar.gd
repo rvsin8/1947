@@ -1,5 +1,6 @@
 extends "res://scripts/world/landmarks/durgiana.gd"
 ## Conjectural street outside the tank. +Z is the approach, not a surveyed bearing.
+const Rim := preload("res://scripts/world/landmarks/tank_rim.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Station := preload("res://scripts/world/rail/station_shapes.gd")
@@ -9,6 +10,7 @@ const HALF := 6.0
 
 # Macfarquhar, Amritsar District, p. 243 attests municipal lighting.
 # Positions and fittings on this compressed street are interpretive.
+var from_bridge := false
 var lamps: Array[OmniLight3D] = []
 var glass := StandardMaterial3D.new()
 
@@ -109,10 +111,16 @@ func _ready() -> void:
 	Solid.box(self, Vector3(-25.3, 0.55, 88), Vector3(1.3, 1.1, 2.4))
 	street.set_at(Craft.place(-16, 0, 103), func(): Things.bicycle(street))
 	Solid.box(self, Vector3(-16, 0.6, 103), Vector3(1.7, 1.2, 0.5))
-	street.box("wall", Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
-	Solid.box(self, Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
+	if not from_bridge:
+		street.box("wall", Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
+		Solid.box(self, Vector3(MOUTH, 1.7, start + 49.8), Vector3(12, 3.4, 0.4))
 	_street_lights(street)
 	street.hang(self, "StationRoad")
+	var town := Rim.new()
+	add_child(town)
+	town.build(WIDTH,LENGTH)
+	if evening:
+		light_street(.24)
 
 
 func bank_edge(side: int) -> void:

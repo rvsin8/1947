@@ -3,6 +3,8 @@ extends CanvasLayer
 
 const Controls := preload("res://scripts/core/controls.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
+const StoryNotes := preload("res://scripts/ui/story_notes.gd")
+const RecentLines := preload("res://scripts/ui/recent_lines.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 
 signal resumed
@@ -18,6 +20,9 @@ const FINGERS := 7
 
 var save_ok := true
 var heading: Label
+var recent: Array[Array] = []
+var _read: Button
+var _notes: Button
 var _home: Control
 var _menu: PanelContainer
 var _first: Button
@@ -48,14 +53,21 @@ func _ready() -> void:
 	list.add_child(MenuKit.button("Leave to the cover", func() -> void: left.emit()))
 	var note := "Continue from the last\nautomatic save." if save_ok else "Save failed. Check free space\nand folder permissions."
 	list.add_child(MenuKit.text(note, 16))
+	_notes = MenuKit.button("Story notes",_open_notes,22)
+	list.add_child(_notes)
 	var keys := GridContainer.new()
 	keys.columns = 2
 	keys.add_theme_constant_override("h_separation", 18)
 	keys.add_theme_constant_override("v_separation", 3)
-	both.add_child(keys)
+	var other := MenuKit.column(9)
+	both.add_child(other)
+	other.add_child(keys)
 	for c: Array in HANDS.slice(0, FINGERS) if Controls.touching() else HANDS:
 		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
 		keys.add_child(MenuKit.text(c[1], 19))
+	_read = MenuKit.button("Recent lines", _open_recent, 22)
+	_read.disabled = recent.is_empty()
+	other.add_child(_read)
 	_first.grab_focus()
 	add_to_group(MenuKit.Lettering.IN_CORNER)
 	clear_corner()
@@ -66,6 +78,30 @@ func clear_corner() -> void:
 	for panel: Control in _home.get_children():
 		if panel.visible and not panel.is_queued_for_deletion():
 			MenuKit.keep_clear(_home, panel)
+
+
+func _open_notes() -> void:
+	_menu.hide()
+	var notes := StoryNotes.new()
+	notes.closed.connect(func() -> void:
+		_menu.show()
+		_notes.grab_focus()
+		MenuKit.keep_clear(_home,_menu))
+	add_child(notes)
+
+
+func _open_recent() -> void:
+	if recent.is_empty():
+		return
+	_menu.visible = false
+	var panel := RecentLines.new()
+	panel.lines = recent
+	panel.closed.connect(func() -> void:
+		_menu.visible = true
+		_read.grab_focus()
+		MenuKit.keep_clear(_home, _menu))
+	_home.add_child(panel)
+	clear_corner()
 
 
 func _open_settings() -> void:

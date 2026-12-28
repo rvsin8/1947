@@ -151,14 +151,14 @@ static func _width(x: float, z: float, s: float) -> float:
 	return minf(amount,51.5-z)
 
 
-static func rails(parent: Node3D, start: float, finish := 334) -> void:
+static func rails(parent: Node3D, start: float, finish := Road.RAIL_END) -> void:
 	var k := Craft.new(3654)
 	k.steady = true
 	for i in range(int(start),finish,10):
 		var end := minf(i+10,finish)
 		var slope := rad_to_deg(atan((Road.grade(end)-Road.grade(i))/(end-i)))
-		for z: float in [54.50,60.2]:
-			k.set_at(Craft.place(i,Road.grade(i)-0.116,z,Vector3(0,0,slope)),func() -> void: Rail.track(k,0,end-i))
+		for z: float in Road.Train.BOTH_TRACKS:
+			k.set_at(Craft.place(i,Road.grade(i)+Road.Train.RAIL-Rail.TOP,z,Vector3(0,0,slope)),func() -> void: Rail.track(k,0,end-i))
 	k.hang(parent,"LineEast",126.0,false)
 
 

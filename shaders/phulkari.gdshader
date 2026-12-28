@@ -7,9 +7,12 @@ uniform sampler2D weave_tex : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D weave_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float steady = 0.0;
+uniform bool tray = false;
+varying vec2 apron;
 #include "seen.gdshaderinc"
 
 void vertex() {
+	apron = VERTEX.xz;
 	float wind = 0.016*sin(TIME*1.2+VERTEX.x*2.6)+0.005*sin(TIME*2.6-UV.x*7.0);
 	VERTEX.z += wind * smoothstep(0.10,1.35,UV.y) * (1.0-steady);
 }
@@ -65,6 +68,9 @@ void fragment() {
 	vec3 dye = mix(cotton,silk,field);
 	vec3 coarse = as_light(texture(weave_tex,cloth/0.060).rgb);
 	vec3 cloth_color = dye*mix(coarse*1.76,vec3(1.0),field*0.58);
+	if (tray) {
+		cloth_color *= 0.31 + 0.69 * smoothstep(0.17,0.227,length(apron));
+	}
 	ALBEDO = as_seen(cloth_color);
 	ROUGHNESS = mix(0.97,0.56,field);
 	NORMAL_MAP = texture(weave_normal,cloth/0.060).rgb;

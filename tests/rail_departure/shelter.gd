@@ -33,14 +33,26 @@ func _leg(home: Household, action: String, start: Vector3, goal: Vector3) -> voi
 	var walker: Walker = home.walkers["lampman"]
 	walker.who.position = start
 	home.begin("lampman", action)
-	var old := home.ways.way(start, goal)
+	var direct := home.ways.way(start, goal)
 	var route := walker.path.duplicate()
 	var ticks := 60.0 / walker.speed
 	same(route[-1], goal, "destination")
-	same(ceili(Ways.length(start, route) * ticks), ceili(Ways.length(start, old) * ticks), "arrival tick")
+	same(ceili(Ways.length(start, route) * ticks), ceili(Ways.length(start, direct) * ticks), "arrival tick")
 	check(_clear(start, route), "the lampman clears the middle post")
 	check(_resumes(home, start, route), "resume on the current route")
-	check(_resumes(home, start, old), "resume on the former route")
+	# Include both routes used by older saves. One passed between the
+	# two bays. The next went around the post by a detour in the lane.
+	for turn in [Ways.at("shelter"), Vector3(-7.50, Ways.LANE, -.111)]:
+		var old := direct.duplicate()
+		var i := old.find(Ways.at("shelter_north"))
+		if check(i>=0,"regular walk uses the north bay"):
+			old[i] = turn
+			check(_resumes(home,start,old),"resume on former route via "+str(turn))
+	for delta in [Vector3(-.04,0,.07), Vector3(.04,0,-.04), Vector3(.03,0,.08)]:
+		var at: Vector3 = POST + delta
+		walker.who.position = at
+		home._set_out("lampman", action)
+		check(_clear(at,walker.path) and walker.path[-1]==goal,"step clear of the post on restore")
 
 
 func _resumes(home: Household, start: Vector3, path: Array[Vector3]) -> bool:

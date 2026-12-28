@@ -42,10 +42,17 @@ done
 test "$result" = 0
 ```
 
-The pinned game can flag a lampman in a wall near (−8.26, −1.49) on his
-walk through the lane. Compare with the same script on the original tree.
-A single process per trip also isolates occasional engine crashes during
-loading. No failure is filtered out.
+The replay counts the passengers at 8:40 while the station is still active.
+It checks how far the train and the child move. After 16 seconds, the bend
+out of the station slows the view from the carriage while a child left on
+the platform watches the train continue to accelerate.
+
+On `five`, `four`, `with_him` and `alone`, the child stays on the same
+train into **The line east**. On `two` and `found`, the child continues on
+**The cart road**. The replay checks the route and the family's memories
+in the next chapter's save. On `missed`, it checks why the child stayed
+behind as the story moves to 14 August. The main campaign tests in
+[`tests/checks.gd`](../checks.gd) follow the journeys through the final book.
 
 ## Keyboard and mouse replay
 
@@ -105,10 +112,13 @@ decisions in the input script. Exact walking points and timings are in
 
 ## Additional paths
 
-Use one variable before a single `check.gd` command. For example, the first
-command checks an ordinary half-hour save. The second makes a checkpoint
-through the story's own save routine at about 8:38 to test loading *after*
-the handbell. Both go via Esc, Down, Down, Enter, then Enter on Continue.
+Use one variable before a single `check.gd` command. The first run checks
+that the automatic save is at most one game minute old just after 8:30.
+The second writes a checkpoint at about 8:38, after the handbell. In both
+runs, opening the pause menu saves the exact current time. The replay
+returns to the cover with Esc, Down, Down, Enter and presses Enter on
+Continue. It checks that the clock and the child return to the positions
+saved on pause.
 
 ```sh
 CROSSING_RESUME=auto godot --headless --fixed-fps 30 --script res://tests/rail_departure/check.gd -- missed
@@ -116,8 +126,9 @@ CROSSING_RESUME=late godot --headless --fixed-fps 30 --script res://tests/rail_d
 ```
 
 With `-- alone`, the auto route boards around 8:25 so the child has answered
-the woman before the 8:30 save. On this base the woman asks again after
-Continue. The test reports that failure and answers again to check the ending.
+the woman before pausing at 8:30. The replay checks that Continue remembers
+the conversation. If the woman asks again, the test reports a failure and
+answers her so it can still check the departure.
 
 | Variable | Trip | Extra action |
 | --- | --- | --- |
@@ -150,10 +161,10 @@ after two warm-ups. Each sample includes the viewport readback and excludes
 PNG encoding and simulation. The log prints median and nearest-rank p95.
 Run one instance at a time for comparisons.
 
-To test the unchanged base, import a clean checkout of
-`b9a76a5c7a6f7971551bcfd7d0872e9b50823808`, run from its root and replace the
-script argument with the absolute path to *this* checkout's `check.gd`.
-Set a different output folder. All `res://` loads then come from the base.
+For the first view of the following chapter, include `17-passage` in the
+selection on any route except `missed`. When comparing versions, use a
+separate output folder and the replay script from each checkout. Earlier
+versions ended the morning with a book of their own.
 
 ```sh
 CROSSING_FILM=1 CROSSING_PICTURE=2 godot --resolution 1280x720 \

@@ -7,6 +7,8 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Doings := preload("res://scripts/story/doings.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const FamilyPerformance := preload("res://scripts/world/family/performance.gd")
+const Measure := preload("res://scripts/story/measure.gd")
+const GreenWindow := preload("res://scripts/story/green_window.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Places := preload("res://scripts/story/places.gd")
 const RagDoll := preload("res://scripts/world/family/rag_doll.gd")
@@ -33,6 +35,10 @@ var held := ""
 var phase := "intro"
 var live := false
 var elapsed := 0.
+var roof := ShopHour.Roof.new()
+var measure := Measure.new()
+var _last_plate := -1
+var _last_light := -1.
 var alone := false
 var _saved := .0
 var _next := 0
@@ -54,11 +60,20 @@ var _asked: Array[String] = []
 
 func _init(teller: Node) -> void:
 	story = teller
+	roof.line = GreenWindow.new()
 
 
 func _exit_tree() -> void:
 	if is_instance_valid(story.person("sister")):
 		story.person("sister").performance.reset()
+	if is_instance_valid(roof.line.toy):
+		roof.line.toy.queue_free()
+		if is_instance_valid(story):
+			story.voices.erase("noor")
+	if is_instance_valid(measure.hands):
+		measure.hands.queue_free()
+	if is_instance_valid(roof.hands):
+		roof.hands.queue_free()
 	# What is held hangs from the child's eyes, not from this node.
 	if held != "" and is_instance_valid(_things[held]):
 		(_things[held] as Node3D).queue_free()
@@ -67,8 +82,25 @@ func _exit_tree() -> void:
 ## The clock belongs to the house, including time spent in the lane.
 func advance(dt: float) -> void:
 	elapsed += dt
+	if phase=="lane":
+		roof.advance(story,dt)
+		measure.advance(story,dt)
+	if not story._previewing and phase not in ["home","night"]:
+		_day()
 	if elapsed-_saved>=6.:
 		story._keep()
+
+
+func _day() -> void:
+	var minute := mini(floori(elapsed/ShopHour.Clock.PACE),180)
+	if elapsed-_last_light>=.45:
+		story.stage.season.between("sunday","noon",clampf(elapsed/(180.*ShopHour.Clock.PACE),.0,1.))
+		_last_light = elapsed
+	var bell := floori(minute/10.)
+	if bell!=_last_plate:
+		var time := "%d:%02d" % [9+floori(minute/60.),minute%60]
+		story.hud.plate(Text.PLATES.bundle+"   ·   "+time+(" AM" if minute<180 else " PM"))
+		_last_plate = bell
 
 
 func record() -> Dictionary:
@@ -78,6 +110,7 @@ func record() -> Dictionary:
 			_stays = talk.snapshot()
 	return {"phase":phase,"elapsed":elapsed,"held":held,"objects":_spoken_of.duplicate(),
 		"asked":_asked.duplicate(),"alone":alone,"next":_next,"child":story.player.snapshot(),
+		"roof":roof.record(),"line":roof.line.record(),"height":measure.record(),
 		"aside":_aside,"who":_who,"course":_course,"choice":_choice,"stays":_stays.duplicate(true)}
 
 
@@ -137,7 +170,14 @@ func _read(data: Dictionary) -> void:
 			if _course=="margin" and not Text.IN_THE_MARGIN.has(d.fold):
 				_course = "ask"
 	var at: Variant = data.get("child")
-	if ShopHour.valid_spot(at) and absf(at[1])<.65:
+	var in_lane := phase=="lane" and _who==""
+	if in_lane:
+		roof.read(data.get("roof"))
+		if not roof.climbing:
+			roof.line.read(data.get("line"))
+			if not roof.line.active():
+				measure.read(data.get("height"),d.measure)
+	if ShopHour.valid_spot(at) and (absf(at[1])<.65 or in_lane):
 		story.player.return_to(at)
 
 
@@ -206,12 +246,15 @@ func play(data := {}) -> void:
 		for id: String in Text.LEFT_BEHIND:
 			if not (id in d.carried):
 				left.append(Text.LEFT_BEHIND[id])
+		var lines: Array = left+Text.SCENES["bundle_tied"]
+		if elapsed<GreenWindow.SEWING-10.:
+			lines.append(["sister","Two taps on the roof. Noor wants you before she goes for her fitting."])
 		# What stays behind stays where it was, and somebody says so. She looks at the
 		# doll from the first word about it until the talk has moved on.
 		_sister().seat_turn = deg_to_rad(142.0)
 		if "doll" in d.carried:
 			_sister().cue(_tied, 2.2, 0.04)
-		await _speak(left+Text.SCENES["bundle_tied"], true, func(_who: String, words: String, _seconds: float) -> void:
+		await _speak(lines, true, func(_who: String, words: String, _seconds: float) -> void:
 			if words == Text.LEFT_BEHIND["doll"][1]:
 				_sister().cue(_things["doll"], INF, 0.20)
 			elif words == Text.SCENES["bundle_tied"][0][1]:
@@ -427,6 +470,8 @@ func _say_goodbye() -> void:
 		story.add_spot("not_yet", "talk to Mother", story.person("mother"), func() -> void:
 			await story.say(Text.SCENES["bundle_not_yet"])
 			story.look_ahead()).reaching(2.3)
+	roof.begin(story)
+	measure.begin(story)
 	if _who!="":
 		_meet(_who)
 	story._keep()

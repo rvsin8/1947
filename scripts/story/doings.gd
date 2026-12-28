@@ -15,6 +15,8 @@ const PEOPLE: Array[String] = ["carter", "reader", "neighbour"]
 var carried: Array[String] = []
 var tea: Array[String] = []
 var tap := ""
+## Whether the sisters heard the squeak in July and answered it in October.
+var mill := ""
 ## Whom the child told what on 10 August: person -> {"fact": id, "whole": the child knew how they know}.
 var told: Dictionary = {}
 ## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
@@ -25,6 +27,12 @@ var errand := ""
 var fold := ""
 ## The number requested of the operator in the green window.
 var number := ""
+## The length that came down the string from the green window.
+var measure := ""
+## The two woodcuts, each an irreversible position on the spread cotton.
+var impressions := Vector2(-1.,-1.)
+## Farida described her daughter’s bird, even if I never used her block.
+var farida := false
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -78,8 +86,8 @@ func past_the_fold() -> bool:
 
 func to_save() -> Dictionary:
 	return {
-		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
-		"errand":errand, "fold":fold, "number":number, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"farida":farida, "impressions":[impressions.x,impressions.y], "tea": tea.duplicate(), "tap": tap, "mill":mill, "carried": carried.duplicate(), "told": told.duplicate(true),
+		"errand":errand, "fold":fold, "number":number, "measure":measure, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
 		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
 	}
 
@@ -89,11 +97,15 @@ func from_save(data: Variant) -> void:
 	carried.clear()
 	tea.clear()
 	tap = ""
+	mill = ""
 	told.clear()
 	coin = ""
 	errand = ""
 	fold = ""
 	number = ""
+	measure = ""
+	farida = false
+	impressions = Vector2(-1.,-1.)
 	missed = ""
 	answer = ""
 	held_hand = false
@@ -103,6 +115,8 @@ func from_save(data: Variant) -> void:
 	pencil = ""
 	if not (data is Dictionary):
 		return
+	if data.get("mill") in ["mouse","home","again","together"]:
+		mill = data.mill
 	if data.get("tea") is Array:
 		for who: Variant in data.tea:
 			if who is String and who in ["mother", "father", "grandfather"] and not who in tea:
@@ -126,6 +140,15 @@ func from_save(data: Variant) -> void:
 				tell(person, fact, whole is bool and whole)
 	if data.get("errand") in ["bought","shut","borrowed","empty"]:
 		errand = data.errand
+	farida = is_same(data.get("farida"),true)
+	var ink: Variant = data.get("impressions")
+	if ink is Array and ink.size()==2:
+		for i in 2:
+			var x: Variant = ink[i]
+			if (x is int or x is float) and is_finite(x) and x>=.145 and x<=.855:
+				impressions[i] = x
+	if data.get("measure") in ["spool","mark","declined","late","east"]:
+		measure = data.measure
 	if data.get("number") in ["moon","masi","self","late"]:
 		number = data.number
 	if data.get("fold") in ["seen","read","until","lahore"]:

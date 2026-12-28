@@ -69,7 +69,7 @@ const BY_BED := Vector3(-1.06, 0, 0.22)
 const BY_NEIGHBOUR := Vector3(-6.72, LANE, 4.05)
 # His place is one bay north of the usual entrance. Turn on the lane side of
 # the middle post, keeping the same walking distance in both directions.
-const LAMPMAN_TURN := Vector3(-7.50, LANE, -0.111)
+const MIDDLE_POST := preload("res://scripts/world/lane.gd").SHELTER + Vector3(1.25,0,0)
 const LAMPMAN_IN_SHELTER := Vector3(-8.15, LANE, -2.35)
 const BY_LAMPMAN := Vector3(-7.15, LANE, -1.75)
 const LAMPMAN_AT_SHOP := Vector3(6.62, LANE, -11.30)
@@ -678,10 +678,10 @@ func _set_out(role: String, what: String) -> void:
 			w.go([LAMPMAN_AT_SHOP], 1.35, 118.0)
 		"lampman crosses":
 			w.go([LAMPMAN_IN_SHELTER], WALK, 62.0)
-			_round_post(w, true)
+			_round_post(w)
 		"lampman leaves":
 			w.go([Ways.at("dyers_east")], 1.15)
-			_round_post(w, false)
+			_round_post(w)
 		"lampman gone":
 			p.be(false)
 	if role == "mother" and what == "enters":
@@ -689,20 +689,25 @@ func _set_out(role: String, what: String) -> void:
 		(walkers["sister"] as Walker).behind = 0.9
 
 
-## Only the lampman takes the north bay. A save can resume on either side
-## of the turn, so don't make him retrace a leg he has already walked.
-static func _round_post(w: Walker, entering: bool) -> void:
-	w.path.erase(Ways.at("shelter"))
-	var pos := w.who.position
-	if pos.x < LAMPMAN_TURN.x:
-		var on_way := Geometry3D.get_closest_point_to_segment(pos, LAMPMAN_TURN, LAMPMAN_IN_SHELTER)
-		if pos.distance_to(on_way) > 0.02:
-			# Older saves can put him beside the post itself. Step out towards the lane first.
-			w.path.push_front(Vector3(LAMPMAN_TURN.x, LANE, pos.z))
-		elif not entering:
-			w.path.push_front(LAMPMAN_TURN)
-	elif entering and pos.x > LAMPMAN_TURN.x:
-		w.path.insert(w.path.size() - 1, LAMPMAN_TURN)
+## The regular walk already goes through shelter_north. A position
+## from an older save can put the middle post across the first step.
+static func _round_post(w: Walker) -> void:
+	if w.path.is_empty():
+		return
+	var start := w.who.position
+	var nearest := Geometry3D.get_closest_point_to_segment(MIDDLE_POST, start, w.path[0])
+	const CLEAR := .07 + .24
+	if nearest.distance_to(MIDDLE_POST) >= minf(CLEAR, start.distance_to(MIDDLE_POST)):
+		return
+	# Get clear on the side we started on, then turn on the lane side.
+	var z := start.z
+	if start.x < MIDDLE_POST.x:
+		var side := -1. if z < MIDDLE_POST.z else 1.
+		z = MIDDLE_POST.z + side * maxf(.48, absf(z - MIDDLE_POST.z))
+		w.path.push_front(Vector3(start.x, LANE, z))
+		w.path.insert(1, Vector3(MIDDLE_POST.x + .80, LANE, z))
+	else:
+		w.path.push_front(Vector3(MIDDLE_POST.x + .80, LANE, z))
 
 
 ## The little one goes where Mother goes, one step behind her.

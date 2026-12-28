@@ -7,9 +7,12 @@ extends Node3D
 const RATE := 22050
 const READY_MADE := "res://assets/sounds/%s.res"
 const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "knock_low", "door", "gate", "bar", "shutter", "coins",
-		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire"]
+		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire", "block_red", "block_blue", "step_span", "step_paving",
+		"mill_push", "mill_pull", "mill_squeak", "little_squeak"]
 const VOICES := {
 	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
+	"devki":["high",.87], "bimla":["high",1.09],
+	"shanti":["high",.895], "farida":["high",1.02],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
 	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
@@ -116,6 +119,8 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 	if not streams.has(id):
 		return
 	var pitch := _rng.randf_range(0.94, 1.06)
+	if id=="mill_squeak":
+		pitch = lerpf(1.,pitch,.16)
 	if at is Vector3:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = streams[id]
@@ -135,8 +140,9 @@ func play(id: String, at: Variant = null, louder := 0.0, far := 32.0) -> void:
 		p.play()
 
 
-func step(at: Vector3, hurrying: bool) -> void:
-	play("step_%d" % _rng.randi_range(1, 4), at + Vector3(0, 0.05, 0), -9.0 if hurrying else -16.0)
+func step(at: Vector3, hurrying: bool, surface := "") -> void:
+	var sound := "step_%d" % _rng.randi_range(1, 4) if surface=="" else "step_"+surface
+	play(sound, at + Vector3(0, 0.05, 0), -9.0 if hurrying else -16.0)
 
 
 ## A murmur from somebody's mouth for as long as their line lasts.
@@ -243,6 +249,124 @@ func _make_all() -> void:
 		high += .42*(wire[i]-high)
 		wire[i] = 1.27*(high-low)+(.23*wire[i-35] if i>=35 else .0)
 	_made["wire"] = wire
+	_made["block_red"] = _print_block(rng,171.,.044)
+	_made["block_blue"] = _print_block(rng,213.,.056)
+	_made["step_span"] = _sole(rng,true)
+	_made["step_paving"] = _sole(rng,false)
+	_made["mill_push"] = _grind(rng,true)
+	_made["mill_pull"] = _grind(rng,false)
+	_made["mill_squeak"] = _squeak(rng,false)
+	_made["little_squeak"] = _squeak(rng,true)
+
+
+## One eighth of a turn. The rasp follows the pressure on the stone.
+## Individual grains split on top of a much lower, irregular rumble.
+func _grind(rng: RandomNumberGenerator, push: bool) -> PackedFloat32Array:
+	var n := int(.288*RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var dust := .0
+	var lower := .0
+	var pressure := .0
+	var p := .0
+	var q := .0
+	var ring := .0
+	var last := .0
+	for i in n:
+		var t := float(i)/RATE
+		var x := rng.randf_range(-1.,1.)
+		dust += (x-dust)*(.183 if push else .126)
+		lower += (dust-lower)*.031
+		pressure += (x-pressure)*.004
+		var rumble := lower+1.948*p-.951*q
+		q = p
+		p = rumble
+		var grit := rng.randf_range(.16,1.) if rng.randf()<.012 else .0
+		var click := grit+1.64*ring-.867*last
+		last = ring
+		ring = click
+		var sound := .0019*rumble+.34*(dust-lower)+.087*click+.018*x
+		var envelope := smoothstep(.0,.076,t)*(1.-smoothstep(.163,.287,t))
+		out[i] = clampf(sound*(1.+2.8*pressure),-.7,.7)*envelope
+	return out
+
+
+## A bind in the spindle. The answer from the other side of the yard
+## has a softer attack, breath in the gap and a second, longer catch.
+func _squeak(rng: RandomNumberGenerator, answer: bool) -> PackedFloat32Array:
+	var length := .384 if answer else .295
+	var out := PackedFloat32Array()
+	out.resize(int(length*RATE))
+	var phi := .0
+	var wind := .0
+	var wobble := .0
+	for i in out.size():
+		var u := float(i)/(out.size()-1)
+		var x := rng.randf_range(-1.,1.)
+		wind += (x-wind)*.28
+		wobble += (x-wobble)*.023
+		var edge := .55 if answer else .64
+		var rise := smoothstep(.026,.26,u)
+		var fall := smoothstep(.26,edge,u)
+		var end := smoothstep(edge,.8,u)
+		var hz := 823.+362.*rise-226.*fall+321.*end-281.*smoothstep(.81,1.,u)
+		hz *= .943+(.041*sin(u*TAU*2.)) if answer else 1.+.027*sin(u*TAU*18.)
+		phi += TAU*hz*(1.+wobble*(.039 if answer else .139))/RATE
+		var catch := .19+.81*smoothstep(.006,.092,absf(edge-u))
+		var air := smoothstep(.0,.11 if answer else .044,u)*(1.-smoothstep(.79,1.,u))
+		var buzz := .122*sin(phi)+(.022 if answer else .059)*sin(2.04*phi)
+		if not answer:
+			buzz += .025*sin(phi*3.18)+.013*sin(phi*.482)
+		out[i] = (buzz*catch+wind*(.048 if answer else .071))*air
+	return out
+
+
+## One impact. The timber flexes against the bolt. On the paving only
+## the edge of the shoe and the short return from the wall carry.
+func _sole(rng: RandomNumberGenerator, timber: bool) -> PackedFloat32Array:
+	var heel := _thud(rng,.42,112. if timber else 146.,.285,.09)
+	var wood := _knock_on_wood(rng,188.,.31)
+	var low := .0
+	var last := .0
+	for i in heel.size():
+		var t := i/float(RATE)
+		var toe := maxf(t-.049,.0)
+		var noise := rng.randf_range(-1.,1.)
+		low += .38*(noise-low)
+		var grain := (noise-low)*.26+low*.65
+		var slip := grain*exp(-toe*37.)*smoothstep(.0,.006,toe)
+		heel[i] += slip*(.091 if timber else .211)
+		if timber:
+			if i<wood.size():
+				heel[i] += wood[i]
+			heel[i] += (.072*sin(TAU*357.*t)+.028*sin(TAU*1195.*t))*exp(-t*14.)*minf(t*217.,1.)
+		else:
+			heel[i] += .187*(low-last)*exp(-t*84.)*minf(t*675.,1.)
+			if i>=531:
+				heel[i] += heel[i-531]*.135
+		last = low
+	return heel
+
+
+## The plate on the pad, the heavier palm settling it, a short
+## reflection from the plaster wall behind the bench.
+func _print_block(rng: RandomNumberGenerator, tone: float, hit: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(roundi(RATE*.371))
+	var soft := .0
+	var grain := .0
+	for i in out.size():
+		var t := i/float(RATE)
+		var u := maxf(.0,t-hit)
+		var noise := rng.randf_range(-1.,1.)
+		soft += .14*(noise-soft)
+		grain += .65*(noise-grain)
+		var plate := (.42*sin(TAU*tone*t)+.22*sin(TAU*tone*2.71*t)+.47*grain)*exp(-79.*t)
+		var wood := (.35*sin(TAU*89.*u)+.148*sin(TAU*268.*u))*exp(-23.*u)
+		var palm := .52*soft*exp(-62.*u)*smoothstep(hit-.002,hit+.002,t)
+		var echo := out[i-1567]*.13 if i>=1567 else .0
+		out[i] = (plate+wood+palm+echo)*minf(t*3000.,1.)
+	return out
 
 
 ## The point travels, lifts for a letter and returns with a harder edge.

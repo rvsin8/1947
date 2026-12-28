@@ -1,3 +1,7 @@
 # Godot's own cache, and exported builds.
 .godot/
 /build/
+
+# Local language review and Python tools
+/readings.csv
+__pycache__/

@@ -36,8 +36,6 @@ static func _courtyard(parent: Node3D, stage: Node3D) -> void:
 	Marks.on_wall(parent, "patch", Transform3D(Basis(Vector3.UP, PI), Vector3(2.9, 0, 4.5)), Vector2(0, 0.35), Vector2(1.2, 0.8), 0.45, Color(0.6, 0.55, 0.5))
 
 	# The kitchen corner: a mud stove and what belongs to it.
-	_put(kit, Vector3(4.05, 0.05, 1.62), -90.0, func() -> void: Things.quern(kit))
-	Solid.post(parent, Vector3(4.05, 0, 1.62), 0.30, 0.3, EDGE)
 	_put(kit, Vector3(-3.46, 0.045, -4.18), 30.0, func() -> void: Things.griddle(kit))
 	kit.set_at(Craft.place(-2.10, 0.20, -4.34, Vector3(-72, 8, 0)), func() -> void: Things.plate(kit, 0.17))
 	kit.set_at(Craft.place(-2.36, 0.17, -4.36, Vector3(-74, -6, 0)), func() -> void: Things.plate(kit, 0.14))

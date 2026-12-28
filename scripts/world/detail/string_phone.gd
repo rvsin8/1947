@@ -27,6 +27,8 @@ var _upper: Node3D
 var _lower: Node3D
 var cord: MultiMesh
 var tension := .0
+## Negative while the telephone is in ordinary use.
+var lowered := -1.
 var span := .0
 var relaxed_span := .0
 var _turns: Array[Node3D] = []
@@ -208,6 +210,11 @@ func lift(child: Player, amount: float, take_in: float, dt: float) -> void:
 	var palm := Vector3(.125*across,-.079*fov+breathe,-.381)
 	var aim := (look.slerp(basis,.72)).orthonormalized()
 	var reach := camera.global_position+aim*palm
+	if lowered>=.0:
+		# Keep a constant slope independent of head motion. The rim stays
+		# above the coping even at the lowest position.
+		reach = camera.global_position+basis*Vector3(.106,0,-.268)
+		reach.y = lerpf(4.715,4.321,smoothstep(.0,1.,lowered))
 	var idle := end_b-SILL
 	idle.y = -.016
 	var grasp := _face(end_b-reach)*Basis(Vector3.FORWARD,-.28)*Basis(Vector3.RIGHT,-.17)
@@ -217,6 +224,8 @@ func lift(child: Player, amount: float, take_in: float, dt: float) -> void:
 	# Out of slack, the arm extends before the thread can stretch.
 	relaxed_span = end_a.distance_to(end_b)
 	var available := clampf(LENGTH-take_in,minf(LENGTH,relaxed_span-.023),LENGTH)
+	if lowered>=.0:
+		available = minf(LENGTH,relaxed_span)
 	end_a = end_b+(end_a-end_b).limit_length(available)
 	for i in _turns.size():
 		_turns[i].visible = LENGTH-available>(i+.5)*TAU*.035

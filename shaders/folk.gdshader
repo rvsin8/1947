@@ -48,6 +48,7 @@ instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
 uniform bool child_arms = false;
+uniform int printer = 0;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
 instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
 instance uniform vec4 wrist_l = vec4(0.,0.,0.,1.);
@@ -75,6 +76,31 @@ void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
 		take = (data - 128.*r)/127.;
 		shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
 		hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+	}
+	if (printer!=0) {
+		// The taller woman can hold a bundle and reach for the
+		// shawl at the same time. Keep the bangles on their wrist.
+		r = 0.;
+		w = sleeve.x;
+		take = sleeve.y;
+		shoulder = printer==1 ? vec3(-.169,1.293,.048) : vec3(-.167,1.236,.101);
+		hinge = printer==1 ? vec3(-.209,1.049,.094) : vec3(-.213,.976,.135);
+		if (printer==1) {
+			float packed_arm = round(255.*sleeve.y);
+			r = step(128.,packed_arm);
+			take = (packed_arm-128.*r)/127.;
+			if (r>.5) {
+				if (abs(wrist_r.w)>.999999 && abs(arm_r.w)>.999999) { return; }
+				shoulder = vec3(.169,1.296,.055);
+				hinge = vec3(.162,1.037,.111);
+			}
+		}
+		if (anatomy==1) {
+			// The skin under the cuff stops inside its cut edge.
+			vec3 arm = normalize(printer==1 ? mix(vec3(.239,.107,.136),vec3(-.251,-.076,.060),r) : vec3(.243,.084,.118));
+			float along = dot(arm,p-hinge);
+			p = mix(hinge+arm*along,p,smoothstep(.014,.104,along));
+		}
 	}
 	vec4 a = mix(arm_l,arm_r,r);
 	vec4 b = mix(wrist_l,wrist_r,r);
@@ -254,7 +280,45 @@ void vertex() {
 	NORMAL = head(NORMAL, by, angle);
 	TANGENT = head(TANGENT, by, angle);
 	VERTEX += (NORMAL * 0.0030 + vec3(0.0, 0.0018, 0.0)) * (0.5 + 0.5 * sin(t * 1.55)) * UV2.y;
-	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || (child_arms && COLOR.b<.999)) {
+	bool helping = printer==1 && (abs(wrist_r.w)<.999999 || abs(arm_r.w)<.999999);
+	bool working = printer!=0 && (abs(wrist_l.w)<.999999 || helping);
+	if (working) {
+		// The original occlusion was measured inside the shawl.
+		// The arm and bangles see open sky as it slips back.
+		float open = smoothstep(.014,.24,length(wrist_l.xyz));
+		float lit_sleeve = (printer==1 && !helping && COLOR.a<.5) ? 0. : 1.-COLOR.b;
+		float outwards = max(lit_sleeve,
+				(1.-smoothstep(-.09,.093,VERTEX.x))*smoothstep(.00,.22,VERTEX.z)*.56);
+		COLOR.g = mix(COLOR.g,max(.72,COLOR.g),outwards*open);
+	}
+	if (working && drape==2) {
+		// The corner of the dupatta slips behind the forearm.
+		float y = VERTEX.y + (printer==1 ? .0 : .07);
+		bool second = helping && UV.x>0.;
+		vec4 arm = second ? arm_r : arm_l;
+		vec4 wrist = second ? wrist_r : wrist_l;
+		vec3 shoulder_at = second ? vec3(.169,1.296,.055) : vec3(-.169,1.293,.048);
+		vec3 bent = second ? vec3(.162,1.037,.111) : vec3(-.209,1.049,.094);
+		vec3 elbow = shoulder_at + swung(arm,bent-shoulder_at);
+		float raise = printer==1 ? smoothstep(1.063,1.284,elbow.y) : 0.;
+		float t = smoothstep(.41,.887,y)*(1.-smoothstep(1.128+.171*raise,1.371+.071*raise,y));
+		// The ends cross on the chest. Follow the selvedge as
+		// each forearm moves out from underneath its own side.
+		float side = second ? 1. : -1.;
+		t *= printer==1 ? smoothstep(.004,.09,max(length(arm.xyz),length(wrist.xyz))) : smoothstep(.01,.28,length(wrist.xyz));
+		t *= smoothstep(.093,.26,side*UV.x)*(1.-smoothstep(.23,.536,UV.y));
+		float a = 1.12+UV.y*3.84;
+		float ripple = .008*sin(133.*UV.y+9.*y)+.006*cos(72.*UV.y-4.*y);
+		// Carry the outer edge over the moving elbow rather than
+		// opening a fixed slit at the height of the hand at rest.
+		float lift = 1.-smoothstep(.011,.27,abs(y-elbow.y));
+		float room = printer==1 ? clamp(abs(elbow.x)-.208,0.,.1)*lift : 0.;
+		vec2 around = vec2(side*sin(a)*(.364+ripple+room),.078+cos(a)*(.267+ripple));
+		float shoulder = smoothstep(1.12,1.215,y)*(1.-smoothstep(1.251,1.366,y));
+		around += vec2(side*.04,.021)*shoulder;
+		VERTEX.xz = mix(VERTEX.xz,around,t);
+	}
+	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((child_arms || working) && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
 	}
 	vec3 rest = VERTEX;

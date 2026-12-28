@@ -41,6 +41,8 @@ const LEFT := [Vector3(-.184,1.352,.049),Vector3(-.253,1.118,.106),Vector3(-.195
 const RIGHT := [Vector3(.168,1.352,.058),Vector3(.234,1.119,.120),Vector3(.187,1.177,.389)]
 var left := Arm.new(LEFT[0],LEFT[1],LEFT[2])
 var right := Arm.new(RIGHT[0],RIGHT[1],RIGHT[2])
+const REST_POLE := Vector3(-.85,-1.,-.63)
+const RAISED_POLE := Vector3(-.34,-1.,1.08)
 var _held := false
 var _free_for := 4.0
 var _l: Vector3
@@ -54,6 +56,35 @@ func for_child() -> void:
 	right = Arm.new(Vector3(.115,.898,.024),Vector3(.108,.716,.078),Vector3(-.017,.561,.138))
 	left.pole = Vector3(-.56,-1.,-.28)
 	right.pole = Vector3(.56,-1.,-.28)
+
+
+## The negative X hand takes the block. At rest it crosses the
+## midline high on the shawl. Pivots are shared with folk.gdshader.
+func for_printer(tall: bool) -> void:
+	if tall:
+		left = Arm.new(Vector3(-.169,1.293,.048),Vector3(-.209,1.049,.094),Vector3(.03,1.156,.23))
+		right = Arm.new(Vector3(.169,1.296,.055),Vector3(.162,1.037,.111),Vector3(-.089,.961,.171))
+		right.pole = Vector3(.78,-1.,-.6)
+	else:
+		left = Arm.new(Vector3(-.167,1.236,.101),Vector3(-.213,.976,.135),Vector3(.03,1.06,.253))
+	left.pole = REST_POLE
+	right.upper = Quaternion.IDENTITY
+	right.lower = Quaternion.IDENTITY
+
+
+func print_at(at: Vector3, reach: float, lift := .0) -> void:
+	# A lifted hand brings the elbow forward under the cloth.
+	left.pole = REST_POLE.lerp(RAISED_POLE,lift)
+	left.reach(at)
+	if reach<1.:
+		left.upper = Quaternion.IDENTITY.slerp(left.upper,reach)
+		left.lower = Quaternion.IDENTITY.slerp(left.lower,reach)
+
+
+func support(at: Vector3, weight: float) -> void:
+	right.reach(at)
+	right.upper = Quaternion.IDENTITY.slerp(right.upper,weight)
+	right.lower = Quaternion.IDENTITY.slerp(right.lower,weight)
 
 
 func clasp(at: Vector3, lift: float) -> void:

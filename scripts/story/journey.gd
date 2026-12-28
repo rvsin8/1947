@@ -3,6 +3,8 @@ extends RefCounted
 ## can change that sheet. Erasing the board will still protect the next reader.
 const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
+const Rubbing := preload("res://scripts/story/rubbing.gd")
+const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
 const Homecoming := preload("res://scripts/story/homecoming.gd")
@@ -54,6 +56,10 @@ var entry := ""
 ## l and r are actual stitch directions. Work on the hem may be left unfinished.
 var hem := ""
 var silk := ""
+## When Kiran brought the other sister's directions, and to whom.
+var found_bridge := -1.
+var sent := ""
+var paper := Rubbing.new()
 var position: Array = []
 var talked: Array[String] = []
 
@@ -176,7 +182,8 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 
 func to_save() -> Dictionary:
-	var data: Dictionary = {"road":road.to_save(),"watch":watch.record()}
+	var data: Dictionary = {"road":road.to_save(),"watch":watch.record(),"rubbing":paper.keep(),
+		"sent":sent,"found_bridge":found_bridge}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "met_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "silk", "position", "talked"]:
 		data[field] = get(field)
@@ -242,7 +249,16 @@ func from_save(value: Variant) -> bool:
 	var thread: Variant = data.get("hem")
 	if thread is String and thread.length()<=4 and thread.replace("l","").replace("r","").is_empty():
 		hem = thread
-	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi", "wind", "dyer_gone"])
+	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi", "wind", "dyer_gone",
+		"salma","devki","bimla","by_the_bridge"])
+	sent = _choice(data,"sent",["devki","bimla"])
+	found_bridge = -1.
+	var at: Variant = data.get("found_bridge")
+	var from := "devki" if sent=="bimla" else "bimla"
+	if sent!="" and from in talked and _number(at) and at>=.0 and at<=elapsed and at<154.0:
+		found_bridge = at
+	else:
+		sent = ""
 	watch = Homecoming.new()
 	if returns_at_night() and reached("watch"):
 		watch.restore(data.get("watch"),separates())
@@ -250,6 +266,11 @@ func from_save(value: Variant) -> bool:
 		step = "home"
 	position = []
 	var pt: Variant = data.get("position")
-	if pt is Array and pt.size() == 4 and pt.all(_number) and absf(pt[0]) < 17 and pt[1] >= -32 and pt[1] <= 11:
-		position = pt.duplicate()
+	if pt is Array and pt.size()==4 and pt.all(_number):
+		var old: bool = absf(pt[0])<17 and pt[1]>=-32 and pt[1]<=11
+		var south := not reached("home") and Footbridge.contains(Vector2(pt[0],pt[1]))
+		if old or south:
+			position = pt.duplicate()
+	paper = Rubbing.new()
+	paper.restore(data.get("rubbing"),position,step)
 	return true

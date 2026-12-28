@@ -23,7 +23,7 @@ func _run() -> void:
 	expect(scene!=null,"main scene")
 	for excluded in ["archive","tools","tests"]:
 		expect(not DirAccess.dir_exists_absolute("res://"+excluded),"excluded folder "+excluded)
-	for present in ["assets/cover/knot.png","assets/cover/mark.svg","assets/fonts/NotoSansGurmukhi.ttf","assets/fonts/NotoNaskhArabic.ttf","scripts/story/passage.gd","scripts/world/east.gd","scripts/world/country.gd","shaders/paddy.gdshader","assets/meshes/girl_up.glb"]:
+	for present in ["assets/cover/knot.png","assets/cover/mark.svg","assets/fonts/NotoSansGurmukhi.ttf","assets/fonts/NotoNaskhArabic.ttf","scripts/story/passage.gd","scripts/ui/story_notes.gd","scripts/ui/story_prints.gd","scripts/ui/recent_lines.gd","scripts/language/punjabi.gd","scripts/world/east.gd","scripts/world/country.gd","shaders/paddy.gdshader","assets/meshes/girl_up.glb"]:
 		expect(ResourceLoader.exists("res://"+present),present)
 	if scene==null:
 		quit(1)

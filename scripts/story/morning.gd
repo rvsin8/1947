@@ -6,6 +6,7 @@ extends Node
 ##
 ## Who does what at which minute stands in household.gd. This script gives the child its part in it.
 
+const Mill := preload("res://scripts/story/mill.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Household := preload("res://scripts/story/household.gd")
@@ -21,6 +22,7 @@ const Text := preload("res://scripts/story/script_text.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Ways := preload("res://scripts/world/ways.gd")
+const Printers := preload("res://scripts/story/printers.gd")
 const Words := preload("res://scripts/story/morning_text.gd")
 
 const W := Facts.Part.WHAT
@@ -80,10 +82,13 @@ var _aloud_left := 0.0
 var _said_once: Array[String] = []
 var _chats := {}
 var _marks := {}  # Where a stranger's voice comes from.
+var printers: Printers
 var _shown_minute := -1.0
 var _aboard_alone := 0.0
 var _asked_with := false
 var _busy := false  # The child is lost in something.
+var watching := false
+var _look_away := false
 var _sits := false
 var _standing_place := Vector3.ZERO
 var _ready_to_save := false
@@ -96,7 +101,6 @@ var _next_stroke := 0.0
 var _rides := false
 var hands_over := false
 var _jumped := false
-var _people_wait := 0.0
 var _over := false
 
 
@@ -111,7 +115,7 @@ func play(kept: Dictionary) -> void:
 		hud.plate(Text.PLATES.train + ", " + Text.morning_time(SEVEN))
 		story.say(Words.SCENES["night_before"])
 	station = Station.new()
-	await station.build(story.stage)
+	await station.build(story.stage,true)
 	story.prepare_land()
 	await story.until(func() -> bool: return not story.speaking)
 	train = station.train
@@ -139,6 +143,9 @@ func play(kept: Dictionary) -> void:
 	else:
 		await _wake()
 	_offer_everything()
+	printers = Printers.new()
+	add_child(printers)
+	printers.begin(self,kept.get("printers",{}) if restored else {})
 	_ready_to_save = true
 	if is_same(kept.get("departed"), true) and clock.minute >= LEAVES:
 		# The station clock has already struck. Never give a player another step
@@ -207,6 +214,7 @@ func _exit_tree() -> void:
 func _tick(delta: float) -> void:
 	if _over:
 		return
+	station.byway.approach(story.player.global_position)
 	var seconds := clock.advance(delta)
 	if seconds > 0.0:
 		var rail_minute := clock.minute
@@ -223,12 +231,14 @@ func _tick(delta: float) -> void:
 			_leave()
 		elif clock.minute - _last_saved >= 1.0 and not story.speaking and not story.choosing() and not _busy:
 			checkpoint()
+	if printers:
+		printers.advance(delta)
 	_show_hour()
 	leaving.show_house(home)
 	_old_clock()
 	_strike(delta)
 	_say_aloud(delta)
-	_let_people_in(delta)
+	_let_people_in()
 	_sound_of_station()
 	_mind_gate()
 	if how == "":
@@ -275,17 +285,17 @@ func _strike(delta: float) -> void:
 func _on_minute(minute: int) -> void:
 	match minute:
 		8 * 60 + 5:
-			story.sounds.play("whistle", train.global_position + Vector3(Train.FRONT, 4, 0), 3.0, 320.0)
+			story.sounds.play("whistle", train.global_position + Train.WHISTLE, 3.0, 320.0)
 			_hear("train_comes")
 		8 * 60 + 8:
-			story.sounds.play("hiss", train.global_position + Vector3(Train.FRONT - 1, 1, 0), 2.0, 90.0)
+			story.sounds.play("hiss", train.global_position + Train.DRAIN, 2.0, 90.0)
 			station.free_line(false)
 		CLEAR_LINE:
 			story.sounds.play("handbell", Vector3(-8.6, 2.2, 49.0), 2.0, 170.0)
 			station.free_line(true)
 			_hear("handbell")
 		8 * 60 + 39:
-			story.sounds.play("whistle", train.global_position + Vector3(Train.FRONT, 4, 0), 3.0, 320.0)
+			story.sounds.play("whistle", train.global_position + Train.WHISTLE, 3.0, 320.0)
 			_hear("whistle")
 
 
@@ -315,19 +325,16 @@ func _sound_of_station() -> void:
 	var awake_town := smoothstep(SEVEN, SEVEN + 70.0, clock.minute)
 	air.city_hum = lerpf(lerpf(0.26, 0.44, awake_town), 0.95, crowd)
 	air.birds = lerpf(0.78, 0.44, awake_town) * (1.0 - crowd)
-	var engine := train.global_position + Vector3(Train.FRONT - 3.0, 1.5, -1.0)
+	var engine := train.global_position + Train.DRAIN
 	air.steam = clampf(1.0 - p.distance_to(engine) / 26.0, 0.0, 1.0) * 0.55 if train.standing else 0.0
 
 
-## The strangers get in and out where the child is not looking.
-func _let_people_in(delta: float) -> void:
-	_people_wait -= delta
-	if _people_wait > 0.0 or not train.standing:
-		return
-	_people_wait = 0.5
-	station.move_people(clock.minute, _is_seen)
-	if station.has_boarded(Station.WOMAN):
-		(_marks["woman"] as Node3D).position = train.position + (station.aboard.get_meta("each")[1]["at"] as Vector3)
+## Follow the woman herself, including the few steps between platform and carriage.
+func _let_people_in() -> void:
+	if train.standing:
+		station.move_people(clock.minute,story.player.global_position)
+	if station.has_boarded(Station.WOMAN) or train.standing:
+		(_marks["woman"] as Node3D).position = station.boarding.woman_position(train)
 
 
 ## The child could see something at this place just now.
@@ -493,8 +500,9 @@ func _offer_everything() -> void:
 	s.add_spot("window", "knock at the shutter", Vector3(-13.6, 1.9, 43.7), func() -> void:
 		s.sounds.play("knock", Vector3(-13.6, 1.9, 43.7), -6.0)
 		await _scene("window_shut")).reaching(1.7)
+	Mill.new().offer(s,s.stage.mill)
 	s.add_spot("top", "spin the top", Vector3(0.44, 0.06, 3.62), _spin_top).reaching(1.5).only(func() -> bool: return _spun < 0.0 and how == "")
-	s.add_spot("engine", "look at the engine", _marks["driver"], _look_at_engine).reaching(3.2).only(func() -> bool: return train.standing and how == "")
+	s.add_spot("engine", "look at the engine", Train.BEARING, _look_at_engine).reaching(4.046).only(func() -> bool: return train.standing and how == "")
 	s.add_spot("vat", "look into the vat", VAT, _look_into_vat).reaching(1.9)
 	if not has_shoes:
 		s.add_spot("shoes", "look under the bed", Vector3(2.52, 0.20, -1.70), _find_shoes).reaching(2.1).low = true
@@ -793,23 +801,23 @@ func _talk_to_reader() -> void:
 		"read":
 			_said_once.append("paper")
 			await _scene("read_paper")
-			await _lose(18.0, 9.0, story.person("reader").global_position + Vector3(0, 1.05, 0))
-			await _scene("read_paper_end")
+			if await _lose(18.0, 9.0, story.person("reader").global_position + Vector3(0, 1.05, 0)):
+				await _scene("read_paper_end")
 		_:
 			await _answer("reader_bye")
 	story.look_ahead()
 
 
-## E sets it going. As long as it spins, the child sees nothing else.
+## E sets it going. Kiran can break her concentration early.
 func _spin_top() -> void:
 	var top: Node3D = story.stage.top
 	top.position = Vector3(0.62, 0.073, 3.34)
 	_spun = 0.0
 	story.sounds.play("cloth")
-	await _lose(5.0, 6.0, top.position)
+	var stayed := await _lose(5.0, 6.0, top.position)
 	_spun = -1.0
 	story.stage.lay_top()
-	if not "top" in _said_once:
+	if stayed and not "top" in _said_once:
 		_said_once.append("top")
 		await _scene("top_end")
 
@@ -826,8 +834,8 @@ func _turn_top(delta: float) -> void:
 
 
 func _look_into_vat() -> void:
-	await _lose(4.0, 5.0, VAT)
-	await _scene("vats_end")
+	if await _lose(4.0, 5.0, VAT):
+		await _scene("vats_end")
 
 
 # ---------------------------------------------------------------- the station
@@ -866,11 +874,12 @@ func _talk_to_woman() -> void:
 
 
 func _look_at_engine() -> void:
-	if not "engine" in _said_once:
-		_said_once.append("engine")
-		await _scene("engine")
-	await _lose(8.0, 7.0, Vector3(Train.FRONT - 5.4, 0.95, Train.TRACK - 0.9))
-	if how == "":
+	var voice := "engine" if station.driver_here() else "engine_quiet"
+	if voice not in _said_once:
+		_said_once.append(voice)
+		await _scene(voice)
+	var stayed := await _lose(8.0, 7.0, Train.BEARING-Vector3.UP*.166)
+	if stayed and how == "":
 		await _scene("engine_end")
 
 
@@ -905,8 +914,17 @@ func _ask_with_whom(delta: float) -> void:
 
 # ---------------------------------------------------------------- losing track of the time
 
-## The child is lost in something: `minutes` go by in a few `seconds`, and it notices none of them.
-func _lose(minutes: float, seconds: float, at: Vector3) -> void:
+## Use the same action on touch, controller and keyboard to look away.
+## This is offered during the gaze, when normal looking is disabled.
+func offer_attention() -> void:
+	story.hud.prompt("E: look away")
+	if story._use_now:
+		_look_away = true
+
+
+## A child can lose track of the time and still come to herself.
+## Count only the minutes she really spent. Keep every intervening event.
+func _lose(minutes: float, seconds: float, at: Vector3) -> bool:
 	var player: Node = story.player
 	_busy = true
 	player.can_move = false
@@ -915,24 +933,30 @@ func _lose(minutes: float, seconds: float, at: Vector3) -> void:
 	var until := clock.minute + minutes
 	if how == "":
 		until = minf(until, LEAVES + 0.2)
-	lost += maxf(until - clock.minute, 0.0)
+	var start := clock.minute
+	_look_away = false
+	watching = true
 	clock.rush = minutes * clock.pace / seconds
 	var from := Vector2(player.yaw, player.pitch)
 	var way: Vector3 = at - player.eyes()
 	var to := Vector2(atan2(-way.x, -way.z), atan2(way.y, Vector2(way.x, way.z).length()))
 	to.x = from.x + wrapf(to.x - from.x, -PI, PI)
 	var turned := 0.0
-	while clock.minute < until:
+	while clock.minute < until and not _look_away:
 		turned = minf(turned + await story.ticked / 0.9, 1.0)
 		var u := smoothstep(0.0, 1.0, turned)
 		player.yaw = lerpf(from.x, to.x, u)
 		player.pitch = lerpf(from.y, to.y, u)
+	watching = false
+	story.hud.prompt("")
+	lost += maxf(.0, clock.minute - start)
 	clock.rush = 1.0
 	story.absorbed = false
 	_busy = false
 	if not _rides:
 		player.can_move = true
 	player.can_look = true
+	return clock.minute >= start+minutes-.001
 
 
 ## Sits down and lets the time go by until it gets up again. The people go on about their business.
@@ -1320,7 +1344,7 @@ func to_save() -> Dictionary:
 		return {}
 	var p: Node = story.player
 	var pos: Vector3 = _standing_place if _sits else p.position
-	return {"minute": clock.minute, "asked_with": _asked_with, "child": [pos.x, pos.y, pos.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
+	return {"minute": clock.minute, "printers":printers.record() if printers else {}, "asked_with": _asked_with, "child": [pos.x, pos.y, pos.z, rad_to_deg(p.yaw), rad_to_deg(p.pitch)], "house": home.to_save(),
 			"from_mother": from_mother.duplicate(), "from_keeper": from_keeper, "told_half": told_half, "has_shoes": has_shoes, "bread": bread, "lost": lost,
 			"said_once": _said_once.duplicate(), "gate": story.stage.lane.dyers_gate.is_open, "aim": story.hud.aim_text}
 
@@ -1336,8 +1360,11 @@ static func valid_record(kept: Variant) -> bool:
 		return false
 	if not kept.get("from_mother", []) is Array or not kept.get("said_once", []) is Array:
 		return false
-	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4 or absf(at[3]) > 100000.0 or absf(at[4]) > 90.0:
+	if absf(at[3]) > 100000.0 or absf(at[4]) > 90.0:
 		return false
+	if absf(at[0]) > 55 or at[2] < -27 or at[2] > 57 or absf(at[1]) > 4:
+		if not Station.Byway.valid(Vector3(at[0],at[1],at[2])):
+			return false
 	return Household.valid_record(kept.get("house"))
 
 
@@ -1378,7 +1405,8 @@ func _take_up(kept: Dictionary) -> bool:
 	story.stage.shoes.visible = not has_shoes
 	if is_same(kept.get("gate"), true):
 		_open_dyers_gate()
-	station.move_people(clock.minute, func(_at: Vector3) -> bool: return false)
+	_let_people_in()
+	station.byway.approach(Vector3(at[0],at[1],at[2]),true)
 	story.player.place(Vector3(at[0], at[1], at[2]), at[3], at[4])
 	story._free()
 	var aim: Variant = kept.get("aim", "")

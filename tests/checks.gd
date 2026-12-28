@@ -1,6 +1,11 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Railway := preload("res://tests/rail.gd")
+const East := preload("res://scripts/world/east.gd")
+const Footbridge := East.Footbridge
+const PrinterTable := preload("res://scripts/world/detail/printing_table.gd")
+const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
@@ -39,9 +44,9 @@ const EyeFocus := preload("res://scripts/world/eye_focus.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "packed_house", "train_resume", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage", "clearance", "platform", "watch_engine", "practice", "footing", "leather", "company", "passage_clock", "country_bowls", "quilt_reply", "passage_words", "country_reload", "country_walk", "country_rail", "mixing", "waters", "words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "evening_shawl", "hand_mill", "mill_morning", "mill_return", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "packed_house", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
-		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
+		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
 ## East of this the child's own bed is over.
 const BED_ENDS := -1.3
@@ -213,10 +218,11 @@ func _nearest_reach(q: Vector2, line: PackedVector2Array) -> float:
 func mixing() -> void:
 	var sounds := preload("res://scripts/audio/spot_sounds.gd").new()
 	t.root.add_child(sounds)
-	var count := 0
-	while not sounds.is_ready() and count < 5000:
+	# The bank is made on a low-priority thread. Headless fixed-fps runs
+	# can advance thousands of frames while that worker is still running.
+	var deadline := Time.get_ticks_msec() + 60_000
+	while not sounds.is_ready() and Time.get_ticks_msec() < deadline:
 		await t.process_frame
-		count += 1
 	t.check(sounds.is_ready(),"the soundbank is ready")
 	for id in sounds.IDS:
 		if not t.check(sounds.streams.has(id),"the bank has "+id):
@@ -250,6 +256,19 @@ func mixing() -> void:
 func words() -> void:
 	_ledger()
 	var corpus := CaptionDisplay.Punjabi.LINES.duplicate()
+	var at_the_door := 0
+	const REQUIRED := [["ਥੱਲੇ","ਦੋ ਵਾਰ"],["تھلّے","دو وار"],["thalle","do vaar"]]
+	for source: String in corpus:
+		var prompt := source.to_lower()
+		# The spoon, the bell and a head count also say "twice".
+		if "low" not in prompt or "twice" not in prompt:
+			continue
+		at_the_door += 1
+		for i in 3:
+			var clue: String = corpus[source][i].to_lower()
+			for part: String in REQUIRED[i]:
+				t.check(part in clue, "a listener can repeat the knock from " + clue + " (" + source + ")")
+	t.check(at_the_door >= 11, "keep the knock in speech, reports and answers")
 	corpus.merge(CaptionDisplay.Punjabi.SIGNS)
 	for line: String in corpus:
 		var readings: Array = corpus[line]
@@ -306,9 +325,14 @@ func _ledger() -> void:
 		t.same(c.keys(), ["id", "claim", "date", "used_in", "to_check", "source", "status", "needs_review"], "fields of claim “%s”" % id)
 		t.check(id != "" and not ids.has(id), "claim “%s” has a name of its own" % id)
 		ids[id] = true
-		# Nothing counts as checked until somebody has supplied a source.
-		if str(c["source"]) == "":
-			t.check(c["status"] == "UNVERIFIED" and c["needs_review"] == true, "claim “%s” has no source and is flagged" % id)
+		var status: String = c["status"]
+		t.check(status in ["UNVERIFIED","SOURCED","FICTION"],"historical status of " + id)
+		t.check(not str(c["claim"]).strip_edges().is_empty() and not c["used_in"].is_empty(),"where the claim appears for " + id)
+		if status != "UNVERIFIED":
+			t.check(not str(c["source"]).strip_edges().is_empty(),"a named source or fiction credit for " + id)
+		# Documentation alone cannot sign off the reconstruction.
+		if status == "UNVERIFIED" or c["needs_review"]:
+			t.check(is_same(c["needs_review"],true) and not str(c["to_check"]).strip_edges().is_empty(),"an open question for " + id)
 		t.check(c["date"] == "" or day.search(c["date"]) != null, "the date of claim “%s”" % id)
 		for path: String in c["used_in"]:
 			t.check(FileAccess.file_exists("res://" + path), "claim “%s” is used in %s" % [id, path])
@@ -397,8 +421,13 @@ func _script() -> void:
 		for role: String in Text.CHATS[beat]:
 			for words: String in Text.CHATS[beat][role]:
 				lines.append([role, words])
+	for replies: Array in Text.AFTER_GAME.values():
+		for words: String in replies:
+			lines.append(["sister", words])
 	var all := ""
 	for line in lines:
+		if line[0]!="narrator":
+			t.check(CaptionDisplay.Punjabi.LINES.has(line[1]),"a reading for "+str(line))
 		t.check(Text.NAMES.has(line[0]) and str(line[1]).strip_edges() != "", "somebody says something: %s" % [line])
 		t.check(str(line[1]).length() < 150, "short enough for a caption: %s" % line[1])
 		_even("%s: “%s”" % [Text.NAMES.get(line[0], ""), line[1]], 27, 1100.0)
@@ -493,6 +522,99 @@ func knots() -> void:
 	# What is said and what is so are two things, and neither hangs on who says it.
 	t.check(not Facts.is_so("station_road", Facts.JULY) and Facts.is_so("quiet_door", Facts.AUGUST), "beliefs can be false or true")
 	t.same(Facts.count(Facts.ALL), 3, "parts of a belief")
+
+
+## Hearing the date alone must not put an answer on a knot or in a
+## notice. Pick up the rest of the report later, with the cloth open.
+func hearing_parts() -> void:
+	const Cloth := preload("res://scripts/ui/handkerchief_view.gd")
+	const HUD := preload("res://scripts/ui/hud.gd")
+	var script := Settings.punjabi
+	var notice := HUD.new()
+	t.root.add_child(notice)
+	for id: String in Facts.FACTS:
+		for bits in range(1,8):
+			var named := Facts.name_of(id,bits)
+			t.check(not named.is_empty() and (named == Facts.name_of(id)) == bool(bits & Facts.Part.WHAT), "no title before the report for " + id)
+		for season: String in [Facts.JULY,Facts.AUGUST]:
+			for part: int in Facts.PARTS:
+				var report := Facts.words(id, part, season)
+				t.check(CaptionDisplay.Punjabi.LINES.has(report),"can recall " + report)
+	for which in 4:
+		Settings.punjabi = which
+		var k := Handkerchief.new()
+		k.hear("train_lamp",Facts.Part.TIME,Facts.JULY)
+		k.hear("train_lamp",Facts.Part.CAUSE,Facts.JULY)
+		k.tie("train_lamp")
+		var cloth := Cloth.new()
+		cloth.knots = k
+		t.root.add_child(cloth)
+		for full in [false,true]:
+			if full:
+				k.hear("train_lamp",Facts.Part.WHAT,Facts.JULY)
+			notice.show_heard("train_lamp",k.parts("train_lamp"))
+			await t.process_frame
+			var expected := "Twenty to nine" if full else "The lampman"
+			t.same(notice.heard_text,expected,"notification")
+			t.same(cloth._marks[0].text,expected,"knot label")
+			var side: Array[Node] = cloth._page.find_children("*","Label",true,false)
+			var all := ""
+			for line: Label in side:
+				all += " " + line.text.replace("\n"," ")
+			t.check(expected in all and ("twenty to nine" in all.to_lower()) == full,"only heard words in the cloth " + all)
+			t.same(cloth._page.find_children("Punjabi","Label",true,false).size(),0 if which==3 else (3 if full else 2),"one reading per known part")
+		cloth.queue_free()
+		await t.process_frame
+	notice.queue_free()
+	Settings.punjabi = script
+	await t.process_frame
+
+
+func cloth_layout() -> void:
+	const Cloth := preload("res://scripts/ui/handkerchief_view.gd")
+	var before := [t.root.size,Lettering.grow,Lettering.corner,Lettering.across,Controls.pad,Settings.punjabi,Settings.text_size]
+	Settings.text_size = 1.6
+	for screen: Vector2i in [Vector2i(667,331),Vector2i(844,390),Vector2i(750,331),Vector2i(1280,720),Vector2i(1024,768),Vector2i(1720,720)]:
+		t.root.size = screen
+		var small := screen.x < 1000
+		Controls.pad = Controls.TOUCH if small else before[4]
+		Lettering.fit_to(t.root,small)
+		Lettering.corner = Vector2(201,64)*t.root.get_visible_rect().size / Vector2(screen)
+		var k := Handkerchief.new()
+		for id: String in Facts.FACTS:
+			k.hear(id,Facts.ALL,Facts.JULY)
+		for id: String in ["train_lamp","lamp_man","quiet_door","train_late"]:
+			k.tie(id)
+		var cloth := Cloth.new()
+		cloth.knots = k
+		cloth.asking = true
+		cloth.may_say_nothing = true
+		t.root.add_child(cloth)
+		for i in 4:
+			Settings.punjabi = i
+			for id: String in Facts.FACTS:
+				cloth._choose(k.corner_of(id) if k.is_tied(id) else id)
+				if id == "dyers_gate":
+					cloth.tie_or_untie()
+					t.check("full" in cloth._note.text and not k.is_tied(id),"a fifth knot must wait")
+				for frame in 3:
+					await t.process_frame
+				var label := "%s reading %s of %s" % [screen,i,id]
+				_all_inside(label)
+				t.check(cloth._basket.size.y + 1.0 >= cloth._first_row(),"one whole loose memory in " + label)
+				t.check(cloth._page.size.x <= cloth._wide + 1.0,"inside the measure in " + label)
+				t.check(cloth._side.get_rect().end.y <= cloth._deeds.position.y + 1.0,"buttons free in " + label)
+				if id == "dyers_gate":
+					cloth.note("")
+		cloth.queue_free()
+		await t.process_frame
+	t.root.size = before[0]
+	Lettering.grow = before[1]
+	Lettering.corner = before[2]
+	Lettering.across = before[3]
+	Controls.pad = before[4]
+	Settings.punjabi = before[5]
+	Settings.text_size = before[6]
 
 
 # ---------------------------------------------------------------- saving
@@ -1035,6 +1157,8 @@ func menus() -> void:
 	await robot.tap(KEY_DOWN)
 	t.same(_marked(), "Themorningtrain", "the train can be played from the cover")
 	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Placesofrefuge", "the architectural walk is beside the train")
+	await robot.tap(KEY_DOWN)
 	t.same(_marked(), "Settings", "the arrow keys move")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
@@ -1061,7 +1185,20 @@ func menus() -> void:
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
-	t.same(_marked(), "Credits", "the fourth line")
+	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Storynotes", "the notes are visible before play")
+	await robot.tap(KEY_ENTER)
+	await robot.rest(.2)
+	t.same(_marked(), "Next", "history without opening the story")
+	await robot.tap(KEY_RIGHT)
+	t.same(main.cover.get_node("StoryNotes").page,1,"next page with the right arrow")
+	await robot.button(JOY_BUTTON_DPAD_LEFT)
+	t.same(main.cover.get_node("StoryNotes").page,0,"back a page with the pad")
+	await robot.tap(KEY_ESCAPE)
+	t.same(_marked(), "Storynotes", "return to the cover with the notes marked")
+	t.check(not SaveGame.exists(),"the notes have no effect on the kept story")
+	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Credits", "the sixth line")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
 	t.same(_marked(), "Back", "the way out of the credits")
@@ -1328,6 +1465,211 @@ func _touch_button(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
+## The reader remembers the caption, not the sound event that prompted it.
+func story_notes() -> void:
+	const Notes := preload("res://scripts/ui/story_notes.gd")
+	await start_game()
+	await jump("radio")
+	await robot.tap(KEY_ESCAPE)
+	if main.pause == null:
+		t.check(false,"the pause opens")
+		return
+	var lamp: float = main.stage.smoke_clock
+	var usual := t.root.size
+	var scale := Settings.text_size
+	var larger := Lettering.grow
+	var corner_before := Lettering.corner
+	_button_called("Story notes").pressed.emit()
+	await robot.step()
+	var spread: Notes = main.pause.get_node("StoryNotes")
+	t.same(spread.page,0,"the content note opens first")
+	var here: Vector2 = spread.size * .5
+	robot.finger(0,here,true)
+	await robot.step()
+	robot.slide(0,here,here-Vector2(115.,17.))
+	await robot.step()
+	robot.finger(0,here-Vector2(115.,17.),false)
+	await robot.rest(.11)
+	t.same(spread.page,1,"a swipe turns one page")
+	await robot.touch_on(spread._previous)
+	t.same(spread.page,0,"the previous button responds to a tap")
+	t.same(_marked(),"Next","back on the first page the focus is on an enabled control")
+	Settings.text_size = 1.6
+	for shape: Array in [[Vector2i(1280,720),1.0],[Vector2i(1024,768),1.0],
+			[Vector2i(667,331),1.45],[Vector2i(750,331),1.45],[Vector2i(667,375),1.38]]:
+		t.root.size = shape[0]
+		await robot.step()
+		Lettering.grow = shape[1]
+		Lettering.corner = Vector2(201.,64.) * t.root.get_visible_rect().size / Vector2(t.root.size)
+		spread.clear_corner()
+		await robot.step()
+		for i in Notes.LEAVES.size():
+			if i > 0:
+				await robot.tap(KEY_RIGHT)
+			t.same(spread.page,i,"one leaf at a time")
+			_all_inside("story note %d at %s" % [i,shape[0]])
+			t.check(spread._text_bottom+8.<spread._credit.position.y and spread._body_px>=22,
+					"room for the source and both paragraphs")
+			t.check(spread._title.get_line_count()==1 and spread._eyebrow.get_line_count()==1,
+					"headings fit the column")
+			t.check(not spread._next.get_rect().intersects(spread._previous.get_rect()),
+					"separate targets")
+		for i in Notes.LEAVES.size()-1:
+			await robot.button(JOY_BUTTON_DPAD_LEFT)
+	t.root.size = usual
+	Settings.text_size = scale
+	Lettering.grow = larger
+	Lettering.corner = corner_before
+	await robot.step()
+	t.check(t.paused and is_equal_approx(main.stage.smoke_clock,lamp),"the story waits while we read")
+	await robot.button(JOY_BUTTON_B)
+	t.check(t.paused and main.pause._menu.visible and _marked()=="Storynotes","the pause keeps its place")
+	await robot.tap(KEY_ENTER)
+	for i in Notes.LEAVES.size():
+		await robot.tap(KEY_ENTER)
+	t.check(t.paused and main.pause._menu.visible and _marked()=="Storynotes","Close ends on the same button")
+	await robot.tap(KEY_ESCAPE)
+	t.check(not t.paused,"the pause ends only on a separate press")
+
+
+func recent_lines() -> void:
+	await start_game()
+	await jump("radio")
+	var h: Node = main.hud
+	h.hush()
+	h.recent.clear()
+	h.murmur(.4)
+	await robot.rest(.12)
+	t.check(h.recent.is_empty(), "murmuring does not give away a sentence")
+	h.say("Father", "Never displayed", 1.0)
+	h.say("Grandfather", "When I was young.", 3.0)
+	await robot.step()
+	t.same(h.recent, [["Grandfather", "When I was young."]], "a caption overwritten before display stays out")
+	h.say("Mother", "How can you know that?", 4.0)
+	await robot.rest(.2)
+	await robot.tap(KEY_ESCAPE)
+	if main.pause == null:
+		t.check(false, "the pause opens")
+		return
+	var lamp: float = main.stage.smoke_clock
+	var left: float = h._spoken_left
+	var original: int = Settings.punjabi
+	t.same(main.pause.recent.size(), 2, "just the two captions in view")
+	await robot.tap(KEY_RIGHT)
+	t.same(_marked(), "Recentlines", "the reader has keyboard focus from Go on")
+	await robot.tap(KEY_ENTER)
+	var panel: Node = main.pause.find_child("Reader", true, false)
+	if panel == null:
+		t.check(false, "the reader opened")
+		return
+	t.same(panel._name.text, "Mother", "last speaker first")
+	t.check(panel._later.disabled and not panel._earlier.disabled, "there is nothing ahead")
+	await robot.tap(KEY_UP)
+	t.same(panel._words.text, "When I was young.", "arrow up returns one line")
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(panel._words.text, "How can you know that?", "D-pad moves forward again")
+	for i in 4:
+		_button_called("Read").pressed.emit()
+		var which := (original + i + 1) % 4
+		t.same(panel._words._script, which, "this page can be read in each script")
+		t.same(panel._words._punjabi.visible, which != 3, "English stays visible")
+		t.same(Settings.punjabi, original, "the reader keeps the general setting")
+	t.check(t.paused and is_equal_approx(main.stage.smoke_clock, lamp) and is_equal_approx(h._spoken_left, left),
+			"the same world and the same caption wait outside the reader")
+	await robot.button(JOY_BUTTON_B)
+	t.check(t.paused and main.pause._menu.visible and _marked() == "Recentlines", "return to the pause")
+	await robot.tap(KEY_ESCAPE)
+	t.check(not t.paused and main.pause == null and h.spoken.contains("How can you know that?"), "the interrupted line resumes")
+	# Use sentences from the story so the live reading check still runs as
+	# the history fills and drops its oldest lines.
+	var samples := CaptionDisplay.Punjabi.LINES.keys().filter(
+			func(line: String) -> bool: return "%" not in line).slice(0,27)
+	var expected := []
+	for sample: String in samples:
+		h.say("Mother",sample,2.0)
+		expected.append(["Mother",sample])
+		await robot.step()
+	t.same(h.recent.size(),24,"only the last twenty-four sentences fit")
+	t.same(h.recent,expected.slice(3),"the reader keeps every remaining sentence in order")
+	var before: int = h.get_instance_id()
+	await jump("train")
+	t.check(main.hud.get_instance_id() != before and main.hud.recent.size() < 2, "no line from another story")
+
+
+## Every choice must be legible before selection, including a single tap.
+func spoken_choices() -> void:
+	const Amritsar := preload("res://scripts/story/crossing_text.gd")
+	const Canal := preload("res://scripts/story/passage_text.gd")
+	var old := [t.root.size, Settings.punjabi, Settings.text_size, Controls.pad, Lettering.corner]
+	t.root.size = Vector2i(667,331)
+	await start_game()
+	main._close_cover()
+	Controls.pad = Controls.TOUCH
+	Settings.text_size = 1.6
+	Lettering.fit_to(t.root,true)
+	Lettering.corner = Vector2(201,64) * t.root.get_visible_rect().size / Vector2(t.root.size)
+	var cards: Array = []
+	for k: String in Text.CARD.what:
+		if k != "shut":
+			cards.append([k,Text.CARD.what[k]])
+	var sets := [Amritsar.IDENTITY,Amritsar.NAME,Amritsar.MESSAGE,Canal.NAME,Text.REPLIES.coin,
+			Text.REPLIES.sister,preload("res://scripts/story/tea.gd").REPLY,
+			preload("res://scripts/story/green_window.gd").ROOM,
+			preload("res://scripts/story/operator.gd").DIAL]
+	sets.append_array(MorningText.REPLIES.values())
+	sets.append(cards)
+	for rows: Array in sets:
+		var card: CardView
+		if rows == cards:
+			card = CardView.new()
+			main.add_child(card)
+			card.write(0,Text.CARD.what.gate,true)
+			card.write(2,Text.CARD.when.thursday,true)
+		var choice := ReplyView.new()
+		choice.lines = rows
+		main.add_child(choice)
+		choice._age = 1.0
+		for i in [1,2,3,0]:
+			Settings.punjabi = i
+			for j in 5:
+				await robot.step()
+			var page := "%s, script %d" % [rows[0][1],i]
+			_all_inside(page)
+			t.check(choice._box.get_global_rect().end.y <= t.root.get_visible_rect().size.y, "options inside "+page)
+			if card != null:
+				t.check(card.lower_edge()+6 <= choice._box.position.y,"nothing lies over the card")
+				var writing: String = Text.CARD.what.gate
+				t.same(card._rows[0].text,CaptionDisplay.Punjabi.LINES[writing][i] if i<3 else writing,"keep the chosen line on the page")
+			for b in choice._buttons:
+				var gloss: Label = b.get_node("Reading")
+				t.same(gloss.visible, i<3, "can read before choosing "+b.name)
+				if gloss.visible:
+					var area := b.get_global_rect()
+					t.check(area.grow(1.).encloses(gloss.get_global_rect()) and absf(area.get_center().x-gloss.get_global_rect().get_center().x)<1.1, "paired answers share a centre "+page)
+					t.check(b.size.y > gloss.size.y + b.get_theme_font("font").get_height(b.get_theme_font_size("font_size")), "space for both readings "+page)
+		if rows == Amritsar.IDENTITY:
+			var answer := []
+			choice.said.connect(func(id: String) -> void: answer.append(id))
+			await robot.touch_on(choice._buttons[4].get_node("Reading"))
+			t.same(answer,["quiet"],"touch the Punjabi line to remain silent")
+		if rows == Amritsar.NAME:
+			var answer := []
+			choice.said.connect(func(id: String) -> void: answer.append(id))
+			await robot.button(JOY_BUTTON_DPAD_DOWN)
+			await robot.button(JOY_BUTTON_A)
+			t.same(answer,["first"],"one step per answer on the controller")
+		choice.free()
+		if card != null:
+			card.free()
+		await robot.step()
+	Settings.punjabi = old[1]
+	Settings.text_size = old[2]
+	Controls.pad = old[3]
+	Lettering.corner = old[4]
+	t.root.size = old[0]
+	Lettering.fit_to(t.root)
+
+
 func _button_called(words: String) -> Button:
 	for b: Button in t.root.find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and b.text.strip_edges().begins_with(words):
@@ -1371,7 +1713,20 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	main._show_cover()
 	await robot.rest(2.5)
 	_all_inside("the cover, " + name)
-	for line: String in ["Settings", "Credits"]:
+	# Continue and its line of context make this the deepest version of the menu.
+	SaveGame.write({"beat":"errand_out","shops":{}})
+	main._close_cover()
+	main._show_cover()
+	await robot.rest(0.25)
+	t.check(main.cover.can_continue, "a real saved game is offered, " + name)
+	_all_inside("with a saved story, " + name)
+	t.check(main.cover._menu.position.y >= main.cover._subtitle.get_rect().end.y,
+		"a saved game leaves room for the title, " + name)
+	SaveGame.erase()
+	main._close_cover()
+	main._show_cover()
+	await robot.rest(0.25)
+	for line: String in ["Settings", "Story notes", "Credits"]:
 		_button_called(line).pressed.emit()
 		await robot.rest(0.3)
 		_all_inside("the cover's %s, %s" % [line.to_lower(), name])
@@ -1429,9 +1784,29 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 		t.same(captions.text, line, "the caption")
 		t.check(captions._box.size.y < t.root.get_visible_rect().size.y * 0.4, "and its box of %s for “%s”, %s" % [captions._box.size, line.left(20), name])
 	_all_inside("a caption, " + name)
+	var sample: String = Text.TALKS.radio.lines[4][1]
+	main.hud.say("Grandfather", sample, 5.0)
+	captions.set_size_now(43)
+	await robot.rest(.18)
+	main.hud.prompt("Hold E: listen", .72)
+	main.hud._process(.01)
+	t.check(main.hud._prompt.visible and main.hud._prompt_label.text.contains("listen") and main.hud._bar.visible,
+			"holding to listen stays legible, " + name)
+	var lettering: Rect2 = captions._box.get_global_rect()
+	t.check(lettering.position.y >= main.hud._prompt.get_global_rect().end.y + 6, "action above the two readings, " + name)
+	if grow > 1.0:
+		t.check(lettering.position.x >= (TouchControls.REST.x + TouchControls.REACH) * grow, "left thumb is clear, " + name)
 	main._pause()
 	await robot.rest(0.2)
 	_all_inside("the pause, " + name)
+	_button_called("Recent lines").pressed.emit()
+	await robot.rest(.2)
+	for i in 4:
+		_button_called("Read").pressed.emit()
+		await robot.step()
+		_all_inside("reading a caption again, %d, %s" % [i,name])
+	_button_called("Back").pressed.emit()
+	await robot.rest(.15)
 	_button_called("Settings").pressed.emit()
 	await robot.rest(0.2)
 	_all_inside("the settings, " + name)
@@ -2219,6 +2594,22 @@ const PLATFORM := [Vector2(-8.6, 48), Vector2(-13.18, 49.4), Vector2(-13.18, 51.
 const BOARD := [Vector2(-13.18, 53.92)]
 
 
+func clearance() -> void:
+	await Railway.clearance(t)
+
+
+func platform() -> void:
+	await Railway.platform(t)
+
+
+func watch_engine() -> void:
+	await Railway.watch(self)
+
+
+func linkage() -> void:
+	await Railway.linkage(t)
+
+
 func _train_start(kept := {}) -> Node:
 	if kept.is_empty():
 		await start_game()
@@ -2347,6 +2738,96 @@ func _bed_in_sun(minute: float) -> bool:
 			if wall[0] != null and not (wall[0] as TriangleMesh).intersect_ray(into * from, (into.basis * way).normalized()).is_empty():
 				return false
 	return true
+
+
+## The clerk was right a week ago. Preserve both the direction of the
+## correction and the words on the board when Kiran repeats them.
+func _reported_hours() -> void:
+	const TO := ["ਨੌਂ ਵੱਜਣ ਨੂੰ ਵੀਹ", "نَوں وجّن نوں ویہہ", "naun vajjan nu veeh"]
+	const PAST := ["ਨੌਂ ਵੱਜ ਕੇ ਵੀਹ", "نَوں وجّ کے ویہہ", "naun vajj ke veeh"]
+	const BOARD := ["ਅੱਠ ਵੱਜ ਕੇ ਚਾਲੀ", "اٹھ وجّ کے چالّی", "atth vajj ke chaali"]
+	var reports := 0
+	var script := CaptionDisplay.Punjabi.LINES
+	for source: String in script:
+		var said := source.to_lower()
+		if "twenty to ten" in said:
+			continue
+		var a := said.find("twenty to")
+		var b := said.find("twenty past")
+		if a < 0 and b < 0 and source != Facts.FACTS.train_board.what:
+			continue
+		reports += 1
+		for i in 3:
+			var line: String = script[source][i].to_lower()
+			var early := line.find(TO[i])
+			var late := line.find(PAST[i])
+			t.same(early >= 0,a >= 0,"twenty to in " + source + " / " + line)
+			t.same(late >= 0,b >= 0,"twenty past in " + source + " / " + line)
+			if a >= 0 and b >= 0:
+				t.same(a < b,early < late,"the correction comes in the same order")
+			if source == Facts.FACTS.train_board.what:
+				t.check(BOARD[i] in line,"Kiran repeats the digits in full")
+	t.check(reports >= 23,"the family, witnesses and the three reports all have times")
+
+
+func spoken_hours() -> void:
+	_reported_hours()
+	const Speech := CaptionDisplay.ClockSpeech
+	const Watch := Speech.TownClock
+	var ears := {}
+	for key: String in Speech.LINES:
+		for minute in range(408, 521):
+			var phrase: String = MorningText.ANSWERS[key][1] % Watch.words(minute)
+			var lines := Speech.readings(phrase)
+			t.check(lines.size() == 3 and not ears.has(phrase), "both tellers keep their own minute at " + phrase)
+			ears[phrase] = true
+			for i in lines.size():
+				var face: Font = CaptionDisplay.Punjabi.FACES[i]
+				var missing := ""
+				for ch: String in lines[i]:
+					if not face.has_char(ch.unicode_at(0)):
+						missing += ch
+				t.check(missing == "" and "%" not in lines[i], "a complete reading of " + lines[i] + " missing " + missing)
+	t.same(Speech.time_at(520,0), "ਨੌਂ ਵੱਜਣ ਨੂੰ ਵੀਹ ਮਿੰਟ ਨੇ", "twenty to nine")
+	t.same(Speech.time_at(495,1), "سوا اٹھّ وجّے نیں", "a quarter past eight")
+	t.same(Speech.time_at(510,2), "saadhe atth vajje ne", "half past eight")
+	t.same(Speech.time_at(465,2), "paune atth vajje ne", "a quarter to eight")
+	var old: int = Settings.punjabi
+	var m := await _train_start()
+	Settings.punjabi = 0
+	await _wait_for_train(m, 452.0)
+	var past := ""
+	for role: String in ["reader","teaman"]:
+		if role == "reader":
+			m._talk_to_reader()
+		else:
+			m._talk_to_teaman()
+		await plays.answer("time")
+		var who: String = Text.NAMES[role]
+		await robot.until(func() -> bool: return main.hud.spoken.begins_with(who), 12.0, "a reply from " + who)
+		await robot.step()
+		var named := Watch.words(m.clock.minute - (12.0 if role == "reader" else 0.0))
+		var reply: String = MorningText.ANSWERS[role + "_time"][1] % named
+		t.same(main.hud.original,reply,"the reader's watch loses twelve minutes")
+		t.check(main.hud.captions._punjabi.visible and main.hud.captions._readings == Speech.readings(reply),
+				"the spoken time reaches the screen")
+		if role == "reader":
+			past = reply
+		await robot.rest(7.0)
+	main._pause()
+	await robot.rest(.2)
+	_button_called("Recent lines").pressed.emit()
+	await robot.rest(.2)
+	var panel: Node = main.pause.find_child("Reader",true,false)
+	while panel._at > 0 and panel._words.text != past:
+		panel._turn(-1)
+	t.same(panel._words.text,past,"the old watch reading stays on that page")
+	t.same(panel._words._readings,Speech.readings(past),"in all scripts")
+	main._resume()
+	Settings.punjabi = old
+	await _wait_for_train(m,520.1)
+	t.same(m.how,"missed","watching the time is not boarding")
+	t.check(m.train != null and not m.train.standing,"the train departs")
 
 
 func train_resume() -> void:
@@ -3087,6 +3568,114 @@ func _cross_fields(route: String, answer: String) -> void:
 
 
 
+func quilt_reply() -> void:
+	for route: String in ["five","gate"]:
+		for answer: String in ["known","called","private","declined"]:
+			var family := Journey.new()
+			family.route = route
+			family.road.offer = answer
+			family.road.scrap = "kept" if answer != "declined" else ""
+			var back := Journey.new()
+			t.check(back.from_save(family.to_save()),"the corner can come by either way")
+			back.record_claim("hindu")
+			t.same(back.overheard,route=="five" and answer=="known","only a name called along the train is heard at the arch")
+	var data := arrival("five")
+	data.beat = "passage"
+	data.journey.road = {"time":59,"where":[-13.18,-.54,0,-14],"seen":["start"]}
+	await _continue(data)
+	if not await plays.offer("naseem") or not await robot.use("naseem"):
+		return
+	if not await robot.until(func() -> bool: return "Sakina" in main.hud.spoken,24.,"her other daughter"):
+		return
+	await robot.rest(.92)
+	main.story.checkpoint()
+	var midway := SaveGame.read()
+	await _continue(midway)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the same halt")
+	await robot.rest(.1)
+	t.check("Sakina" in main.hud.spoken and main.hud.lids.closure==0.,"resume in sight at her daughter's name")
+	var remaining := Conversation.reading_time(main.hud.original) - float(midway.journey.road.elapsed_line)
+	t.near(main.hud._spoken_left,remaining-.1,.065,"keep just the unread time")
+	if not await robot.until(func() -> bool: return main.story.reply!=null,40.,"Kiran's answer"):
+		return
+	main.story.checkpoint()
+	var open := SaveGame.read()
+	await _continue(open)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"resume with a choice")
+	await robot.rest(.2)
+	if not t.check(main.story.reply!=null,"no repeated introduction as the train leaves"):
+		return
+	t.near(main.story.journey.road.time,open.journey.road.time+.2,.08,"no debt for the closed game")
+	await plays.answer("private")
+	main.story.checkpoint()
+	var told := SaveGame.read()
+	t.same(told.journey.road.offer,"private","the choice was made before the next save")
+	await _continue(told)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the reply")
+	await robot.rest(.12)
+	t.check("white stitches" in main.hud.spoken,"the clue to finding her is still heard")
+	await robot.until(func() -> bool: return not main.story.speaking,14.,"the promise is made once")
+	t.check(not main.story.journey.name_known() and not "Kiran Kaur" in str(robot.heard),"the conversation can stay private")
+	t.check(main.story.journey.road.scrap=="kept" and not main.story.passage._reachable(),"no extra corner")
+	main.story.checkpoint()
+	var last := SaveGame.read()
+	await _continue(last)
+	await robot.until(func() -> bool: return main.story.passage.live,15.,"the train continues")
+	await robot.rest(.46)
+	t.check(not main.story.speaking and main.story.reply==null,"no invitation or answer repeated after the talk")
+	# With the full name, an interrupted echo can be heard again
+	# without taking a second scrap.
+	await _continue(open)
+	await plays.answer("known",17.)
+	await robot.until(func()->bool: return "other end" in main.hud.spoken,23.,"the far carriage calls back")
+	main.story.checkpoint()
+	var echo := SaveGame.read()
+	await _continue(echo)
+	await robot.until(func()->bool: return main.story.passage.live,15.,"hear what the other passengers heard")
+	await robot.rest(.16)
+	t.check("Kiran Kaur?" in main.hud.spoken and main.story.journey.name_known(),"a public name travels")
+	t.check(main.story.journey.road.scrap=="kept" and main.story.journey.road.voice=="echo","the echo is not a second exchange")
+
+
+func passage_words() -> void:
+	var road := Journey.PassageTime.new()
+	road.restore({"time":123,"offer":"known","scrap":"kept","voice":"echo","line":1},true)
+	t.same(road.voice,"echo","the last carriage answers")
+	road.restore({"time":129,"offer":"invited","scrap":"given","voice":[],"elapsed_line":{}},false)
+	t.check(road.voice=="request" and road.scrap=="" and road.line==0 and road.elapsed_line==0.,"the unfinished invitation in an older save")
+	road.restore({"voice":"echo","offer":"private","seen":["start"]},true)
+	t.same(road.voice,"","a private name cannot be called out")
+	road.restore({"seen":["start","orchard"],"voice":"orchard"},true)
+	t.same(road.voice,"","no mango seller on the train")
+	road.restore({"seen":["start","seam"],"voice":"seam"},false)
+	t.same(road.voice,"","no railway bowls on the cart road")
+	road.restore({"voice":"orchard","seen":["start"]},false)
+	t.same(road.voice,"","no conversation before a visit")
+	var data := arrival("gate")
+	data.beat = "passage"
+	data.journey.road = {"time":126.5,"where":[292.,24.1,0,0],"seen":["start"]}
+	await _continue(data)
+	if not await plays.offer("orchard") or not t.check(await robot.use("orchard"),"stop by the trees"):
+		return
+	if not await robot.until(func() -> bool: return "leaving too" in main.hud.spoken,10.,"ask the seller"):
+		return
+	await robot.rest(.54)
+	main._pause()
+	var save := SaveGame.read()
+	main._resume()
+	t.check(save.journey.road.voice=="orchard" and save.journey.road.line==1,"stop on Kiran's question")
+	await _continue(save)
+	if not await robot.until(func() -> bool: return main.story.passage.live,15.,"the orchard"):
+		return
+	await robot.rest(.14)
+	t.check("leaving too" in main.hud.spoken and not main.story.player.can_move,"stay to hear the answer")
+	t.near(main.story.journey.road.elapsed_line,save.journey.road.elapsed_line+.14,.06,"only the time spent here")
+	await robot.until(func() -> bool: return "since he was ten" in main.hud.spoken,22.,"the seller finishes his story")
+	await robot.until(func() -> bool: return main.story.player.can_move,13.,"step back onto the road")
+	t.check(main.story.journey.road.voice=="" and main.story.journey.road.seen.count("orchard")==1,"the meeting is over")
+	t.check(main.story.spots.all(func(s: RefCounted) -> bool: return s.id!="orchard" or not s.offered()),"heard just once")
+
+
 func country_reload() -> void:
 	var data := arrival("five")
 	data.beat = "passage"
@@ -3094,6 +3683,7 @@ func country_reload() -> void:
 	await _continue(data)
 	await plays.offer("naseem")
 	var j: Journey = main.story.journey
+	var aboard := Railway.manifest(t,main.story.passage.train)
 	t.check(main.player.vehicle!=null and j.road.time>=59 and j.road.time<62,"Continue stands at the carriage door in the same halt")
 	t.check(await robot.use("naseem"),"she can reach the woman in the doorway")
 	await plays.answer("called",53.0)
@@ -3109,6 +3699,7 @@ func country_reload() -> void:
 	t.check(is_instance_valid(main.story.passage._carry) and not main.story.passage._reachable(),"the corner has not returned to Naseem")
 	await robot.rest(3)
 	t.check(main.story.person("sister").get_parent()==main.story.passage.train,"a passenger returns on the train")
+	t.same(Railway.manifest(t,main.story.passage.train),aboard,"same places after a second load")
 	data = arrival("two")
 	data.beat = "passage"
 	data.journey.road = {"time":130.2,"where":[194.1,45.6,170,-12],"seen":["start"]}
@@ -3421,7 +4012,10 @@ func card_dry() -> void:
 		if not await robot.until(func() -> bool: return main.story.reply!=null,18,"back at "+row):
 			return
 		var page: Node = main.story._sunday._view
-		t.check(page._rows[0].text==Text.CARD.what.door and page._rows[0].visible_ratio==1,"the ink was dry")
+		var sent: String = Text.CARD.what.door
+		var reading: String = CaptionDisplay.Punjabi.LINES[sent][Settings.punjabi] if Settings.punjabi < 3 else sent
+		t.same(page._original[0], sent, "the card keeps the words that Kiran chose")
+		t.check(page._rows[0].text==reading and page._rows[0].visible_ratio==1,"the ink is dry in the current script")
 		t.check(not main.story.hud.aim_text.contains("Look round"),"no second look once we have written")
 		await plays.answer("none" if row=="how" else "thursday")
 	if not await plays.offer("give_card",42):
@@ -3936,6 +4530,9 @@ func exchange() -> void:
 	await robot.tap(KEY_E)
 	await robot.until(func() -> bool: return main.story.reply!=null,22.,"a question")
 	await robot.rest(2.)
+	var eyes := main.player.camera as Camera3D
+	var height := eyes.unproject_position(l.toy.noor.eyes()).y / t.root.get_visible_rect().size.y
+	t.check(height > .24 and height < .37,"keep the other caller clear of the captions")
 	t.check(l.toy.end_a.distance_to(main.player.eyes())<.47 and l.toy.tension>.96,"the arm cannot grow during a long call")
 	t.check(l.connected() and main.story.shops.elapsed>l.SUPPER and l.toy.noor.visible,"Noor gives a caller time to answer")
 	main.story.checkpoint()
@@ -4087,3 +4684,754 @@ func where_we_left() -> void:
 	await robot.tap(KEY_C)
 	await plays.home_on_sunday()
 	t.check(SaveGame.read().doings.carried==["seeds","doll","key"],"the same bundle on Wednesday")
+
+
+func _second_call(when := 299., at := Vector3(2.11,3.345,-9.48), before := "") -> void:
+	var data := night_with(["quiet_door"])
+	data.beat = "bundle"
+	data.doings = {"carried":["key","seeds","doll"],"number":"moon","measure":before}
+	data.packing = {"phase":"lane","elapsed":when,"child":[at.x,at.y,at.z,0.,0.,false]}
+	await _continue(data)
+	await robot.rest(.54)
+
+
+func _sunday_tin() -> void:
+	await robot.use("tin")
+	await robot.rest(.48)
+	await robot.tap(KEY_E)
+	await robot.rest(1.12)
+	await robot.tap(KEY_E)
+	await robot.rest(.53)
+
+
+func thread() -> void:
+	await _second_call(274.,Vector3(-.13,.0,-2.38))
+	await robot.use("up")
+	await robot.rest(2.94)
+	var q: Node = await _reopen_pack()
+	t.check(q.roof.climbing and q.roof.up,"continue on Sunday's ladder")
+	await robot.rest(4.43)
+	await robot.go([Vector2(1.8,-5.64),Vector2(2.065,-7.82),Vector2(2.11,-9.49)])
+	await robot.rest(.44)
+	await _sunday_tin()
+	var l: RefCounted = q.roof.line
+	t.check(l.connected() and l.phase=="hello","Salma's call is distinct from July")
+	if not await robot.until(func() -> bool: return main.story.reply!=null,50.,"space on our door"):
+		return
+	await robot.rest(8.)
+	t.check(l.toy.noor.visible and q.elapsed>l.SEWING,"stay at the window while the family waits")
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.check(l.phase=="choose" and main.story.reply!=null,"pick up at the same question")
+	await plays.answer("room")
+	if not await robot.until(func() -> bool: return l.phase=="slide",20.,"the reel"):
+		return
+	await robot.rest(1.33)
+	t.check(is_instance_valid(l.reel.spool) and l.reel.along<.001 and not l.reel.low,"the child must lower this end first")
+	await robot.tap(KEY_E)
+	if not await robot.until(func() -> bool: return l.reel.along>.23,6.,"come down the thread"):
+		return
+	var distance: float = l.reel.along
+	var speed: float = l.reel.speed
+	t.check(l.reel.ring.position.distance_to(l.toy.point(lerpf(.979,.021,distance)))<.001,"the ring is on the thread")
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.near(l.reel.speed,speed,.05,"velocity on Continue")
+	t.near(l.reel.along,distance,.02,"distance down the thread")
+	t.check(l.reel.low and main.story.doings.number=="moon","hand stays down and the first call is remembered")
+	await robot.tap(KEY_E)
+	await robot.rest(1.11)
+	t.check(l.reel.speed<speed and l.phase=="slide","lifting the tin slows the ring")
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return l.phase=="arrived",9.,"in our hands")
+	await robot.rest(1.8)
+	q = await _reopen_pack()
+	l = q.roof.line
+	t.check(l.phase=="arrived" and main.story.doings.measure=="spool","Kiran keeps the length")
+	await robot.until(func() -> bool: return not l.active(),32.,"leave with the thread in a pocket")
+	await robot.rest(2.7)
+	t.check(not l.toy.noor.visible and main.player.can_move and main.player.reach==.0 and not main.story.speaking,"Noor has gone to her fitting")
+	await robot.go([Vector2(2.,-7.82),Vector2(1.69,-5.64),Vector2(-.14,-5.52)])
+	await robot.use("down")
+	await robot.rest(7.16)
+	t.check(robot.at().distance_to(q.roof.FOOT)<.13,"back to the courtyard on Sunday")
+
+
+func window() -> void:
+	await _second_call(324.)
+	await _sunday_tin()
+	var l: RefCounted = main.story._packing.roof.line
+	t.check(not l.toy.noor.visible and not l.connected(),"fitting without Kiran")
+	await robot.until(func() -> bool: return not l.active(),14.,"no answer")
+	t.check(main.story.doings.measure=="late" and main.story.doings.number=="moon","a missed Sunday cannot overwrite July")
+	await _second_call(61.)
+	await _sunday_tin()
+	await plays.answer("here",55.)
+	l = main.story._packing.roof.line
+	await robot.until(func() -> bool: return not l.active(),28.,"a place on her side")
+	t.check(main.story.doings.measure=="declined" and not is_instance_valid(l.reel.ring),"Salma can stay with her own shutter")
+
+
+func heights() -> void:
+	await _continue(_at_six(38.,Vector3(2.41,0.,-3.50)))
+	await robot.rest(.47)
+	await robot.use("measure")
+	await robot.rest(1.43)
+	t.check(main.hud.spoken.contains("toes") and not main.stage.heights.line.visible,"remember being measured before the call")
+	await _second_call(116.,Vector3(2.383,.0,-3.527),"spool")
+	t.check(str(Aftermath.shops(main.story.doings)).contains("my pocket"),"keep the thread even if the door is missed")
+	await robot.use("hang")
+	await robot.rest(1.36)
+	var q: Node = await _reopen_pack()
+	var m: RefCounted = q.measure
+	t.check(m.phase=="open" and m.hands.visible and not main.stage.heights.pencil.visible,"still holding the pencil")
+	await robot.rest(1.97)
+	t.near(m.hands.knot.position.y,.101,.001,"the knot hangs over the stone")
+	t.check(main.hud.prompt_text.contains("stone"),"read how to lower it")
+	await robot.rest(3.22)
+	var sister: Vector3 = main.story.person("sister").position
+	q = await _reopen_pack()
+	t.check(sister.distance_to(main.story.person("sister").position)<.025 and sister.distance_to(q.measure.AT)<.025,"her sister keeps walking while the knot waits and stays there through a reload")
+	await robot.tap(KEY_E)
+	await robot.rest(.46)
+	q = await _reopen_pack()
+	m = q.measure
+	t.check(m.phase=="lower","let the thread fall the last inch")
+	await robot.rest(2.15)
+	t.near(m.hands.knot.position.y,.0,.001,"the knot touches the stone")
+	t.check(main.hud.prompt_text.contains("Salma") and not main.stage.heights.line.visible,"the new mark waits for Kiran")
+	await robot.tap(KEY_E)
+	await robot.rest(.39)
+	var extent: float = main.stage.heights.line.scale.x
+	t.check(m.phase=="write" and extent>.04 and extent<.98,"a pencil stroke in progress")
+	q = await _reopen_pack()
+	m = q.measure
+	t.near(main.stage.heights.line.scale.x,extent,.16,"finish the same line")
+	await robot.rest(3.5)
+	t.check(m.phase=="sister" and main.story.doings.measure=="mark","the mark has taken")
+	t.check(main.story.person("sister").position.distance_to(m.AT)<.017 and main.story.person("sister").figure=="girl_up","standing by her earlier mark")
+	q = await _reopen_pack()
+	await robot.until(func() -> bool: return not main.story.speaking,40.,"keep a pencil above the line")
+	t.check(main.stage.heights.pencil.visible and main.stage.heights.line.visible,"the pencil is back")
+	t.near(main.stage.heights.line.global_position.y,1.22,.0008,"Salma's height")
+	t.check(main.player.can_move and main.player.can_look and main.player.seat_eye==.0,"free to go afterwards")
+	await robot.use("measure")
+	await robot.rest(1.12)
+	t.check(main.hud.spoken.contains("blue one"),"remember the new mark")
+	t.check(str(Aftermath.shops(main.story.doings)).contains("three of us"),"a door holds three heights")
+	var data := night_with(["quiet_door"])
+	data.doings = main.story.doings.to_save()
+	await _continue(data)
+	t.check(main.stage.heights.line.visible and main.story.doings.measure=="mark","the line survives into the night of the fourteenth")
+
+
+func steady_heights() -> void:
+	await _second_call(438.,Vector3(2.52,.0,-3.65),"spool")
+	Settings.steady_view = true
+	await robot.use("hang")
+	var eyes := Vector2(main.player.yaw,main.player.pitch)
+	await robot.rest(3.52)
+	await robot.tap(KEY_E)
+	await robot.rest(2.21)
+	await robot.tap(KEY_E)
+	await robot.rest(3.91)
+	t.check(eyes.distance_to(Vector2(main.player.yaw,main.player.pitch))<.001 and main.stage.heights.line.visible,"steady view can draw without a camera turn")
+	Settings.steady_view = false
+
+
+## Start at the station road. From here on only the ordinary movement
+## controls are used. The two sites and the station share the family clock.
+func _to_garden() -> Node:
+	var m := await _train_start()
+	main.player.place(Vector3(-12.75,-.11,33.0),90.)
+	await robot.rest(.4)
+	var before: float = m.clock.minute
+	if not await robot.go(Byway.WALK):
+		return null
+	t.check(m.station.byway.garden!=null,"the arches lead through to Hazuri Bagh")
+	t.check(m.clock.minute>before+6.0,"the journey out has a cost")
+	var pavilion := Byway.Garden.locate(Byway.Garden.PAVILION)
+	if not await _walk_in_garden([[-54,pavilion.z],[-13,pavilion.z],[0,pavilion.z]]):
+		return null
+	t.check(robot.at().y>.74 and robot.at().y<.85,"Kiran walks up the steps")
+	t.check(m.clock.minute<460.0,"there is still time to go home")
+	return m
+
+
+func _walk_in_garden(points: Array) -> bool:
+	for p: Array in points:
+		var w := Byway.local_to_world(Vector3(p[0],0,p[1]))
+		if not await robot.go([Vector2(w.x,w.z)],.12):
+			return false
+		t.check(Story.Morning.valid_record(main.story.morning.to_save()),
+			"the family save accepts the foot of the child at " + str(p))
+	return true
+
+
+func _at_garden_save(m: Node) -> Node:
+	await robot.tap(KEY_ESCAPE)
+	var mark := SaveGame.read()
+	t.check(Story.playable(mark),"a pause during the visit can be continued")
+	var before := robot.at()
+	var minute: float = m.clock.minute
+	var station_clock: float = m.clock.minute
+	var wrong: Dictionary = mark.duplicate(true)
+	wrong.hour.child[0] = -167.0
+	wrong.hour.child[2] = 34.0
+	t.check(not Story.playable(wrong),"a point behind the houses is outside the street")
+	wrong.hour.child[0] = -800.0
+	t.check(not Story.playable(wrong),"out of range coordinates are still rejected")
+	await robot.rest(.8)
+	t.near(station_clock,m.clock.minute,.0001,"the settings pause both clocks together")
+	m = await _train_start(mark)
+	t.near(m.clock.minute,minute,.03,"Continue keeps the family clock")
+	t.check(m.station.byway.garden!=null and robot.at().distance_to(before)<.1,"the floor and the child come back together")
+	return m
+
+
+func walk_west() -> void:
+	var m: Node = await _to_garden()
+	if not m:
+		return
+	# West through the garden and across the reservoir court.
+	if not await _walk_in_garden([[0,277],[0,182],[0,148],[11,94],[11,67],[0,-6]]):
+		return
+	m = await _at_garden_save(m)
+	if not await _walk_in_garden([[11,67],[11,94],[0,148],[0,182],[0,277],[0,295.5],[-14,295.5],[-50,294]]):
+		return
+	var reverse := Byway.WALK.duplicate()
+	reverse.reverse()
+	if not await robot.go(reverse):
+		return
+	t.check(m.how=="" and m.clock.minute>460 and m.clock.minute<520,"a child walking back from the hall gets back before the train")
+	t.check(m.home.doing.lampman=="rests","while Kiran walked, the lampman went to the shelter")
+
+
+func walk_fort() -> void:
+	var m: Node = await _to_garden()
+	if not m:
+		return
+	var d := Byway.Garden.locate(Byway.Garden.DERA)
+	if not await _walk_in_garden([[0,311],[d.x,311],[d.x,d.z-3],[d.x+2.7,d.z-3],
+			[d.x+2.7,d.z+3],[d.x,d.z+3]]):
+		return
+	m = await _at_garden_save(m)
+	await _wait_for_train(m,510.)
+	t.check(m.train.standing,"the household train arrives even from Dera Sahib")
+	await _wait_for_train(m,520.4)
+	t.same(m.how,"missed","the end of the service remains irreversible at the shrine")
+	var after := SaveGame.read()
+	t.check(Story.playable(after) and after.hour.departed,"departure is kept across the city")
+	m = await _train_start(after)
+	t.same(m.how,"missed","continuing cannot bring back the train")
+
+
+func _at_printers(minute: float) -> Node:
+	var m := await _train_start()
+	main.player.place(Vector3(-13.0,-.11,33.),90.)
+	if not await robot.go(Byway.WALK.slice(0,4)):
+		return null
+	if not await robot.go([Vector2(-72.4,21.64),Vector2(-73.59,18.14)]):
+		return null
+	t.check(m.printers.table!=null,"the table stands in the lane")
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	if minute>m.clock.minute:
+		await _wait_for_train(m,minute)
+	await robot.rest(.36)
+	return m
+
+
+func _lift_block(m: Node, role: String) -> bool:
+	if not await robot.use("press_"+role):
+		return false
+	if not await robot.until(func() -> bool: return m.printers.phase=="place",35.,"the block in my hand"):
+		return false
+	await robot.rest(.19)
+	t.check(main.hud.prompt_text.contains("sideways") and main.touch_prompt(),"guidance and the touch button are available over the cloth")
+	return true
+
+
+func two_birds() -> void:
+	var m := await _at_printers(462.0)
+	if not m:
+		return
+	t.check(m.printers._available(0) and m.printers._available(1),"both women meet at the bench")
+	if not await _lift_block(m,"shanti"):
+		return
+	await robot.tap(KEY_S)
+	t.check(main.player.can_move and m.printers.phase=="" and main.story.doings.impressions==Vector2(-1,-1),"stepping back leaves no ink")
+	if not await _lift_block(m,"shanti"):
+		return
+	robot.press(KEY_D)
+	await robot.rest(.735)
+	robot.release(KEY_D)
+	await robot.rest(.08)
+	var right: float = m.printers.across
+	t.check(right>.59,"a shift of the block to the right")
+	m = await _at_garden_save(m)
+	if not t.check(m.printers.phase=="place" and not main.player.can_move,"resume with the same block in hand"):
+		return
+	t.near(m.printers.across,right,.001,"the hand remembers its place")
+	await robot.button(JOY_BUTTON_X)
+	await robot.rest(.41)
+	t.near(main.story.doings.impressions.x,right,.0001,"the colour transfers on contact")
+	m = await _at_garden_save(m)
+	t.near(main.story.doings.impressions.x,right,.0001,"the wet print survives")
+	if not await robot.until(func() -> bool: return main.player.can_move and not main.story.speaking,18.,"the block goes back"):
+		return
+	t.check(not m.printers._available(0),"the same block cannot print twice")
+	if not await _lift_block(m,"farida"):
+		return
+	t.check(main.hud.prompt_text.contains("over the first bird"),"the cloth warns about an overprint")
+	robot.press(KEY_A)
+	await robot.rest(.89)
+	robot.release(KEY_A)
+	await robot.tap(KEY_E)
+	await robot.rest(9.)
+	var d: Doings = main.story.doings
+	t.check(d.impressions.y>0. and d.impressions.y<right-.22,"the two birds look away")
+	t.check(Aftermath.shops(d)[0].contains("touch tails"),"a pleat in the printed cloth")
+	await robot.tap(KEY_TAB)
+	await robot.rest(.23)
+	var panel: Node = main.story.kerchief
+	t.check(panel!=null and panel.impressions==d.impressions and panel._paint.get_shader_parameter("places")==d.impressions,
+		"my marks are on the actual handkerchief")
+
+
+func last_print() -> void:
+	var m := await _at_printers(0.)
+	if not m:
+		return
+	t.check(m.printers._available(0) and not m.printers._available(1),"the second block is still coming")
+	t.check(m.printers.women[1].position.x<-130.,"Farida walks independently of the child")
+	var loom: PrinterTable = m.printers.table
+	t.check(m.printers.women[1].held("block").visible and not loom.blocks[1].visible and
+		loom.samples[1].get_shader_parameter("places")==Vector2(-1.,-1.),"the bird is travelling with Farida")
+	if not await _lift_block(m,"shanti"):
+		return
+	await _wait_for_train(m,475.)
+	t.check(main.player.can_move and m.printers.phase=="","the child can keep walking when Shanti leaves")
+	t.check(not m.printers._available(0) and m.printers._available(1),"the other block has arrived")
+	t.check(main.story.doings.impressions.x<0.,"the unused block left no impression")
+	t.check(m.printers.women[0].held("block").visible and not m.printers.women[1].held("block").visible and
+		loom.samples[1].get_shader_parameter("places")==Vector2(-1.,.5),"one parcel leaves as the other is opened")
+	var where: Vector3 = m.printers.women[0].position
+	m = await _at_garden_save(m)
+	t.check(where.distance_to(m.printers.women[0].position)<.16,"the woman carrying the block keeps her place in the lane")
+	if not await _lift_block(m,"farida"):
+		return
+	await robot.tap(KEY_E)
+	await robot.rest(9.)
+	t.check(Aftermath.shops(main.story.doings)[0].contains("berry"),"a single blue bird goes east")
+
+
+func birds_apart() -> void:
+	var d := Doings.new()
+	for pair: Array in [[.3,.7,"crumb"],[.56,.51,"feet"],[.35,-1.,"legs"],[-1.,.55,"berry"],[.8,.15,"tails"]]:
+		d.impressions = Vector2(pair[0],pair[1])
+		var before := d.impressions
+		d.from_save(JSON.parse_string(JSON.stringify(d.to_save())))
+		t.check(before.is_equal_approx(d.impressions),"the print kept its place")
+		t.check(Aftermath.shops(d)[0].contains(pair[2]),"a different October memory for "+str(pair))
+	for invalid in [["1",INF],null,[-.5,.86],[.12,-1],Vector2(.44,.72),[1.1,1.1],[],[-1.0]]:
+		d.from_save({"impressions":invalid})
+		t.same(d.impressions,Vector2(-1,-1),"a torn record adds no print")
+	d.from_save({"tea":["mother","father","grandfather"],"tap":"three"})
+	t.check(d.tap=="three" and d.impressions==Vector2(-1,-1),"earlier games keep the cloth they had")
+
+
+## The same cloth can be reached by the left thumb and printed with
+## the right. The fixed view never follows the forward lean.
+func print_by_touch() -> void:
+	var m := await _train_start()
+	m.station.byway.approach(PrinterTable.HERE,true)
+	main.player.place(PrinterTable.AT+Vector3(.0,.0,2.4),0.)
+	await _wait_for_train(m,461.)
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	await robot.rest(4.8)
+	var p: Node = m.printers
+	var table: PrinterTable = p.table
+	t.check("block_red" in main.sounds.played and "block_blue" in main.sounds.played,
+		"both printers strike the cloth")
+	for i in 2:
+		var worker: Node = p.women[i]
+		var largest := .0
+		for j in 91:
+			var contact := table.printing(i,j/90.,1.)
+			worker.handle_block(contact,1.)
+			var hand: Vector3 = worker._arms.left.hand*worker._size
+			largest = maxf(largest,worker.to_global(hand).distance_to(contact))
+		t.check(largest<.004,"the hand follows the block through its whole stroke, gap %.4f"%largest)
+		var die: MeshInstance3D = table.blocks[i].get_node("Relief")
+		t.check(is_equal_approx(die.material_override.get_shader_parameter("die"),float(i)),
+			"the tool has a face")
+	var old := Settings.steady_view
+	Settings.steady_view = true
+	main.player.place(PrinterTable.AT+Vector3(.0,.0,.06),.0)
+	robot.face(PrinterTable.HERE+PrinterTable.BED)
+	await robot.rest(.68)
+	if not await _lift_block(m,"farida"):
+		Settings.steady_view = old
+		return
+	var here: Vector2 = t.root.get_visible_rect().size*Vector2(.16,.62)
+	var along := here+Vector2(-83.,0.)
+	robot.finger(0,here,true)
+	robot.slide(0,here,along)
+	await robot.rest(.41)
+	robot.finger(0,along,false)
+	await robot.rest(.12)
+	t.check(Controls.touching() and main.touch.shown() and main.touch.is_lit("use"),
+		"the action is lit under the thumb")
+	var place: float = p.across
+	t.check(place<.59,"a thumb can move the block")
+	await robot.touch(_touch_button("use"))
+	await robot.rest(.358)
+	t.near(main.story.doings.impressions.y,place,.0001,"the right thumb transfers the bird")
+	await robot.rest(1.18)
+	t.check(main.player.lean==Vector3.ZERO and p.phase=="press","steady view keeps the eyes still")
+	await robot.rest(8.)
+	t.check(main.player.can_move and main.player.lean==Vector3.ZERO and p.phase=="","the hand is free again")
+	Settings.steady_view = old
+
+
+func _return_above() -> bool:
+	var before := robot.at()
+	var now: float = main.story.journey.elapsed
+	await robot.tap(KEY_ESCAPE)
+	var mark := SaveGame.read()
+	if not t.check(Story.playable(mark),"the walk is playable at "+str(before-East.ORIGIN)):
+		return false
+	var kept := Journey.new()
+	t.check(kept.from_save(mark.journey) and not kept.position.is_empty(),"the way back from the tank is remembered")
+	await robot.rest(.6)
+	t.near(now,main.story.journey.elapsed,.14,"the clock waits while the game is paused")
+	await _continue(mark)
+	if not await robot.until(func() -> bool: return main.story.crossing!=null and main.story.player.can_move and main.story.journey.step=="notice",14.,"the walk can go on"):
+		return false
+	await robot.rest(.19)
+	var actual := robot.at()
+	t.check(is_instance_valid(main.story.crossing.east.south.temple),"the street still meets the tank after loading")
+	t.check(main.story.journey.elapsed>=now and main.story.journey.elapsed<=now+4.,"the same station clock after the walk")
+	return t.check(before.distance_to(actual)<.141,"the step where the child stood at "+str(before)+" now "+str(actual))
+
+
+func over_the_train() -> void:
+	await _continue(arrival("five"))
+	if not await robot.until(func() -> bool: return main.story.journey.step=="notice" and main.player.can_move,30.,"free to cross the railway"):
+		return
+	if not await plays.east_walk([Vector2(2.83,9.08),Vector2(8.95,9.24),Vector2(13.36,9.509),
+			Vector2(15.38,7.611),Vector2(16.891,8.),Vector2(22.28,8.)]):
+		return
+	t.check(robot.at().y>2.35 and robot.at().y<2.8,"halfway up the first stair")
+	if not await _return_above():
+		return
+	var x := Footbridge.CROSS
+	var q := Footbridge.TEMPLE
+	if not await plays.east_walk([Vector2(x,8.24),Vector2(x,14.38)]):
+		return
+	t.check("step_span" in main.story.sounds.played,"shoes drum on timber")
+	t.near(robot.at().y,Footbridge.RISE,.02,"the wheels pass beneath me")
+	var first_train: Node = main.story.crossing.east.train
+	t.check(first_train!=null and main.story.journey.elapsed<Journey.TRAIN_MOVES,"I can see the train before it leaves")
+	Railway.manifest(t,first_train)
+	if not await plays.east_walk([Vector2(x,24.),Vector2(x,30.34)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(x,Footbridge.FOOT+.68),Vector2(x,46.),
+			Vector2(x,59.86),Vector2(x,113.659),Vector2(q.x,113.74),Vector2(q.x,125.2)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(q.x,q.z-10.93),Vector2(q.x-12.2,q.z-11.92),Vector2(q.x-12.2,q.z+11.92)]):
+		return
+	if not await _return_above():
+		return
+	if not await plays.east_walk([Vector2(q.x+12.2,q.z+11.92)]):
+		return
+	t.check("step_paving" in main.story.sounds.played,"shoes on the bank")
+	t.check(Footbridge.contains(Vector2(q.x+12.2,q.z+11.92)) and main.story.crossing.east.south.temple!=null,
+		"the circuit round the island without a loading screen")
+	t.check(not Footbridge.contains(Vector2(q.x+28.9,q.z+18.53)) and not Footbridge.contains(Vector2(q.x,q.z)),
+		"neither a point in the water nor the closed centre can be restored")
+	for block: Vector2 in [Vector2(3.62,1.8),Vector2(-4.5,0.),Vector2(.0,4.5),Vector2(4.5,-4.5),
+			Vector2(2.8,8.8),Vector2(-8.73,-7.2)]:
+		t.check(not Footbridge.contains(Vector2(q.x,q.z)+block),"a saved position cannot occupy masonry "+str(block))
+	t.check(Footbridge.contains(Vector2(q.x+1.44,q.z-8.83)),"a player can pause in an open arch")
+	if not await robot.until(func() -> bool: return main.story.journey.copied_early,22.,"the runner leaves without my name"):
+		return
+	if not await _return_above():
+		return
+	t.check(main.story.journey.copied=="blank" and main.story.journey.copied_address,"a sheet already carried cannot be recalled")
+	if not await plays.east_walk([Vector2(q.x+12.2,q.z-11.92),Vector2(q.x,q.z-11.92),Vector2(q.x,113.74),
+			Vector2(x,113.659),Vector2(x,48.2),Vector2(x,27.16),Vector2(x,8.01),Vector2(16.85,8.),
+			Vector2(14.16,7.039),Vector2(13.31,9.502),Vector2(7.1,9.18),Vector2(6.88,4.27),
+			Vector2(4.61,3.67),Vector2(1.097,4.),Vector2(.0,2.94)]):
+		return
+	if not await robot.use("names"):
+		return
+	if not await plays.answer("first"):
+		return
+	t.check(main.story.journey.copied=="blank" and main.story.journey.copied_address,
+		"an entry made after returning cannot change what left the station")
+
+
+func _paper_start(known: bool) -> bool:
+	var data := arrival("five")
+	data.journey.merge({"position":[Footbridge.POST.x-.93,Footbridge.POST.z,-90.,-16.],
+		"step":"notice","elapsed":116.3},true)
+	if known:
+		data.doings.measure = "mark"
+	await _continue(data)
+	if not await plays.offer("salma"):
+		return false
+	if not await robot.use("salma"):
+		return false
+	if not await robot.until(func() -> bool: return main.story.journey.paper.phase=="place",5.,"slide the slip"):
+		return false
+	await robot.rest(.23)
+	return true
+
+
+func _paper_reload() -> bool:
+	var phase: String = main.story.journey.paper.phase
+	var at: float = main.story.journey.paper.level
+	var age: float = main.story.journey.paper.age
+	var then: float = main.story.journey.elapsed
+	await robot.tap(KEY_ESCAPE)
+	var kept := SaveGame.read()
+	if not t.check(Story.playable(kept),"can stop with the paper against the post"):
+		return false
+	await _continue(kept)
+	if not await robot.until(func() -> bool: return main.story.crossing!=null and main.story.crossing._live,10.,"back at the post"):
+		return false
+	await robot.rest(.067)
+	var paper: RefCounted = main.story.journey.paper
+	t.check(paper.phase==phase and not main.player.can_move,"resumed the same gesture")
+	t.near(main.story.journey.elapsed,then,.21,"no time away from the game")
+	t.near(paper.level,at,.00001,"same height as before")
+	t.near(paper.age,age,.21,"time within this stroke")
+	return t.check(is_instance_valid(main.story.crossing.east.south.door.hands),"the hands are still on the paper")
+
+
+func rub_last() -> void:
+	if not await _paper_start(true):
+		return
+	await robot.tap(KEY_D)
+	await robot.rest(.39)
+	t.check(main.story.journey.paper.taken<.0 and main.player.can_move,"let go without marking the slip")
+	if not await robot.use("salma"):
+		return
+	await robot.rest(2.)
+	robot.press(KEY_W)
+	await robot.rest(1.24)
+	robot.release(KEY_W)
+	await robot.rest(.12)
+	if not await _paper_reload():
+		return
+	t.near(main.story.journey.paper.level,Footbridge.Door.UPPER,.00001,"against the top line")
+	await robot.tap(KEY_E)
+	await robot.rest(1.214)
+	if not await _paper_reload():
+		return
+	var j: RefCounted = main.story.journey
+	if not await robot.until(func() -> bool: return j.paper.phase=="" and main.player.can_move,6.,"put the rubbing away"):
+		return
+	t.same(Footbridge.Door.caught(j.paper.taken),[4,5],"the two highest grooves")
+	t.check(j.paper.named and j.copied_early and j.copied=="blank","Salma's marks and no name for the runner")
+	t.check(not main.story.crossing.east.south.door.spare.visible,"only one piece of paper")
+	await robot.tap(KEY_E)
+	t.check(j.paper.phase=="" and main.player.can_move,"no second chance after it goes in my pocket")
+
+
+func rub_first() -> void:
+	if not await _paper_start(false):
+		return
+	robot.press(KEY_S)
+	await robot.rest(1.4)
+	robot.release(KEY_S)
+	await robot.tap(KEY_E)
+	await robot.rest(4.45)
+	var j: RefCounted = main.story.journey
+	t.near(j.paper.taken,Footbridge.Door.LOWER,.00001,"against the bottom line")
+	t.same(Footbridge.Door.caught(j.paper.taken),[0],"only the lowest mark fits against the bottom stop")
+	t.check(not j.paper.named and j.paper.phase=="" and main.player.can_move,"a child whose name I never knew")
+	t.check(j.copied_early and j.copied=="blank","the bell can go in the middle of a stroke")
+	for i in 405:
+		var lines := Footbridge.Door.caught(Footbridge.Door.LOWER+.00099*i)
+		t.check(lines.size()>=1 and lines.size()<=3,"legible even on the torn edges")
+	for bad in [null,{},[1,2,3],{"taken":"1.1","hand":4},{"taken":-1.,"hand":["place",.4,1.,400.,0.,18.,4.,0.]},
+			{"taken":INF},{"taken":1.4},{"taken":.2,"hand":["rub",.67,.87,33.66,0.,48.05,1.,.2]}]:
+		var data: Dictionary = j.to_save()
+		data.rubbing = bad
+		var clone := Journey.new()
+		t.check(clone.from_save(data) and clone.paper.taken<.0 and clone.paper.phase=="","a damaged slip cannot move the child")
+
+
+func rub_touch() -> void:
+	var prior := Settings.steady_view
+	Settings.steady_view = true
+	if not await _paper_start(true):
+		Settings.steady_view = prior
+		return
+	var saved_pitch: float = main.player.pitch
+	var here: Vector2 = t.root.get_visible_rect().size*Vector2(.16,.62)
+	var down := here+Vector2(.0,86.)
+	var fold: RefCounted = main.story.journey.paper
+	robot.finger(0,here,true)
+	robot.slide(0,here,down)
+	await robot.rest(.5)
+	robot.finger(0,down,false)
+	await robot.rest(.111)
+	t.check(Controls.touching() and main.touch.shown() and main.touch.is_lit("use"),"the pencil is available on the right")
+	t.check(fold.phase=="place" and fold.level<.928,"left thumb lowers the slip")
+	t.near(main.player.pitch,saved_pitch,.001,"steady view prevents the gaze following the pencil")
+	var at: float = fold.level
+	await robot.touch(_touch_button("use"))
+	await robot.rest(.39)
+	t.near(fold.taken,at,.001,"the right thumb fixes the height")
+	t.check(fold.phase=="rub" and main.player.lean==Vector3.ZERO,"pencil moves instead of the camera")
+	await robot.rest(4.1)
+	t.check(not main.hud.hands_busy and main.player.can_move,"let go on touch")
+	Settings.steady_view = prior
+	Controls.pad = ""
+
+
+func rub_account() -> void:
+	var kept := _tin_story("road","seen","",true)
+	var high := 1.13106666666667
+	kept.journey.rubbing = {"taken":high,"named":true}
+	kept.doings.measure = "mark"
+	kept.journey.position = [5.835,-27.34,0.,-15.]
+	await _continue(kept)
+	if not await plays.offer("paper") or not await robot.use("paper"):
+		return
+	await robot.rest(1.21)
+	t.check(not main.story.crossing.east.bookmark.visible and not main.player.can_move,"I am holding it up")
+	if not await plays.offer("book",37.):
+		return
+	t.check(main.story.journey.paper.lifted and main.story.crossing.east.bookmark.visible,"the same rubbing goes back on the counter")
+	t.check(robot.heard.any(func(line: String)->bool: return "the ladder" in line),"my sister remembers which home")
+	var saved := SaveGame.read()
+	t.check(saved.journey.rubbing.lifted,"can stop between showing her and opening the book")
+	await _continue(saved)
+	if not await plays.offer("book") or not await robot.use("book"):
+		return
+	if not await robot.until(func()->bool: return main.story.reply!=null,44.,"the red book opens"):
+		return
+	var leaf: Node = main.story.reply._stock.get_node_or_null("InTheFold")
+	if t.check(leaf!=null,"the doorpost is beside Father's bicycle"):
+		t.near(leaf.material.get_shader_parameter("at_height"),high,.0001,"the same two grooves")
+	await plays.answer("human")
+	if not await plays.offer("pour",38.):
+		return
+	var at: Node = main.story.crossing.east
+	t.check(at.bookmark.position.distance_to(at.ledger.position)<.15,"the paper is between the leaves")
+	t.check(main.story.journey.entry=="human" and "Salma" in Aftermath.east(main.story.journey).text,"a page with room for another name")
+	var other := Journey.new()
+	saved.journey.rubbing.named = false
+	t.check(other.from_save(saved.journey) and not "Salma" in Aftermath.east(other).text,"her name is never learned from a groove alone")
+
+
+func _the_market(second: float) -> bool:
+	var kept := arrival("five")
+	kept.journey.merge({"step":"notice","elapsed":second,"position":[Footbridge.CROSS+3.474,45.951,-55.,.0]},true)
+	await _continue(kept)
+	return await plays.offer("devki",20.)
+
+
+func two_bridges() -> void:
+	if not await _the_market(44.):
+		return
+	var bridge: Node = main.story.crossing.bridges
+	var slow: float = bridge.meet
+	var j: RefCounted = main.story.journey
+	if not await robot.use("devki"):
+		return
+	if not await robot.until(func() -> bool: return "salma" in j.talked and not main.story.speaking,48.,"whose key it is"):
+		return
+	t.check("devki" in j.talked and j.paper.knows(main.story),"hear Salma's name without a print or a call in Lahore")
+	var x := Footbridge.CROSS
+	if not await plays.east_walk([Vector2(x,47.816),Vector2(x,60.),Vector2(x,106.622),
+			Vector2(x,113.66),Vector2(x-15.372,113.66),Vector2(x-15.37,112.31)]):
+		return
+	if not await robot.use("bimla"):
+		return
+	t.check(j.sent=="bimla" and j.found_bridge>60. and j.found_bridge<154.,"the child knows which bridge")
+	t.check(bridge.meet<slow-3. and bridge.meet>j.elapsed,"Bimla goes looking sooner")
+	await robot.rest(5.32)
+	if not await robot.follow(bridge.women[1],func() -> bool: return j.elapsed>j.found_bridge+14.,20.,"after Bimla"):
+		return
+	var where: Vector3 = bridge.women[1].global_position
+	var when: float = bridge.meet
+	if not await _return_above():
+		return
+	var again: Node = main.story.crossing.bridges
+	var now: RefCounted = main.story.journey
+	t.near(again.meet,when,.007,"the meeting time is the same on both sides of the save")
+	t.check(where.distance_to(again.women[1].global_position)<.6 and now.sent=="bimla","Bimla is still on her way")
+	if not await robot.follow(again.women[1],func() -> bool: return now.elapsed>=when+.4,90.,"where they see each other"):
+		return
+	var together: float = again.women[0].global_position.distance_to(again.women[1].global_position)
+	t.near(together,again.GAP,.071,"room for the shawl between the sisters")
+	t.check("by_the_bridge" in now.talked and now.copied_early,"they found one another after the second bell")
+	t.check(now.copied=="blank" and now.copied_address,"finding them did not put my name on the sheet")
+	await robot.rest(1.3)
+	for i in 2:
+		var woman: Node = again.women[i]
+		var sister: Node = again.women[1-i]
+		var across: Vector3 = woman.global_position.direction_to(sister.global_position)
+		t.check(woman.gaze==sister and woman.facing().dot(across)>.85,"each sister looks across the shawl")
+		var grip: Node3D = woman.held("cover" if i==0 else "bundle")
+		var palm: Vector3 = woman._arms.left.hand*woman._size
+		t.check(palm.distance_to(grip.position)<.104,"her hand under the cloth")
+
+
+func hand_mill() -> void:
+	await preload("res://tests/mill.gd").july(self)
+
+
+func mill_morning() -> void:
+	await preload("res://tests/mill.gd").august(self)
+
+
+func mill_return() -> void:
+	await preload("res://tests/mill.gd").october(self)
+
+
+func evening_shawl() -> void:
+	const ShawlTest := preload("res://tests/shawl.gd")
+	await ShawlTest.hands(t)
+
+
+func wrong_bridge() -> void:
+	if not await _the_market(182.):
+		return
+	var b: Node = main.story.crossing.bridges
+	var j: RefCounted = main.story.journey
+	t.check(b.women[0].position.z>66. and b.women[1].position.z>110.,"Devki has set out on her own")
+	t.check(j.sent=="" and j.found_bridge<.0,"neither woman has met the player")
+	var here: Vector3 = b.where(1,b.meet)
+	t.near(here.distance_to(b.where(0,b.meet)),b.GAP,.053,"both walks end face to face")
+	t.check(b.meet>190. and b.meet<225. and b.home>b.meet,"a meeting and a walk back")
+	await robot.rest(maxf(b.meet-j.elapsed+.53,.5))
+	t.check(b.women[1].position.distance_to(here)<.03,"they meet without waiting for the player")
+	t.check(not "by_the_bridge" in j.talked,"out of earshot")
+	await robot.rest(maxf(b.meet+8.22-j.elapsed,.1))
+	t.check(b.women[1].held("cover")!=null and b.women[1].held("bundle")!=null,"Bimla holds both things for a moment")
+	if not await _return_above():
+		return
+	b = main.story.crossing.bridges
+	j = main.story.journey
+	t.check(j.elapsed>b.meet+8. and j.elapsed<b.meet+9.29,"we returned in the middle of the exchange")
+	t.check(b.women[1].held("cover")!=null and b.women[1].held("bundle")!=null,"Bimla came back holding both")
+	t.check(not "by_the_bridge" in j.talked,"the meeting still belongs to them")
+	await robot.rest(maxf(b.home-j.elapsed+.58,.5))
+	t.check(b.women[0].held("bundle")!=null and b.women[1].held("cover")!=null,"Devki takes the parcel on the walk home")
+	t.check(b.women[0].position.distance_to(b.PATH.front())<.08,"the sisters come back to the blue door")
+	t.check(b.women[0].position.distance_to(b.women[1].position)>.8,"two places to stand")
+	var data: Dictionary = j.to_save()
+	data.sent = "bimla"
+	data.found_bridge = 21.
+	var bad := Journey.new()
+	t.check(bad.from_save(data) and bad.sent=="" and bad.found_bridge<.0,"no directions without first hearing the request")

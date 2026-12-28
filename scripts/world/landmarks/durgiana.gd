@@ -11,6 +11,8 @@ const WIDTH := 541 * 0.3048
 const LENGTH := 432 * 0.3048
 const BANK := LENGTH * 0.5
 var kit := Kit.new(1924)
+var evening := false
+var lime: ShaderMaterial
 
 
 func block(
@@ -43,6 +45,8 @@ func tank() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/durgiana_tank.gdshader")
+	paint.set_shader_parameter("weather",preload("res://assets/textures/materials/noise.png"))
+	paint.set_shader_parameter("dusk",1. if evening else .0)
 	water.material_override = paint
 	add_child(water)
 	for s in [-1, 1]:
@@ -233,10 +237,13 @@ func _finish_part(title: String) -> void:
 	var model := MeshInstance3D.new()
 	model.name = title
 	model.mesh = kit.meshes()["fabric"]
-	var finish := StandardMaterial3D.new()
-	finish.vertex_color_use_as_albedo = true
-	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
-	model.material_override = finish
+	if not lime:
+		lime = ShaderMaterial.new()
+		lime.shader = preload("res://shaders/lime_and_stone.gdshader")
+		lime.set_shader_parameter("plaster",preload("res://assets/textures/materials/plaster.webp"))
+		lime.set_shader_parameter("weather",preload("res://assets/textures/materials/noise.png"))
+		lime.set_shader_parameter("grain",preload("res://assets/textures/materials/plaster_normal.jpg"))
+	model.material_override = lime
 	add_child(model)
 	kit = Kit.new(1924)
 

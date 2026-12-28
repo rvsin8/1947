@@ -2,6 +2,8 @@ extends RefCounted
 ## Plays the game for the tests: presses real keys and walks the child through the real collisions.
 ## Only the mouse is replaced, by turning the child's eyes, because there is no mouse without a window.
 
+const Captions := preload("res://scripts/core/caption_display.gd")
+const Reply := preload("res://scripts/ui/reply_view.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 const STEP := 1.0 / 60.0
@@ -14,6 +16,7 @@ var troubles: Array[String] = []
 var heard: Array[String] = []
 
 var _last := ""
+var _last_question := 0
 var _steps := 0
 ## Who has already been noted for walking through something.
 var _ghosts: Array[String] = []
@@ -42,9 +45,26 @@ func step() -> void:
 		_last = main.hud.spoken
 		if _last != "":
 			heard.append(_last)
+			if main.hud._speaker != "" and main.hud.original != "":
+				_check_reading(main.hud.original)
+	if main.story != null and is_instance_valid(main.story.reply):
+		var answer: Reply = main.story.reply
+		if answer.get_instance_id() != _last_question:
+			_last_question = answer.get_instance_id()
+			# The letter, needlework and account book have their own views.
+			if answer.get_script() == Reply:
+				for option: Array in answer.lines:
+					_check_reading(option[1])
 	_steps += 1
 	if _steps % 6 == 0:
 		_look_for_ghosts()
+
+
+## Also catch words assembled by the story itself, even if the static
+## reading list does not yet know how the new scene is put together.
+func _check_reading(words: String) -> void:
+	if not Captions.Punjabi.LINES.has(words) and Captions.ClockSpeech.readings(words).is_empty():
+		trouble("missing Punjabi reading for " + words)
 
 
 ## Nobody walks through a wall, whatever the child does.

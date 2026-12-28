@@ -41,7 +41,7 @@ var _drawn: Array = []
 
 ## How much of the width the thumbs need on the left and on the right.
 static func taken() -> Vector2:
-	return Vector2(130.0 * Lettering.grow, maxf(292.0 * Lettering.grow, Lettering.corner.x + 14.0))
+	return Vector2((REST.x + REACH + 8.0) * Lettering.grow, maxf(292.0 * Lettering.grow, Lettering.corner.x + 14.0))
 
 
 func _init() -> void:

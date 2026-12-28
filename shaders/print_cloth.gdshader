@@ -12,6 +12,8 @@ uniform float stripes = 0.0;  // Metres for one pair of stripes along x; 0 for n
 uniform vec4 second : source_color = vec4(0.78, 0.69, 0.52, 1.0);  // The colour of prints and stripes.
 uniform float printed : hint_range(0.0, 1.0) = 0.0;
 uniform float sway : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D plate : filter_linear_mipmap, repeat_disable;
+uniform bool trailing_bird = false;
 
 varying vec3 at;
 
@@ -46,6 +48,20 @@ void fragment() {
 		float from_hem = (1.0 - UV2.x);
 		vec4 border = texture(prints_tex, vec2(UV.x / 0.46, 1.0 - clamp(from_hem / 0.20, 0.0, 1.0)));
 		float ink = from_hem < 0.20 ? border.r : marks.g * 0.85;
+		if (trailing_bird) {
+			// The first block in the lane. Little offsets from one
+			// impression to the next break the rows at the hem.
+			vec2 cell = vec2(UV.x/0.208,abs(UV.y)/0.217);
+			cell.x += .48*mod(floor(cell.y),2.);
+			vec2 wobble = .037*sin(5.25*floor(cell)+floor(cell.yx)*3.47);
+			vec2 q = (fract(cell)-.5+wobble)*1.34+.5;
+			float seen = step(max(abs(q.x-.5),abs(q.y-.5)),.5);
+			vec2 uv = vec2(.5*q.x,q.y);
+			float block = textureGrad(plate,uv,dFdx(UV)/vec2(.31,.16),dFdy(UV)/vec2(.31,.16)).r;
+			float edge = abs(1.-UV2.x-.152);
+			ink = from_hem < .136 ? border.r : (from_hem < .175 ? 1.-smoothstep(.002,.005,edge) : block*seen);
+			ink *= .84+.15*marks.b;
+		}
 		dye = mix(dye, other, ink * printed);
 	}
 	// Dye takes unevenly, and pales where the cloth lies over the line.

@@ -345,6 +345,7 @@ func play(from := "radio") -> void:
 
 ## Puts the world, the light, the people and the child where a part of the story begins.
 func arrange(b: String) -> void:
+	stage.heights.mark(1. if doings.measure=="mark" else .0)
 	if b in ["passage","crossing","after"]:
 		month = Facts.AUGUST
 		_by_day = true
@@ -510,7 +511,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _think(delta: float) -> void:
 	if _thoughts.is_empty():
 		return
-	var loud := speaking or choosing() or hud.spoken != "" or not player.can_move
+	# Background voices may go on all afternoon. Only words a child
+	# can make out take precedence over her own thoughts.
+	var reading_caption := hud.spoken!="" and hud.original!=""
+	var loud := speaking or choosing() or reading_caption or not player.can_move
 	for t in talks:
 		loud = loud or t.listening
 	_quiet = 0.0 if loud else _quiet + delta
@@ -539,6 +543,22 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if beat=="crossing" and is_instance_valid(crossing) and journey.paper.phase!="" and crossing._live:
+		journey.paper.offer(crossing,delta)
+		return
+	if beat=="train" and is_instance_valid(morning) and morning.watching:
+		morning.offer_attention()
+		return
+	if beat=="train" and is_instance_valid(morning) and morning.printers and morning.printers.phase!="":
+		morning.printers.offer(delta)
+		return
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.phase=="lane" and not choosing():
+		if _packing.measure.phase!="":
+			_packing.measure.offer(self)
+			return
+		if _packing.roof.line.phase in ["hold","slide"]:
+			_packing.roof.line.offer(self)
+			return
 	if shops.live and shops.roof.line.phase=="hold" and not choosing():
 		shops.roof.line.offer(self)
 		return
@@ -553,6 +573,11 @@ func _offer(delta: float) -> void:
 		_held_on = null
 		_offer_listening()
 		return
+	# Looking away or standing up lets go. Progress on one object
+	# never carries over to another, including a single-press action.
+	if best!=_held_on or (best.low and not player.crouching):
+		_held = 0.0
+		_held_on = null
 	if best.low and not player.crouching:
 		hud.prompt(best.words + " (go down low first)")
 		return
@@ -649,8 +674,11 @@ func say(lines: Array, freeze := false, on_line: Callable = Callable()) -> void:
 		player.can_move = could
 
 
-func _say_one(line: Array, on_line: Callable) -> void:
-	var seconds := Conversation.reading_time(line[1])
+func _say_one(line: Array, on_line: Callable, elapsed := 0.0) -> void:
+	var duration := Conversation.reading_time(line[1])
+	if elapsed >= duration + .2:
+		return
+	var seconds := maxf(.01,duration-elapsed)
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
 	if on_line.is_valid():
@@ -663,15 +691,15 @@ func _say_one(line: Array, on_line: Callable) -> void:
 	var sister := person("sister") if line == Text.SCENES.two_hidden[1] else null
 	if sister != null:
 		sister.react(Vector3(0.93, 0.16, 0), seconds + 0.32, seconds * 0.56)
-	var left := seconds + 0.2
-	var share_at := seconds * 0.59 + 0.2
+	var left := duration + .2 - elapsed
+	var share_at := duration * 0.59 + 0.2
 	while left > 0.0:
 		var previous := left
 		left -= await ticked
 		# Check the child's face just before the joke lands.
 		if is_instance_valid(sister) and previous > share_at and left <= share_at:
 			sister.gaze = player
-		if _use_now and left < seconds - 0.15:
+		if _use_now and left < duration - 0.15:
 			sounds.hush(line[0])
 			if is_instance_valid(speaker) and speaker is Person:
 				(speaker as Person).fall_quiet()
@@ -822,8 +850,10 @@ func _called(role: String) -> String:
 
 func _chat(b: String, role: String) -> void:
 	var lines: Array = Text.CHATS[b][role]
+	if b=="bundle" and role=="sister" and doings.measure=="mark":
+		lines = Text.AFTER_GAME.sister_mark
 	if b in ["errand_out","errand_back","tell"] and role=="sister" and doings.number in ["masi","moon","self"]:
-		lines = ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."]
+		lines = Text.AFTER_GAME.sister_wire
 	var key := b + role
 	var n: int = _chats.get(key, 0)
 	_chats[key] = n + 1
@@ -838,6 +868,7 @@ func open_kerchief(ask := false) -> void:
 		return
 	kerchief = HandkerchiefView.new()
 	kerchief.knots = knots
+	kerchief.impressions = doings.impressions
 	kerchief.asking = ask or (asking and _father_near())
 	kerchief.may_say_nothing = beat == "tell"
 	kerchief.answered = _answered
@@ -1596,4 +1627,4 @@ func _talk_at_home() -> void:
 # ---------------------------------------------------------------- small things
 
 func _on_step(hurrying: bool) -> void:
-	sounds.step(player.global_position, hurrying)
+	sounds.step(player.global_position, hurrying, crossing.underfoot() if is_instance_valid(crossing) else "")

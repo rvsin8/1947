@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Arrow keys, mouse, stick or finger choose; R ties and unties; E shows a knot to somebody who has
 ## asked. What can be done stands in a row at the bottom, where it can also be clicked or tapped.
 
+const Reading := preload("res://scripts/ui/cloth_reading.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
@@ -28,6 +29,7 @@ const KNOTS: Array[Vector2] = [Vector2(0.19, 0.19), Vector2(0.81, 0.19), Vector2
 const NOTHING := "nothing"
 
 var knots: Handkerchief
+var impressions := Vector2(-1.,-1.)
 ## Somebody has asked: E shows the chosen knot.
 var asking := false
 ## Whom the knot is shown to.
@@ -43,6 +45,7 @@ var _wide := PAGE
 var _thread: Control
 var _paint: ShaderMaterial
 var _marks: Array[Button] = []
+var _reading := Reading.new()
 var _page: VBoxContainer
 var _loose: VBoxContainer
 ## Holds the list above, and lets it slide where there is no room for all of it.
@@ -67,6 +70,9 @@ func _ready() -> void:
 	_cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_paint = ShaderMaterial.new()
 	_paint.shader = ClothShader
+	_paint.set_shader_parameter("birds",preload("res://assets/prints/birds.svg"))
+	_paint.set_shader_parameter("flecks",preload("res://assets/textures/materials/noise.png"))
+	_paint.set_shader_parameter("places",impressions)
 	_paint.set_shader_parameter("flat_tex", FLAT)
 	_paint.set_shader_parameter("tied_tex", TIED)
 	_cloth.material = _paint
@@ -99,6 +105,7 @@ func _ready() -> void:
 	_loose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_basket.add_child(_loose)
 	_note = MenuKit.text("", 18, 100, Lettering.GOLD)
+	_note.hide()
 	both.add_child(_note)
 	_deeds = HBoxContainer.new()
 	_deeds.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -137,10 +144,25 @@ func clear_corner() -> void:
 	_lay_out()
 
 
+func _page_and_basket() -> float:
+	var note_height := (_note.get_combined_minimum_size().y + 12.) if _note.visible else 0.
+	var bottom := maxf(55.0 * Lettering.grow, Lettering.corner.y + 6.0)
+	return _root.size.y - _side.position.y - 52.0 - note_height - bottom
+
+
+## Leave the heading and a whole selectable row in view.
+func _first_row() -> float:
+	var space := 0.
+	for item: Control in _loose.get_children():
+		space += item.get_combined_minimum_size().y + 1.
+		if item is Button:
+			break
+	return space
+
+
 func _fit_basket() -> void:
 	var whole := _loose.get_combined_minimum_size().y
-	var taken := _page.get_combined_minimum_size().y + _note.get_combined_minimum_size().y + 40.0 + 2.0 * 12.0
-	var room := _root.size.y - _side.position.y - taken - maxf(46.0 * Lettering.grow, Lettering.corner.y + 6.0)
+	var room := _page_and_basket() - _page.get_combined_minimum_size().y
 	_basket.visible = whole > 0.0
 	_basket.custom_minimum_size.y = minf(whole, maxf(room, 40.0 * Lettering.grow))
 	_side.reset_size()
@@ -214,7 +236,7 @@ func _draw_all() -> void:
 		if c == Handkerchief.COINS:
 			_marks[i].text = "the coins"
 		elif c != Handkerchief.EMPTY:
-			_marks[i].text = Facts.name_of(c)
+			_marks[i].text = Facts.name_of(c, knots.parts(c))
 		_marks[i].modulate.a = 0.80 if c == Handkerchief.EMPTY else 1.0
 		_marks[i].reset_size()
 		var at := _cloth.position + _cloth.size * KNOTS[i]
@@ -228,7 +250,7 @@ func _draw_all() -> void:
 	if not loose.is_empty():
 		_loose.add_child(MenuKit.text("In mind, not tied:", 17, 0.0, Color(Lettering.CREAM, 0.75)))
 		for id in loose:
-			_loose.add_child(_line(Facts.name_of(id) + _dots(knots.parts(id)), id))
+			_loose.add_child(_line(Facts.name_of(id, knots.parts(id)) + _dots(knots.parts(id)), id))
 	if asking and may_say_nothing and not Controls.touching():
 		_loose.add_child(_line("Say nothing", NOTHING))
 	if _chosen is String and _chosen != NOTHING and not (_chosen in loose):
@@ -266,12 +288,8 @@ func _draw_page() -> void:
 			words = "Mother's coins, for salt and matches."
 		_page.add_child(_said(words, 22))
 		return
-	_page.add_child(MenuKit.title(Facts.name_of(id), 31))
-	_page.add_child(_said(Facts.FACTS[id]["who"], 18, Color(Lettering.CREAM, 0.75)))
-	for part: int in Facts.PARTS:
-		var known := knots.knows(id, part)
-		_page.add_child(MenuKit.text(Facts.PART_NAMES[part], 16, 0.0, Lettering.GOLD))
-		_page.add_child(_said(Facts.words(id, part, knots.month(id)) if known else "I did not hear that.", 21, Lettering.CREAM if known else Color(Lettering.CREAM, 0.45)))
+	var room := _page_and_basket() - _first_row() - 4.
+	_reading.write(_page,knots,id,_wide,room)
 
 
 ## A line on the page, as wide as the page is on this screen.
@@ -332,6 +350,9 @@ func keys_text() -> String:
 
 func note(words: String) -> void:
 	_note.text = Controls.words(words)
+	_note.visible = words != ""
+	_draw_page()
+	_fit_basket()
 
 
 func _process(_delta: float) -> void:

@@ -1,6 +1,9 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
+const Approach := preload("res://scripts/world/landmarks/rail_approach.gd")
+const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Doorstep := preload("res://scripts/world/detail/doorstep.gd")
 const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
 const Kucha := preload("res://scripts/world/detail/kucha.gd")
@@ -14,6 +17,7 @@ const Things := preload("res://scripts/world/detail/things.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Rail := preload("res://scripts/world/rail/station_shapes.gd")
+const Lahore := preload("res://scripts/world/rail/station.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Journey := preload("res://scripts/story/journey.gd")
@@ -36,6 +40,9 @@ const MOSS := Color(0.15, 0.23, 0.14)
 const CHALK := Color("f6e6ba")
 const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran", "pet":"Billo", "blank":"", "":""}
 
+var mill: HandMill
+var south := Footbridge.new()
+var outer := Approach.new()
 var train: Train
 var street_edge: StaticBody3D
 var name_line: Label3D
@@ -50,6 +57,7 @@ var water: Node3D
 var runner_copy: Node3D
 var cup_on_step: Node3D
 var ledger: Node3D
+var bookmark: MeshInstance3D
 var written: Node3D
 var service: TeaService
 var sampler: Node3D
@@ -64,6 +72,11 @@ func build(rail: bool) -> void:
 	position = ORIGIN
 	_rim()
 	_sidings(rail)
+	add_child(south)
+	south.arriving_by_rail = rail
+	south.build()
+	add_child(outer)
+	outer.build()
 	_shelter()
 	_fountain()
 	_passages()
@@ -116,21 +129,29 @@ func _rim() -> void:
 		if side == -1:
 			street_edge = Solid.box(self, Vector3(-16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
 		else:
-			Solid.box(self, Vector3(16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
+			Solid.box(self, Vector3(16,1,-3.9), Vector3(0.5,3,18.2), 0, Solid.Layer.EDGE)
 		for j in 5:
 			var z := 10.0-j*10.0
 			var high := k.rng.randf_range(3.5,7.8)
 			if j != 0:
-				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4), Color(0.90,0.87,0.79))
-				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7))
+				# The west corner ends short of the verge. It can be
+				# approached on foot before the city takes over.
+				var cut := 4.75 if side<0 and j==1 else 0.
+				z -= .5*cut
+				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4-cut), Color(0.90,0.87,0.79))
+				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7-cut))
 		for x in 14:
 			var h := k.rng.randf_range(3.5, 8.4)
 			var at := Vector3((x-7)*7.6, h*0.5-1.35, 44*side+k.rng.randf_range(-4,4))
+			if side>0 and absf(at.x-Footbridge.CROSS)<12.:
+				continue
 			k.box("wall", at, Vector3(7.65,h,9.6), Color(0.92,0.84,0.75))
 			k.box("parapet", at+Vector3.UP*h*0.5, Vector3(7.84,0.17,9.9))
 		var trees: Array[Transform3D] = []
 		for j in 14:
 			trees.append(Craft.place((j-7)*7.0 + k.rng.randf_range(-3,3), -1.35, 32*side+k.rng.randf_range(-6,5), Vector3(0,j*35,0), k.rng.randf_range(0.73,1.25)))
+		if side>0:
+			trees = trees.filter(func(t: Transform3D) -> bool: return absf(t.origin.x-Footbridge.CROSS)>8.)
 		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
 	k.hang(self, "OtherStreets")
 
@@ -139,10 +160,12 @@ func _sidings(rail: bool) -> void:
 	var k := Craft.new(8183)
 	k.box("stone",Vector3(0,-0.08,11.22),Vector3(70,0.16,1.6))
 	k.box("brickwork",Vector3(0,-0.76,11.7),Vector3(70,1.22,0.5))
-	k.set_at(Craft.place(0,-1.2,14.3),func() -> void: Rail.track(k,-86,86))
-	k.set_at(Craft.place(0,-1.2,20.0),func() -> void: Rail.track(k,-80,80))
+	var ballast := Train.RAIL-Road.CITY_GRADE-Rail.TOP
+	var reach := Road.CITY-Road.RAIL_END
+	for z: float in [Road.PLATFORM,Road.SIDING]:
+		k.set_at(Craft.place(0,ballast,z),func() -> void: Rail.track(k,-reach,reach))
 	for i in 4:
-		k.set_at(Craft.place(-26+10*i,-1.08,20.0),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
+		k.set_at(Craft.place(-26+10*i,ballast,Road.SIDING),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
 	for x: float in [-15,-7,7,15]:
 		k.set_at(Craft.place(x,0,10.25),func() -> void: Rail.post(k,4.0))
 		Solid.post(self,Vector3(x,0,10.25),0.13,4)
@@ -164,15 +187,17 @@ func _sidings(rail: bool) -> void:
 		var engine := Train.new()
 		add_child(engine)
 		engine.build()
+		Lahore.passengers(engine)
 		receive(engine)
 
 
 ## Preserve the actual carriages, luggage and passengers on arrival.
 func receive(engine: Train) -> void:
 	train = engine
+	south.arriving_by_rail = true
 	var ground := Node3D.new()
 	add_child(ground)
-	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,14.3-Train.TRACK)
+	ground.position = Vector3(Road.STOP-Road.HALT_X,-Road.CITY_GRADE,-Road.CITY_Z)
 	train.reparent(ground,false)
 	train.position = Vector3(0,Train.RAIL,Train.TRACK)
 	train.stand_at(510)
@@ -375,6 +400,8 @@ func _lane() -> void:
 
 
 func _yard() -> void:
+	mill = HandMill.new(HandMill.AMRITSAR,28.,728)
+	add_child(mill)
 	var k := Craft.new(998)
 	for side: float in [-1,1]:
 		var x := 6+side*4.3
@@ -471,8 +498,15 @@ func _people() -> void:
 
 
 func reflect(j: Journey, snap := false) -> void:
+	if j.reached("tap") and j.paper.taken>=.0 and bookmark==null:
+		bookmark = Footbridge.Door.sheet(self,j.paper.taken)
+		bookmark.position = COUNTER+Vector3(-.239,.726,.156)
+		bookmark.rotation_degrees = Vector3(-90.,-14.,.0)
 	if j.reached("leave"):
 		_opened_book(j.entry)
+		if bookmark!=null:
+			bookmark.position = ledger.position+Vector3(-.116,.028,-.048)
+			bookmark.rotation_degrees = Vector3(-90.,6.,.0)
 	name_line.text = ON_BOARD[j.board]
 	blue_line.text = "Sakina    /    Blue courtyard" if j.address else ("The blue quilt is finished" if j.message == "stitch" else "")
 	runner_copy.visible = j.copied == ""
@@ -513,6 +547,7 @@ func reflect(j: Journey, snap := false) -> void:
 func advance(j: Journey) -> void:
 	clock_hand.rotation.z = -TAU*(j.elapsed/600.0)
 	if train != null and train.visible:
+		outer.clear_line(j.elapsed-Journey.TRAIN_MOVES)
 		var seconds := maxf(j.elapsed-Journey.TRAIN_MOVES,0.0)
 		train.stand_at(Train.LEAVES + seconds/Train.SECONDS)
 

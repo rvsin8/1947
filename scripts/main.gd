@@ -116,10 +116,7 @@ func _show_cover() -> void:
 		cover.unreadable = SaveGame.has_files()
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
-	cover.places.connect(func() -> void:
-		# There, nobody listens for the window being closed. The window has to do it by itself again.
-		get_tree().auto_accept_quit = true
-		get_tree().change_scene_to_file("res://scenes/landmark_review.tscn"))
+	cover.places.connect(_visit)
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(_close_game)
 	_cover_layer.add_child(cover)
@@ -276,6 +273,36 @@ func _leave() -> void:
 	_build_world()
 
 
+## A visit has its own time. The save on the cover stays in place.
+func _visit() -> void:
+	if _closing:
+		return
+	_closing = true
+	if is_instance_valid(audio):
+		audio.quiet()
+		await get_tree().create_timer(.14,true,false,true).timeout
+	get_tree().auto_accept_quit = true
+	get_tree().change_scene_to_file("res://scenes/landmark_review.tscn")
+
+
+func touch_active() -> bool:
+	return _wants_mouse()
+
+
+func touch_cloth() -> bool:
+	return story != null and story.knots_given()
+
+
+func touch_prompt() -> bool:
+	if hud==null or hud.prompt_text=="" or story==null:
+		return false
+	if player.can_look:
+		return true
+	if story.beat=="crossing" and is_instance_valid(story.crossing):
+		return story.journey.paper.phase=="place"
+	return story.beat=="train" and is_instance_valid(story.morning) and story.morning.printers and story.morning.printers.phase=="place"
+
+
 # ---------------------------------------------------------------- pausing and the F keys
 
 ## The child looks about with the mouse now, or would.
@@ -325,6 +352,7 @@ func _pause() -> void:
 	Controls.hold_mouse(false)
 	hud.show_play(false)
 	pause = PauseMenu.new()
+	pause.recent = hud.recent.duplicate()
 	pause.save_ok = story.save_ok
 	pause.name = "Pause"
 	pause.resumed.connect(func() -> void:
@@ -423,18 +451,6 @@ func jump_to(beat: String) -> void:
 	story.recall_endings(seen)
 	story.recall_mornings(mornings)
 	_play(beat)
-
-
-func touch_active() -> bool:
-	return _wants_mouse()
-
-
-func touch_cloth() -> bool:
-	return story != null and story.knots_given()
-
-
-func touch_prompt() -> bool:
-	return hud != null and hud.prompt_text != "" and player.can_look
 
 
 func _exit_tree() -> void:

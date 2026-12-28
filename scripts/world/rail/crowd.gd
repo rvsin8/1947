@@ -7,6 +7,7 @@ extends RefCounted
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Shoes := preload("res://scripts/world/shoes.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 ## What takes a dye. Faces, hands and hair keep their own colour.
@@ -19,11 +20,12 @@ const ROUGH_ON_OPENGL := 0.060
 
 # figure -> [[mesh, where it sits in the figure], ...]
 static var _patterns: Dictionary = {}
+static var _heights: Dictionary = {}
 
 
 ## Puts people into `parent`: each [figure, place, turn in degrees, dye]. The dye is added to what a cloth
 ## throws back: (0, 0, 0) leaves it as it is. `far` is how far away they are still drawn.
-static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid := true) -> Node3D:
+static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid := true, shod := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = title
 	parent.add_child(root)
@@ -37,7 +39,13 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 	for figure: String in by_figure:
 		var all: Array = by_figure[figure].map(func(n: int) -> Array: return who[n])
 		var size: float = Person.ADULT / float(Person.MODELLED.get(figure, Person.ADULT))
-		for piece: Array in _pattern(figure):
+		var layers := _pattern(figure).duplicate()
+		if shod:
+			var pair := Shoes.pair(figure,height(figure))
+			if pair:
+				layers.append([pair.mesh,Transform3D.IDENTITY,"shoes"])
+				pair.free()
+		for piece: Array in layers:
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
 			# Explicit white instance paint preserves original skin and cloth across renderers.
@@ -56,7 +64,7 @@ static func gather(parent: Node3D, title: String, who: Array, far := 90.0, solid
 			var drawn := MultiMeshInstance3D.new()
 			drawn.name = figure
 			drawn.multimesh = many
-			drawn.visibility_range_end = far
+			drawn.visibility_range_end = minf(far,22.) if piece.size()>2 else far
 			root.add_child(drawn, true)
 	if solid:
 		for i in who.size():
@@ -82,11 +90,18 @@ static func is_here(crowd: Node3D, i: int) -> bool:
 	return crowd.get_meta("each")[i]["here"]
 
 
+static func height(figure: String) -> float:
+	return _heights.get(figure,1.4)
+
+
 static func _pattern(figure: String) -> Array:
 	if _patterns.has(figure):
 		return _patterns[figure]
 	var out: Array = []
 	var model := AssetFactory.create(figure)
+	var neck := model.find_child("Neck",true,false) as Node3D
+	if neck:
+		_heights[figure] = neck.position.y
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var at := part.transform
 		var above := part.get_parent()

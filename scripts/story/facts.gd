@@ -153,12 +153,32 @@ const FACTS := {
 const OF_THE_MORNING: Array[String] = ["train_late", "train_lamp", "train_board", "meeting", "aunt_house"]
 
 
+## Someone arriving halfway through a conversation might know only
+## the date or the source. Do not print the missing answer as a title.
+const TOPICS := {
+	"quiet_door": "Across the lane",
+	"dyers_gate": "By the dyers",
+	"lamp_man": "The way home",
+	"station_road": "A letter",
+	"road_shut": "On the road",
+	"line_known": "The paper",
+	"no_one_moves": "The old house",
+	"noise_passes": "After dark",
+	"he_stays": "Grandfather",
+	"train_late": "The clerk",
+	"train_lamp": "The lampman",
+	"train_board": "At the station",
+	"meeting": "If we part",
+	"aunt_house": "Masi's house",
+}
+
+
 static func has(id: String) -> bool:
 	return FACTS.has(id)
 
 
-static func name_of(id: String) -> String:
-	return FACTS[id]["name"]
+static func name_of(id: String, parts := ALL) -> String:
+	return FACTS[id]["name"] if parts & Part.WHAT else TOPICS[id]
 
 
 ## One part of a fact in words, as it was told in `month`.

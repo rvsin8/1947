@@ -135,6 +135,8 @@ func begin(s: Node) -> void:
 	_fifth_house(s)
 	if sale=="":
 		roof.begin(s)
+		var marks: Node = s.stage.heights
+		s.add_spot("measure","look at our heights",marks.HERE,marks.look.bind(s)).reaching(1.38)
 		if paper_is_out():
 			s.add_spot("print","read past his thumb",s.person("reader"),_open.bind(s,"shelter")).reaching(1.83).only(
 				func() -> bool: return paper_is_out() and not s.player.crouching)

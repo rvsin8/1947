@@ -4,9 +4,11 @@ extends Node3D
 ## intro flies down into it and the child then walks about in it. Everything is built through
 ## AssetFactory. North is -z. In July the sun is in the south-west, as in the reference picture.
 
+const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Heights := preload("res://scripts/world/detail/height_marks.gd")
 const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
@@ -61,6 +63,7 @@ const STREETS: Array = [
 	[4, -3.6, 16.4, 2, 2.0], [2, 6.4, 16.8, 2, -3.0], [1, 1.0, 26.0, 2, 0.0],
 ]
 
+var mill: HandMill
 var sun: DirectionalLight3D
 var environment: Environment
 var radio_light: OmniLight3D
@@ -73,6 +76,7 @@ var blanket: Node3D
 var _put_away := false
 var _threshold: OmniLight3D
 var roof: Terrace
+var heights: Heights
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -127,6 +131,11 @@ func _weather() -> void:
 func _finish() -> void:
 	CourtFinish.dress(self)
 	_sort_the_linen()
+	mill = HandMill.new(HandMill.LAHORE,-90.,11)
+	add_child(mill)
+	heights = Heights.new()
+	add_child(heights)
+	heights.build()
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()

@@ -11,6 +11,7 @@ const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const Gather := preload("res://scripts/world/gather.gd")
+const Keepings := preload("res://scripts/world/detail/keepings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Slate := preload("res://scripts/world/rail/slate.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
@@ -98,6 +99,7 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
 		part.call()
 		await get_tree().process_frame
 	_build_solids()
+	Keepings.on_the_platform(self)
 	if byway:
 		byway.begin()
 		await get_tree().process_frame

@@ -9,6 +9,7 @@ const Craft := preload("res://scripts/world/detail/craft.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Furnish := preload("res://scripts/world/detail/furnish.gd")
 const Growth := preload("res://scripts/world/detail/growth.gd")
+const Keepings := preload("res://scripts/world/detail/keepings.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Settings := preload("res://scripts/core/settings.gd")
@@ -28,7 +29,7 @@ func tasks(world: Node3D) -> Array[Callable]:
 	name = "Detail"
 	world.add_child(self)
 	return [_lay_ground, Fronts.build.bind(self,stage), Furnish.furnish.bind(self,stage),
-		Washing.hang_anew.bind(stage), Growth.grow.bind(self,stage), _inhabit]
+		Washing.hang_anew.bind(stage), Growth.grow.bind(self,stage), Keepings.at_home.bind(self,stage), _inhabit]
 
 
 func _inhabit() -> void:

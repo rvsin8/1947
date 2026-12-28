@@ -476,7 +476,7 @@ const CALLS := {
 	"arrives": ["sister", "Is that ours?"],
 	"arrives_father": ["father", "Ours leaves at twenty past nine. It will stand there for an hour yet."],
 	"calls_child": ["father", "Have you seen a child? So tall. Barefoot."],
-	"hurry": ["father", "Come! Come!"],
+	"hurry": ["father", "Come! Come!", "Quick, child! It will not wait.", "Here! To me!"],
 	"waits_for_him": ["grandfather", "Go slowly. I am right behind you, and behind is a long way."],
 	"hears_it_go": ["father", "There goes one."],
 }

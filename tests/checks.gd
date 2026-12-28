@@ -2192,6 +2192,11 @@ func packed_house() -> void:
 	t.check(yard.checked.visible and mother.held("bundle") == null, "Mother has not left yet")
 	_advance(m, 493.0)
 	t.check(mother.held("bundle") != null and not yard.checked.visible and not yard.pile.visible, "now she carries hers")
+	# In the coach he puts it on the floor. Getting off he takes it along.
+	for what: String in ["holds", "searches", "holds", "down"]:
+		m.home.doing["father"] = what
+		yard.show_house(m.home)
+		t.same([yard.in_coach.visible, father.held("bundle").visible, yard.red.visible], [what == "holds", what != "holds", false], "one red bundle while he %s" % what)
 	yard.back_home()
 	t.check(yard.red.visible and yard.checked.visible and not stage.blanket.visible, "both on the ground again if nobody got away")
 	# Taken up again in the moment in which she carries it.

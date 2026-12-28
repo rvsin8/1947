@@ -1,7 +1,7 @@
 extends Node3D
 ## The house on the morning of 13 August, made ready to be left. The two quilts are off the line and
 ## rolled up, the radio is dark, and the bundle that was tied on Sunday stands on the tin trunk, under
-## Father's hands. Out of the blanket from the child's own bed Mother makes the second one. What was
+## Father's eyes. Out of the blanket from the child's own bed Mother makes the second one. What was
 ## left out on Sunday is still where it was.
 ##
 ## Nothing here is kept with the story: all of it follows from what the family is doing, so that a
@@ -14,20 +14,22 @@ const Lane := preload("res://scripts/world/lane.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
 const TRUNK := Vector3(1.15, 0.02, 2.64)
-## The knot under Father's hands, and what lies before Mother on the bare bed.
-const KNOT := Vector3(1.06, 0.94, 2.68)
+## What lies before Mother on the bare bed.
 const PILE := Vector3(-1.66, 0.475, -1.66)
+## In the coach it keeps the family's places, on the floor by the door.
+const BY_THE_DOOR := Vector3(-11.72, 1.0, 53.50)
 ## As they stand on the ground when nobody got away: Father's and Mother's.
 const BACK: Array[Vector3] = [Vector3(0.10, 0.02, 2.62), Vector3(-0.98, 0.02, 0.34)]
 
 var stage: Node3D
 var red: Node3D
 var checked: Node3D
+var in_coach: Node3D
 var pile: Node3D
 
 
 ## `left` is what did not come along on Sunday, each thing already in its place.
-func build(world: Node3D, left: Array[Node3D]) -> void:
+func build(world: Node3D, train: Node3D, left: Array[Node3D]) -> void:
 	stage = world
 	name = "Leaving"
 	stage.add_child(self)
@@ -42,6 +44,9 @@ func build(world: Node3D, left: Array[Node3D]) -> void:
 		Gather.join(standing, [standing])
 	red = _put("bundle", TRUNK + Vector3(-0.09, 0.47, 0.04), 30.0, {"size": 0.25, "cloth": "madder"})
 	checked = _put("bundle", PILE, -24.0, {"size": 0.21, "cloth": "khes"})
+	# It goes with the train.
+	in_coach = _put("bundle", BY_THE_DOOR - train.position, 105.0, {"size": 0.23, "cloth": "madder"}, train)
+	in_coach.visible = false
 	pile = Node3D.new()
 	pile.name = "Pile"
 	add_child(pile)
@@ -58,6 +63,8 @@ func build(world: Node3D, left: Array[Node3D]) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(in_coach):
+		in_coach.queue_free()
 	if is_instance_valid(stage) and stage.is_inside_tree():
 		stage.blanket.visible = true
 		stage.put_away(false)
@@ -65,6 +72,11 @@ func _exit_tree() -> void:
 
 ## `home` is the Household. Whoever carries a bundle has taken it away from here.
 func show_house(home: RefCounted) -> void:
+	# Father puts it down to have his hands free for whoever comes after him, and takes it when he gets off.
+	in_coach.visible = home.doing["father"] == "holds"
+	var in_his_arms: Node3D = home.people["father"].held("bundle")
+	if in_his_arms != null:
+		in_his_arms.visible = not in_coach.visible
 	# F9 looks ahead to August, where these things have places of their own.
 	visible = stage.july.visible
 	if not visible:

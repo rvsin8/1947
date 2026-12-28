@@ -11,7 +11,7 @@ const Solid := preload("res://scripts/world/solid.gd")
 ## Further away than this nothing is looked at closely.
 const CLOSE := 2.3
 const FULLY := 0.9
-const MOST := 0.042
+const MOST := 0.055
 const PAUSE := 0.1
 
 var camera: Camera3D
@@ -53,5 +53,5 @@ func _physics_process(delta: float) -> void:
 	var soft := softness(_at)
 	_lens.dof_blur_far_enabled = soft > 0.002
 	_lens.dof_blur_amount = soft
-	_lens.dof_blur_far_distance = _at + 1.0
-	_lens.dof_blur_far_transition = 4.5
+	_lens.dof_blur_far_distance = _at + 0.5
+	_lens.dof_blur_far_transition = 2.6

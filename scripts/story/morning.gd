@@ -113,9 +113,9 @@ func play(kept: Dictionary) -> void:
 	await station.build(story.stage)
 	story.prepare_land()
 	await story.until(func() -> bool: return not story.speaking)
-	leaving = Leaving.new()
-	leaving.build(story.stage, Packing.left_out(story.doings.carried))
 	train = station.train
+	leaving = Leaving.new()
+	leaving.build(story.stage, train, Packing.left_out(story.doings.carried))
 	train.puffed.connect(_on_puff)
 	home = Household.new(clock, story.people, story.player, train)
 	home.said.connect(_on_said)
@@ -293,11 +293,9 @@ func _hear(what: String) -> void:
 		_aloud.append(["narrator", Words.HEARD[what], INF])
 
 
-## What hands do in the yard can be heard there: a cord drawn tight, cotton folded.
+## Mother folds cotton, and it can be heard across the yard.
 func _on_work(role: String) -> void:
-	if role == "father":
-		story.sounds.play("thread", Leaving.KNOT, 1.0, 15.0)
-	else:
+	if role == "mother":
 		story.sounds.play("cloth", Leaving.PILE + Vector3(0, 0.2, 0), 1.0, 15.0)
 
 

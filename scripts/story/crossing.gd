@@ -2,6 +2,7 @@ extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
 const Returned := preload("res://scripts/ui/returned_card.gd")
+const Bridges := preload("res://scripts/story/which_bridge.gd")
 const Slip := preload("res://scripts/world/detail/in_the_fold.gd")
 const Tin := preload("res://scripts/world/detail/tea_tin.gd")
 const Reverse := preload("res://scripts/story/card_back.gd")
@@ -64,6 +65,7 @@ var _under := false
 var _left_stall := false
 var _time_cue := ""
 var _last_turn := ""
+var bridges: Bridges
 var _keeper: Shopkeeper
 var _night: September
 var _tin: Node3D
@@ -128,6 +130,8 @@ func play() -> void:
 		story.look_ahead()
 		_doing = ""
 		j.paper.register(self)
+		if bridges!=null:
+			bridges.register()
 		match j.step:
 			"arrive": await _arrive()
 			"notice": await _notice()
@@ -360,6 +364,12 @@ func _tick(delta: float) -> void:
 		return
 	var here: Vector3 = story.player.global_position-East.ORIGIN
 	east.south.approach(here)
+	if bridges==null and east.south.temple!=null and j.step in Bridges.WHEN:
+		bridges = Bridges.new()
+		east.south.add_child(bridges)
+		bridges.settle(self)
+	elif bridges!=null:
+		bridges.advance(delta)
 	j.paper.tick(self,delta)
 	if is_instance_valid(_held):
 		var step: float = story.player.velocity.length()

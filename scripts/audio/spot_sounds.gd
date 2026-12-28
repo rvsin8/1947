@@ -10,6 +10,7 @@ const IDS: Array[String] = ["step_1", "step_2", "step_3", "step_4", "knock", "kn
 		"cloth", "puff", "low", "high", "stroke", "handbell", "whistle", "chuff", "hiss", "cup", "pump", "pencil", "paper", "tea", "thread", "kara", "rung", "flex", "tin", "twang", "wire", "block_red", "block_blue", "step_span", "step_paving"]
 const VOICES := {
 	"noor":["wire",1.12], "dyer":["low",0.953], "naseem":["high",0.86], "seller":["low",1.03],
+	"devki":["high",.87], "bimla":["high",1.09],
 	"shanti":["high",.895], "farida":["high",1.02],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],

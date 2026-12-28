@@ -1286,6 +1286,20 @@
       "source": "Original fiction. See three_heights for the Lahore connection.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "two_bridges",
+      "claim": "Devki and Bimla understand a meeting place differently. The sisters, the arrangement to use Farida’s front room, the key, the shawl and the afternoon market are fictional.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/which_bridge.gd",
+        "scripts/story/journey.gd",
+        "scripts/world/detail/bazaar.gd"
+      ],
+      "to_check": "Review the plausibility of private arrangements for temporary shelter, terms of address and market activity near the temple on the story dates. The scene makes no claim of legal ownership or formal allocation of property.",
+      "source": "Original fiction in Kiran’s story. See landmark_durgiana for the tank.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

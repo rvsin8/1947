@@ -98,7 +98,7 @@ func _start(c: Node) -> void:
 
 
 static func knows(s: Node) -> bool:
-	return s.doings.measure in ["spool","mark","declined"] or s.doings.impressions.y>=.0 or s.doings.farida
+	return s.doings.measure in ["spool","mark","declined"] or s.doings.impressions.y>=.0 or s.doings.farida or "salma" in s.journey.talked
 
 
 func resume(c: Node) -> void:

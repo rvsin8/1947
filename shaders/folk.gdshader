@@ -274,11 +274,17 @@ void vertex() {
 	if (working && drape==2) {
 		// The corner of the dupatta slips behind the forearm.
 		float y = VERTEX.y + (printer==1 ? .0 : .07);
-		float t = smoothstep(.58,.98,y)*(1.-smoothstep(1.1,1.35,y));
+		float t = smoothstep(.41,.887,y)*(1.-smoothstep(1.128,1.371,y));
 		t *= smoothstep(.01,.28,length(wrist_l.xyz));
-		t *= 1.-smoothstep(-.14,.065,VERTEX.x);
-		VERTEX.z -= t*.195*smoothstep(-.06,.26,VERTEX.z);
-		VERTEX.x -= t*.047;
+		// The two ends cross on the chest. Use distance down the
+		// woven edge to move the full border on just the working side.
+		t *= (1.-smoothstep(-.26,-.093,UV.x))*(1.-smoothstep(.23,.536,UV.y));
+		float a = 1.12+UV.y*3.84;
+		float ripple = .008*sin(133.*UV.y+9.*y)+.006*cos(72.*UV.y-4.*y);
+		vec2 around = vec2(-sin(a)*(.364+ripple),.078+cos(a)*(.267+ripple));
+		float shoulder = smoothstep(1.12,1.215,y)*(1.-smoothstep(1.251,1.366,y));
+		around += vec2(-.04,.021)*shoulder;
+		VERTEX.xz = mix(VERTEX.xz,around,t);
 	}
 	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((child_arms || working) && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);

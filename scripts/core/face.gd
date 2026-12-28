@@ -46,6 +46,8 @@ static func resting(asset: String) -> Vector2:
 ## Palette, edge of the shawl or check, jaw and cheek proportions,
 ## warmth, nose bridge. The same woman wears the same colours all day.
 const WARDROBE := {
+	"Devki":[Vector3(.98,.56,.486),Vector3(.99,.56,1.318),Vector4(.042,.026,.942,-.43)],
+	"Bimla":[Vector3(.642,.548,.88),Vector3(.982,.499,1.136),Vector4(.026,-.02,.98,-.37)],
 	"Farida":[Vector3(.49,.52,.327),Vector3(.48,1.43,.27),Vector4(-.043,-.019,1.03,.55)],
 	"Shanti":[Vector3(.78,.30,.26),Vector3(1.19,1.32,.69),Vector4(.06,.041,.86,-.44)],
 	"Naseem":[Vector3(0.40,0.69,0.67),Vector3(1.26,1.08,0.84),Vector4(0.052,-0.03,0.99,-0.15)],
@@ -64,6 +66,8 @@ const WARDROBE := {
 ## Each scarf has a different sewn border. Pigments are given as seen
 ## in daylight. The last number modulates the silver of the hair.
 const EDGES := {
+	"Devki":Vector4(.823,.62,.163,.81),
+	"Bimla":Vector4(.832,.665,.194,.56),
 	"Farida":Vector4(.85,.71,.42,.41),
 	"Shanti":Vector4(.60,.83,.88,.77),
 	"Noor":Vector4(.88,.39,.145,.16),
@@ -90,6 +94,9 @@ const DIRECTION := {
 	"welcome":Vector4(0.81,0.39,0.1,0.045),
 }
 const NOTES := {
+	"You've brought that awful shawl.":"tease",
+	"Put it on then.":"play",
+	"Next time you arrange it for us.":"tease",
 	"Keep it a minute, then.":"welcome",
 	"I went back to the pump. I thought you might be thirsty.":"ache",
 	"What Leela wrote on this scrap. I kept looking at it all the way up the lane.":"confide",

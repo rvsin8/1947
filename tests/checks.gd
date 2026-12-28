@@ -41,7 +41,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -4484,3 +4484,80 @@ func rub_account() -> void:
 	var other := Journey.new()
 	saved.journey.rubbing.named = false
 	t.check(other.from_save(saved.journey) and not "Salma" in Aftermath.east(other).text,"her name is never learned from a groove alone")
+
+
+func _the_market(second: float) -> bool:
+	var kept := arrival("five")
+	kept.journey.merge({"step":"notice","elapsed":second,"position":[Footbridge.CROSS+3.474,45.951,-55.,.0]},true)
+	await _continue(kept)
+	return await plays.offer("devki",20.)
+
+
+func two_bridges() -> void:
+	if not await _the_market(44.):
+		return
+	var bridge: Node = main.story.crossing.bridges
+	var slow: float = bridge.meet
+	var j: RefCounted = main.story.journey
+	if not await robot.use("devki"):
+		return
+	if not await robot.until(func() -> bool: return "salma" in j.talked and not main.story.speaking,48.,"whose key it is"):
+		return
+	t.check("devki" in j.talked and j.paper.knows(main.story),"hear Salma's name without a print or a call in Lahore")
+	var x := Footbridge.CROSS
+	if not await plays.east_walk([Vector2(x,47.816),Vector2(x,60.),Vector2(x,106.622),
+			Vector2(x,113.66),Vector2(x-15.372,113.66),Vector2(x-15.37,112.31)]):
+		return
+	if not await robot.use("bimla"):
+		return
+	t.check(j.sent=="bimla" and j.found_bridge>60. and j.found_bridge<154.,"the child knows which bridge")
+	t.check(bridge.meet<slow-3. and bridge.meet>j.elapsed,"Bimla goes looking sooner")
+	await robot.rest(5.32)
+	if not await robot.follow(bridge.women[1],func() -> bool: return j.elapsed>j.found_bridge+14.,20.,"after Bimla"):
+		return
+	var where: Vector3 = bridge.women[1].global_position
+	var when: float = bridge.meet
+	if not await _return_above():
+		return
+	var again: Node = main.story.crossing.bridges
+	var now: RefCounted = main.story.journey
+	t.near(again.meet,when,.007,"the meeting time is the same on both sides of the save")
+	t.check(where.distance_to(again.women[1].global_position)<.6 and now.sent=="bimla","Bimla is still on her way")
+	if not await robot.follow(again.women[1],func() -> bool: return now.elapsed>=when+.4,90.,"where they see each other"):
+		return
+	var together: float = again.women[0].global_position.distance_to(again.women[1].global_position)
+	t.near(together,again.GAP,.071,"room for the shawl between the sisters")
+	t.check("by_the_bridge" in now.talked and now.copied_early,"they found one another after the second bell")
+	t.check(now.copied=="blank" and now.copied_address,"finding them did not put my name on the sheet")
+	await robot.rest(1.3)
+	for i in 2:
+		var woman: Node = again.women[i]
+		var sister: Node = again.women[1-i]
+		var across: Vector3 = woman.global_position.direction_to(sister.global_position)
+		t.check(woman.gaze==sister and woman.facing().dot(across)>.85,"each sister looks across the shawl")
+		var grip: Node3D = woman.held("cover" if i==0 else "bundle")
+		var palm: Vector3 = woman._arms.left.hand*woman._size
+		t.check(palm.distance_to(grip.position)<.104,"her hand under the cloth")
+
+
+func wrong_bridge() -> void:
+	if not await _the_market(182.):
+		return
+	var b: Node = main.story.crossing.bridges
+	var j: RefCounted = main.story.journey
+	t.check(b.women[0].position.z>66. and b.women[1].position.z>110.,"Devki has set out on her own")
+	t.check(j.sent=="" and j.found_bridge<.0,"neither woman has met the player")
+	var here: Vector3 = b.where(1,b.meet)
+	t.near(here.distance_to(b.where(0,b.meet)),b.GAP,.053,"both walks end face to face")
+	t.check(b.meet>190. and b.meet<225. and b.home>b.meet,"a meeting and a walk back")
+	await robot.rest(maxf(b.meet-j.elapsed+.53,.5))
+	t.check(b.women[1].position.distance_to(here)<.03,"they meet without waiting for the player")
+	t.check(not "by_the_bridge" in j.talked,"out of earshot")
+	await robot.rest(maxf(b.home-j.elapsed+.58,.5))
+	t.check(b.women[0].position.distance_to(b.PATH.front())<.08,"the sisters come back to the blue door")
+	t.check(b.women[0].position.distance_to(b.women[1].position)>.8,"two places to stand")
+	var data: Dictionary = j.to_save()
+	data.sent = "bimla"
+	data.found_bridge = 21.
+	var bad := Journey.new()
+	t.check(bad.from_save(data) and bad.sent=="" and bad.found_bridge<.0,"no directions without first hearing the request")

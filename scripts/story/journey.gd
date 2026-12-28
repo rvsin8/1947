@@ -56,6 +56,9 @@ var entry := ""
 ## l and r are actual stitch directions. Work on the hem may be left unfinished.
 var hem := ""
 var silk := ""
+## When Kiran brought the other sister's directions, and to whom.
+var found_bridge := -1.
+var sent := ""
 var paper := Rubbing.new()
 var position: Array = []
 var talked: Array[String] = []
@@ -179,7 +182,8 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 
 func to_save() -> Dictionary:
-	var data: Dictionary = {"road":road.to_save(),"watch":watch.record(),"rubbing":paper.keep()}
+	var data: Dictionary = {"road":road.to_save(),"watch":watch.record(),"rubbing":paper.keep(),
+		"sent":sent,"found_bridge":found_bridge}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "met_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "silk", "position", "talked"]:
 		data[field] = get(field)
@@ -245,7 +249,16 @@ func from_save(value: Variant) -> bool:
 	var thread: Variant = data.get("hem")
 	if thread is String and thread.length()<=4 and thread.replace("l","").replace("r","").is_empty():
 		hem = thread
-	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi", "wind", "dyer_gone"])
+	talked = _array(data, "talked", ["runner", "bell", "blue", "copy", "road", "station", "cloth", "story", "waited", "separated", "stitched", "sewing", "found_masi", "summoned", "missed_masi", "heard_masi", "wind", "dyer_gone",
+		"salma","devki","bimla","by_the_bridge"])
+	sent = _choice(data,"sent",["devki","bimla"])
+	found_bridge = -1.
+	var at: Variant = data.get("found_bridge")
+	var from := "devki" if sent=="bimla" else "bimla"
+	if sent!="" and from in talked and _number(at) and at>=.0 and at<=elapsed and at<154.0:
+		found_bridge = at
+	else:
+		sent = ""
 	watch = Homecoming.new()
 	if returns_at_night() and reached("watch"):
 		watch.restore(data.get("watch"),separates())

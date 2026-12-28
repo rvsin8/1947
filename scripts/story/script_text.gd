@@ -16,6 +16,8 @@ const NAMES := {
 	"noor": "Noor",
 	"shanti": "Shanti",
 	"farida": "Farida",
+	"devki": "Devki",
+	"bimla": "Bimla",
 	"neighbour": "Neighbour",
 	"keeper": "Shopkeeper",
 	"lampman": "Lampman",

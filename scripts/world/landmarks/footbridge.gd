@@ -1,6 +1,7 @@
 extends Node3D
 ## Fictional connection in the east chapter. The street and the platform
 ## share one coordinate frame. At the top the train runs below the child.
+const Bazaar := preload("res://scripts/world/detail/bazaar.gd")
 const Door := preload("res://scripts/world/detail/salma_door.gd")
 const Mandir := preload("amritsar.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
@@ -113,6 +114,11 @@ func approach(at: Vector3) -> void:
 	temple.rotation.y = PI
 	temple.position = TEMPLE
 	add_child(temple)
+	var road := Node3D.new()
+	road.name = "EveningMarket"
+	road.position.x = CROSS
+	add_child(road)
+	Bazaar.build(road)
 
 
 func _landing(k: Craft) -> void:

@@ -1,0 +1,693 @@
+{
+ "about": "Original props for Punjab, 1947: The Crossing. Written by tools/props/manifest.py; change that file, not this one.",
+ "made_with": "tools/props/build.py (Blender 5.3.0 as a Python module). Fixed seeds: the same scripts give the same shapes.",
+ "scale": "1 unit = 1 metre. The front looks along +Z. No scaling is needed or wanted when placing.",
+ "origins": {
+  "ground": "on the ground under the middle",
+  "wall": "where it touches the wall; hung things hang down from their peg",
+  "hook": "where the hook goes, under the top of the handle"
+ },
+ "provenance": {
+  "meshes": "Computed from points written in tools/props/props.py. The school bag was hung up in Blender's cloth simulation. No downloaded, scanned, traced or generated meshes.",
+  "textures": "Computed in tools/props/patterns.py or baked from the materials in tools/props/props.py. No photographs, no texture libraries, no image generation.",
+  "lettering": "Archivo Narrow, SIL Open Font License 1.1, already in assets/fonts.",
+  "sources": "The pages under `source` were read as text to find out whether such a thing existed. No picture on them was copied, traced or used as a texture.",
+  "rights": "Made for this project by Claude at the request of Ravneet Singh. No third-party rights are known in these files."
+ },
+ "palette": {
+  "status": "Agreed by the map agent on 27 December 2026, all ten rows (docs/visual-assets/REPLIES.md on visual/map-dec28). The character agent has not answered yet. Clay was added later, for the inkpot.",
+  "colours": {
+   "lime": {
+    "linear": [
+     0.68,
+     0.55,
+     0.39
+    ],
+    "srgb": "#d7c4a8"
+   },
+   "undyed": {
+    "linear": [
+     0.52,
+     0.45,
+     0.33
+    ],
+    "srgb": "#bfb39b"
+   },
+   "indigo": {
+    "linear": [
+     0.022,
+     0.04,
+     0.145
+    ],
+    "srgb": "#29386a"
+   },
+   "madder": {
+    "linear": [
+     0.255,
+     0.036,
+     0.022
+    ],
+    "srgb": "#8a3529"
+   },
+   "turmeric": {
+    "linear": [
+     0.62,
+     0.335,
+     0.03
+    ],
+    "srgb": "#ce9d30"
+   },
+   "teak": {
+    "linear": [
+     0.165,
+     0.085,
+     0.04
+    ],
+    "srgb": "#715238"
+   },
+   "station iron": {
+    "linear": [
+     0.045,
+     0.075,
+     0.062
+    ],
+    "srgb": "#3c4d46"
+   },
+   "bronze": {
+    "linear": [
+     0.55,
+     0.34,
+     0.13
+    ],
+    "srgb": "#c49e65"
+   },
+   "oxblood": {
+    "linear": [
+     0.165,
+     0.04,
+     0.026
+    ],
+    "srgb": "#71382d"
+   },
+   "station cream": {
+    "linear": [
+     0.8,
+     0.74,
+     0.6
+    ],
+    "srgb": "#e7dfcb"
+   },
+   "clay": {
+    "linear": [
+     0.32,
+     0.135,
+     0.066
+    ],
+    "srgb": "#996749"
+   }
+  }
+ },
+ "budgets": {
+  "triangles_nearest_level_per_prop": 6500,
+  "triangles_last_level_per_prop": 900,
+  "glb_bytes_all": 2600000,
+  "texture_bytes_all": 3600000,
+  "materials": 2,
+  "draw_calls_per_prop": 1
+ },
+ "atlases": {
+  "home": {
+   "size": 2048,
+   "texels_per_metre": 1077,
+   "used": 0.534,
+   "material": "assets/meshes/props/props_home.tres",
+   "files": {
+    "assets/textures/detail/props/home.webp": 309938,
+    "assets/textures/detail/props/home_normal.webp": 951988,
+    "assets/textures/detail/props/home_orm.webp": 131866
+   }
+  },
+  "station": {
+   "size": 2048,
+   "texels_per_metre": 607,
+   "used": 0.608,
+   "material": "assets/meshes/props/props_station.tres",
+   "files": {
+    "assets/textures/detail/props/station.webp": 333788,
+    "assets/textures/detail/props/station_normal.webp": 842700,
+    "assets/textures/detail/props/station_orm.webp": 157748
+   }
+  }
+ },
+ "props": {
+  "hand_fan": {
+   "file": "assets/meshes/props/hand_fan.glb",
+   "load": "AssetFactory.create(\"props/hand_fan\")",
+   "atlas": "home",
+   "origin": "wall",
+   "size_m": {
+    "deep": 0.074,
+    "high": 0.471,
+    "wide": 0.321
+   },
+   "triangles": [
+    2906,
+    1220,
+    369
+   ],
+   "drawn_to_m": [
+    4.1,
+    11.0,
+    42.6
+   ],
+   "glb_bytes": 174640,
+   "seen": "On a peg on the east wall, within Grandfather's reach from his bed. Always.",
+   "reason": "Nobody in this house has an electric fan. It hangs where Grandfather can reach it in July, and it is still there in August, because the one who should carry it has said that he is staying.",
+   "answers_to": "scripts/story/script_text.gd: “Who will bring you water?”",
+   "colours": [
+    "madder",
+    "turmeric",
+    "undyed"
+   ],
+   "claim": {
+    "id": "prop_hand_fan",
+    "claim": "Hand fans that turn on a lacquered stick, with an embroidered cotton face and a frill, were made at home in Punjab and hung from a peg by a cord.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/hand_fan.glb"
+    ],
+    "to_check": "Age: the fans recorded by the furniture survey are mostly later than 1947. The embroidery is an original pattern and should be seen by an embroiderer.",
+    "source": "https://artsandculture.google.com/asset/pakkhi-fan/6AGANoc7GZFmKg; https://artsandculture.google.com/incognito/asset/pakkhi-fan/PQFGqTlZufutGg",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "ink_and_pen": {
+   "file": "assets/meshes/props/ink_and_pen.glb",
+   "load": "AssetFactory.create(\"props/ink_and_pen\")",
+   "atlas": "home",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.087,
+    "high": 0.047,
+    "wide": 0.224
+   },
+   "triangles": [
+    940,
+    393,
+    122
+   ],
+   "drawn_to_m": [
+    2.8,
+    7.6,
+    29.3
+   ],
+   "glb_bytes": 56132,
+   "seen": "On the ground before the writing board. Always.",
+   "reason": "Ink has run down the pot and dried. Somebody meant to come back to it after the radio.",
+   "answers_to": "Goes with the writing board.",
+   "colours": [
+    "clay",
+    "undyed"
+   ],
+   "claim": {
+    "id": "prop_ink_and_pen",
+    "claim": "Reed pens and small inkpots went with the writing board.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/ink_and_pen.glb"
+    ],
+    "to_check": "The shape of a cheap clay inkpot. Brass ones are recorded in collections.",
+    "source": "https://artsandculture.google.com/asset/artefacts-for-use-in-writing/_wFK8GV49tN5nQ; https://thepenpk.com/?p=41108",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "low_stool": {
+   "file": "assets/meshes/props/low_stool.glb",
+   "load": "AssetFactory.create(\"props/low_stool\")",
+   "atlas": "home",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.422,
+    "high": 0.264,
+    "wide": 0.422
+   },
+   "triangles": [
+    4912,
+    2063,
+    638
+   ],
+   "drawn_to_m": [
+    3.9,
+    10.4,
+    40.3
+   ],
+   "glb_bytes": 303232,
+   "seen": "Courtyard, before the mud stove. Always.",
+   "reason": "Mother's place at the fire. In July there is a pot on the stove behind it. In August the ashes are cold and the stool has not been put away, because one only does that when one is coming back.",
+   "answers_to": "scripts/world/detail/furnish.gd: Hearth, ColdHearth",
+   "colours": [
+    "madder",
+    "turmeric",
+    "undyed",
+    "indigo"
+   ],
+   "claim": {
+    "id": "prop_low_stool",
+    "claim": "Low stools with turned, lacquered legs and a woven seat were used in Punjab, among other places beside the cooking fire.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/low_stool.glb"
+    ],
+    "to_check": "The webbing: cotton tape is assumed, the examples seen from kitchens are later and in nylon.",
+    "source": "https://artsandculture.google.com/asset/tQGVDOpn85kjUQ; https://artsandculture.google.com/asset/4wGdblHHaqj70w",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "rolled_dhurrie": {
+   "file": "assets/meshes/props/rolled_dhurrie.glb",
+   "load": "AssetFactory.create(\"props/rolled_dhurrie\")",
+   "atlas": "home",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.167,
+    "high": 0.161,
+    "wide": 0.81
+   },
+   "triangles": [
+    4476,
+    1878,
+    546
+   ],
+   "drawn_to_m": [
+    5.4,
+    14.4,
+    55.8
+   ],
+   "glb_bytes": 262580,
+   "seen": "By the lane door on 14 August, with the trunk and the bundles.",
+   "reason": "Something to sit on for nobody knows how long. It is the only thing at the door that was chosen for waiting and not for arriving.",
+   "answers_to": "scripts/world/lahore_stage.gd: “August: what can be carried stands ready by the door”",
+   "colours": [
+    "indigo",
+    "madder",
+    "undyed"
+   ],
+   "claim": {
+    "id": "prop_rolled_dhurrie",
+    "claim": "Striped flat-woven cotton rugs were household goods in Punjab.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/rolled_dhurrie.glb"
+    ],
+    "to_check": "No source has been looked up yet for a rug of this kind. The stripes and the stepped triangles are an original pattern.",
+    "source": "",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "school_bag": {
+   "file": "assets/meshes/props/school_bag.glb",
+   "load": "AssetFactory.create(\"props/school_bag\")",
+   "atlas": "home",
+   "origin": "wall",
+   "size_m": {
+    "deep": 0.133,
+    "high": 0.535,
+    "wide": 0.261
+   },
+   "triangles": [
+    3480,
+    1459,
+    451
+   ],
+   "drawn_to_m": [
+    4.4,
+    11.7,
+    45.3
+   ],
+   "glb_bytes": 162064,
+   "seen": "On a peg on the east wall, between the lamp and the quern. Always, also when the house is packed.",
+   "reason": "On 10 August there is room for three things out of six, and this is not one of the six. It stays on its peg on the last morning with two books in it, and nobody mentions it.",
+   "answers_to": "scripts/story/packing.gd: SHAPES",
+   "colours": [
+    "indigo",
+    "undyed",
+    "madder"
+   ],
+   "claim": {
+    "id": "prop_school_bag",
+    "claim": "Children carried books and board to school in a cloth bag.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/school_bag.glb"
+    ],
+    "to_check": "The cut of the bag, and stamped cotton as its cloth. The flower on it was drawn for this game.",
+    "source": "https://thepenpk.com/?p=41108",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "tiffin": {
+   "file": "assets/meshes/props/tiffin.glb",
+   "load": "AssetFactory.create(\"props/tiffin\")",
+   "atlas": "home",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.134,
+    "high": 0.237,
+    "wide": 0.151
+   },
+   "triangles": [
+    5908,
+    2480,
+    767
+   ],
+   "drawn_to_m": [
+    2.9,
+    7.8,
+    30.2
+   ],
+   "glb_bytes": 331616,
+   "seen": "By the north wall, beside the brass pot. Only while the house is lived in.",
+   "reason": "One of the last pages says that Masi came home “with the same two tiffins she'd taken”. The word only hurts if the child, and the player, has once seen what is carried in one.",
+   "answers_to": "scripts/story/script_text.gd: “with the same two tiffins”",
+   "colours": [
+    "bronze",
+    "teak"
+   ],
+   "claim": {
+    "id": "prop_tiffin",
+    "claim": "Families carried food in stacked brass bowls held together by clasps under one handle.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/tiffin.glb"
+    ],
+    "to_check": "Whether a household like this one would have owned one in brass.",
+    "source": "https://museum-collection.hackney.gov.uk/object-2015-6",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "writing_board": {
+   "file": "assets/meshes/props/writing_board.glb",
+   "load": "AssetFactory.create(\"props/writing_board\")",
+   "atlas": "home",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.014,
+    "high": 0.427,
+    "wide": 0.27
+   },
+   "triangles": [
+    188,
+    160,
+    60
+   ],
+   "drawn_to_m": [
+    3.9,
+    10.5,
+    40.5
+   ],
+   "glb_bytes": 18136,
+   "seen": "Courtyard, against the east wall under the radio's corner. Always.",
+   "reason": "Father's question is always how somebody knows a thing, and when. This is where the child learned to put that down: washed ready for a lesson, and nobody has written on it since. On 17 August the child writes Mother's card in three lines.",
+   "answers_to": "scripts/story/seventeenth.gd, script_text.gd: “You write it, child.”",
+   "colours": [
+    "lime",
+    "teak"
+   ],
+   "claim": {
+    "id": "prop_writing_board",
+    "claim": "Children in Punjab practised writing on a wooden board coated with pale clay, with a reed pen.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/writing_board.glb"
+    ],
+    "to_check": "Date and region: the accounts found describe schools of the 1950s and later. Ask whether a Lahore schoolchild in 1947 still used one, and whether the tab on top is right. The marks on it are smears, not letters.",
+    "source": "https://collections.penn.museum/collections/object/177812; https://thenews.com.pk/tns/detail/852049-a-drip-or-a-sprinkle-keetay-doaba-keetay-thoaba",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "fire_buckets": {
+   "file": "assets/meshes/props/fire_buckets.glb",
+   "load": "AssetFactory.create(\"props/fire_buckets\")",
+   "atlas": "station",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.381,
+    "high": 0.961,
+    "wide": 1.089
+   },
+   "triangles": [
+    5894,
+    2475,
+    766
+   ],
+   "drawn_to_m": [
+    6.3,
+    16.7,
+    64.7
+   ],
+   "glb_bytes": 349356,
+   "seen": "Platform, by the water jars.",
+   "reason": "Two buckets hang there. The empty hook belongs to the bucket on the ground, and leads the eye from the station's order to what the people on the platform need.",
+   "answers_to": "Goes with the water bucket.",
+   "colours": [
+    "oxblood",
+    "station iron",
+    "station cream"
+   ],
+   "claim": {
+    "id": "prop_fire_buckets",
+    "claim": "Railway stations in India kept red buckets of sand against fire.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/fire_buckets.glb"
+    ],
+    "to_check": "The stand, and the English lettering. The source is a railway writer's page about another company's stations.",
+    "source": "https://railwaysofraj.blogspot.com/2015/09/of-station-clocks-and-bells.html",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "handbell": {
+   "file": "assets/meshes/props/handbell.glb",
+   "load": "AssetFactory.create(\"props/handbell\")",
+   "atlas": "station",
+   "origin": "wall",
+   "size_m": {
+    "deep": 0.175,
+    "high": 0.396,
+    "wide": 0.27
+   },
+   "triangles": [
+    2714,
+    1139,
+    352
+   ],
+   "drawn_to_m": [
+    3.8,
+    10.1,
+    39.0
+   ],
+   "glb_bytes": 143352,
+   "seen": "On a small shelf between the two ways through to the trains.",
+   "reason": "The game already rings a handbell from this spot five minutes before the train leaves. Until now nothing was there to ring.",
+   "answers_to": "scripts/story/morning.gd: play(\"handbell\", Vector3(-8.6, 2.2, 49.0))",
+   "colours": [
+    "bronze",
+    "teak"
+   ],
+   "claim": {
+    "id": "prop_handbell",
+    "claim": "Trains were announced by a bell at stations of the North Western Railway.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/handbell.glb"
+    ],
+    "to_check": "The bell in the source, from Kasur and dated 1891, need not be a handbell. The game's text says handbell.",
+    "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_bell.jpg.html",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "lamp_rack": {
+   "file": "assets/meshes/props/lamp_rack.glb",
+   "load": "AssetFactory.create(\"props/lamp_rack\")",
+   "atlas": "station",
+   "origin": "wall",
+   "size_m": {
+    "deep": 0.153,
+    "high": 0.696,
+    "wide": 1.2
+   },
+   "triangles": [
+    2584,
+    1084,
+    335
+   ],
+   "drawn_to_m": [
+    6.6,
+    17.5,
+    67.9
+   ],
+   "glb_bytes": 184556,
+   "seen": "On the platform wall across from the family's carriage.",
+   "reason": "The lampman says: “I hung the lamp on its last carriage myself.” Here is the proof for anybody who looks. Three hooks, two lamps, and behind the empty hook the shape of a lamp where the smoke never reached the wood.",
+   "answers_to": "scripts/story/morning_text.gd: train_lamp",
+   "colours": [
+    "teak",
+    "station iron",
+    "station cream"
+   ],
+   "claim": {
+    "id": "prop_lamp_rack",
+    "claim": "Stations kept their oil lamps in a lamp room and hung them up between trains.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/lamp_rack.glb"
+    ],
+    "to_check": "The rack itself, and its place on the platform, are invented. English lettering only: Urdu and Gurmukhi lines should be added by a reader of both (data/language_review.md).",
+    "source": "https://indianrailways.gov.in/railwayboard/uploads/directorate/Heritage/2024/8-%20%20NR-%20Artefacts%202024.pdf",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "parcel_crate": {
+   "file": "assets/meshes/props/parcel_crate.glb",
+   "load": "AssetFactory.create(\"props/parcel_crate\")",
+   "atlas": "station",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.486,
+    "high": 0.469,
+    "wide": 0.719
+   },
+   "triangles": [
+    2346,
+    984,
+    288
+   ],
+   "drawn_to_m": [
+    5.1,
+    13.6,
+    52.6
+   ],
+   "glb_bytes": 228632,
+   "seen": "Platform, by a roof post, its lettering towards whoever comes out of the hall.",
+   "reason": "Stencilled LAHORE TO AMRITSAR, 9.20 MON 11 AUG. That was the time until Monday. The train went at 8.40, and the case has stood here since: the lampman's “since Monday”, for a player who reads it. Nothing depends on it.",
+   "answers_to": "scripts/story/morning_text.gd: “Since Monday. Before that it was twenty past.”",
+   "colours": [
+    "teak",
+    "undyed"
+   ],
+   "claim": {
+    "id": "prop_parcel_crate",
+    "claim": "Goods went by rail in corded wooden packing cases with stencilled destinations.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/parcel_crate.glb"
+    ],
+    "to_check": "The wording is written for the game. 11 August 1947 was a Monday. Both times are the game's own and not a real timetable.",
+    "source": "https://canmore.org.uk/collection/1196622",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "tail_lamp": {
+   "file": "assets/meshes/props/tail_lamp.glb",
+   "load": "AssetFactory.create(\"props/tail_lamp\")",
+   "atlas": "station",
+   "origin": "hook",
+   "size_m": {
+    "deep": 0.179,
+    "high": 0.341,
+    "wide": 0.159
+   },
+   "triangles": [
+    2614,
+    1096,
+    338
+   ],
+   "drawn_to_m": [
+    3.5,
+    9.3,
+    36.2
+   ],
+   "glb_bytes": 182240,
+   "seen": "Two on the rack.",
+   "reason": "The third one is on the 8.40.",
+   "answers_to": "scripts/story/morning_text.gd: train_lamp",
+   "colours": [
+    "oxblood",
+    "bronze"
+   ],
+   "claim": {
+    "id": "prop_tail_lamp",
+    "claim": "The North Western Railway hung an oil lamp by its hook from the last vehicle of a train, to show that the train was complete.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/tail_lamp.glb"
+    ],
+    "to_check": "Size, the red front glass and the colour of the paint. The lamp in the source is dated 1903; this one is not a copy of it.",
+    "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_hand_lamp.jpg.html",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  },
+  "water_bucket": {
+   "file": "assets/meshes/props/water_bucket.glb",
+   "load": "AssetFactory.create(\"props/water_bucket\")",
+   "atlas": "station",
+   "origin": "ground",
+   "size_m": {
+    "deep": 0.329,
+    "high": 0.282,
+    "wide": 0.655
+   },
+   "triangles": [
+    2584,
+    1084,
+    334
+   ],
+   "drawn_to_m": [
+    4.9,
+    12.9,
+    50.2
+   ],
+   "glb_bytes": 131548,
+   "seen": "Platform, under the empty hook, by the water jars.",
+   "reason": "Somebody has tipped out the sand and filled it with water. Father, when he has walked back along the line, asks: “Is there water?”",
+   "answers_to": "scripts/story/morning_text.gd: “They went on, and I walked back along the line. Is there water?”",
+   "colours": [
+    "oxblood"
+   ],
+   "claim": {
+    "id": "prop_water_bucket",
+    "claim": "Invented for this scene.",
+    "date": "1947",
+    "used_in": [
+     "assets/meshes/props/water_bucket.glb"
+    ],
+    "to_check": "Nothing historical is claimed.",
+    "source": "",
+    "status": "UNVERIFIED",
+    "needs_review": true
+   }
+  }
+ },
+ "totals": {
+  "props": 13,
+  "glb_bytes": 2528084,
+  "texture_bytes": 2728028,
+  "triangles": [
+   41546,
+   17515,
+   5366
+  ]
+ }
+}

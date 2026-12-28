@@ -1,8 +1,9 @@
 """Bind the working hand of the two women at the printing bench.
 
-Run from the project root with NumPy and SciPy. The other arm still
-holds the shawl. Only blue and alpha, the two unused vertex channels,
-are written. Both base figures keep their original pose elsewhere.
+Run from the project root with NumPy and SciPy. The taller figure also
+plays Bimla. Her free arm takes the weight of a parcel when she reaches
+for the shawl. Only blue and alpha, the two unused vertex channels, are
+written. Both base figures keep their original pose elsewhere.
 """
 from pathlib import Path
 
@@ -46,6 +47,28 @@ def bind(figure, material, pos, tri):
         move = 1. - smooth((d - .158)/(.063 + .19 * outer))
         forearm = 1. - smooth((d - .012)/.095)
         assert np.max(move[v[:, 1] < .74]) == 0.
+    if figure == "mother":
+        # Pack the second sleeve in the high bit, as on the child.
+        # Select the complete forearm by connectivity. The fingers
+        # reach a long way past the midline in the original pose.
+        if material == "glass":
+            second = ~move
+            arm = np.ones(len(v))
+        elif material == "skin":
+            point = np.argmin(np.linalg.norm(v - [.128, 1.035, .102], axis=1))
+            second = part == part[point]
+            assert len(v[second]) == 1819 and np.all(v[second, 1] > .895)
+            arm = np.ones(len(v))
+        else:
+            other = cuffs[group != hand]
+            d = dijkstra(graph, indices=other, directed=False, min_only=True)
+            outer = smooth((v[:, 0] - .102) / .113)
+            second = 1. - smooth((d - .169)/(.083 + .198 * outer))
+            arm = 1. - smooth((d - .021)/.078)
+            assert np.max(second[v[:, 1] < .73]) == 0.
+        take = second > move
+        move = np.maximum(move, second)
+        forearm = (128 * take + np.rint(127 * np.where(take, arm, forearm))) / 255.
     channels = np.rint(255 * np.column_stack((1. - move, 1. - forearm))).astype(np.uint8)
     channels[move == 0.] = 255
     return channels[ix]

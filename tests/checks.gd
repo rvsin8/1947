@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","clearance","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","clearance","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "evening_shawl", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -5117,6 +5117,11 @@ func two_bridges() -> void:
 		t.check(palm.distance_to(grip.position)<.104,"her hand under the cloth")
 
 
+func evening_shawl() -> void:
+	const ShawlTest := preload("res://tests/shawl.gd")
+	await ShawlTest.hands(t)
+
+
 func wrong_bridge() -> void:
 	if not await _the_market(182.):
 		return
@@ -5130,7 +5135,17 @@ func wrong_bridge() -> void:
 	await robot.rest(maxf(b.meet-j.elapsed+.53,.5))
 	t.check(b.women[1].position.distance_to(here)<.03,"they meet without waiting for the player")
 	t.check(not "by_the_bridge" in j.talked,"out of earshot")
+	await robot.rest(maxf(b.meet+8.22-j.elapsed,.1))
+	t.check(b.women[1].held("cover")!=null and b.women[1].held("bundle")!=null,"Bimla holds both things for a moment")
+	if not await _return_above():
+		return
+	b = main.story.crossing.bridges
+	j = main.story.journey
+	t.check(j.elapsed>b.meet+8. and j.elapsed<b.meet+9.29,"we returned in the middle of the exchange")
+	t.check(b.women[1].held("cover")!=null and b.women[1].held("bundle")!=null,"Bimla came back holding both")
+	t.check(not "by_the_bridge" in j.talked,"the meeting still belongs to them")
 	await robot.rest(maxf(b.home-j.elapsed+.58,.5))
+	t.check(b.women[0].held("bundle")!=null and b.women[1].held("cover")!=null,"Devki takes the parcel on the walk home")
 	t.check(b.women[0].position.distance_to(b.PATH.front())<.08,"the sisters come back to the blue door")
 	t.check(b.women[0].position.distance_to(b.women[1].position)>.8,"two places to stand")
 	var data: Dictionary = j.to_save()

@@ -142,6 +142,20 @@ func held(what: String) -> Node3D:
 	return _carried.get(what)
 
 
+## A handover keeps the original object. Only its new owner should move
+## it with her steps, or remove it when she changes her clothes.
+func hand_over(what: String) -> Node3D:
+	var piece := held(what)
+	_carried.erase(what)
+	return piece
+
+
+func move_grip(what: String, at: Vector3) -> void:
+	var piece := held(what)
+	piece.set_meta("grip",at)
+	piece.position = at+Vector3.RIGHT*_aside
+
+
 func put_down(what: String) -> void:
 	if _carried.has(what):
 		(_carried[what] as Node3D).queue_free()
@@ -158,13 +172,18 @@ func take_tin(at: Vector3, lift: float) -> void:
 	_arms.clasp(at,lift)
 
 
-func handle_block(at: Vector3, reach: float) -> void:
+func handle_block(at: Vector3, reach: float, lift := .0) -> void:
 	if _arms==null:
 		if reach==0. or figure not in ["mother","aunt"]:
 			return
 		_arms = Arms.new()
 		_arms.for_printer(figure=="mother")
-	_arms.print_at(to_local(at)/_size,reach)
+	_arms.print_at(to_local(at)/_size,reach,lift)
+
+
+func support(at: Vector3, weight: float) -> void:
+	if figure=="mother" and _arms!=null:
+		_arms.support(to_local(at)/_size,clampf(weight,.0,1.))
 
 
 func stand(at: Vector3, turn_deg: float) -> void:

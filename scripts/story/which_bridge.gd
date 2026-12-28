@@ -5,8 +5,7 @@ extends Node3D
 const Person := preload("res://scripts/world/person.gd")
 const Text := preload("script_text.gd")
 const Street := preload("res://scripts/world/landmarks/footbridge.gd")
-const Craft := preload("res://scripts/world/detail/craft.gd")
-const Things := preload("res://scripts/world/detail/things.gd")
+const Exchange := preload("res://scripts/story/shawl_exchange.gd")
 const PATH := [Vector3(4.51,.0,45.081),Vector3(1.381,.0,46.719),
 	Vector3(1.352,.0,65.4),Vector3(1.395,.0,89.63),Vector3(.956,.0,108.69),
 	Vector3(-.357,.0,111.18),Vector3(-16.538,.0,111.47)]
@@ -16,12 +15,12 @@ const SPEED := [1.153,1.087]
 const HOME := 1.021
 const GAP := 1.12
 const REST := 19.87
-const SHAWL := Color(.75,.224,.073)
 const WHEN := ["notice","pump","cup","entrust","pass","door"]
 var c: Node
 var s: Node
 var j: RefCounted
 var women: Array[Person] = []
+var exchange: Exchange
 var length := .0
 var lengths: Array[float] = []
 var starting := Vector2.ZERO
@@ -48,29 +47,12 @@ func settle(chapter: Node) -> void:
 		p.shod(true)
 		women.append(p)
 		s.voices[NAMES[i]] = p
-		if i==0:
-			_shawl(p)
-		else:
-			var parcel := p.carry("bundle",Vector3(-.061,1.078,.311),{"size":.134,"cloth":"khes"})
-			p.handle_block(parcel.to_global(Vector3(-.009,.004,.034)),1.)
+	exchange = Exchange.new(women[0],women[1])
 	_times()
 	_arrived = j.elapsed>=meet
 	_place(.0)
 	if not s.spots.is_empty():
 		register()
-
-
-func _shawl(p: Person) -> void:
-	var k := Craft.new(183)
-	k.steady = true
-	Things.folded(k,[SHAWL,Color(.824,.61,.274),SHAWL],Vector2(.39,.311))
-	for i in 15:
-		var end := Vector3(-.169+i*.024,.113,.155)
-		var low := end+Vector3(.005*sin(i*3.),-.061+.018*cos(i),.037)
-		k.wire("cloth",[end,end+Vector3(.0,-.018,.032),low],.0047,SHAWL)
-		k.lump("cloth",low,Vector3(.007,.011,.006),SHAWL)
-	var cover := p.carry_piece("cover",k.hang(self,"ForTheEvening"),Vector3(-.042,1.013,.337),Vector3(8.,4.,-6.))
-	p.handle_block(cover.to_global(Vector3(-.068,-.019,.018)),1.)
 
 
 ## The first time that the lengths travelled from the two ends add up
@@ -130,9 +112,9 @@ func _place(dt: float) -> void:
 		elif moving:
 			var path: Array[Vector3] = [next]
 			p.go_along(path,shift.length(),dt)
-			p.give_way(s.player.global_position,dt)
 		else:
 			p.halt()
+		p.give_way(s.player.global_position,dt)
 		var near: bool = p.global_position.distance_squared_to(s.player.global_position)<7.14
 		var other: Person = women[1-i]
 		if near and (at<meet or at>home or _seen in NAMES):
@@ -146,6 +128,10 @@ func _place(dt: float) -> void:
 			p.gaze = null
 			if not moving:
 				p.turn_to(to_global(Vector3(.0,.0,36.) if not i else Vector3(-21.,.0,116.)))
+
+	var seconds := at-meet
+	exchange.pose(seconds)
+	exchange.looking(seconds)
 
 
 func register() -> void:
@@ -164,6 +150,11 @@ func advance(dt: float) -> void:
 				woman.be(false)
 		return
 	_place(dt)
+	# The cloth can be heard up close. Loading a saved meeting must
+	# never play a sound from earlier in the exchange.
+	for rustle in [meet+8.36,meet+10.56]:
+		if j.elapsed>=rustle and j.elapsed-dt<rustle and dt>0.:
+			s.sounds.play("cloth",exchange.fabric.global_position,-9.,5.)
 	if not _arrived and j.elapsed>=meet:
 		_arrived = true
 		var near: bool = s.player.global_position.distance_to(women[0].global_position)<6.7

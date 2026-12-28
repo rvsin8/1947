@@ -3,6 +3,7 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
@@ -12,6 +13,7 @@ const Lane := preload("res://scripts/world/lane.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Procession := preload("res://scripts/story/procession.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## What the hands reach for in the dark, and what is only felt through the cloth: the first of each that
@@ -497,12 +499,33 @@ func pages(which: String, from: int, to: int) -> void:
 
 
 ## The last pages for a family that left with the morning train, or a part of it.
-func pages_of_morning(how: String, after: Array[String]) -> void:
+func pages_of_morning(how: String) -> void:
 	open_pages = EndingPages.new()
 	open_pages.words = MorningText.ENDS[how]
-	open_pages.after = after
-	var known: int = story.mornings.size()
-	open_pages.others = MorningText.OTHER_MORNINGS % TownClock.NUMBERS[known] if known < MorningText.ALL_ENDS.size() else ""
+	open_pages.last = 0
+	await _read_pages()
+
+
+func journal(j: Journey) -> void:
+	open_pages = EndingPages.new()
+	open_pages.words = Aftermath.east(j)
+	var served: Array = story.doings.tea
+	var reply: String = story.doings.tap if story.doings.tap!="" else j.answer
+	open_pages.memory = {"first":served[0] if not served.is_empty() else "", "rhythm":Tea.CODE.get(reply,0),
+			"route":j.route,"entry":j.entry,"hem":j.hem,"silk":j.silk}
+	open_pages.rustle.connect(func(id: String) -> void: story.sounds.play(id,null,-8.0))
+	if j.route in Text.ENDINGS:
+		open_pages.after = Aftermath.lines(j.route,story.doings,story.knots,story.grandfather_settled())
+	else:
+		open_pages.after.append_array(Aftermath.shops(story.doings))
+		for id: String in j.train_notes:
+			if id != "lost_time":
+				open_pages.after.append(MorningText.AFTER[id])
+		if j.lost >= 14 and j.route in ["two","found","alone"]:
+			open_pages.after.append(MorningText.AFTER.lost_time % str(j.lost))
+	if j.watch.first!="":
+		open_pages.after.append(j.watch.remember(Tea.CODE.get(story.doings.tap,2),j.separates(),j.board!="blank" or j.copied not in ["","blank"]))
+	open_pages.others = Text.OTHER_WAYS
 	await _read_pages()
 
 

@@ -20,15 +20,16 @@ func _ready() -> void:
 	list.add_child(MenuKit.slider("Brightness", 0.7, 1.6, 0.05, Settings.brightness, func(v: float) -> void: _change("brightness", v)))
 	list.add_child(MenuKit.slider("Angle of view", 55.0, 85.0, 1.0, Settings.view_angle, func(v: float) -> void: _change("view_angle", v)))
 	list.add_child(MenuKit.slider("Size of the captions", 0.8, 1.6, 0.1, Settings.text_size, func(v: float) -> void: _change("text_size", v)))
+	list.add_child(MenuKit.choice("Punjabi lines", ["Gurmukhi + English", "Shahmukhi + English", "Latin + English", "English only"], Settings.punjabi, func(n: int) -> void: _change("punjabi", n)))
 	list.add_child(MenuKit.choice("Picture", ["fine", "lighter, for slower computers", "lightest"], Settings.picture, func(n: int) -> void: _change("picture", n)))
 	# On a small screen, where everything is larger, two of these stand side by side.
 	var ticks := GridContainer.new()
-	ticks.columns = 2 if Lettering.grow > 1.0 else 1
+	ticks.columns = 2
 	ticks.add_theme_constant_override("h_separation", 30)
 	ticks.add_theme_constant_override("v_separation", 5)
 	list.add_child(ticks)
-	ticks.add_child(MenuKit.toggle("Up and down the other way round", Settings.invert_look, func(on: bool) -> void: _change("invert_look", on)))
-	ticks.add_child(MenuKit.toggle("Steady view while walking", Settings.steady_view, func(on: bool) -> void: _change("steady_view", on)))
+	ticks.add_child(MenuKit.toggle("Invert vertical look", Settings.invert_look, func(on: bool) -> void: _change("invert_look", on)))
+	ticks.add_child(MenuKit.toggle("Reduce motion", Settings.steady_view, func(on: bool) -> void: _change("steady_view", on)))
 	ticks.add_child(MenuKit.toggle("Ink outline" if Controls.touching() else "Ink outline (F8)", Settings.ink, func(on: bool) -> void: _change("ink", on)))
 	if Controls.can_fill_screen():
 		ticks.add_child(MenuKit.toggle("Full screen", Settings.full_screen, func(on: bool) -> void: _change("full_screen", on)))
@@ -47,6 +48,8 @@ func _change(what: String, value: Variant) -> void:
 			Settings.view_angle = value
 		"brightness":
 			Settings.brightness = value
+		"punjabi":
+			Settings.punjabi = value
 		"text_size":
 			Settings.text_size = value
 		"invert_look":

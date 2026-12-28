@@ -7,7 +7,7 @@ extends Node3D
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
-const RooftopsView := preload("res://scripts/intro/rooftops_view.gd")
+const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
@@ -67,6 +67,7 @@ var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
 var _threshold: OmniLight3D
+var roof: Terrace
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -92,19 +93,33 @@ var _flicker_t := 0.0
 
 
 func build() -> void:
-	_build_light()
-	_build_sky()
-	_build_courtyard()
+	for make: Callable in tasks():
+		make.call()
+
+
+## The title can draw another few stitches between long operations.
+## The stage does not process or render until this list is finished.
+func tasks() -> Array[Callable]:
+	var work: Array[Callable] = [_build_light,_build_sky,_build_courtyard,_build_lane,_build_streets,_build_solids,_weather]
+	work.append_array(Dress.new().tasks(self))
+	work.append(_finish)
+	return work
+
+
+func _build_lane() -> void:
 	lane = Lane.new()
 	lane.name = "Lane"
 	add_child(lane)
 	lane.build()
-	_build_streets()
-	_build_solids()
+
+
+func _weather() -> void:
 	season = Season.new(sun, environment, _dome)
 	lane.glow(home_lamp_lit, 2.0, 7.5, -0.20).position.x = -0.22
 	light_home_lamp(false)
-	Dress.new().dress(self)
+
+
+func _finish() -> void:
 	CourtFinish.dress(self)
 	set_month(false)
 	if Gather.wanted():
@@ -136,6 +151,7 @@ func light_home_lamp(on: bool) -> void:
 ## Sets out the courtyard and the lane for July, or for 14 August. Without `solid` only the look
 ## changes: nothing appears in the way of a child who already stands there.
 func set_month(is_august: bool, solid := true) -> void:
+	roof.bedclothes.visible = not is_august
 	july.visible = not is_august
 	august.visible = is_august
 	if solid:
@@ -211,11 +227,6 @@ func _build_light() -> void:
 func _build_sky() -> void:
 	_dome = ShaderMaterial.new()
 	_dome.shader = DomeShader
-	_dome.set_shader_parameter("layer_tex", load(RooftopsView.TEXTURES + "layer4.webp"))
-	_dome.set_shader_parameter("motion_tex", load(RooftopsView.TEXTURES + "motion.png"))
-	_dome.set_shader_parameter("rect", RooftopsView.LAYERS[4])
-	_dome.set_shader_parameter("picture", RooftopsView.PICTURE)
-	_dome.set_shader_parameter("focal", RooftopsView.focal())
 	_dome.set_shader_parameter("sun_way", sun.basis.z)
 	var ball := SphereMesh.new()
 	ball.radius = 10.0
@@ -300,13 +311,14 @@ func _build_courtyard() -> void:
 	_put(july, "draped_cloth", Vector3(COURT_HALF + 0.25, 3.63, 1.25), -90.0, {"wide": 1.15, "drop": 0.95, "thick": 0.5})
 	_put(july, "draped_cloth", Vector3(1.05, 4.08, -COURT_HALF - 0.175), 0.0, {"wide": 0.9, "drop": 0.6, "thick": 0.33, "cloth": "madder"})
 	# On the roof of the north rooms: pots left to dry, firewood, a bed for hot nights.
-	var roof := 3.35
-	_put(court, "ghara", Vector3(0.3, roof, -8.9), 0.0, {"shape": "jar", "scale": 0.9})
-	_put(court, "ghara", Vector3(0.9, roof, -9.3), 30.0)
-	_put(court, "ghara", Vector3(1.4, roof, -8.95), 60.0, {"scale": 0.8})
-	_put(court, "manji", Vector3(3.2, roof, -7.4), 82.0)
-	var sticks := _put(court, "stick_bundle", Vector3(-0.9, roof + 0.05, -6.6), 40.0)
-	sticks.rotation_degrees.x = 88.0
+	var surface := 3.35
+	_put(court, "ghara", Vector3(0.3, surface, -8.9), 0.0, {"shape": "jar", "scale": 0.9})
+	_put(court, "ghara", Vector3(0.9, surface, -9.3), 30.0)
+	_put(court, "ghara", Vector3(1.4, surface, -8.95), 60.0, {"scale": 0.8})
+	_put(court, "manji", Vector3(3.2, surface, -7.4), 82.0)
+	roof = Terrace.new()
+	add_child(roof)
+	roof.build()
 
 	home_lamp = _put(court, "lantern", HOME_LAMP, 0.0, {"peg": 0.16})
 	home_lamp_lit = _put(court, "lantern", HOME_LAMP, 0.0, {"peg": 0.16, "lit": true})
@@ -325,13 +337,13 @@ func _build_courtyard() -> void:
 ## What the child cannot walk through in and around the courtyard.
 func _build_solids() -> void:
 	Solid.box(self, Vector3(0, -0.25, 0), Vector3(9.3, 0.5, 9.3))
-	Solid.box(self, Vector3(0, 1.67, -COURT_HALF - 2.8), Vector3(10.4, 3.35, 5.6))
-	Solid.box(self, Vector3(0, 1.52, COURT_HALF + 2.6), Vector3(10.4, 3.05, 5.2))
-	Solid.box(self, Vector3(COURT_HALF + 0.25, 1.8, 0), Vector3(0.5, 3.6, 9.5))
+	Solid.masonry(self, Vector3(0, 1.67, -COURT_HALF - 2.8), Vector3(10.4, 3.35, 5.6))
+	Solid.masonry(self, Vector3(0, 1.52, COURT_HALF + 2.6), Vector3(10.4, 3.05, 5.2))
+	Solid.masonry(self, Vector3(COURT_HALF + 0.25, 1.8, 0), Vector3(0.5, 3.6, 9.5))
 	# The west wall, either side of the lane door and over it.
-	Solid.box(self, Vector3(-4.72, 1.35, -1.15), Vector3(0.44, 2.7, 7.2))
-	Solid.box(self, Vector3(-4.72, 1.35, 4.15), Vector3(0.44, 2.7, 1.2))
-	Solid.box(self, Vector3(-4.72, 2.35, 3.0), Vector3(0.44, 0.7, 1.2))
+	Solid.masonry(self, Vector3(-4.72, 1.35, -1.15), Vector3(0.44, 2.7, 7.2))
+	Solid.masonry(self, Vector3(-4.72, 1.35, 4.15), Vector3(0.44, 2.7, 1.2))
+	Solid.masonry(self, Vector3(-4.72, 2.35, 3.0), Vector3(0.44, 0.7, 1.2))
 	for bed: Array in [[Vector3(-2.3, 0, -1.6), 2.0], [Vector3(-2.4, 0, 0.75), 6.0], [GRANDFATHERS_BED, GRANDFATHERS_TURN]]:
 		Solid.box(self, bed[0] + Vector3(0, 0.23, 0), Vector3(2.0, 0.46, 1.1), deg_to_rad(bed[1]))
 	for jar: Array in [[0.62, -4.12, 0.19, 0.36], [3.85, 3.75, 0.30, 0.73], [3.25, 3.95, 0.24, 0.45], [3.95, 3.15, 0.19, 0.27], [3.86, -3.82, 0.33, 0.82], [3.30, -4.08, 0.23, 0.43], [4.10, -3.15, 0.17, 0.24]]:
@@ -371,7 +383,7 @@ func _build_far_town(town: Node3D) -> void:
 			var at := Vector3(i * 8.6 + rng.randf_range(-1.6, 1.6), -0.12, j * 8.6 + rng.randf_range(-1.6, 1.6))
 			var away := maxf(absf(at.x) * 0.9, absf(at.z))
 			var edge := 60.0 if at.z < 0.0 else 34.0
-			if away < edge or at.length() > reach or rng.randf() < 0.13:
+			if (at.x > 29.0 and at.z > -36.0 and at.z < 76.0) or away < edge or at.length() > reach or rng.randf() < 0.13:
 				continue
 			var turn := (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.08, 0.08)
 			spots[rng.randi() % 4].append(Transform3D(Basis(Vector3.UP, turn), at))
@@ -394,6 +406,8 @@ func _build_far_town(town: Node3D) -> void:
 	for i in 34:
 		var turn := rng.randf_range(-2.0, 2.0) - PI * 0.5
 		var far := rng.randf_range(62.0, 150.0)
+		if cos(turn) * far > 30.0 and sin(turn) * far > -32.0:
+			continue
 		groves[i % FAR_TREES.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(turn) * far, -0.12, sin(turn) * far)))
 	for k in FAR_TREES.size():
 		town.add_child(AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null)))

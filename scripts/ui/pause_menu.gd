@@ -16,6 +16,7 @@ const HANDS := [
 ## Without keys: the last two are done otherwise.
 const FINGERS := 7
 
+var save_ok := true
 var _home: Control
 var _menu: PanelContainer
 var _first: Button
@@ -43,7 +44,8 @@ func _ready() -> void:
 	list.add_child(_first)
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	list.add_child(MenuKit.button("Leave to the cover", func() -> void: left.emit()))
-	list.add_child(MenuKit.text("The story is kept at the\nbeginning of each part.", 16))
+	var note := "Continue from the last\nautomatic save." if save_ok else "Save failed. Check free space\nand folder permissions."
+	list.add_child(MenuKit.text(note, 16))
 	var keys := GridContainer.new()
 	keys.columns = 2
 	keys.add_theme_constant_override("h_separation", 18)

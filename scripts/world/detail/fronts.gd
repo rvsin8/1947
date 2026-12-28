@@ -72,6 +72,11 @@ static func _doors(kit: Craft) -> void:
 
 ## Two leaves with raised panels in a carved frame. Stands on the ground in the middle of its opening.
 static func _panel_door(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
+	_frame(kit,size,paint,manner)
+	_leaves(kit,size,paint,manner)
+
+
+static func _frame(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
 	var half := size.x * 0.5
 	var frame := paint.lerp(BARE, 0.45) * 0.92
 	for s: float in [-1.0, 1.0]:
@@ -95,12 +100,15 @@ static func _panel_door(kit: Craft, size: Vector2, paint: Color, manner: String)
 	for i in 21:
 		kit.box("painted", Vector3((i - 10) * (size.x + 0.42) / 21.0, size.y + 0.196, 0.125), Vector3(0.036, 0.022, 0.030), frame * 1.15, Vector3.ZERO, 0.0)
 
-	var head := size.y - 0.04
 	if manner == "arch":
 		# A scalloped arch in front of the leaves.
 		_scallops(kit, Vector2(size.x - 0.07, 0.40), Vector3(0, size.y - 0.41, -0.012), frame * 1.05)
-		head = size.y - 0.05
-	var leaf := half - 0.055
+
+
+
+static func _leaves(kit: Craft, size: Vector2, paint: Color, manner: String) -> void:
+	var head := size.y - (0.05 if manner=="arch" else 0.04)
+	var leaf := size.x*0.5 - 0.055
 	for s: float in [-1.0, 1.0]:
 		var mid := s * (leaf * 0.5 + 0.006)
 		kit.box("painted", Vector3(mid, head * 0.5 + 0.045, -0.066), Vector3(leaf, head - 0.06, 0.030), paint * kit.rng.randf_range(0.92, 1.05), Vector3.ZERO, 0.004)
@@ -457,9 +465,11 @@ const POLES: Array = [Vector3(-7.66, GROUND, 7.30), Vector3(-7.60, GROUND, -11.7
 
 ## Wooden poles with iron arms and white insulators, and the wires between them and into the houses.
 static func _wires(kit: Craft, parent: Node3D) -> void:
-	var tall := 5.6
 	var heads: Array = []
 	for i in POLES.size():
+		# At the second storey the two crossarms must clear the roof
+		# and the open window. Keep the entire run above both children.
+		var tall := 6.82 if i in [1,2] else 5.6
 		var foot: Vector3 = POLES[i]
 		var lean := Vector3([0.05, -0.04, 0.03, 0.05, -0.03][i], 0, [0.03, 0.04, -0.02, 0.03, 0.02][i])
 		kit.pole("beam", [foot - Vector3(0, 0.2, 0), foot + Vector3(0, tall * 0.5, 0) + lean, foot + Vector3(0, tall, 0) + lean * 2.0], [0.088, 0.074, 0.060], 10, Color(0.86, 0.84, 0.84))
@@ -485,7 +495,7 @@ static func _wires(kit: Craft, parent: Node3D) -> void:
 	var black := Color(0.075, 0.068, 0.062)
 	for run: Array in [[0, 1, 0.34], [1, 2, 0.26], [1, 3, 0.18], [3, 4, 0.34]]:
 		for w in 4:
-			kit.slack("matt", heads[run[0]][w], heads[run[1]][w], float(run[2]) + 0.05 * (w % 3), 0.0055, black, 18)
+			kit.slack("matt", heads[run[0]][w], heads[run[1]][w], float(run[2]) + 0.05 * (w % 3), 0.008, black, 18)
 	# From the pole at the bend over the wall into the courtyard, and down to the radio.
 	var into := Vector3(-4.75, 3.62, -5.35)
 	_bracket(kit, into, Vector3.LEFT)

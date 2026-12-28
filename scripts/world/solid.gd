@@ -18,6 +18,21 @@ static func box(parent: Node3D, middle: Vector3, size: Vector3, turn := 0.0, lay
 	return _body(parent, shape, Transform3D(Basis(Vector3.UP, turn), middle), layer)
 
 
+## A closed house or an uninterrupted segment of wall. Give the
+## renderer a conservative inner box. Never use this for invisible
+## limits, grilles, cloth, or an entire facade with an open door.
+static func masonry(parent: Node3D, middle: Vector3, size: Vector3, turn := 0.0, layer := Layer.WORLD) -> StaticBody3D:
+	var body := box(parent, middle, size, turn, layer)
+	if layer != Layer.WORLD or size.x < 0.4 or size.y < 1.3 or size.z < 0.30:
+		return body
+	var cover := OccluderInstance3D.new()
+	var interior := BoxOccluder3D.new()
+	interior.size = size - Vector3(0.26,0.39,0.25)
+	cover.occluder = interior
+	body.add_child(cover)
+	return body
+
+
 static func post(parent: Node3D, foot: Vector3, radius: float, tall: float, layer := Layer.WORLD) -> StaticBody3D:
 	var shape := CylinderShape3D.new()
 	shape.radius = radius

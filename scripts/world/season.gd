@@ -39,6 +39,13 @@ const LOOKS := {
 		"air": Color(0.82, 0.75, 0.66), "from": 10.0, "to": 160.0,
 		"tint": Color(1.0, 0.985, 0.97), "veil": Color(0.84, 0.77, 0.68, 0.08), "glow": Color(0.98, 0.89, 0.72), "fire": Color(1.0, 0.5, 0.2, 0.0),
 	},
+	# The yard in Amritsar in October. Sun across the left of the shawl.
+	"october": {
+		"sun": Vector2(42.0, -38.0), "light": Color(1.0, 0.853, 0.664), "strength": 1.62,
+		"above": Color(0.719, 0.761, 0.869), "level": Color(0.93, 0.814, 0.757), "below": Color(0.86, 0.68, 0.53), "shade": 0.595,
+		"air": Color(0.807, 0.66, 0.535), "from": 6.5, "to": 107.0,
+		"tint": Color(1.0, 0.956, 0.913), "veil": Color(0.84, 0.667, 0.488, 0.17), "glow": Color(1.0, 0.81, 0.56), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
 	# 13 August, seven in the morning: the sun has just come over the roofs in the east.
 	"morning": {
 		"sun": Vector2(19.0, 98.0), "light": Color(1.0, 0.86, 0.69), "strength": 1.12,
@@ -71,6 +78,13 @@ const LOOKS := {
 		"above": Color(0.55, 0.64, 0.86), "level": Color(0.77, 0.71, 0.75), "below": Color(0.68, 0.53, 0.49), "shade": 0.63,
 		"air": Color(0.66, 0.475, 0.32), "from": 2.4, "to": 42.0,
 		"tint": Color(0.86, 0.66, 0.44), "veil": Color(0.70, 0.475, 0.235, 0.80), "glow": Color(0.96, 0.62, 0.28), "fire": Color(1.0, 0.42, 0.14, 0.22),
+	},
+	# Amritsar. The family's faces catch an oil light from the yard.
+	"september": {
+		"sun": Vector2(52.0, -24.0), "light": Color(0.53, 0.645, 0.88), "strength": 0.315,
+		"above": Color(0.32, 0.372, 0.619), "level": Color(0.395, 0.419, 0.605), "below": Color(0.301, 0.27, 0.309), "shade": 0.36,
+		"air": Color(0.08, 0.094, 0.18), "from": 2.1, "to": 31.0,
+		"tint": Color(0.12, 0.145, 0.225), "veil": Color(0.047, 0.062, 0.126, 0.672), "glow": Color(0.16, 0.167, 0.256), "fire": Color(0.816, 0.351, 0.161, 0.021),
 	},
 	# Later the same night.
 	"night": {

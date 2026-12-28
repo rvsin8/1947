@@ -9,12 +9,20 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float flies : hint_range(0.0, 1.0) = 0.0;
 instance uniform vec4 nature = vec4(1.0, 0.0, 0.3, 1.0);  // Size, moment, how restless, tint.
 instance uniform vec3 neck = vec3(0.0);  // What the head turns about.
+instance uniform vec2 gait = vec2(0.0);
 instance uniform float flap = 0.0;  // Wing beats: 0 gliding, 1 rowing hard.
 
 varying vec3 spot;
 
 void vertex() {
 	spot = VERTEX;
+	// A four-beat walk. The near and far legs take opposite steps.
+	if (gait.y > 0.0) {
+		float phase = gait.x + step(0.,VERTEX.z)*3.14159265 + step(0.,VERTEX.x)*1.5707963;
+		float below = 1.0 - smoothstep(0.11,0.66,VERTEX.y);
+		VERTEX.x += 0.247 * cos(phase)*below*gait.y;
+		VERTEX.y += (0.018*sin(gait.x*2.0) + 0.093*max(0.,sin(phase))*below)*gait.y;
+	}
 	float when = TIME + nature.y * 17.0;
 	VERTEX += NORMAL * COLOR.a * 0.011 * nature.x * (0.5 + 0.5 * sin(when * mix(1.5, 2.6, nature.z)));
 	// The head: long pauses, then a slow turn or nod.

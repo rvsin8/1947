@@ -4,12 +4,14 @@ extends Node3D
 ## its children, and go where it goes.
 
 const Air := preload("res://scripts/world/detail/air.gd")
+const Things := preload("res://scripts/world/detail/things.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Shapes := preload("res://scripts/world/rail/train_shapes.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const StationShapes := preload("res://scripts/world/rail/station_shapes.gd")
 
+signal bowls_touched(at: Vector3)
 signal puffed(at: Vector3, speed: float)
 
 ## Minutes after midnight: when it has come to a stand, and when it leaves.
@@ -35,6 +37,8 @@ var speed := 0.0
 var gone := 0.0
 var standing := false
 
+var basket: Node3D
+var _bowls: Array[Node3D] = []
 var _wheels: Array[Node3D] = []
 var _rods: Array[Node3D] = []
 var _smoke: Node3D
@@ -80,6 +84,7 @@ func build() -> void:
 		cars.set_at(Craft.place(middle(i), 0, 0), func() -> void: Shapes.coach(cars, i == OURS))
 	cars.set_at(Craft.place(middle(OURS), 0, 0), func() -> void: Shapes.inside_frame(cars))
 	cars.hang(self, "Carriages")
+	_luggage()
 	for x in Shapes.AXLES:
 		var axle := Craft.new(7)
 		axle.steady = true
@@ -109,6 +114,28 @@ func build() -> void:
 	_dress(_steam, 1.7, 2.6, Color(0.88, 0.87, 0.85))
 	_build_floor()
 	visible = false
+
+
+func _luggage() -> void:
+	var inside := Craft.new(745)
+	inside.steady = true
+	Shapes.inside(inside)
+	var trim := inside.hang(self,"Inside",33.0,false)
+	trim.position.x = middle(OURS)
+	var cane := Craft.new(922)
+	cane.steady = true
+	Things.basket(cane,0.279,0.117)
+	Things.folded(cane,[Color(0.46,0.27,0.12),Color(0.64,0.50,0.32),Color(0.85,0.71,0.52),Color(0.73,0.24,0.07)],Vector2(0.425,0.375))
+	basket = cane.hang(self,"Brass",34.0,false)
+	basket.position = Vector3(middle(OURS)+0.33, Shapes.FLOOR+1.996,1.084)
+	for s: float in [-1.0,1.0]:
+		var brass := Craft.new(540)
+		brass.steady = true
+		Things.bowl(brass,0.116)
+		var bowl := brass.hang(basket,"Katori",32.0,false)
+		bowl.position = Vector3(0.119*s,0.196,-0.111)
+		bowl.rotation.x = -0.22
+		_bowls.append(bowl)
 
 
 static func _dress(smoke: Node3D, wide: float, seconds: float, colour: Color) -> void:
@@ -164,16 +191,36 @@ func stand_at(minute: float) -> void:
 	else:
 		gone = 0.0
 		speed = 0.0
+	_update(before, absf(gone) < OUT_OF_SIGHT, gone == 0.0)
+
+
+func travel(motion: Vector2, level: float) -> void:
+	var before := gone
+	_gone_before = gone
+	gone = motion.x
+	speed = motion.y
+	position.y = RAIL + level
+	_update(before, true, false)
+
+
+func _update(before: float, in_sight: bool, stands: bool) -> void:
 	if absf(gone - before) > 6.0:
 		_gone_before = gone
-	visible = absf(gone) < OUT_OF_SIGHT
+	visible = in_sight
 	position.x = gone
-	var stands := gone == 0.0
 	if stands != standing:
 		standing = stands
 		_open_floor(stands)
 	if gone == before or not visible:
 		return
+	# The bowls sway towards one another over a joint in the track.
+	var sway := smoothstep(0.14,3.0,speed)
+	var joint := fposmod(gone,12.0)
+	var rock := sin(joint*2.31)*exp(-0.51*joint)*sway
+	for i in _bowls.size():
+		_bowls[i].rotation.z = (-1.0 if i==0 else 1.0)*(0.015+0.103*rock)
+	if gone>before and gone-before<1.35 and floorf((before-0.45)/12.0)<floorf((gone-0.45)/12.0) and speed>1.3:
+		bowls_touched.emit(basket.global_position)
 	var turn := gone / Shapes.DRIVER
 	for wheel in _wheels:
 		wheel.rotation.z = -turn

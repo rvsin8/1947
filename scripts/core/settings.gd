@@ -19,6 +19,7 @@ static var invert_look := false
 static var view_angle := 62.0
 static var brightness := 1.0
 static var text_size := 1.0
+static var punjabi := 0
 static var steady_view := false
 static var ink := false
 static var full_screen := false
@@ -46,6 +47,7 @@ static func load_all() -> void:
 	view_angle = clampf(_number(file, "view", "view_angle", view_angle), 55.0, 85.0)
 	brightness = clampf(_number(file, "view", "brightness", brightness), 0.7, 1.6)
 	steady_view = bool(file.get_value("view", "steady_view", steady_view))
+	punjabi = clampi(int(_number(file, "text", "punjabi", punjabi)), 0, 3)
 	text_size = clampf(_number(file, "text", "text_size", text_size), 0.8, 1.6)
 	ink = bool(file.get_value("view", "ink", ink))
 	# A browser fills the screen only when it is asked to by a click or a tap, never at the start.
@@ -61,8 +63,17 @@ static func _number(file: ConfigFile, section: String, key: String, otherwise: f
 
 
 ## What to start with on this computer, until the player says otherwise.
+## A Mesa CPU rasterizer pays heavily for each shadow cascade. Keep
+## the player's explicit choice of detail even on these machines.
+static func software() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var device := RenderingServer.get_video_adapter_name().to_lower()
+	return device.contains("llvmpipe") or device.contains("softpipe") or device.contains("lavapipe") or device.contains("swiftshader")
+
+
 static func _fitting_picture() -> int:
-	if Controls.hand_held():
+	if Controls.hand_held() or software():
 		return LIGHTEST
 	if on_opengl():
 		return 1
@@ -114,6 +125,7 @@ static func save_all() -> void:
 	file.set_value("view", "picture_chosen", picture_chosen)
 	file.set_value("view", "extra", extra)
 	file.set_value("text", "text_size", text_size)
+	file.set_value("text", "punjabi", punjabi)
 	file.save(path)
 
 
@@ -126,6 +138,7 @@ static func apply(window: Window) -> void:
 	var wanted := Window.MODE_FULLSCREEN if full_screen else Window.MODE_WINDOWED
 	if (window.mode == Window.MODE_FULLSCREEN) != full_screen:
 		window.mode = wanted
+	window.use_occlusion_culling = not Controls.in_browser
 	window.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED][picture]
 	# OpenGL knows neither of these two finer tools.
 	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 and not on_opengl() else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -135,7 +148,10 @@ static func apply(window: Window) -> void:
 	RenderingServer.global_shader_parameter_set("lost_darks", 0.027 if on_opengl() and _share() > 0 else 0.0)
 	# People have simpler shapes for further away. The lightest picture changes over to them sooner.
 	window.mesh_lod_threshold = 3.0 if picture == LIGHTEST else 1.0
-	RenderingServer.directional_shadow_atlas_set_size([4096, 3072, 3072 if Controls.hand_held() else 2048][picture], true)
+	var atlas: int = [4096, 3072, 3072 if Controls.hand_held() else 2048][picture]
+	if software() and picture == LIGHTEST:
+		atlas = 1024
+	RenderingServer.directional_shadow_atlas_set_size(atlas, true)
 	var smooth := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if picture == 0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
 	RenderingServer.directional_soft_shadow_filter_set_quality(smooth)
 	RenderingServer.positional_soft_shadow_filter_set_quality(smooth)
@@ -161,3 +177,7 @@ static func fit_shadows(light: Light3D) -> void:
 		sun.directional_shadow_max_distance = [52.0, 44.0, 36.0][picture]
 		# The first split holds what is near: with only two, the whole courtyard.
 		sun.directional_shadow_split_1 = 0.30 if picture == 2 else 0.13
+		if picture == LIGHTEST and software():
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			sun.directional_shadow_max_distance = 18.0
+			sun.shadow_blur = 0.82

@@ -1378,10 +1378,17 @@ func recent_lines() -> void:
 	t.check(t.paused and main.pause._menu.visible and _marked() == "Recentlines", "return to the pause")
 	await robot.tap(KEY_ESCAPE)
 	t.check(not t.paused and main.pause == null and h.spoken.contains("How can you know that?"), "the interrupted line resumes")
-	for i in 27:
-		h.say("Mother", str(i), 2.0)
+	# Use sentences from the story so the live reading check still runs as
+	# the history fills and drops its oldest lines.
+	var samples := CaptionDisplay.Punjabi.LINES.keys().filter(
+			func(line: String) -> bool: return "%" not in line).slice(0,27)
+	var expected := []
+	for sample: String in samples:
+		h.say("Mother",sample,2.0)
+		expected.append(["Mother",sample])
 		await robot.step()
-	t.check(h.recent.size() == 24 and h.recent[0][1] == "3" and h.recent.back()[1] == "26", "old lines drop away in order")
+	t.same(h.recent.size(),24,"only the last twenty-four sentences fit")
+	t.same(h.recent,expected.slice(3),"the reader keeps every remaining sentence in order")
 	var before: int = h.get_instance_id()
 	await jump("train")
 	t.check(main.hud.get_instance_id() != before and main.hud.recent.size() < 2, "no line from another story")

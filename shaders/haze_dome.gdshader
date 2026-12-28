@@ -1,15 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-// The sky, smoke and far city around the courtyard: the rooftop picture's far layer, bent round the
-// horizon in four mirrored quarters. North (-z) is the way the picture itself faces, so the
-// rooftops shot can dissolve into the courtyard under the same sky.
-
-uniform sampler2D layer_tex : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D motion_tex : filter_linear, repeat_disable;
-uniform vec4 rect;  // The layer's place in the picture, in picture pixels.
-uniform vec2 picture;
-uniform float focal;
-uniform float horizon = 452.0;  // Picture row of the horizon.
+// Entirely procedural atmosphere. Scumbled streaks in angular space drift slowly
+// behind the roofline. Smoke appears in the August haze, never as a decorative fire.
 uniform float clock = 0.0;
 uniform float turned = 0.0;  // Clockwise round the horizon, in radians.
 uniform vec3 zenith : source_color = vec3(0.735, 0.720, 0.680);
@@ -21,7 +13,18 @@ uniform vec4 far_fire : source_color = vec4(0.0);  // Glow low in the south, bey
 
 varying vec3 way;
 
-#include "smoke.gdshaderinc"
+float hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
 // OpenGL hands colours over as they are shown on the screen, and wants them back like that. To mix
 // light they have to be linear, as they are everywhere else.
@@ -37,26 +40,21 @@ void vertex() {
 
 void fragment() {
 	vec3 d = normalize(way);
-	float quarter = (atan(d.x, -d.z) - turned) / (PI * 0.5);
-	float n = floor(quarter + 0.5);
-	float turn = (quarter - n) * PI * 0.5;
-	turn = mod(n, 2.0) < 0.5 ? turn : -turn;
-	float rise = d.y / max(length(d.xz), 0.001);
-	vec2 p = vec2(picture.x * 0.5 + tan(turn) * focal, horizon - rise / cos(turn) * focal);
-	vec2 size = rect.zw - rect.xy;
-	// Above the picture's top edge the sky folds back on itself, frays and melts into plain haze.
-	float over = max(-p.y, 0.0);
-	float fray = noise(p * 0.006) - 0.5 + (noise(p * 0.019) - 0.5) * 0.4;
-	vec2 held = vec2(p.x + fray * over * 0.8, min(abs(p.y) * (p.y < 0.0 ? 0.55 : 1.0) + 2.0, horizon + 60.0));
-	held.x = clamp(held.x, rect.x + 2.0, rect.z - 2.0);
-	vec2 uv = (held - rect.xy) / size;
-	vec3 c;
-	if (over <= 0.0) {
-		c = linear(smoke_and_fire(uv, held, size));
-	} else {
-		c = linear(textureLod(layer_tex, uv, min(over / 60.0, 6.0)).rgb);
-		c = mix(c, linear(zenith), smoothstep(0.0, 620.0, over));
-	}
+	float angle = atan(d.x, -d.z) - turned;
+	vec2 p = vec2(angle, d.y) * vec2(3.7, 9.0);
+	p.x += clock * 0.009;
+	// The direction components make the pattern continuous across the south seam.
+	vec2 q = vec2(sin(p.x / 3.7) * 5.0, cos(p.x / 3.7) * 3.5 + p.y);
+	float w = noise(q) * 0.58 + noise(q * vec2(2.1, 3.8)) * 0.27 + noise(q * vec2(6.0, 17.0)) * 0.15;
+	float grain = noise(q * vec2(43.0, 115.0));
+	float edge = clamp(d.y * 1.9 + w * 0.32, 0.0, 1.0);
+	vec3 c = mix(vec3(0.86, 0.697, 0.478), vec3(0.225, 0.332, 0.44), edge);
+	float cloud = smoothstep(0.39, 0.64, w + grain * 0.045);
+	c = mix(c, linear(zenith) * vec3(1.28, 1.19, 1.09) * (1.15 - 0.28 * w), cloud * 0.8);
+	c += (grain - 0.5) * 0.026;
+	float smoke_x = sin(angle + 0.65 - d.y * 0.6) * 14.0 + (w - 0.5) * 1.5;
+	float smoke = exp(-smoke_x * smoke_x / (0.2 + max(d.y, 0.0) * 4.0)) * (1.0 - smoothstep(0.07, 0.52, d.y));
+	c *= 1.0 - smoke * (0.35 + w * 0.52) * clamp(far_fire.a * 6.0, 0.0, 1.0);
 	float toward = max(dot(d, normalize(sun_way)), 0.0);
 	c *= tint;
 	c = mix(c, linear(veil.rgb) * mix(1.12, 0.80, clamp(d.y * 1.6, 0.0, 1.0)), veil.a);

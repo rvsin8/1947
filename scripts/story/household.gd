@@ -565,6 +565,9 @@ func _set_out(role: String, what: String) -> void:
 			var door := Train.door(Train.OURS + 1, 1) if other else Train.door(Train.OURS, 1)
 			w.go([Ways.at("other_door" if other else "our_door")], 1.1, place[1], [door, place[0]])
 		"father down", "grandfather down":
+			if role=="grandfather":
+				p.wear("elder_up")
+				p.shod(true)
 			w.go([], 1.6, 20.0, [BY_DOOR if role == "father" else Ways.at("our_door") + Vector3(-1.1, 0, -0.4)], _out())
 		"father searches":
 			w.go([last_seen, Ways.at("forecourt"), Ways.at("road"), Ways.at("lane_door"), Ways.at("shelter"), Ways.at("lane_middle"), Ways.at("court")], HURRY, NAN, [], _out())
@@ -606,12 +609,14 @@ func _set_out(role: String, what: String) -> void:
 			pass
 		"grandfather rises":
 			p.wear("elder_up")
+			p.shod(true)
 			p.stand(HOME["grandfather"][0], HOME["grandfather"][1])
 			p.be(true)
 		"grandfather walks":
 			w.go([Ways.at("our_door")], OLD, 0.0)
 		"grandfather aboard":
 			p.wear("elder")
+			p.shod(true)
 			p.stand(INSIDE["grandfather"][0], INSIDE["grandfather"][1])
 			p.be(true)
 		"grandfather stands", "father stands", "mother stands":
@@ -652,6 +657,7 @@ func _little_one(speed: float, to: Vector3, what: String) -> void:
 	var p: Person = people["sister"]
 	if p.seated:
 		p.wear("girl_up")
+		p.shod(true)
 		p.stand(HOME["sister"][0], HOME["sister"][1])
 		p.be(true)
 	doing["sister"] = what
@@ -668,33 +674,51 @@ func to_save() -> Dictionary:
 	var places := {}
 	for role in ROLES:
 		var p: Person = people[role]
-		places[role] = {"doing": doing[role], "since": since[role], "at": [p.position.x, p.position.y, p.position.z], "turn": p.rotation_degrees.y, "figure": p.figure}
-	return {"people": places, "told_at": told_at, "seen_at_train": seen_at_train, "mother_knows": mother_knows, "said_with": said_with, "apart": apart, "called_on_her": called_on_her,
+		places[role] = {"doing": doing[role], "since": since[role], "at": [p.position.x, p.position.y, p.position.z], "turn": p.rotation_degrees.y, "figure": p.figure,
+				"walk": (walkers[role] as Walker).to_save()}
+	return {"people": places, "called": _called, "told_at": told_at, "seen_at_train": seen_at_train, "mother_knows": mother_knows, "said_with": said_with, "apart": apart, "called_on_her": called_on_her,
 			"looked_out": looked_out, "last_seen": [last_seen.x, last_seen.y, last_seen.z]}
 
 
 ## Reads it back. False if it cannot be used: then the morning begins again.
-func from_save(data: Variant) -> bool:
+static func valid_record(data: Variant) -> bool:
 	if not (data is Dictionary) or not (data.get("people") is Dictionary):
 		return false
+	var forms := {"father":["father"], "mother":["mother"], "sister":["girl","girl_up"],
+			"grandfather":["elder","elder_up"], "lampman":["lampman"]}
+	var walking := 0
 	for role in ROLES:
 		var one: Variant = data["people"].get(role)
-		if not (one is Dictionary) or not (one.get("doing") is String) or not _place(one.get("at")) is Vector3 or not str(one.get("figure", "")) in ["father", "mother", "girl", "girl_up", "elder", "elder_up", "lampman"]:
+		if not one is Dictionary or not one.get("doing") is String or not _place(one.get("at")) is Vector3:
 			return false
+		if one.get("figure") not in forms[role]:
+			return false
+		if one.has("walk"):
+			if not Walker.valid_walk(one.walk):
+				return false
+			walking += 1
+	return walking == 0 or walking == ROLES.size()
+
+
+func from_save(data: Variant) -> bool:
+	if not valid_record(data):
+		return false
+	_called = _number(data.get("called"), 0.0)
 	told_at = _number(data.get("told_at"), -1.0)
 	seen_at_train = _number(data.get("seen_at_train"), -1.0)
-	mother_knows = data.get("mother_knows") == true
+	mother_knows = is_same(data.get("mother_knows"), true)
 	said_with = str(data.get("said_with", "")) if str(data.get("said_with", "")) in ["father", "mother"] else ""
-	apart = data.get("apart") == true
-	called_on_her = data.get("called_on_her") == true
-	looked_out = data.get("looked_out") == true
+	apart = is_same(data.get("apart"), true)
+	called_on_her = is_same(data.get("called_on_her"), true)
+	looked_out = is_same(data.get("looked_out"), true)
 	var seen: Variant = _place(data.get("last_seen"))
 	if seen is Vector3:
 		last_seen = seen
 	for role in ROLES:
 		var one: Dictionary = data["people"][role]
 		var p: Person = people[role]
-		p.wear(one["figure"])
+		p.wear("elder_up" if role=="grandfather" and one.doing in ["down","stands"] else one["figure"])
+		p.shod(role!="grandfather" or one.doing!="sits")
 		p.stand(_place(one["at"]), _number(one.get("turn"), 0.0))
 		p.be(one["doing"] != "gone")
 		doing[role] = one["doing"]
@@ -703,6 +727,18 @@ func from_save(data: Variant) -> bool:
 	_father_saw = null
 	_looks_back = false
 	_next_check = {"father": 1.65, "mother": 0.44}
+	# The child's sister may still be a pace behind Mother. Starting Mother's walk
+	# again would also restart the sister's, sometimes even after she had boarded.
+	if data.people.father.has("walk"):
+		for role in ROLES:
+			if not (walkers[role] as Walker).resume_walk(data.people[role].get("walk")):
+				return false
+		if doing.father in ["ahead", "waits", "enters", "holds", "door", "searches", "last_look", "brings", "down", "stays"]:
+			people.father.carry("bundle", Vector3(0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+		if doing.mother in ["goes", "enters", "aboard", "stands"]:
+			people.mother.carry("bundle", Vector3(0, 1.02, 0.25), {"size": 0.14, "cloth": "khes"})
+		return true
+	# Older saves lack individual paths.
 	for role in ROLES:
 		if role != "sister" and not doing[role] in ["rises", "aboard", "stays"]:
 			_set_out(role, doing[role])
@@ -710,10 +746,10 @@ func from_save(data: Variant) -> bool:
 
 
 static func _place(v: Variant) -> Variant:
-	if v is Array and v.size() == 3 and v.all(func(x: Variant) -> bool: return x is float or x is int):
+	if v is Array and v.size() == 3 and v.all(func(x: Variant) -> bool: return (x is float or x is int) and is_finite(x) and absf(x)<200.0):
 		return Vector3(v[0], v[1], v[2])
 	return null
 
 
 static func _number(v: Variant, otherwise: float) -> float:
-	return float(v) if v is float or v is int else otherwise
+	return float(v) if (v is float or v is int) and is_finite(v) and absf(v)<100000.0 else otherwise

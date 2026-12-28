@@ -43,12 +43,16 @@ var _mouse_held := false
 var _mouse_missing := 0.0
 var _hint_before := ""
 var _corner_seen := 0.0
+var _closing := false
+var world_ready := false
 
 
 func _ready() -> void:
 	# This node goes on while the tree is paused, so that Esc also ends a pause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Controls.register()
+	if not Controls.in_browser:
+		get_tree().auto_accept_quit = false
 	if Controls.hand_held():
 		Controls.pad = Controls.TOUCH
 	Settings.load_all()
@@ -60,9 +64,22 @@ func _ready() -> void:
 	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
 		add_child(preload("res://scripts/world/landmarks/benchmark.gd").new())
 		return
+	get_viewport().disable_3d = true
 	_show_cover()
-	# Built now, while the cover is still black, so that the intro starts without a pause.
+	stage = _playing(LahoreStage.new(), "Stage")
+	stage.process_mode = Node.PROCESS_MODE_DISABLED
+	var pieces := stage.tasks()
+	cover.stitch(0.0)
+	for i in pieces.size():
+		await get_tree().process_frame
+		if _closing:
+			return
+		pieces[i].call()
+		cover.stitch(float(i+1)/(pieces.size()+1))
+	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_world()
+	world_ready = true
+	cover.stitch(1.0)
 	if Controls.in_browser:
 		# The page keeps its own picture up until there is something to see.
 		await RenderingServer.frame_post_draw
@@ -82,16 +99,20 @@ func _show_cover() -> void:
 	add_child(_cover_layer)
 	cover = CoverScreen.new()
 	cover.name = "Cover"
-	var kept := SaveGame.read()
+	var kept := SaveGame.read(Story.playable)
 	cover.can_continue = Text.PARTS.has(kept.get("beat", ""))
 	if cover.can_continue:
 		cover.kept_words = _where(kept)
+		if SaveGame.recovered:
+			cover.kept_words = "Recovered  ·  " + cover.kept_words
+	else:
+		cover.unreadable = SaveGame.has_files()
 	cover.begun.connect(_begin)
 	cover.morning.connect(_begin_morning)
 	cover.places.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/landmark_review.tscn"))
 	cover.continued.connect(_go_on)
-	cover.quitted.connect(func() -> void: get_tree().quit())
+	cover.quitted.connect(_close_game)
 	_cover_layer.add_child(cover)
 
 
@@ -103,7 +124,17 @@ func _watch_corner() -> void:
 
 ## Where a kept story stands, in words.
 func _where(kept: Dictionary) -> String:
+	if kept["beat"] in ["passage","crossing","after"]:
+		return Text.PARTS[kept.beat]
+	if kept["beat"] in ["errand_out","errand_back"] and kept.get("shops") is Dictionary:
+		var afternoon := Story.ShopHour.new()
+		afternoon.read(kept.shops)
+		return Text.PARTS[kept.beat]+"   ·   "+afternoon.time_on_clock()
 	var morning: bool = kept["beat"] == "train"
+	if morning and kept.get("hour") is Dictionary:
+		var minute: Variant = kept.hour.get("minute")
+		if (minute is float or minute is int) and is_finite(minute) and minute >= 420 and minute <= 520:
+			return Text.PARTS.train + "   ·   " + Text.morning_time(minute)
 	var seen: Variant = kept.get("mornings" if morning else "seen", [])
 	var all: Array = MorningText.ALL_ENDS if morning else Text.ENDINGS.keys()
 	var ways := 0
@@ -123,9 +154,7 @@ func _close_cover() -> void:
 
 ## The world, the child and the family at home. The intro is laid over it.
 func _build_world() -> void:
-	if stage == null:
-		stage = _playing(LahoreStage.new(), "Stage")
-		stage.build()
+	if audio == null:
 		audio = _playing(ProceduralAudio.new(), "Audio")
 		sounds = _playing(SpotSounds.new(), "SpotSounds")
 		player = _playing(Player.new(), "Child")
@@ -195,19 +224,21 @@ func _begin_morning() -> void:
 
 ## A new story, but the ways that it has already gone stay known.
 func _start_anew() -> void:
-	var before := SaveGame.read()
+	var before := SaveGame.read(Story.playable)
 	_close_cover()
 	story.recall_endings(before.get("seen", []))
 	story.recall_mornings(before.get("mornings", []))
 
 
 func _go_on() -> void:
-	var data := SaveGame.read()
+	var data := SaveGame.read(Story.playable)
 	_close_cover()
 	if story.restore(data):
 		_play(story.beat)
 	else:
-		_play("radio")
+		# The record may have changed while the menu was open. Do not
+		# overwrite it with the opening scene on a request to continue.
+		_show_cover()
 
 
 func _play(from: String) -> void:
@@ -273,10 +304,12 @@ func _process(delta: float) -> void:
 func _pause() -> void:
 	if pause != null or at != PLAY:
 		return
+	story.checkpoint()
 	get_tree().paused = true
 	Controls.hold_mouse(false)
 	hud.show_play(false)
 	pause = PauseMenu.new()
+	pause.save_ok = story.save_ok
 	pause.name = "Pause"
 	pause.resumed.connect(func() -> void:
 		_resume()
@@ -300,7 +333,33 @@ func _on_settings() -> void:
 	ink.visible = Settings.ink
 
 
+## The mixer retains playbacks for one more audio buffer when they cease.
+## Close the save first, stop mixing and let that buffer finish.
+func _close_game() -> void:
+	if _closing:
+		return
+	_closing = true
+	if at == PLAY and story != null:
+		story.checkpoint()
+	get_tree().paused = true
+	Controls.hold_mouse(false)
+	if is_instance_valid(audio):
+		audio.quiet()
+	if is_instance_valid(sounds):
+		for sound in sounds.get_children():
+			if sound is AudioStreamPlayer or sound is AudioStreamPlayer3D:
+				sound.stop()
+	await get_tree().create_timer(0.14,true,false,true).timeout
+	get_tree().quit()
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if not Controls.in_browser:
+			_close_game()
+		elif story != null and at == PLAY:
+			story.checkpoint()
+		return
 	# Whoever looks at another window should not find the story further on afterwards.
 	var left := what == NOTIFICATION_APPLICATION_FOCUS_OUT or (Controls.in_browser and what == NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	if left and at == PLAY and DisplayServer.get_name() != "headless":
@@ -323,9 +382,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Settings.ink = not Settings.ink
 		Settings.save_all()
 		ink.visible = Settings.ink
-	elif event.is_action_pressed("month") and pause == null:
+	elif OS.is_debug_build() and event.is_action_pressed("month") and pause == null:
 		story.preview_other_month()
-	elif event.is_action_pressed("debug"):
+	elif OS.is_debug_build() and event.is_action_pressed("debug"):
 		if debug != null:
 			debug.queue_free()
 			debug = null

@@ -128,7 +128,7 @@ func _seen_by(child: Player) -> String:
 
 
 func _watch(delta: float, child: Player, far: float) -> void:
-	_calm -= delta
+	_calm = maxf(0.,_calm-delta)
 	if _calm > 0.0:
 		return
 	var by := _seen_by(child)
@@ -219,3 +219,39 @@ func _learn() -> void:
 
 static func reading_time(text: String) -> float:
 	return clampf(1.1 + text.length() * 0.052, 1.9, 6.5)
+
+
+## The errand can be resumed in the middle of a sentence. Keep what
+## the child already heard, including a hush, without counting the time
+## spent outside the game as listening.
+func snapshot() -> Dictionary:
+	return {"state":state,"line":at_line,"left":_left,"length":_length,"heard":_heard,
+			"gone":_gone,"alarm":alarm,"calm":_calm,"cover":_cover_at,"hushed":times_hushed}
+
+
+static func _value(d: Dictionary, key: String, most: float, fallback := 0.0) -> float:
+	var v: Variant = d.get(key)
+	return clampf(v,0,most) if (v is float or v is int) and is_finite(v) else fallback
+
+
+func take_up(record: Variant) -> void:
+	if not record is Dictionary:
+		return
+	# JSON makes even an enum a float. Array membership distinguishes
+	# integer 1 and float 1.0, so a valid sentence used to restart.
+	var mode: Variant = record.get("state")
+	if not (mode is int or mode is float) or (mode!=TALKING and mode!=HUSHED):
+		return
+	var line: Variant = record.get("line")
+	if not (line is float or line is int) or not is_finite(line) or line!=floorf(line) or line< -1 or line>=lines.size():
+		return
+	at_line = int(line)
+	state = int(mode)
+	_length = reading_time(lines[at_line][1]) if at_line>=0 else 0.0
+	_left = _value(record,"left",_length+.45 if at_line>=0 else 5.0,.4)
+	_heard = _value(record,"heard",_length+.45)
+	_gone = _value(record,"gone",PAUSE)
+	_calm = _value(record,"calm",1.6)
+	alarm = _value(record,"alarm",1.0)
+	_cover_at = int(_value(record,"cover",512))
+	times_hushed = int(_value(record,"hushed",512))

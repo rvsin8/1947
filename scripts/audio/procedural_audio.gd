@@ -78,6 +78,21 @@ func _ready() -> void:
 	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 
+func _exit_tree() -> void:
+	quiet()
+
+
+func quiet() -> void:
+	set_process(false)
+	for layer in _loops.values():
+		if is_instance_valid(layer):
+			layer.stop()
+	if is_instance_valid(_player):
+		_player.stop()
+		_player.stream = null
+	_playback = null
+
+
 func _start_loops() -> void:
 	for part: String in PARTS:
 		var p := AudioStreamPlayer.new()

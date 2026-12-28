@@ -5,6 +5,10 @@ extends Node
 ## any frame rate and can be played through without a window.
 
 const Controls := preload("res://scripts/core/controls.gd")
+const Country := preload("res://scripts/world/country.gd")
+const Passage := preload("res://scripts/story/passage.gd")
+const Crossing := preload("res://scripts/story/crossing.gd")
+const Journey := preload("res://scripts/story/journey.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Doings := preload("res://scripts/story/doings.gd")
 const Endings := preload("res://scripts/story/endings.gd")
@@ -14,6 +18,7 @@ const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
+const ShopHour := preload("res://scripts/story/shop_hour.gd")
 const Morning := preload("res://scripts/story/morning.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Packing := preload("res://scripts/story/packing.gd")
@@ -27,6 +32,7 @@ const Seventeenth := preload("res://scripts/story/seventeenth.gd")
 const SaveGame := preload("res://scripts/core/save_game.gd")
 const Spot := preload("res://scripts/story/spot.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Text := preload("res://scripts/story/script_text.gd")
 
 ## The last page has been turned.
@@ -37,7 +43,7 @@ signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
 
-const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line"]
+const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line", "passage", "crossing", "after"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
 
 var stage: LahoreStage
@@ -57,6 +63,12 @@ var _by_day := true
 var told := ""
 ## What the child has carried, passed on and answered.
 var doings := Doings.new()
+var shops := ShopHour.new()
+var _borrowing := false
+var _post := {}
+var _packed := {}
+var _packing: Packing
+var _sunday: Seventeenth
 ## The ways through the night that the family has agreed to.
 var ways := {"door": false, "gate": false, "stay": false}
 ## Endings already seen, in any run, and ways in which the morning of the train has gone.
@@ -64,6 +76,7 @@ var seen: Array[String] = []
 var mornings: Array[String] = []
 ## The way that the family has taken through the night: "door", "gate" or "dawn".
 var way := ""
+var save_ok := true
 var speaking := false
 var kerchief: HandkerchiefView
 ## Somebody waits for the child's answer.
@@ -74,6 +87,10 @@ var family: Procession
 var asking := false
 ## 13 August, while it lasts.
 var morning: Morning
+var crossing: Crossing
+var passage: Passage
+var land: Country
+var journey := Journey.new()
 ## Where the voices of strangers come from who are not among `people`: who -> Node3D.
 var voices: Dictionary = {}
 ## The child is lost in something, and has no eyes and ears for anything else.
@@ -94,7 +111,7 @@ var _since_knock := 99.0
 var _hinted: Array[String] = []
 var _ending: Endings
 var _previewing := false
-## The story as it was kept at the beginning of the night, so that another way can be taken.
+## May still be present in a version-one save from the original edition.
 var _night: Dictionary = {}
 ## The same for the beginning of the morning of the train, and how far that morning had got.
 var _dawn: Dictionary = {}
@@ -113,6 +130,7 @@ func setup(world: LahoreStage, child: Player, screen: Hud, air: ProceduralAudio,
 	sounds = noises
 	for role: String in ROLES:
 		var p := Person.new(Text.NAMES[role])
+		p.paper_reader = role=="reader"
 		people[role] = p
 		stage.add_child(p)
 		p.be(false)
@@ -128,6 +146,10 @@ func person(role: String) -> Person:
 func _keep() -> void:
 	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate(), "mornings": mornings.duplicate()}
 	match beat:
+		"errand_out","errand_back":
+			data["shops"] = shops.record(self)
+		"bundle":
+			data["packing"] = _packing.record() if is_instance_valid(_packing) and _packing.live else _packed
 		"train":
 			if _dawn.is_empty():
 				_dawn = data.duplicate(true)
@@ -136,22 +158,42 @@ func _keep() -> void:
 		"august":
 			_night = data.duplicate(true)
 		"line":
-			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night})
-	SaveGame.write(data)
+			data.merge({"way": way, "answered": _answered.duplicate(), "night": _night,
+					"post": _sunday.record() if is_instance_valid(_sunday) else _post})
+		"passage", "crossing", "after":
+			data.merge({"way":way,"answered":_answered.duplicate(),"journey":journey.to_save()})
+	save_ok = SaveGame.write(data)
+	if not save_ok:
+		hud.hint("Couldn’t save. Check free space and write access.", 12.0)
 
 
-## Once the last part has been played, "Continue" leads back to the beginning of the night, or of the
-## morning if the story ended there.
-func _keep_again(part: String) -> void:
-	if SaveGame.read().is_empty():
-		return
-	var data := (_dawn if part == "train" else _night).duplicate(true)
-	if data.is_empty():
-		data = {"told": told, "knots": knots.to_save(), "doings": doings.to_save()}
-	data["beat"] = part
-	data["seen"] = seen.duplicate()
-	data["mornings"] = mornings.duplicate()
-	SaveGame.write(data)
+func checkpoint() -> void:
+	if beat in ["errand_out","errand_back"] and shops.live:
+		_keep()
+	if beat == "line" and is_instance_valid(_sunday):
+		_keep()
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
+		_keep()
+	if beat == "train" and morning != null:
+		morning.checkpoint()
+	if beat == "passage" and passage != null:
+		passage.checkpoint()
+	if beat == "crossing" and crossing != null:
+		crossing.checkpoint()
+
+
+## Inspect an entry on the cover without changing any live people.
+static func playable(data: Dictionary) -> bool:
+	var chapter: Variant = data.get("beat")
+	if chapter not in BEATS:
+		return false
+	if chapter in ["passage","crossing","after"]:
+		return Journey.new().from_save(data.get("journey"))
+	if chapter == "train" and data.has("hour"):
+		if not data.hour is Dictionary:
+			return false
+		return data.hour.is_empty() or Morning.valid_record(data.hour)
+	return true
 
 
 ## Takes up a saved story. False if it cannot be used.
@@ -166,12 +208,23 @@ func restore(data: Dictionary) -> bool:
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))
 	beat = at
+	if beat in ["errand_out","errand_back"]:
+		shops.read(data.get("shops"))
+	_packed = data.packing.duplicate(true) if beat=="bundle" and data.get("packing") is Dictionary else {}
+	_post = data.post.duplicate(true) if beat=="line" and data.get("post") is Dictionary else {}
 	if beat == "train":
 		var first: Variant = data.get("dawn", {})
 		_dawn = first if first is Dictionary else {}
 		var hour: Variant = data.get("hour", {})
 		_hour = hour if hour is Dictionary else {}
-	if beat == "line":
+	if beat in ["passage", "crossing", "after"]:
+		journey = Journey.new()
+		if not journey.from_save(data.get("journey")):
+			return false
+		if beat == "after" and journey.step != "done":
+			beat = "crossing"
+	if beat in ["line", "passage", "crossing", "after"]:
+		_answered.clear()
 		var taken: Variant = data.get("way", "")
 		way = taken if taken is String and Text.ENDINGS.has(taken) else ""
 		var before: Variant = data.get("night", {})
@@ -220,7 +273,7 @@ func reading() -> bool:
 
 ## F9: shows the same place in the other month, and back again. Only the look changes.
 func preview_other_month() -> void:
-	if speaking or choosing() or _ending != null or beat in ["train", "line"]:
+	if speaking or choosing() or _ending != null or beat in ["train", "line", "passage", "crossing", "after"]:
 		return
 	_previewing = not _previewing
 	var late := (month == Facts.AUGUST) != _previewing
@@ -267,6 +320,24 @@ func play(from := "radio") -> void:
 				next = await _train()
 			"line":
 				next = await _line()
+			"passage":
+				if passage == null:
+					_make_passage()
+				await passage.play()
+				next = "crossing"
+			"crossing":
+				crossing = Crossing.new(self)
+				crossing.name = "Crossing"
+				add_child(crossing)
+				await crossing.play()
+				next = "after"
+			"after":
+				player.can_look = false
+				player.can_move = false
+				_ending = Endings.new(self)
+				add_child(_ending)
+				await _ending.journal(journey)
+				next = ""
 			_:
 				next = await _august()
 	finished.emit()
@@ -274,6 +345,14 @@ func play(from := "radio") -> void:
 
 ## Puts the world, the light, the people and the child where a part of the story begins.
 func arrange(b: String) -> void:
+	if b in ["passage","crossing","after"]:
+		month = Facts.AUGUST
+		_by_day = true
+		if journey.route == "":
+			journey.route = way if way in Text.ENDINGS else "five"
+		for role: String in ROLES:
+			person(role).be(false)
+		return
 	var late := b == "august"
 	var away := b == "line" and way == "gate"
 	month = Facts.AUGUST if late or b == "line" else Facts.JULY
@@ -295,6 +374,13 @@ func arrange(b: String) -> void:
 		person(role).be(false)
 	for group: Dictionary in Places.LINE_BY_CARTS if away else Places.CAST[b]:
 		_bring(group)
+	if b == "train":
+		# Grandfather's pair is in the room, behind the water jar.
+		for role: String in ["father","mother","sister"]:
+			person(role).shod(true)
+	elif late or away:
+		for role: String in ["father","mother","sister","grandfather"]:
+			person(role).shod(true)
 	if b == "line":
 		_who_is_left(away)
 	var c: Array = Places.CHILD_BY_CARTS if away else Places.CHILD[b]
@@ -321,6 +407,7 @@ func _bring(group: Dictionary) -> void:
 		p.stand(spec[1], spec[2])
 		p.gaze = null
 		p.be(true)
+		p.shod(role in ["carter","lampman","reader"])
 		_equip(role)
 
 
@@ -336,6 +423,8 @@ func _equip(role: String) -> void:
 		"reader":
 			if _by_day:
 				p.carry("newspaper", Vector3(0.0, 1.02, 0.37), {"wide": 0.46, "tall": 0.33}, Vector3(24, 0, 0))
+			else:
+				p.put_down("newspaper")
 		"father":
 			if not _by_day:
 				p.carry("bundle", Vector3(0.0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
@@ -376,8 +465,12 @@ func _physics_process(delta: float) -> void:
 	_use_now = _use_fresh
 	_use_fresh = false
 	stage.season.advance(delta)
+	if shops.live:
+		shops.advance(self,delta)
+	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
+		_packing.advance(delta)
 	_since_knock += delta
-	var listens := _use_down and not speaking and kerchief == null and _held_on == null
+	var listens := _use_down and not speaking and not choosing() and _held_on == null
 	var closest := 1.0 if absorbed else 0.0
 	for t in talks:
 		t.advance(delta, player, listens)
@@ -446,6 +539,9 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if shops.live and shops.roof.line.phase=="hold" and not choosing():
+		shops.roof.line.offer(self)
+		return
 	if speaking or choosing() or not player.can_look:
 		hud.prompt("")
 		_held = 0.0
@@ -498,7 +594,7 @@ func _best_spot() -> Spot:
 			continue
 		var way := s.place() - from
 		var flat := Vector2(way.x, way.z).length()
-		if flat > s.reach:
+		if flat > s.reach or absf(way.y) > maxf(2.6,s.reach):
 			continue
 		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
 		# Of somebody right beside the child, a shoulder in the corner of the eye is enough.
@@ -541,26 +637,28 @@ func until(ask: Callable, limit := 1e9) -> bool:
 
 
 ## Lines said openly, one after the other. E goes on to the next.
-func say(lines: Array, freeze := false) -> void:
+func say(lines: Array, freeze := false, on_line: Callable = Callable()) -> void:
 	var could := player.can_move
 	if freeze:
 		player.can_move = false
 	speaking = true
 	for line: Array in lines:
-		await _say_one(line)
+		await _say_one(line,on_line)
 	speaking = false
 	if freeze:
 		player.can_move = could
 
 
-func _say_one(line: Array) -> void:
+func _say_one(line: Array, on_line: Callable) -> void:
 	var seconds := Conversation.reading_time(line[1])
 	hud.say(Text.NAMES[line[0]], line[1], seconds)
 	_attend_to(line[0])
+	if on_line.is_valid():
+		on_line.call(line[0],line[1],seconds)
 	var speaker: Node3D = people.get(line[0], voices.get(line[0]))
+	if speaker is Person:
+		(speaker as Person).speak_pose(line[1], seconds, beat == "radio" and doings.tap.is_empty())
 	if speaker != null:
-		if speaker is Person:
-			(speaker as Person).phrase(line[1], seconds)
 		sounds.speak(line[0], speaker, seconds, 1.0)
 	var sister := person("sister") if line == Text.SCENES.two_hidden[1] else null
 	if sister != null:
@@ -574,8 +672,9 @@ func _say_one(line: Array) -> void:
 		if is_instance_valid(sister) and previous > share_at and left <= share_at:
 			sister.gaze = player
 		if _use_now and left < seconds - 0.15:
-			if is_instance_valid(speaker) and speaker is Person:
-				(speaker as Person).phrase("", 0.0)
+			sounds.hush(line[0])
+			if speaker is Person:
+				(speaker as Person).fall_quiet()
 			if is_instance_valid(sister):
 				sister.react(Vector3.ZERO, 0.0)
 			break
@@ -583,11 +682,11 @@ func _say_one(line: Array) -> void:
 
 ## The child is asked something. `lines` are the answers it could give, each [name, words]. Returns the
 ## name of the one that was given.
-func ask(lines: Array) -> String:
+func ask(lines: Array, on_page: ReplyView = null) -> String:
 	var could := [player.can_move, player.can_look]
 	player.can_move = false
 	player.can_look = false
-	reply = ReplyView.new()
+	reply = ReplyView.new() if on_page == null else on_page
 	reply.lines = lines
 	reply.said.connect(func(id: String) -> void: happened.emit("said", id))
 	add_child(reply)
@@ -617,7 +716,7 @@ func _answered_with(question: String, said: String) -> Array:
 
 ## Everyone near looks at whoever speaks; whoever speaks looks at the child.
 func _attend_to(role: String) -> void:
-	var speaker: Node3D = people.get(role, voices.get(role))
+	var speaker: Node3D = player if role=="child" else people.get(role, voices.get(role))
 	if speaker == null:
 		return
 	for r: String in people:
@@ -680,9 +779,11 @@ func stop_talk(id: String) -> void:
 
 
 func _on_said(who: String, text: String, seconds: float, clear: bool) -> void:
-	person(who).phrase(text, seconds)
+	person(who).speak_pose(text, seconds)
 	sounds.speak(who, person(who), seconds, 1.0 if clear else 0.45)
 	if speaking or choosing():
+		return
+	if shops.live and player.position.y>2.8 and not clear:
 		return
 	if clear:
 		hud.say(Text.NAMES[who], text, seconds)
@@ -699,7 +800,7 @@ func _on_learned(id: String, part: int) -> void:
 
 
 func _on_hushed(_by: String) -> void:
-	if beat != "errand_back":
+	if beat != "errand_back" and player.position.y<.8:
 		hint_once("stay_hidden")
 
 
@@ -721,6 +822,8 @@ func _called(role: String) -> String:
 
 func _chat(b: String, role: String) -> void:
 	var lines: Array = Text.CHATS[b][role]
+	if b in ["errand_out","errand_back","tell"] and role=="sister" and doings.number in ["masi","moon","self"]:
+		lines = ["I spoke to six sparrows. They all wanted to know where we keep the crumbs.", "I told them to come for breakfast."]
 	var key := b + role
 	var n: int = _chats.get(key, 0)
 	_chats[key] = n + 1
@@ -783,8 +886,12 @@ func _free() -> void:
 func _radio() -> String:
 	_free()
 	hud.plate(Text.PLATES["july"])
-	hud.aim(Text.AIMS["radio"])
 	hint_once("walk", 12.0)
+	var tea := Tea.new()
+	add_child(tea)
+	if doings.tap == "":
+		await tea.play(self)
+	hud.aim(Text.AIMS["radio"])
 	_offer_chats("radio")
 	await wait(3.0)
 	var talk := start_talk("radio")
@@ -807,6 +914,7 @@ func _radio() -> String:
 	look_ahead()
 	sister.turn_to(stage.radio_pos)
 	await wait(1.6)
+	tea.queue_free()
 	return "whisper"
 
 
@@ -887,84 +995,157 @@ func _let_neighbour_in() -> void:
 	await until(func() -> bool: return not neighbour.walking, 12.0)
 	door.swing(false, 1.4)
 	await wait(1.6)
-	if beat != "august":
+	if beat != "august" and not _borrowing:
 		neighbour.be(false)
 
 
 func _errand_out() -> String:
 	_free()
 	_bring(Places.LANE_IN_JULY)
-	stage.season.change("july_lane", 12.0)
 	hud.aim(Text.AIMS["errand_out"])
 	_offer_chats("errand_out")
 	start_talk("shelter")
 	var shop := start_talk("shop")
-	var bought := [false]
-	add_spot("buy", "buy salt and matches", person("keeper"), func() -> void: bought[0] = true).reaching(2.6).only(
-			func() -> bool: return not player.crouching)
-	while not bought[0]:
+	shops.begin(self)
+	add_spot("buy", "buy salt and matches", person("keeper"), _buy_in_time).reaching(2.6).only(
+			func() -> bool: return not player.crouching and not shops.closed() and shops.sale=="")
+	while shops.sale=="" and not shops.closed():
 		var near := player.global_position.distance_to(Vector3(7.3, player.global_position.y, -12.2))
-		if near < 2.4 and not player.crouching and shop.state == Conversation.TALKING:
-			# Nobody can stand at the counter unseen.
+		if near < 2.4 and not player.crouching and is_instance_valid(shop) and shop.state == Conversation.TALKING:
 			shop.alarm = 1.0
-		if near < 6.0:
+		if near < 6.0 and shops.lamp_at_counter() and absf(player.position.y)<.6:
 			hint_once("counter")
 		await ticked
-	stop_talk("shop")
-	await say(Text.SCENES["buy"].slice(0, 2), true)
-	sounds.play("coins")
-	knots.spend_coins()
-	await say(Text.SCENES["buy"].slice(2), true)
-	doings.coin = await ask(Text.REPLIES["coin"])
-	await say(_answered_with("coin", doings.coin) + (Text.SCENES["buy_chickpeas"] if doings.coin == "chickpeas" else Text.SCENES["buy_coin"]), true)
-	await say(Text.SCENES["buy_after"])
-	look_ahead()
+	spots.clear()
+	# He will serve the last customer to reach him before the shutter falls.
+	# A visit to the handkerchief does not stop the clock.
+	await until(func() -> bool: return not speaking and not choosing())
+	if shops.closed():
+		doings.errand = "shut"
+		doings.coin = ""
+		think("I could hear him counting the coins behind the shutter." if player.position.distance_to(Lane.COUNTER)<4.0 else "Half past. I still had Mother's coins.")
+	else:
+		await _last_customer()
+	shops.finish(self)
 	return "errand_back"
+
+
+func _buy_in_time() -> void:
+	shops.sale = "serve"
+	doings.errand = "bought"
+	stop_talk("shop")
+	_keep()
+
+
+func _last_customer() -> void:
+	if shops.sale=="serve":
+		await say(Text.SCENES["buy"].slice(0, 2), true)
+		sounds.play("coins")
+		knots.spend_coins()
+		shops.sale = "change"
+		_keep()
+	if shops.sale=="change":
+		await say(Text.SCENES["buy"].slice(2), true)
+		doings.coin = await ask(Text.REPLIES["coin"])
+		shops.sale = "leave"
+		_keep()
+	await say(_answered_with("coin", doings.coin) + (Text.SCENES["buy_chickpeas"] if doings.coin == "chickpeas" else Text.SCENES["buy_coin"]), true)
+	if shops.elapsed >= ShopHour.SHUT:
+		await say(Text.SCENES["buy_after"])
+	else:
+		await say(Text.SCENES["buy_early"])
+	look_ahead()
 
 
 func _errand_back() -> String:
 	_free()
-	hud.aim(Text.AIMS["errand_back"])
-	stage.season.change("july_late", 50.0)
-	if ambience != null:
-		ambience.radio = 0.0
-		ambience.crickets = 0.25
-	var lampman := person("lampman")
-	if lampman.visible:
-		lampman.walk(Places.LAMPMAN_LEAVES, 1.5)
-	person("keeper").be(false)
-	if not stage.lane.shutter.visible:
+	var short := doings.errand=="shut"
+	var empty := doings.errand=="empty"
+	hud.aim("Return the coins to Mother." if empty else Text.AIMS["borrow" if short else "errand_back"])
+	# The lane keeps its appointments, even for an early sale.
+	if shops.elapsed>=ShopHour.SHUT and shops.sale!="":
 		sounds.play("shutter", Lane.COUNTER)
-		stage.lane.shutter.visible = true
-	# At home, out of sight from here, Mother and Father have found a corner to talk in.
-	var home: Dictionary = Places.CAST["errand_back"][1]
-	_bring(home)
+	var home: Dictionary = Places.CAST["errand_back"][-1]
+	if not short:
+		_bring(home)
+	else:
+		# Someone who was still in the courtyard at half past should see
+		# her parents cross it, never see them change places in an instant.
+		for who: String in ["mother","father"]:
+			var p := person(who)
+			if p.position.distance_to(home[who][1])>.15:
+				if who=="mother":
+					p.walk([Vector3(-.85,0,2.99),home[who][1]],1.08)
+				else:
+					p.walk([Vector3(2.1,0,1.44),home[who][1]],1.03)
+		await until(func() -> bool: return not person("mother").walking and not person("father").walking, 7.0)
+		person("mother").turn_to(person("father").position)
+		person("father").turn_to(person("mother").position)
 	_offer_chats("errand_back")
-	var talk := start_talk("evening")
+	start_talk("evening")
+	if shops.paper_is_out() and doings.errand=="bought":
+		start_talk("shelter")
+	shops.begin(self)
 	var given := [false]
-	add_spot("deliver", "give Mother the salt and the matches", person("mother"), func() -> void: given[0] = true).reaching(2.3)
+	var deliver := add_spot("deliver", "return the coins" if short or empty else "give Mother the salt and the matches", person("mother"), func() -> void: given[0] = true)
+	deliver.reaching(2.3)
+	if short:
+		add_spot("borrow", "ask next door for salt and matches", Lane.NEIGHBOUR_DOOR + Vector3.UP, _borrow.bind(deliver)).reaching(2.2).only(func() -> bool: return not _borrowing)
 	while not given[0]:
-		for role: String in ["lampman", "carter", "reader"]:
-			var p := person(role)
-			if p.visible and not _in_view(p) and p.global_position.distance_to(player.global_position) > 5.0:
-				p.be(false)
 		await ticked
+	spots.clear()
 	stop_talk("evening")
-	talk = null
 	var lines: Array = Text.SCENES["deliver"]
 	var brought: Array = []
-	match doings.coin:
-		"chickpeas":
-			brought = Text.SCENES["deliver_chickpeas"]
-		"coin":
-			brought = Text.SCENES["deliver_coin"]
-	await say(lines.slice(0, 1) + brought + lines.slice(1), true)
+	if doings.errand in ["shut","empty","borrowed"]:
+		knots.spend_coins()
+		if doings.errand=="shut":
+			doings.errand = "empty"
+		_keep()
+		var first: Array = Text.SCENES["deliver_borrowed"] if doings.errand=="borrowed" else Text.SCENES["deliver_empty"]
+		await say(first+lines.slice(1),true)
+	else:
+		match doings.coin:
+			"chickpeas":
+				brought = Text.SCENES["deliver_chickpeas"]
+			"coin":
+				brought = Text.SCENES["deliver_coin"]
+		await say(lines.slice(0, 1) + brought + lines.slice(1), true)
+	shops.finish(self)
 	return "tell"
 
 
-## True if the child could see this person now, walls left out.
-func _in_view(p: Person) -> bool:
-	return player.camera.is_position_in_frustum(p.global_position + Vector3(0, 1.0, 0))
+func _borrow(deliver: Spot) -> void:
+	_borrowing = true
+	var low := knots.knows("quiet_door",Facts.Part.WHAT)
+	var at := Lane.NEIGHBOUR_DOOR + Vector3.UP*(.48 if low else 1.15)
+	player.can_move = false
+	speaking = true
+	sounds.play("knock_low" if low else "knock",at)
+	await wait(.39)
+	if low:
+		sounds.play("knock_low",at)
+	else:
+		await say([["child","It's Kiran. The shop's shut."]])
+	speaking = true
+	_bring({"neighbour":["aunt",Vector3(-9.12,Lane.ROOM_FLOOR,4.40),90.0]})
+	var door := stage.lane.neighbour_door
+	door.swing(true,.95)
+	await wait(1.05)
+	await say(Text.SCENES["neighbour_salt"].slice(0 if low else 1))
+	doings.errand = "borrowed"
+	hud.aim(Text.AIMS.errand_back)
+	deliver.words = "take the borrowed salt and matches to Mother"
+	drop_spot("borrow")
+	speaking = true
+	door.swing(false,.87)
+	await wait(1.0)
+	person("neighbour").be(false)
+	look_ahead()
+	_borrowing = false
+	speaking = false
+	player.can_move = true
+	_keep()
 
 
 func _tell() -> String:
@@ -980,8 +1161,18 @@ func _tell() -> String:
 	told = id
 	if id == "":
 		await say(Text.SCENES["tell_nothing"], true)
+	elif id=="line_known" and doings.past_the_fold():
+		var report: Array = Text.SCENES.tell_paper.duplicate()
+		if not knots.knows(id,Facts.Part.WHAT):
+			report[0] = ["child","I couldn't hear him. So I read it myself."]
+		await say(report,true)
+	elif not knots.knows(id,Facts.Part.WHAT):
+		# A source or a date alone cannot put the missing claim in
+		# Father's mouth on the night of 14 August.
+		told = ""
+		await say(Text.SHOWN.no_what,true)
 	else:
-		await say([["child", Facts.words(id, Facts.Part.WHAT, month) if knots.knows(id, Facts.Part.WHAT) else Text.SHOWN["no_what"][0][1]]], true)
+		await say([["child", Facts.words(id, Facts.Part.WHAT, month)]], true)
 		await say(Text.TOLD[id], true)
 	hud.aim("")
 	spots.clear()
@@ -1004,17 +1195,18 @@ func _tell() -> String:
 func _bundle() -> String:
 	player.can_look = true
 	player.can_move = false
-	doings.carried.clear()
-	doings.told.clear()
-	hud.lids.closure = 1.0
 	hud.plate(Text.PLATES["bundle"])
-	await wait(0.8)
-	hud.lids.move_to(0.0, 2.6)
-	await wait(2.2)
-	var packing := Packing.new(self)
-	packing.name = "Packing"
-	add_child(packing)
-	await packing.play()
+	if _packed.is_empty():
+		hud.lids.closure = 1.0
+		await wait(0.8)
+		hud.lids.move_to(0.0, 2.6)
+		await wait(2.2)
+	else:
+		hud.lids.closure = 0.
+	_packing = Packing.new(self)
+	_packing.name = "Packing"
+	add_child(_packing)
+	await _packing.play(_packed)
 	hud.aim("")
 	hud.drop_hint()
 	spots.clear()
@@ -1026,7 +1218,9 @@ func _bundle() -> String:
 	await wait(2.8)
 	await say(Text.SCENES["bundle_night"])
 	await wait(0.6)
-	packing.queue_free()
+	_packing.queue_free()
+	_packing = null
+	_packed = {}
 	knots.let_time_pass()
 	_hour = {}
 	_dawn = {}
@@ -1047,6 +1241,20 @@ func _shown() -> String:
 
 ## The morning goes its own way. Only if all of them are still here in the evening does the last night
 ## follow; whoever has left with the train is spared it, or has to live through it without the others.
+func prepare_land() -> void:
+	if land != null:
+		return
+	land = Country.new()
+	add_child(land)
+	await land.prepare()
+
+
+func _make_passage() -> void:
+	passage = Passage.new(self)
+	passage.name = "Passage"
+	add_child(passage)
+
+
 func _train() -> String:
 	player.can_look = false
 	player.can_move = false
@@ -1070,15 +1278,20 @@ func _train() -> String:
 		knots.let_time_pass()
 		arrange("august")
 		return "august"
-	var after := morning.lines_after()
-	_keep_again("train")
-	_ending = Endings.new(self)
-	add_child(_ending)
-	await _ending.pages_of_morning(how, after)
-	return ""
+	journey.from_train(how, morning.notes_for_home(), morning.lost)
+	_make_passage()
+	if journey.by_rail():
+		morning.hands_over = true
+		passage.inherit_train(morning.station)
+	_drop_morning()
+	return "passage"
 
 
 func _drop_morning() -> void:
+	# Carriage occupants travelled as children of the moving train.
+	for p: Person in people.values():
+		if p.get_parent() != stage and not morning.hands_over:
+			p.reparent(stage)
 	morning.queue_free()
 	remove_child(morning)
 	morning = null
@@ -1133,7 +1346,9 @@ func _go(which: String) -> String:
 	if not (which in seen):
 		seen.append(which)
 	way = which
-	_keep_again("august")
+	beat = "line"
+	_keep()
+	beat = "august"
 	await _ending.pages(which, 0, 0)
 	_ending.queue_free()
 	_ending = null
@@ -1152,10 +1367,10 @@ func _line() -> String:
 	await wait(0.8)
 	hud.lids.move_to(0.0, 2.6)
 	await wait(2.2)
-	var day := Seventeenth.new(self)
-	day.name = "Seventeenth"
-	add_child(day)
-	await day.play()
+	_sunday = Seventeenth.new(self)
+	_sunday.name = "Seventeenth"
+	add_child(_sunday)
+	await _sunday.play(_post)
 	hud.drop_hint()
 	spots.clear()
 	player.can_move = false
@@ -1166,12 +1381,12 @@ func _line() -> String:
 	await wait(3.0)
 	await say(Text.SCENES["line_end_carts" if way == "gate" else "line_end_home"])
 	await wait(0.8)
-	day.queue_free()
-	_keep_again("august")
-	_ending = Endings.new(self)
-	add_child(_ending)
-	await _ending.pages(way, 1, Endings.EndingPages.PAGES - 1)
-	return ""
+	_sunday.queue_free()
+	_sunday = null
+	_post.clear()
+	journey.route = way
+	arrange("passage")
+	return "passage"
 
 
 ## True while a knot is tied that has not been talked about as it now stands.
@@ -1271,6 +1486,10 @@ func _weigh(id: String) -> void:
 				_open_way("gate", id)
 			else:
 				await say(Text.ANSWERS[id + "_alone"], true)
+		"line_known":
+			await say(Text.SCENES.old_paper if doings.past_the_fold() else Text.ANSWERS.line_known,true)
+			_undo(id)
+			_answered.append(id)
 		"he_stays":
 			await say(Text.ANSWERS["he_stays"], true)
 			_answered.append(id)

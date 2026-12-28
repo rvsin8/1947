@@ -67,7 +67,7 @@ static func _face(base: FontFile, weight: int, spacing: int) -> FontVariation:
 	var face := FontVariation.new()
 	face.base_font = base
 	face.fallbacks = [Signs]
-	face.variation_opentype = {"wght": weight}
+	face.variation_opentype = {"weight": weight}
 	face.spacing_glyph = spacing
 	return face
 

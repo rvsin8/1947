@@ -2,6 +2,7 @@ extends RefCounted
 ## What the child has done besides listening: what it chose to carry, whom it told what, and the small
 ## answers that somebody remembers later. The endings and the last pages are told from this.
 
+const Reverse := preload("res://scripts/story/card_back.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const Text := preload("res://scripts/story/script_text.gd")
@@ -12,10 +13,18 @@ const PEOPLE: Array[String] = ["carter", "reader", "neighbour"]
 
 ## What is in the bundle, in the order in which it was laid there.
 var carried: Array[String] = []
+var tea: Array[String] = []
+var tap := ""
 ## Whom the child told what on 10 August: person -> {"fact": id, "whole": the child knew how they know}.
 var told: Dictionary = {}
 ## What became of the small coin at the shop: "chickpeas", "coin", or "" if it was never offered.
 var coin := ""
+## Bought in time, borrowed next door, or back with both coins.
+var errand := ""
+## The report as Kiran last saw it. A pencilled circle is permanent.
+var fold := ""
+## The number requested of the operator in the green window.
+var number := ""
 ## Why the train of 13 August left without them: "late", "half", "knew" or "nobody"; "" if it did not.
 var missed := ""
 ## What the child answered its sister on the last night, and whether it held her hand.
@@ -25,6 +34,9 @@ var held_hand := false
 ## Text.CARD, "" for a line left empty. `claimed` if it says "I have seen it" about something only heard.
 var card := {}
 var claimed := false
+## October. A later line never alters the three lines that travelled.
+var pencil := ""
+var reading := ""
 
 
 func tell(person: String, fact: String, whole: bool) -> void:
@@ -60,22 +72,43 @@ func first_of(things: Array[String]) -> String:
 	return ""
 
 
+func past_the_fold() -> bool:
+	return fold in ["read","until","lahore"]
+
+
 func to_save() -> Dictionary:
-	return {"carried": carried.duplicate(), "told": told.duplicate(true), "coin": coin, "missed": missed}
+	return {
+		"tea": tea.duplicate(), "tap": tap, "carried": carried.duplicate(), "told": told.duplicate(true),
+		"errand":errand, "fold":fold, "number":number, "coin": coin, "missed": missed, "answer": answer, "held_hand": held_hand,
+		"card": card.duplicate(true), "claimed": claimed, "pencil":pencil, "reading":reading,
+	}
 
 
 ## Reads it back and drops whatever makes no sense. A story kept by an older game has none of it.
 func from_save(data: Variant) -> void:
 	carried.clear()
+	tea.clear()
+	tap = ""
 	told.clear()
 	coin = ""
+	errand = ""
+	fold = ""
+	number = ""
 	missed = ""
 	answer = ""
 	held_hand = false
 	card = {}
 	claimed = false
+	reading = ""
+	pencil = ""
 	if not (data is Dictionary):
 		return
+	if data.get("tea") is Array:
+		for who: Variant in data.tea:
+			if who is String and who in ["mother", "father", "grandfather"] and not who in tea:
+				tea.append(who)
+	if data.get("tap") in ["one", "two", "three"] and tea.size() == 3:
+		tap = data.tap
 	var things: Variant = data.get("carried", [])
 	if things is Array:
 		for thing: Variant in things:
@@ -91,9 +124,34 @@ func from_save(data: Variant) -> void:
 			var whole: Variant = said.get("whole", false)
 			if fact is String and Facts.has(fact):
 				tell(person, fact, whole is bool and whole)
+	if data.get("errand") in ["bought","shut","borrowed","empty"]:
+		errand = data.errand
+	if data.get("number") in ["moon","masi","self","late"]:
+		number = data.number
+	if data.get("fold") in ["seen","read","until","lahore"]:
+		fold = data.fold
 	var left: Variant = data.get("coin", "")
-	if left is String and left in ["chickpeas", "coin"]:
+	if left is String and left in ["chickpeas", "coin"] and errand in ["","bought"]:
 		coin = left
 	var why: Variant = data.get("missed", "")
 	if why is String and MorningText.AUGUST.has(why):
 		missed = why
+	if data.get("answer") in ["noise", "people", "unknown"]:
+		answer = data.answer
+	held_hand = data.get("held_hand") is bool and data.held_hand
+	var written: Variant = data.get("card")
+	if written is Dictionary and written.get("what") is String and Text.AFTER_CARD.has(written.what):
+		var how: Variant = written.get("how")
+		var when: Variant = written.get("when")
+		if not how is String or not Text.CARD.how.has(how) or how not in ["seen", written.what] or written.what == "well":
+			how = ""
+		if not when is String or not Text.CARD.when.has(when):
+			when = ""
+		card = {"what": written.what, "how": how, "when": when}
+		claimed = how == "seen" and data.get("claimed") is bool and data.claimed
+		if data.get("pencil") is String and Reverse.ADDED.has(data.pencil) and (data.pencil!="heard" or claimed):
+			pencil = data.pencil
+		if data.get("reading") in ["front","back","pencil","show","speak"]:
+			reading = data.reading
+			if (pencil.is_empty() and reading in ["show","speak"]) or (not pencil.is_empty() and reading=="pencil"):
+				reading = "back"

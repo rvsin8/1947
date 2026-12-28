@@ -2,6 +2,9 @@ extends RefCounted
 ## The ways a player can take through the story, walked by the robot. Each returns when the next part
 ## of the story has begun.
 
+const Fields := preload("res://scripts/world/detail/fields.gd")
+const Road := preload("res://scripts/story/passage_time.gd")
+const East := preload("res://scripts/world/east.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Robot := preload("res://tests/robot.gd")
 const Ways := preload("res://scripts/world/ways.gd")
@@ -107,8 +110,23 @@ func show(id: String) -> void:
 
 # ---------------------------------------------------------------- July
 
+## Play the new tea service, then return to the radio without skipping either interaction.
+func first_tea(curious := true) -> void:
+	await r.go([Vector2(2.0, 1.08)])
+	await r.use("shop_game")
+	await r.until(func() -> bool: return main.hud.aim_text.begins_with("Who pays"), 50.0, "the sisters play shop")
+	await r.go([Vector2(2.50, -0.36)])
+	for who: String in (["mother", "father", "grandfather"] if curious else ["grandfather", "mother", "father"]):
+		await r.until(func() -> bool: return not main.story.speaking and main.story.spots.any(func(spot: RefCounted) -> bool: return spot.id == "serve_" + who), 42.0, "ready for the next cup")
+		await r.use("serve_" + who, 40.0)
+	await answer("three" if curious else "one", 55.0)
+	await r.until(func() -> bool: return not main.story.speaking, 20.0, "back to the radio")
+	await r.go([Vector2(1.0, 1.8)])
+
+
 ## From the courtyard to Mother's handkerchief. With `curious` false the child hears nothing on purpose.
 func whisper(curious := true) -> void:
+	await first_tea(curious)
 	await r.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the hint about going down low")
 	r.press(KEY_CTRL)
 	await beat("whisper")
@@ -212,10 +230,18 @@ func goodbyes(words: Dictionary, curious := true) -> void:
 		await listen("mother", 55.0)
 
 
-func home_on_sunday() -> void:
+## Default fast-forward is the crossing route. Pass false when the test
+## itself must play the timetable and 8:40 departure, preserving both paths.
+func home_on_sunday(miss_without_board := true) -> void:
 	await r.go([Vector2(0.05, 2.6), Vector2(-0.2, 1.8)])
 	await r.use("home")
 	await beat("train", 60.0)
+	if not miss_without_board:
+		return
+	await r.until(func() -> bool: return main.player.can_move, 80.0, "getting out of bed")
+	# This route leaves the timetable unchallenged. Advance the town at bench speed.
+	main.story.morning.clock.rush = 5.0
+	await beat("august", 330.0)
 
 
 # ---------------------------------------------------------------- 14 August
@@ -352,16 +378,176 @@ func turn_page() -> void:
 	await r.rest(0.7)
 
 
-## Turns the last pages and comes back to the cover, by way of 17 August if that is still to come.
-func last_pages() -> void:
-	if main.story.beat != "line":
-		await on_to_the_line()
+
+func east_walk(points: Array) -> bool:
+	var world := []
+	for here: Vector2 in points:
+		world.append(here+Vector2(East.ORIGIN.x,East.ORIGIN.z))
+	return await r.go(world)
+
+
+func offer(id: String, limit := 72.0) -> bool:
+	var ready := func() -> bool:
+		for spot: RefCounted in main.story.spots:
+			if spot.id == id and spot.offered():
+				return true
+		return false
+	if await r.until(ready,limit,"being offered "+id):
+		return true
+	var j: RefCounted = main.story.journey
+	print("  Waiting at ",r.at(),", beat ",main.story.beat,", step ",j.step,", offer ",j.road.offer,", carry ",j.road.scrap,", response ",j.message,", aim ",main.hud.aim_text,", prompt ",main.hud.prompt_text,", speech ",main.hud.spoken,", reply ",main.story.choosing())
+	return false
+
+
+func travel(what := "") -> bool:
+	if main.story.beat=="crossing":
+		return true
+	if not await beat("passage",680.0):
+		return false
+	if not await r.until(func() -> bool: return main.story.passage.live and main.player.can_move,48.0,"the road to Amritsar"):
+		return false
+	var road: Road = main.story.journey.road
+	if main.story.journey.by_rail():
+		if what!="" and road.offer=="":
+			if not await r.until(func() -> bool: return road.time>=Road.AT_HALT,57,"the train stands at the blue shelter"):
+				return false
+			if not await r.go([Vector2(194,53.76)]) or not await offer("naseem") or not await r.use("naseem"):
+				return false
+			await answer(what,50.0)
+		if not await offer("down1",142.0):
+			return false
+		if not await r.go([Vector2(420,53.76)]) or not await r.use("down1"):
+			return false
+	else:
+		var way := []
+		for point in Fields.ROUTE:
+			if point.x>r.at().x+0.15 and point.x<405:
+				if what!="" and road.offer=="" and r.at().x<194.5 and point.x>194.0:
+					way.append(Vector2(194.1,45.48))
+					if not await r.go(way) or not await offer("naseem",4.0) or not await r.use("naseem"):
+						return false
+					await answer(what,50.0)
+					way = []
+				way.append(point)
+		way.append(Vector2(407.83,47))
+		if not await r.go(way):
+			return false
+	return await beat("crossing",8.0)
+
+
+func arrive_east(name := "first") -> bool:
+	if not await travel():
+		return false
+	if not await beat("crossing",100.0) or not await offer("names"):
+		return false
+	if not main.story.journey.by_rail():
+		var way := [Vector2(10.33,3.62),Vector2(5.2,3.75),Vector2(0,3.95)] if r.at().x>420 else [Vector2(-10.5,6.62),Vector2(-7.9,4.02),Vector2(-4.38,3.86),Vector2(0,3.95)]
+		if not await east_walk(way):
+			return false
+	if not await east_walk([Vector2(0,3.0)]) or not await r.use("names"):
+		return false
+	await answer(name,65.0)
+	return await offer("fill")
+
+
+func fill_cup() -> bool:
+	if not await east_walk([Vector2(1,3.96),Vector2(4.37,3.94),Vector2(5.56,0.52)]):
+		return false
+	if not await r.use("fill") or not await offer("drink"):
+		return false
+	return true
+
+
+func drink(what := "stitch") -> bool:
+	if not await east_walk([Vector2(4.62,3.8),Vector2(-4.52,3.76),Vector2(-4.85,-0.28)]):
+		return false
+	if not await r.use("drink") or not await offer("blue"):
+		return false
+	if not await east_walk([Vector2(-4.8,3.78),Vector2(0.23,3.75),Vector2(0,2.68)]):
+		return false
+	if not await r.use("blue"):
+		return false
+	if main.story.journey.road.scrap!="given":
+		await answer(what)
+	return await offer("arch")
+
+
+func change_line(id: String) -> bool:
+	if not await r.use("edit"):
+		return false
+	await answer(id)
+	return await offer("arch")
+
+
+func pass_arch(claim := "aunt") -> bool:
+	if claim == "back":
+		if not await east_walk([Vector2(0,4),Vector2(-8.34,3.81),Vector2(-9.95,-6.42)]):
+			return false
+		if not await r.use("short"):
+			return false
+	else:
+		if not await east_walk([Vector2(0.31,3.96),Vector2(3.75,3.72),Vector2(3.44,0.24),Vector2(0,-3),Vector2(0,-5.96)]):
+			return false
+		if not await r.use("arch"):
+			return false
+		await answer(claim,75.0)
+	if not await offer("third"):
+		return false
+	if main.story.journey.by_washing():
+		if claim!="back" and not await east_walk([Vector2(-3.4,-5.60),Vector2(-9.9,-5.7)]):
+			return false
+		return await east_walk([Vector2(-10,-7.6),Vector2(-10,-10.3),Vector2(-2,-12.7),Vector2(0,-15)])
+	return await east_walk([Vector2(0,-9.5),Vector2(0,-14.3)])
+
+
+func find_home(others := false) -> bool:
+	if others:
+		if not await east_walk([Vector2(-5.9,-18.24),Vector2(-6,-20.75)]) or not await r.use("first"):
+			return false
+		if not await offer("third") or not await east_walk([Vector2(-3.54,-19.15),Vector2(0,-20.68)]) or not await r.use("second"):
+			return false
+		if not await offer("third"):
+			return false
+	if not await east_walk([Vector2(5.98,-19.69),Vector2(6,-20.88)]) or not await r.use("third"):
+		return false
+	if not await offer("in") or not await east_walk([Vector2(6.0,-23.30)]) or not await r.use("in"):
+		return false
+	if main.story.journey.returns_at_night():
+		var whom := "father" if main.story.journey.separates() else "mother"
+		if not await evening(whom):
+			return false
+	return await offer("secret",108.0)
+
+
+func evening(whom: String, taps := 2) -> bool:
+	if not await offer("brass",63.0):
+		return false
+	if taps:
+		if not await east_walk([Vector2(6.175,-23.42)]):
+			return false
+		for i in taps:
+			if not await r.use("brass"):
+				return false
+		if not await east_walk([Vector2(7.18,-26.21)]):
+			return false
+	if not await offer("meet_"+whom):
+		return false
+	if whom!="mother" and not await east_walk([Vector2(5.87,-26.11)]):
+		return false
+	return await r.use("meet_"+whom)
+
+
+func tea_again(ritual := "human",tap := "two") -> bool:
+	if not await east_walk([Vector2(5.84,-26.94)]) or not await r.use("secret"):
+		return false
+	await answer(tap)
+	if not await offer("book",101.0) or not await r.use("book"):
+		return false
+	await answer(ritual,80.0)
+	if not await offer("pour") or not await r.use("pour"):
+		return false
 	await until_reading()
-	for i in 4:
-		await r.rest(0.9)
-		await r.tap(KEY_E)
-		await r.rest(0.7)
-	await r.until(func() -> bool: return main.at == COVER, 12.0, "the cover after the last page")
+	return main.story.beat == "after"
 
 
 # ---------------------------------------------------------------- 13 August
@@ -430,3 +616,26 @@ func tell_father(with := "father") -> void:
 func get_in() -> void:
 	await walk_to("our_door", true)
 	await r.go([Vector2(-13.18, 52.7), Vector2(-13.18, 53.9)], 0.3)
+
+
+func journey() -> bool:
+	if not await arrive_east() or not await fill_cup() or not await drink():
+		return false
+	if not await pass_arch() or not await find_home() or not await tea_again():
+		return false
+	return true
+
+
+## Turns the last pages by way of the seventeenth and Amritsar, if still to come.
+func last_pages() -> void:
+	if main.story.beat not in ["train","line","passage","crossing","after"]:
+		await on_to_the_line()
+	if main.story.beat != "after" and not await journey():
+		return
+	await until_reading()
+	# Turn over every leaf, including continuations in large print.
+	for i in 48:
+		if main.at!=PLAY or not main.story.reading():
+			break
+		await turn_page()
+	await r.until(func() -> bool: return main.at == COVER,12.0,"the cover after the shop book")

@@ -26,6 +26,7 @@ const SHELTER := Vector3(-9.55, GROUND, -1.5)
 
 var home_door: Door
 var neighbour_door: Door
+var folded_paper: Node3D
 var dyers_gate: Door
 var gate_bar: Node3D
 ## The gate at the station end, and the bar across it.
@@ -34,6 +35,7 @@ var south_bar: Node3D
 ## Somebody has nailed a board across it: from 17 August on.
 var nailed: Node3D
 var cart_road_edge: StaticBody3D
+var field_edge: StaticBody3D
 var shutter: Node3D
 var shop_lamp: Node3D
 var room_lamp: Node3D
@@ -72,6 +74,7 @@ func set_month(is_august: bool, solid := true) -> void:
 	if solid:
 		harden([july, august])
 	shutter.visible = is_august
+	folded_paper.visible = false
 
 
 ## Only what can be seen can be bumped into.
@@ -128,14 +131,14 @@ func _block(here: Transform3D, from: float, to: float, low: float, high: float, 
 	if to - from < 0.02:
 		return
 	var foot := low - (0.4 if low == 0.0 else 0.0)
-	Solid.box(self, here * Vector3((from + to) * 0.5, (foot + high) * 0.5, 0), Vector3(to - from, high - foot, WALL), here.basis.get_euler().y, layer)
+	Solid.masonry(self, here * Vector3((from + to) * 0.5, (foot + high) * 0.5, 0), Vector3(to - from, high - foot, WALL), here.basis.get_euler().y, layer)
 
 
 ## A flat-roofed house whose body stops the child.
 func house(at: Vector2, turn_deg: float, params: Dictionary) -> void:
 	var size: Vector3 = params["size"]
 	put("house", Vector3(at.x, GROUND - 0.02, at.y), turn_deg, params)
-	Solid.box(self, Vector3(at.x, size.y * 0.5, at.y), size, deg_to_rad(turn_deg))
+	Solid.masonry(self, Vector3(at.x, size.y * 0.5, at.y), size, deg_to_rad(turn_deg))
 
 
 ## Something solid to stand in the way: its look, and a box as big as `size`.
@@ -229,6 +232,11 @@ func _build_neighbour() -> void:
 	Solid.box(self, Vector3(-10.35, ROOM_FLOOR - 0.25, 4.6), Vector3(4.6, 0.5, 4.5))
 	_step(Vector3(-7.72, GROUND, 4.4), 90.0)
 	neighbour_door = _door(NEIGHBOUR_DOOR, -90.0)
+	# The loose rail on the outside of the right leaf holds the papers.
+	folded_paper = AssetFactory.create("newspaper",{"wide":.46,"tall":.33,"held":true})
+	neighbour_door.hang(folded_paper,1,Vector3(.328,1.02,.024))
+	folded_paper.scale = Vector3(.5,.82,.13)
+	folded_paper.rotation_degrees.z = -4.5
 	thing("manji", Vector3(-11.35, ROOM_FLOOR, 5.98), 0.0, Vector3(1.95, 0.45, 1.05), {"high": 0.40, "spread": true})
 	thing("manji", Vector3(-11.85, ROOM_FLOOR, 3.75), 90.0, Vector3(1.95, 0.45, 1.05), {"high": 0.40})
 	_jar(Vector3(-8.85, ROOM_FLOOR, 6.35), "jar", 1.0)
@@ -369,3 +377,5 @@ func _build_open_ground() -> void:
 	for e: Array in [[Vector3(25.4, 1, -18.5), Vector3(0.4, 4, 16)], [Vector3(20.5, 1, -24.9), Vector3(12, 4, 0.4)],
 			[Vector3(16.9, 1, -13.9), Vector3(0.4, 4, 3.4)], [Vector3(21.0, 1, -12.4), Vector3(10, 4, 0.4)]]:
 		cart_road_edge = Solid.box(self, e[0], e[1], 0.0, Solid.Layer.EDGE)
+		if field_edge == null:
+			field_edge = cart_road_edge

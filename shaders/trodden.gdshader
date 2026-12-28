@@ -72,6 +72,16 @@ void fragment() {
 		vec2 ripple = vec2(texture(noise_tex, p * 0.9 + vec2(0.03, 0.05) * TIME).r, texture(noise_tex, p * 0.9 - vec2(0.04, 0.02) * TIME + 0.4).r) - 0.5;
 		slope += ripple * pool * water_moves * 0.22;
 	}
+	// Pigment between bunches of rice. The bands run along the bund,
+	// becoming the entire crop in the distance where no blades are drawn.
+	if (COLOR.a < 0.999) {
+		float band = smoothstep(-0.3,0.35,cos(p.y*0.34) + sin(p.x*0.14));
+		float stalks = smoothstep(0.11,0.8,field.r + near_field.r * 0.28);
+		vec3 green = mix(vec3(0.047,0.125,0.061), vec3(0.155,0.215,0.038), band);
+		float away = smoothstep(8.0, 24.0, distance(at, CAMERA_POSITION_WORLD));
+		green *= 0.52 + 0.6 * stalks + 0.33 * away;
+		c = mix(c, green, (1.0-COLOR.a) * (0.62+0.38*away) * smoothstep(0.1,0.47,near_field.b + away));
+	}
 	ALBEDO = as_seen(c) * tint.rgb;
 	NORMAL_MAP = vec3(clamp(slope, vec2(-0.95), vec2(0.95)) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;

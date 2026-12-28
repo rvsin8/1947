@@ -12,7 +12,7 @@ const POINTS := {
 	"door_in": Vector3(-3.95, 0.0, 3.02), "door_out": Vector3(-5.45, -0.05, 3.0),
 	# The lane, both its stretches, and what lies along it.
 	"lane_south": Vector3(-6.5, LANE, 8.5), "lane_door": Vector3(-6.45, LANE, 3.0), "neighbour": Vector3(-7.25, LANE, 4.35), "lane_shelter": Vector3(-6.5, LANE, -0.7),
-	"shelter": Vector3(-8.35, LANE, -0.72), "lane_north": Vector3(-6.55, LANE, -8.8), "bend": Vector3(-5.9, LANE, -11.6), "bend_east": Vector3(-3.0, LANE, -12.4),
+	"shelter": Vector3(-8.35, LANE, -0.72), "shelter_north": Vector3(-7.78, LANE, -2.35), "lane_north": Vector3(-6.55, LANE, -8.8), "bend": Vector3(-5.9, LANE, -11.6), "bend_east": Vector3(-3.0, LANE, -12.4),
 	"dyers": Vector3(-1.8, LANE, -12.35), "lane_middle": Vector3(3.0, LANE, -12.2), "shop": Vector3(6.35, LANE, -12.15),
 	# The dyers' lane, and the open ground with the carts.
 	"dyers_gate": Vector3(-1.78, LANE, -14.9), "dyers_corner": Vector3(-1.8, LANE, -20.5), "dyers_east": Vector3(-0.2, LANE, -22.6), "dyers_long": Vector3(8.0, LANE, -22.75), "dyers_end": Vector3(16.6, LANE, -21.9),
@@ -32,7 +32,7 @@ const POINTS := {
 }
 const LINKS: Array = [
 	["court", "court_south"], ["court", "court_north"], ["court", "court_east"], ["court_south", "door_in"], ["door_in", "door_out"], ["door_out", "lane_door"],
-	["lane_south", "lane_door"], ["lane_door", "neighbour"], ["lane_door", "lane_shelter"], ["lane_shelter", "shelter"], ["lane_shelter", "lane_north"], ["lane_north", "bend"], ["bend", "bend_east"],
+	["lane_south", "lane_door"], ["lane_door", "neighbour"], ["lane_door", "lane_shelter"], ["lane_shelter", "shelter"], ["lane_shelter", "shelter_north"], ["lane_shelter", "lane_north"], ["lane_north", "bend"], ["bend", "bend_east"],
 	["bend_east", "dyers"], ["dyers", "lane_middle"], ["lane_middle", "shop"], ["dyers", "dyers_gate"], ["dyers_gate", "dyers_corner"], ["dyers_corner", "dyers_east"], ["dyers_east", "dyers_long"], ["dyers_long", "dyers_end"],
 	["dyers_end", "carts"], ["carts", "carts_south"], ["carts_south", "carts_out"], ["carts_out", "cart_road"], ["cart_road", "cart_road_wall"], ["cart_road_wall", "cart_road_field"], ["cart_road_field", "cart_road_end"],
 	["cart_road_end", "ramp"], ["ramp", "ramp_foot"], ["ramp_foot", "ramp_top"], ["cart_road_end", "forecourt_east"], ["forecourt_east", "forecourt"], ["forecourt_east", "east_road_end"],

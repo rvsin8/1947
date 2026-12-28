@@ -706,19 +706,19 @@ func has_boarded(who: int) -> bool:
 func _build_solids() -> void:
 	# The front: the piers between the ways in, the towers, the wings.
 	for p: Array in [[-14.7, -11.47], [-9.63, -9.05], [-6.95, -6.37], [-4.53, -1.3]]:
-		Solid.box(self, Vector3((p[0] + p[1]) * 0.5, 2.4, FRONT + 0.27), Vector3(p[1] - p[0], 5.2, 0.55))
+		Solid.masonry(self, Vector3((p[0] + p[1]) * 0.5, 2.4, FRONT + 0.27), Vector3(p[1] - p[0], 5.2, 0.55))
 	for s: float in [-1.0, 1.0]:
-		Solid.box(self, Vector3(MIDDLE + s * 5.35, 3.0, FRONT + 0.3), Vector3(2.7, 6.4, 1.5))
-		Solid.box(self, Vector3(MIDDLE + s * 4.32, 0.34, FRONT - 1.05), Vector3(0.44, 1.0, 2.2))
-		Solid.box(self, Vector3(MIDDLE + s * 6.0, 2.6, 43.1), Vector3(0.36, 5.2, 5.5))
-	Solid.box(self, Vector3((EAST + MIDDLE + 4.9) * 0.5, 2.6, FRONT + 0.47), Vector3(EAST - MIDDLE - 4.9, 5.4, 0.45))
-	Solid.box(self, Vector3((WEST + MIDDLE - 4.9) * 0.5, 2.6, FRONT + 0.47), Vector3(MIDDLE - 4.9 - WEST, 5.4, 0.45))
+		Solid.masonry(self, Vector3(MIDDLE + s * 5.35, 3.0, FRONT + 0.3), Vector3(2.7, 6.4, 1.5))
+		Solid.masonry(self, Vector3(MIDDLE + s * 4.32, 0.34, FRONT - 1.05), Vector3(0.44, 1.0, 2.2))
+		Solid.masonry(self, Vector3(MIDDLE + s * 6.0, 2.6, 43.1), Vector3(0.36, 5.2, 5.5))
+	Solid.masonry(self, Vector3((EAST + MIDDLE + 4.9) * 0.5, 2.6, FRONT + 0.47), Vector3(EAST - MIDDLE - 4.9, 5.4, 0.45))
+	Solid.masonry(self, Vector3((WEST + MIDDLE - 4.9) * 0.5, 2.6, FRONT + 0.47), Vector3(MIDDLE - 4.9 - WEST, 5.4, 0.45))
 	for x: float in [WEST + 0.2, EAST - 0.2]:
-		Solid.box(self, Vector3(x, 2.5, 43.1), Vector3(0.4, 5.3, 6.0))
+		Solid.masonry(self, Vector3(x, 2.5, 43.1), Vector3(0.4, 5.3, 6.0))
 	# The side of the platform.
 	for p: Array in [[WEST, -12.55], [-10.65, -9.55], [-7.65, -4.55], [-2.65, EAST]]:
-		Solid.box(self, Vector3((p[0] + p[1]) * 0.5, 2.6, BACK - 0.22), Vector3(p[1] - p[0], 5.4, 0.45))
-	Solid.box(self, Vector3(-3.1, FLOOR + 0.4, 43.0), Vector3(0.6, 0.9, 2.3), 0.0, EDGE_LAYER)
+		Solid.masonry(self, Vector3((p[0] + p[1]) * 0.5, 2.6, BACK - 0.22), Vector3(p[1] - p[0], 5.4, 0.45))
+	Solid.masonry(self, Vector3(-3.1, FLOOR + 0.4, 43.0), Vector3(0.6, 0.9, 2.3), 0.0, EDGE_LAYER)
 	# Floors, the steps as a slope, and the ramp.
 	Solid.box(self, Vector3((PLATFORM_WEST + PLATFORM_EAST) * 0.5, FLOOR - 0.5, (BACK - 0.1 + EDGE) * 0.5), Vector3(PLATFORM_EAST - PLATFORM_WEST, 1.0, EDGE - BACK + 0.1))
 	Solid.box(self, Vector3(MIDDLE, FLOOR - 0.5, 43.0), Vector3(12.0, 1.0, 6.0))

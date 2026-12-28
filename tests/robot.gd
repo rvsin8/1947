@@ -17,6 +17,7 @@ var _last := ""
 var _steps := 0
 ## Who has already been noted for walking through something.
 var _ghosts: Array[String] = []
+var _below_ground := false
 
 
 func _init(t: SceneTree, m: Node) -> void:
@@ -50,6 +51,9 @@ func step() -> void:
 func _look_for_ghosts() -> void:
 	if main.story == null or not main.player.is_inside_tree():
 		return
+	if at().y < -0.48 and not _below_ground:
+		_below_ground = true
+		trouble("the child fell below ground at "+str(at())+" during "+main.story.beat)
 	var space: PhysicsDirectSpaceState3D = main.player.get_world_3d().direct_space_state
 	for role: String in main.story.people:
 		var who: Node3D = main.story.person(role)

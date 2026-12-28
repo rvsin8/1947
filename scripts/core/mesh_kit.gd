@@ -273,7 +273,7 @@ func pole(material: String, path: Array, radii: Array, sides: int = 8, color: Co
 	_append(bag, points, normals, tangents, uvs, colors, indices)
 
 
-## A turned shape such as a pot: `outline` is [radius, height] pairs from the foot, up and over the rim.
+## A turned shape such as a pot: `outline` runs from foot to rim and back inside. Each [radius, height] row may include a vertex colour.
 func turned(material: String, at: Transform3D, outline: Array, sides: int = 24, color: Color = Color.WHITE) -> void:
 	var bag := _bag(material)
 	var points := PackedVector3Array()
@@ -288,6 +288,7 @@ func turned(material: String, at: Transform3D, outline: Array, sides: int = 24, 
 	var last := outline.size() - 1
 	for k in outline.size():
 		var p := Vector2(outline[k][0], outline[k][1])
+		var row_color: Color = outline[k][2] if outline[k].size() > 2 else color
 		if k > 0:
 			along += p.distance_to(Vector2(outline[k - 1][0], outline[k - 1][1]))
 		var before: Array = outline[maxi(k - 1, 0)]
@@ -301,7 +302,7 @@ func turned(material: String, at: Transform3D, outline: Array, sides: int = 24, 
 			var t := at.basis * Vector3(sin(turn), 0, -cos(turn))
 			tangents.append_array([t.x, t.y, t.z, 1.0])
 			uvs.append(shift + Vector2(-float(i) / sides * 1.5, -along))
-			colors.append(color)
+			colors.append(row_color)
 	var row := sides + 1
 	for k in last:
 		for i in sides:

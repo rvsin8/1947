@@ -40,11 +40,11 @@ static func valid(at: Vector3) -> bool:
 			if r.grow(.16).has_point(p):
 				return true
 	var q := Vector2(GARDEN.z-at.z,at.x-GARDEN.x)
-	if Rect2(-69.7,175.5,259.0,177.0).has_point(q):
-		# The sill of the mosque's gate lies 1.50 m above the street.
-		return at.y>=STREET-.09 and at.y<STREET+1.62
+	# The way up to the mosque's gate begins inside the garden, so ask about it first.
 	if Rect2(-10.1,153.0,20.2,29.0).has_point(q):
 		return at.y>=STREET-.09 and at.y<4.45
+	if Rect2(-69.7,175.5,259.0,177.0).has_point(q):
+		return at.y>=STREET-.09 and at.y<STREET+1.44
 	return Rect2(-81,-40,162,202).has_point(q) and at.y>3.49 and at.y<4.45
 
 

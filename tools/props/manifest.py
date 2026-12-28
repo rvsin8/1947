@@ -53,7 +53,7 @@ PROPS = {
         "Families carried food in stacked brass bowls held together by clasps under one handle.",
         "Whether a household like this one would have owned one in brass.",
         ["https://museum-collection.hackney.gov.uk/object-2015-6"]],
-    "rolled_dhurrie": ["ground", "By the lane door on 14 August, with the trunk and the bundles.",
+    "rolled_dhurrie": ["ground", "On the trunk by the lane door, on 14 August.",
         "Something to sit on for nobody knows how long. It is the only thing at the door that was chosen for waiting and not for arriving.",
         "scripts/world/lahore_stage.gd: “August: what can be carried stands ready by the door”", ["indigo", "madder", "undyed"],
         "Striped flat-woven cotton rugs were household goods in Punjab.",

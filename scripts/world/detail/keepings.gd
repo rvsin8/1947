@@ -25,9 +25,9 @@ const HOME: Array = [
 const EVERYDAY: Array = [
 	["tiffin", Vector3(1.03, 0.04, -4.24), Vector3(0, 24, 0), Vector3.ZERO],
 ]
-## On 14 August, with what stands ready by the door.
+## On 14 August, on the bedding on the trunk by the door. On the ground it would stand in the child's way.
 const AUGUST: Array = [
-	["rolled_dhurrie", Vector3(-1.98, 0.035, 2.34), Vector3(0, -16, 0), Vector3(0.80, 0.17, 0.18)],
+	["rolled_dhurrie", Vector3(-3.55, 0.808, 1.72), Vector3(0, 96, 0), Vector3.ZERO],
 ]
 ## The rack hangs across from the family's carriage. Its third hook is empty.
 const RACK := Vector3(-13.56, PLATFORM + 1.62, WALL + 0.012)

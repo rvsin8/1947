@@ -73,7 +73,7 @@ static func software() -> bool:
 
 
 static func _fitting_picture() -> int:
-	if Controls.hand_held() or software():
+	if Controls.in_browser or Controls.hand_held() or software():
 		return LIGHTEST
 	if on_opengl():
 		return 1
@@ -143,13 +143,15 @@ static func apply(window: Window) -> void:
 	# OpenGL knows neither of these two finer tools.
 	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 and not on_opengl() else Viewport.SCREEN_SPACE_AA_DISABLED
 	window.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if picture == 0 or on_opengl() else Viewport.SCALING_3D_MODE_FSR
-	window.scaling_3d_scale = SHARES[_share()]
+	apply_render_scale(window)
+	if Controls.in_browser:
+		window.msaa_3d = Viewport.MSAA_DISABLED
 	RenderingServer.global_shader_parameter_set("brightness", brightness)
 	RenderingServer.global_shader_parameter_set("lost_darks", 0.027 if on_opengl() and _share() > 0 else 0.0)
 	# People have simpler shapes for further away. The lightest picture changes over to them sooner.
 	window.mesh_lod_threshold = 3.0 if picture == LIGHTEST else 1.0
 	var atlas: int = [4096, 3072, 3072 if Controls.hand_held() else 2048][picture]
-	if software() and picture == LIGHTEST:
+	if Controls.in_browser or (software() and picture == LIGHTEST):
 		atlas = 1024
 	RenderingServer.directional_shadow_atlas_set_size(atlas, true)
 	var smooth := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if picture == 0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
@@ -159,11 +161,20 @@ static func apply(window: Window) -> void:
 		fit_shadows(light as Light3D)
 
 
+## The interface stays at display resolution. Recalculate the 3D budget after rotation.
+static func apply_render_scale(window: Window) -> void:
+	var scale_3d := SHARES[_share()]
+	if Controls.in_browser:
+		var longest_side := maxi(window.size.x, window.size.y)
+		scale_3d = minf(scale_3d, 640.0 / maxi(longest_side, 1))
+	window.scaling_3d_scale = scale_3d
+
+
 ## Every light that throws shadows gets them through here and joins the group SHADOWS, so that it
 ## follows the setting. The coarser filter leaves dots if the edges melt far.
 static func fit_shadows(light: Light3D) -> void:
 	light.add_to_group(SHADOWS)
-	light.shadow_enabled = true
+	light.shadow_enabled = not Controls.in_browser or light is DirectionalLight3D
 	light.shadow_blur = 1.8 if picture == 0 else 1.0
 	if light is OmniLight3D:
 		# A lamp has all that is near drawn six times, once for every side. See gather.gd.
@@ -177,7 +188,7 @@ static func fit_shadows(light: Light3D) -> void:
 		sun.directional_shadow_max_distance = [52.0, 44.0, 36.0][picture]
 		# The first split holds what is near: with only two, the whole courtyard.
 		sun.directional_shadow_split_1 = 0.30 if picture == 2 else 0.13
-		if picture == LIGHTEST and software():
+		if Controls.in_browser or (picture == LIGHTEST and software()):
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 			sun.directional_shadow_max_distance = 18.0
 			sun.shadow_blur = 0.82

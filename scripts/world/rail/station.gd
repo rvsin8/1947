@@ -21,6 +21,7 @@ const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
 const Ways := preload("res://scripts/world/ways.gd")
+const OldCityRoad := preload("res://scripts/world/old_city/rail_approach.gd")
 
 const STREET := -0.12
 const FLOOR := 0.78  ## Of the hall and the platform.
@@ -95,7 +96,7 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
 		byway = Byway.new()
 		add_child(byway)
 	_make_room(stage)
-	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, _build_people]:
+	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, OldCityRoad.dress.bind(self), _build_people]:
 		part.call()
 		await get_tree().process_frame
 	_build_solids()

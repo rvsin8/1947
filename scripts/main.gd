@@ -1,6 +1,7 @@
 extends Node
 ## Starts the game and hands it on: the cover with its menu, the intro, the story, and the cover again.
 
+const Company := preload("res://scripts/cast/company.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const CoverScreen := preload("res://scripts/intro/cover_screen.gd")
 const DebugPage := preload("res://scripts/ui/debug_page.gd")
@@ -183,6 +184,7 @@ func _build_world() -> void:
 	intro.finished.connect(func() -> void: _play("radio"))
 	_playing(intro, "IntroDirector")
 	intro.prepare()
+	add_child(Company.new())
 
 
 ## Adds something that stands still while the game is paused.

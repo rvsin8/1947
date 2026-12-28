@@ -1,0 +1,113 @@
+{
+ "about": "Records for data/historical_claims.json, to be added by whoever keeps it. Sources were read by a program, partly as excerpts. None has been checked by a person, so none is marked SOURCED. See REFERENCES.md.",
+ "claims": [
+  {
+   "id": "old_city_storeys",
+   "claim": "In Lahore's old city brick houses of two to four storeys stood along narrow lanes, with flat walled roofs and a small room on top.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/old_city.gd"
+   ],
+   "to_check": "Read together with lahore_roof_sleep and lahore_street_fronts. Confirm heights for ordinary lanes in the 1940s against photographs.",
+   "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_bays",
+   "claim": "Wooden bays stood out from the upper rooms of Lahore houses, some left bare, some painted blue or green, the smaller ones under ribbed half domes.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/mason.gd"
+   ],
+   "to_check": "The survey describes houses standing today. Confirm the colours, the turned bases and the brass finials. Red-brown ones are a choice of the game.",
+   "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_shops",
+   "claim": "Houses in Lahore's bazaars had shops on the street and rooms above them, closed at night with loose planks.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/old_city.gd"
+   ],
+   "to_check": "Shops below and homes above are described. The planks, the carved beam and a cloth shop let into the back of a family's house are not.",
+   "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_grilles",
+   "claim": "Parapets on Lahore roofs were pierced with burnt-clay grilles.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/mason.gd"
+   ],
+   "to_check": "Two surveyed houses have them. The pattern used here is the project's own.",
+   "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_brick",
+   "claim": "Older walls in Lahore were built of thin bricks of about 152 x 102 x 32 mm, set in lime.",
+   "date": "1947",
+   "used_in": [
+    "shaders/old_city/lahori_wall.gdshader"
+   ],
+   "to_check": "Find a measured source for Lahore. Larger bricks had replaced them for new work by the early twentieth century.",
+   "source": "SikhiWiki, Nanak Shahi bricks, https://www.sikhiwiki.org/index.php/Nanak_shahi_Bricks (weak)",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_paving",
+   "claim": "Residential lanes in Lahore were paved with brick on edge, beside an open drain.",
+   "date": "1947",
+   "used_in": [
+    "shaders/old_city/brick_lane.gdshader"
+   ],
+   "to_check": "Inferred from detail_kucha, which is about Amritsar in 1892–93. Other accounts speak of mud in Lahore's lanes.",
+   "source": "",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_painted_niches",
+   "claim": "Plastered niches in the lanes were painted with vases of flowers.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/mason.gd"
+   ],
+   "to_check": "Only a caption about a wall elsewhere in Punjab supports painted lime. Ask somebody who knows naqqashi about subject, colour and place.",
+   "source": "",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_room_over_gate",
+   "claim": "A room was built over the gate at the end of a lane.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/old_city.gd"
+   ],
+   "to_check": "Invented for this lane. Check whether covered gateways like this one were common in Lahore.",
+   "source": "",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  },
+  {
+   "id": "old_city_awnings",
+   "claim": "Sailcloth was hung across bazaar streets in Lahore against the sun, and striped awnings stood over the shops.",
+   "date": "1947",
+   "used_in": [
+    "scripts/world/old_city/mason.gd"
+   ],
+   "to_check": "lahore_street_fronts mentions ornamented awnings. Cloth from side to side, and the stripes, are choices of the game.",
+   "source": "",
+   "status": "UNVERIFIED",
+   "needs_review": true
+  }
+ ]
+}

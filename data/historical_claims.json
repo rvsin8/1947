@@ -608,6 +608,19 @@
       "needs_review": true
     },
     {
+      "id": "story_morning_sun",
+      "claim": "On 13 August 1947 the sun over Lahore stood about 12 degrees high in the east at seven o'clock and about 36 degrees high at ten to nine.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/world/season.gd",
+        "scripts/story/morning_text.gd"
+      ],
+      "to_check": "Reckoned for this project with the usual solar equations for 31.55 N, 74.34 E and Indian Standard Time (UTC+5:30), not taken from a document. Confirm which time homes and the railway in Lahore kept that week. The yard, the wall and the child's bed are invented, and so is what Grandfather says about them.",
+      "source": "",
+      "status": "UNVERIFIED",
+      "needs_review": true
+    },
+    {
       "id": "story_house_key",
       "claim": "Families who left in 1947 took the keys of their houses with them and kept them.",
       "date": "1947",

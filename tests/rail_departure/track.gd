@@ -1,7 +1,6 @@
 extends "res://tests/run_tests.gd"
 ## Fast isolated checks. These are simulated minutes, with no story or player.
 ## check.gd exercises the same station from the cover with the game running.
-const Settings := preload("res://scripts/core/settings.gd")
 const Station := preload("res://scripts/world/rail/station.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
@@ -37,13 +36,14 @@ func _board() -> void:
 	if not check(board != null, "a single surface holds the timetable"):
 		return
 	check(board.position.distance_to(Station.BOARD) < 0.03, "the writing stays against the slate")
-	var ink := (board.mesh as QuadMesh).material as ShaderMaterial
+	var ink := board.material_override as ShaderMaterial
 	if not check(ink != null, "chalk and rub share a material"):
 		return
-	var writing := ink.get_shader_parameter("writing") as Texture2D
+	var writing := ink.get_shader_parameter("writing") as ImageTexture
 	if not check(writing != null, "one sheet of hand lettering"):
 		return
-	# Red is fresh chalk, green what the sleeve left of the former time.
+	# Read the actual image. In 4.8 ImageTexture.has_mipmaps() can be false
+	# even when the image contains all ten levels.
 	var marks := writing.get_image()
 	if not check(marks != null and marks.has_mipmaps(), "the marks have mipmaps for the view from the street"):
 		return
@@ -57,10 +57,8 @@ func _board() -> void:
 			if p.g > 0.5 and y > marks.get_height() * 0.34:
 				old += 1
 	check(old > 0 and fresh > old, "the former time survives underneath the fresh chalk")
-	# The drawing names each line it holds. The former time is wiped, not written again.
-	var drawing := FileAccess.get_file_as_string("res://scripts/world/rail/timetable.svg")
-	check(drawing.count('<g stroke="red"') == 2, "one fresh place and one fresh time")
-	check(drawing.count('stroke="lime"') == 1, "one time was wiped")
+	var words := Station.TRAINS.map(func(line: Array) -> String: return line[0])
+	check(words.count("AMRITSAR") == 1 and words.count("8.40") == 1 and "9.20" not in words, "one current time for Amritsar")
 
 
 func _track() -> void:
@@ -120,4 +118,4 @@ func _passengers() -> void:
 	for group: Node3D in [station.waiting, station.aboard]:
 		var parts := group.find_children("*", "MultiMeshInstance3D", false, false)
 		check(not parts.is_empty() and parts.all(func(part: MultiMeshInstance3D) -> bool:
-			return part.multimesh.use_custom_data and part.multimesh.use_colors == Settings.on_opengl()), "batched colour and dye on " + group.name)
+			return part.multimesh.use_custom_data and part.multimesh.use_colors), "batched colour and dye on " + group.name)

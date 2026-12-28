@@ -312,9 +312,6 @@ func _trip() -> void:
 				# All samples are before the speed limit. An independent check
 				# guards against changing the acceleration or the minute length.
 				var seconds: float = (m.clock.minute - 520.0) * 8.0
-				if riding and seconds > 16.0:
-					# From here the ride eases towards the pace of the open country.
-					seconds = 16.0 + 8.0 * (1.0 - exp((16.0 - seconds) / 8.0))
 				var distance := 0.135 * seconds * seconds
 				near(m.train.gone, distance, 0.001, "train displacement at %.1f seconds" % t)
 				near(r.at().x - at_rest.x, distance if riding else 0.0, 0.25, "child stays with the carriage or platform")
@@ -472,27 +469,28 @@ func _with_family() -> void:
 
 
 func _finish() -> void:
-	# Riding with somebody or alone, the country can have begun already. Who was
-	# on the train was then checked while it stood and at its first movement.
-	if is_instance_valid(m) and game.story.beat == "train":
-		for role: String in ["mother", "sister", "father", "grandfather"]:
-			var aboard: bool = role in RIDERS[scenario]
-			same(role in m.home.travelling, aboard, role + " counted correctly")
-			same(game.story.person(role).get_parent() == m.train, aboard, role + " is on only one side")
+	for role: String in ["mother", "sister", "father", "grandfather"]:
+		var aboard: bool = role in RIDERS[scenario]
+		same(role in m.home.travelling, aboard, role + " counted correctly")
+		same(game.story.person(role).get_parent() == m.train, aboard, role + " is on only one side")
 	if scenario == "missed":
 		await _august()
 		return
-	# The journey goes on from here through the country to Amritsar. The groups
-	# train_five to train_pair in run_tests.gd follow it to the shop book.
-	if not await r.until(func() -> bool: return game.story.beat == "passage", 120.0, "the country after the station"):
+	if not await r.until(func() -> bool: return game.story.reading(), 690.0, "the last pages of this morning"):
 		return
 	await r.rest(1.25)
-	var kept := Save.read()
-	check(scenario in kept.get("mornings", []), "the book remembers this outcome")
-	same(kept.get("beat"), "passage", "Continue goes on from here")
-	same(game.story.journey.route, scenario, "the journey is that of this morning")
-	print("CHAPTER ", scenario, " into the country, by rail ", game.story.journey.by_rail())
-	_capture("17-country")
+	var pages: Node = game.story._ending.open_pages
+	same(pages.words.title, Words.ENDS[scenario].title, "the morning's last page")
+	check(scenario in Save.read().mornings, "the book remembers this outcome")
+	print("CHAPTER ", scenario, " into ", pages.words.title)
+	_capture("17-ending")
+	for i in 5:
+		if not is_instance_valid(pages):
+			break
+		same(pages.page, i, "turn page " + str(i))
+		await r.tap(KEY_SPACE)
+		await r.rest(1.46)
+	await r.until(func() -> bool: return game.cover != null, 8.0, "the cover after the last page")
 
 
 func _august() -> void:

@@ -110,8 +110,8 @@ func show(id: String) -> void:
 
 # ---------------------------------------------------------------- July
 
-## From the courtyard to Mother's handkerchief. With `curious` false the child hears nothing on purpose.
-func whisper(curious := true) -> void:
+## Play the new tea service, then return to the radio without skipping either interaction.
+func first_tea(curious := true) -> void:
 	await r.go([Vector2(2.0, 1.08)])
 	await r.use("shop_game")
 	await r.until(func() -> bool: return main.hud.aim_text.begins_with("Who pays"), 50.0, "the sisters play shop")
@@ -122,6 +122,11 @@ func whisper(curious := true) -> void:
 	await answer("three" if curious else "one", 55.0)
 	await r.until(func() -> bool: return not main.story.speaking, 20.0, "back to the radio")
 	await r.go([Vector2(1.0, 1.8)])
+
+
+## From the courtyard to Mother's handkerchief. With `curious` false the child hears nothing on purpose.
+func whisper(curious := true) -> void:
+	await first_tea(curious)
 	await r.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the hint about going down low")
 	r.press(KEY_CTRL)
 	await beat("whisper")
@@ -225,10 +230,18 @@ func goodbyes(words: Dictionary, curious := true) -> void:
 		await listen("mother", 55.0)
 
 
-func home_on_sunday() -> void:
+## Default fast-forward is the crossing route. Pass false when the test
+## itself must play the timetable and 8:40 departure, preserving both paths.
+func home_on_sunday(miss_without_board := true) -> void:
 	await r.go([Vector2(0.05, 2.6), Vector2(-0.2, 1.8)])
 	await r.use("home")
 	await beat("train", 60.0)
+	if not miss_without_board:
+		return
+	await r.until(func() -> bool: return main.player.can_move, 80.0, "getting out of bed")
+	# This route leaves the timetable unchallenged. Advance the town at bench speed.
+	main.story.morning.clock.rush = 5.0
+	await beat("august", 330.0)
 
 
 # ---------------------------------------------------------------- 14 August
@@ -537,29 +550,6 @@ func tea_again(ritual := "human",tap := "two") -> bool:
 	return main.story.beat == "after"
 
 
-func journey() -> bool:
-	if not await arrive_east() or not await fill_cup() or not await drink():
-		return false
-	if not await pass_arch() or not await find_home() or not await tea_again():
-		return false
-	return true
-
-
-## Turns the last pages by way of the seventeenth and Amritsar, if still to come.
-func last_pages() -> void:
-	if main.story.beat not in ["train","line","passage","crossing","after"]:
-		await on_to_the_line()
-	if main.story.beat != "after" and not await journey():
-		return
-	await until_reading()
-	# Turn over every leaf, including continuations in large print.
-	for i in 48:
-		if main.at!=PLAY or not main.story.reading():
-			break
-		await turn_page()
-	await r.until(func() -> bool: return main.at == COVER,12.0,"the cover after the shop book")
-
-
 # ---------------------------------------------------------------- 13 August
 
 ## Goes somewhere by the ways through the quarter: the name of a point, or a place.
@@ -626,3 +616,26 @@ func tell_father(with := "father") -> void:
 func get_in() -> void:
 	await walk_to("our_door", true)
 	await r.go([Vector2(-13.18, 52.7), Vector2(-13.18, 53.9)], 0.3)
+
+
+func journey() -> bool:
+	if not await arrive_east() or not await fill_cup() or not await drink():
+		return false
+	if not await pass_arch() or not await find_home() or not await tea_again():
+		return false
+	return true
+
+
+## Turns the last pages by way of the seventeenth and Amritsar, if still to come.
+func last_pages() -> void:
+	if main.story.beat not in ["train","line","passage","crossing","after"]:
+		await on_to_the_line()
+	if main.story.beat != "after" and not await journey():
+		return
+	await until_reading()
+	# Turn over every leaf, including continuations in large print.
+	for i in 48:
+		if main.at!=PLAY or not main.story.reading():
+			break
+		await turn_page()
+	await r.until(func() -> bool: return main.at == COVER,12.0,"the cover after the shop book")

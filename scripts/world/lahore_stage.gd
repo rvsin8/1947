@@ -66,13 +66,13 @@ var environment: Environment
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
-var roof: Terrace
 ## What belongs to every day here and is packed or taken in on the morning of 13 August.
 var everyday: Node3D
 ## The blanket on the child's own bed.
 var blanket: Node3D
 var _put_away := false
 var _threshold: OmniLight3D
+var roof: Terrace
 var season: Season
 ## Things in the courtyard that are only there in one of the two months.
 var july: Node3D
@@ -107,7 +107,6 @@ func build() -> void:
 func tasks() -> Array[Callable]:
 	var work: Array[Callable] = [_build_light,_build_sky,_build_courtyard,_build_lane,_build_streets,_build_solids,_weather]
 	work.append_array(Dress.new().tasks(self))
-	work.append(CourtFinish.dress.bind(self))
 	work.append(_finish)
 	return work
 
@@ -126,6 +125,7 @@ func _weather() -> void:
 
 
 func _finish() -> void:
+	CourtFinish.dress(self)
 	_sort_the_linen()
 	set_month(false)
 	if Gather.wanted():

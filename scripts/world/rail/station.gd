@@ -12,6 +12,7 @@ const Ground := preload("res://scripts/world/detail/ground.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
+const Slate := preload("res://scripts/world/rail/slate.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
@@ -38,6 +39,7 @@ const ROOM := Rect2(-56.0, 19.0, 104.0, 51.0)
 ## Further along both tracks. Otherwise the town's distant houses are
 ## close enough to come through the windows as the carriage leaves.
 const RIGHT_OF_WAY := Rect2(-174.0, 43.8, 348.0, 23.0)
+const TERRACE := Rect2(40.0, 31.0, 42.0, 13.0)
 const EDGE_LAYER := Solid.Layer.EDGE
 const INK := Color(0.045, 0.040, 0.036)
 
@@ -139,7 +141,7 @@ func _make_room(stage: Node3D) -> void:
 		for i in mesh.instance_count:
 			var at := mesh.get_instance_transform(i)
 			var place := Vector2(at.origin.x, at.origin.z)
-			if ROOM.has_point(place) or RIGHT_OF_WAY.has_point(place):
+			if ROOM.has_point(place) or RIGHT_OF_WAY.has_point(place) or TERRACE.has_point(place):
 				_hidden.append([mesh, i, at])
 				mesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), at.origin - Vector3(0, 40, 0)))
 
@@ -356,28 +358,31 @@ func _build_hall() -> void:
 	kit.box("timber", Vector3(MIDDLE, 5.02, 43.1), Vector3(12.0, 0.05, 5.6), Color(0.85, 0.82, 0.78))
 	kit.set_at(Craft.place(MIDDLE - 5.79, FLOOR, 43.7, Vector3(0, 90, 0)), func() -> void: Shapes.ticket_window(kit))
 	# The board with the trains, between two of the ways through.
-	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, BOARD_SIZE))
+	kit.set_at(Craft.place(BOARD.x, BOARD.y, BOARD.z, Vector3(0, 180, 0)), func() -> void: Shapes.board(kit, Slate.SIZE))
 	for x: float in [MIDDLE + 4.2]:
 		kit.set_at(Craft.place(x + 1.2, FLOOR, 43.0, Vector3(0, -90, 0)), func() -> void: Shapes.bench(kit, 2.2))
 	kit.hang(self, "Hall")
 	_write_board()
 
 
-## The erased 9.20, fresh AMRITSAR 8.40 and other departures are strokes on
-## one sheet of slate. They share a depth and a mip chain even at the far arch.
+## The clerk's fictional slate. Distances in millimetres from the top left,
+## then width, height, chalk, pressure and fall per letter.
+const TRAINS: Array = [
+	["WEDNESDAY 13", 673, 51, 956, 92, "#ac0000", 2.16, -0.7],
+	["AMRITSAR", 113, 294, 1110, 195, "#f80000", 2.45, -1.4],
+	["8.40", 1414, 223, 753, 229, "#ff0000", 2.76, 0.4],
+	["KASUR", 147, 711, 454, 104, "#a40000", 2.21, 0.7],
+	["RAWALPINDI", 144, 911, 920, 106, "#9f0000", 2.0, -1.8],
+	["MULTAN", 142, 1095, 582, 107, "#9d0000", 2.1, -1.1],
+	["NOT RUNNING", 1426, 706, 756, 100, "#a30000", 2.40, -0.3],
+	["LATE", 1421, 905, 339, 103, "#a30000", 2.1, -1.5],
+	["11.15", 1426, 1085, 385, 109, "#a80000", 2.3, 0.7]
+]
+
+
 func _write_board() -> void:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://scripts/world/rail/slate.gdshader")
-	material.set_shader_parameter("writing", preload("res://scripts/world/rail/timetable.svg"))
-	material.set_shader_parameter("noise_tex", preload("res://assets/textures/materials/noise.png"))
-	var face := QuadMesh.new()
-	face.size = BOARD_SIZE
-	face.material = material
-	var board := MeshInstance3D.new()
-	board.name = "Chalk"
-	board.mesh = face
-	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	board.position = BOARD + Vector3(0, 0, -0.016)
+	var board := Slate.writing(TRAINS)
+	board.position = BOARD + Vector3(0, 0, -0.017)
 	board.rotation_degrees.y = 180.0
 	add_child(board)
 
@@ -456,6 +461,7 @@ func _build_line() -> void:
 	# Leave the centre of the siding clear. This way the last carriage
 	# uncovers a platform rather than another wall of rolling stock.
 	_across_the_line(yard)
+	_beyond_the_platform(yard)
 	for i in 6:
 		var x := -48.0 + i * 9.4 if i < 3 else 14.8 + (i - 3) * 9.4
 		yard.set_at(Craft.place(x, STREET + 0.02, 59.5), func() -> void:
@@ -496,7 +502,52 @@ func _across_the_line(kit: Craft) -> void:
 	Shapes.telegraph(kit, 63.52, -23.2, 4, 13.3)
 
 
-# ---------------------------------------------------------------- what stands about, and who
+## First the signal, then the wires beside the line, then the trees
+## behind the brick boundary. All stay in town when the train leaves.
+func _beyond_the_platform(kit: Craft) -> void:
+	# Keep this row in a separate batch. The station and the far end of
+	# the ride are rarely in the same view.
+	var row := Node3D.new()
+	row.name = "AlongTheLine"
+	add_child(row)
+	var fronts := _kit(1940)
+	_terrace(row, fronts)
+	fronts.hang(row, "Shutters", 0.0, false)
+	Gather.join(row, [row], [], row.name)
+	Shapes.telegraph(kit, 50.36, 41.0, 7, 14.2, STREET)
+	for bank: Array in [[32, 52, 47.2, 1.16], [52, 61, 47.2, 0.67], [61, 92, 47.2, 1.72],
+			[92, 126, 47.2, 1.13], [52, 134, 63.9, 1.90]]:
+		Shapes.boundary(kit, bank[0], bank[1], bank[2], bank[3])
+	var spots: Array[Transform3D] = []
+	for t: Array in [[44.1, 45.11, 1.02], [48.5, 45.67, 0.81], [63.8, 45.22, 1.12],
+			[79.6, 45.38, 0.84], [84.6, 45.09, 1.04], [94.5, 45.46, 0.92]]:
+		spots.append(Craft.place(t[0], STREET, t[1], Vector3(0, t[0] * 9, 0), t[2]))
+	row.add_child(AssetFactory.create_grove({"tall": 7.8, "spread": 3.47, "seed": 1, "sprays": 54, "spray_size": 0.82}, spots))
+
+
+## The last few homes pass the windows much closer than the far town.
+## Leave a glimpse down the street between two of the roofs.
+func _terrace(row: Node3D, kit: Craft) -> void:
+	for house: Array in [[46.0, 38.0, 4.86, Fronts.OCHRE], [52.64, 38.0, 3.12, Fronts.BLUE],
+			[59.28, 38.0, 3.76, Fronts.GREEN], [69.6, 39.46, 5.38, Fronts.TEAL], [76.24, 39.46, 3.2, Fronts.OXBLOOD]]:
+		var size := Vector3(6.60, house[2], 5.82)
+		var at := Vector3(house[0], STREET, house[1])
+		var windows := [["door", -1.75], ["window", 0.30], ["window", 1.61]]
+		if size.y > 4.5:
+			windows.append_array([["window", -1.75, 3.04], ["window", 1.61, 3.04]])
+		_put(row, "house", at, 0, {"size": size, "openings": {MeshKit.FRONT: windows}, "eave": size.y < 4, "parapet": 0.48}, true)
+		var front := at + Vector3.BACK * size.z * 0.5
+		for opening: Array in windows:
+			var r := AssetFactory._opening_rect(opening, size.y)
+			var sill := front + Vector3(r.get_center().x, r.position.y + size.y * 0.5, 0)
+			kit.set_at(Transform3D(Basis.IDENTITY, sill), func() -> void:
+				if opening[0] == "door":
+					Fronts._panel_door(kit, r.size, house[3], "panels")
+				else:
+					_shutters(kit, r.size, house[3]))
+	_put(row, "cloth_line", Vector3(52.64, STREET + 3.12, 39.45), -8.0,
+			{"long": 4.7, "high": 1.85, "posts": true, "slack": 0.14,
+			"cloths": [["indigo", 1.0, 1.4, 1.0], ["quilt", 2.53, 1.27, 0.93], ["madder", 3.96, 0.91, 0.72]]}, true)
 
 
 ## The signal's arm lies level until the line is free, then it drops.

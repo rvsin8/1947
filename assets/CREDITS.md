@@ -15,8 +15,8 @@ writing, translation drafts, art, sound synthesis, documentation and testing.
 The player sees live scenes built in Godot and a schematic painted map.
 
 The older photographic cover, the painted story stills and the layered rooftop
-reference remain in the author's working archive pending permissions. They are
-excluded from this build and the review source package. The sky uses a shader.
+reference remain only in the pre-existing source branch pending permissions. They are
+excluded from this build and reconciliation tree. The sky uses a shader.
 
 ## Human figures
 
@@ -27,7 +27,9 @@ The figures are fictional. The production notes describe script-built clothing,
 shawls, turbans and hair, with generated skin and textile materials. Seven
 owner-supplied photographs informed clothing. The actual photographs are
 absent from this project. Their provenance and the exact ancestry of each
-mesh still need owner confirmation.
+mesh still need owner confirmation. The reconciliation retains the pre-existing
+base `girl_up` and `reader` meshes, not the newly modified versions; specialized
+arm-weight deformation is not enabled for retained meshes.
 
 ## Other artwork
 

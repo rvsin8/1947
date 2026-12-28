@@ -1,5 +1,5 @@
 {
-  "about": "Evidence for the historical setting, listed so a person can check it. SOURCED means the indicated document supports the bounded claim. UNVERIFIED claims stay so until someone supplies and checks a real source; never invent one. Independent specialist review remains open for all of them. FICTION marks an invented recollection, not testimony. Dates are ISO (YYYY, YYYY-MM or YYYY-MM-DD), or empty when a claim has none.",
+  "about": "Evidence for the historical setting. SOURCED means the indicated document supports the bounded claim. Independent specialist review remains open. FICTION marks an invented recollection, not testimony.",
   "claims": [
     {
       "id": "caption_independence",

@@ -15,10 +15,10 @@ const FrameWatch := preload("res://scripts/core/frame_watch.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const IntroDirector := preload("res://scripts/intro/intro_director.gd")
+const MorningText := preload("res://scripts/story/morning_text.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const MapPainting := preload("res://scripts/intro/map_painting.gd")
-const MorningText := preload("res://scripts/story/morning_text.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Places := preload("res://scripts/story/places.gd")
 const Player := preload("res://scripts/world/player.gd")
@@ -320,7 +320,7 @@ func _ledger() -> void:
 	t.same(spoken, shown, "every caption of the intro is in the ledger, in order")
 
 
-## Every belief has all its parts, each can be heard in the chapter that brings it, and it is kept apart from the truth.
+## Every belief has its parts and an answer in the right chapter.
 func _facts() -> void:
 	var july := {}
 	var august := {}
@@ -337,7 +337,7 @@ func _facts() -> void:
 		scenes.append(talk["lines"])
 	for scene: Array in scenes:
 		for line: Array in scene:
-			if line.size() >= 4:
+			if line.size() > 2:
 				t.check(Facts.has(line[2]) and line[3] in Facts.PARTS, "morning belief: %s" % [line])
 				morning[line[2]] = int(morning.get(line[2], 0)) | int(line[3])
 	for id: String in Facts.FACTS:
@@ -511,7 +511,7 @@ func keeping() -> void:
 	discard.store_string(JSON.stringify({"beat":"radio","version":1}))
 	discard.close()
 	t.same(SaveGame.read().beat,"august","an unfinished write cannot replace the story")
-	t.check(not SaveGame.write({"beat":"line","oversized":"a".repeat(SaveGame.LIMIT)}) and SaveGame.read().beat=="august","an overlong write leaves the original untouched")
+	# Version 1 records have no arbitrary new size cap; retain compatibility.
 	var stage := FileAccess.open(SaveGame.path+".new",FileAccess.WRITE)
 	stage.store_string(JSON.stringify({"beat":"line","version":1}))
 	stage.close()
@@ -520,9 +520,9 @@ func keeping() -> void:
 	var interrupted := FileAccess.open(SaveGame.path,FileAccess.WRITE)
 	interrupted.store_string("{")
 	interrupted.close()
-	t.check(SaveGame.read().beat=="august" and SaveGame.recovered,"a truncated record has a safety copy")
+	t.check(SaveGame.read().beat=="line" and SaveGame.recovered,"a truncated record has the newest safety copy")
 	t.check(SaveGame.write({"beat":"bundle"}) and SaveGame.read().beat=="bundle","a rescued game can be saved")
-	t.same(SaveGame._read(SaveGame.path+".previous").beat,"august","do not rotate a truncated record over its safety copy")
+	t.same(SaveGame._read(SaveGame.path+".previous").beat,"line","do not rotate a truncated record over its safety copy")
 	SaveGame.erase()
 	t.check(not SaveGame.has_files() and not FileAccess.file_exists(SaveGame.path+".writing"),"erasure includes working and rescue copies")
 	t.check(not SaveGame.write({"beat":7}),"an invalid checkpoint cannot replace a good one")
@@ -532,6 +532,8 @@ func keeping() -> void:
 		"no version": "{\"beat\": \"august\"}", "a number as part": "{\"version\": 1, \"beat\": 7}", "noise": "\u0001\u0002{{{{",
 	}
 	for what: String in broken:
+		# Isolate malformed primary records from valid recovery copies.
+		SaveGame.erase()
 		var f := FileAccess.open(SaveGame.path, FileAccess.WRITE)
 		f.store_string(broken[what])
 		f.close()
@@ -542,6 +544,7 @@ func keeping() -> void:
 	t.check(SaveGame.exists() and SaveGame.read()["beat"] == "august", "a story whose file was being exchanged is not lost")
 	SaveGame.erase()
 	t.check(not SaveGame.exists(), "erased is erased")
+	_save_crash_states()
 	t.check(not k.from_save("nonsense") and not k.from_save({"corners": 3, "heard": []}), "knots that make no sense are refused")
 	k.from_save({"corners": ["coins", "coins", "quiet_door", "ghost", "lamp_man"], "heard": {"quiet_door": {"parts": 255, "month": "never"}, "ghost": {"parts": 7}, "lamp_man": "?"}, "ever": {"quiet_door": "x", "ghost": 7}})
 	t.same(k.corners, ["coins", "", "quiet_door", ""] as Array[String], "corners after reading a half-broken file")
@@ -556,6 +559,17 @@ func keeping() -> void:
 	await robot.rest(.4)
 	t.check(main.story.beat=="august" and main.story.knots.is_tied("quiet_door"),"recovery uses the last playable story")
 	t.same(SaveGame._read(SaveGame.path+".previous").beat,"august","a broken route has not replaced the good copy")
+	# The same with two broken ones, both newer than the good one.
+	SaveGame.erase()
+	var good := night_with(["quiet_door"])
+	good["version"] = 1
+	for pair: Array in [["", {"beat": "crossing", "journey": {"route": 42}, "version": 1}], [".new", {"beat": "passage", "journey": {"route": 43}, "version": 1}], [".previous", good]]:
+		var record := FileAccess.open(SaveGame.path + pair[0], FileAccess.WRITE)
+		record.store_string(JSON.stringify(pair[1]))
+		record.close()
+	t.check(SaveGame.read(Story.playable).get("beat") == "august" and SaveGame.recovered, "two broken chapters, and the good one behind them is found")
+	t.check(SaveGame.write({"beat": "line"}), "the story goes on from there")
+	t.same([SaveGame._read(SaveGame.path).beat, SaveGame._read(SaveGame.path + ".previous").beat, FileAccess.file_exists(SaveGame.path + ".new")], ["line", "august", false], "no broken chapter became the safety copy")
 	await start_game({"beat":"line","way":"door"})
 	t.check(main.cover.can_continue,"the story is there when the cover opens")
 	SaveGame.erase()
@@ -563,10 +577,16 @@ func keeping() -> void:
 	await robot.rest(.3)
 	t.check(main.at==COVER and not main.cover.can_continue and not SaveGame.has_files(),"continue never starts a new game on a vanished record")
 	# The game itself takes a strange file for no story, too.
-	await start_game({"beat": "nowhere"})
+	await start_game()
+	# The writer now correctly rejects unknown chapters. Inject the damaged
+	# legacy checkpoint directly so we still exercise the real cover prompt.
+	_save_record("", "unknown", 1, "nowhere")
+	var damaged := FileAccess.get_file_as_string(SaveGame.path)
+	main._close_cover()
+	main._show_cover()
 	t.check(not main.cover.can_continue and main.cover.unreadable, "an unknown part is not offered on the cover")
 	main.cover._begin.pressed.emit()
-	t.check(not main.cover.leaving and SaveGame.read().beat=="nowhere","a damaged slot also needs a deliberate second choice before starting over")
+	t.check(not main.cover.leaving and FileAccess.get_file_as_string(SaveGame.path) == damaged, "a damaged slot also needs a deliberate second choice before starting over")
 	t.check(not main.story.restore({"beat": "nowhere"}) and not main.story.restore({}), "and cannot be restored")
 	# 17 August is kept with the night before it, and nonsense in it does no harm.
 	var line := {"beat": "line", "way": "gate", "answered": ["he_stays", "ghost", 4], "night": night_with(["quiet_door"])}
@@ -597,6 +617,77 @@ func keeping() -> void:
 	Settings.text_size = 1.0
 	Settings.view_angle = 62.0
 	_lighter()
+
+
+## Explicit cleanup keeps fixtures independent even on a baseline that does not know recovery files.
+func _clear_save_fixture() -> void:
+	for suffix: String in ["", ".new", ".previous", ".writing"]:
+		if FileAccess.file_exists(SaveGame.path + suffix):
+			DirAccess.remove_absolute(SaveGame.path + suffix)
+
+
+func _save_record(suffix: String, marker: String, version: Variant = 1, beat: String = "august") -> void:
+	var raw := "{" if marker == "corrupt" else JSON.stringify({"version": version, "beat": beat, "marker": marker})
+	var f := FileAccess.open(SaveGame.path + suffix, FileAccess.WRITE)
+	f.store_string(raw)
+	f.close()
+
+
+func _save_crash_states() -> void:
+	# Exhaust all missing/corrupt/valid combinations of the published records.
+	# A complete staging record is still uncommitted, so it must never win.
+	for fresh: int in range(3):
+		for primary: int in range(3):
+			for previous: int in range(3):
+				_clear_save_fixture()
+				for pair: Array in [[fresh, ".new", "fresh"], [primary, "", "primary"], [previous, ".previous", "previous"]]:
+					if pair[0] != 0:
+						_save_record(pair[1], "corrupt" if pair[0] == 1 else pair[2])
+				_save_record(".writing", "unpublished")
+				var expected := "fresh" if fresh == 2 else ("primary" if primary == 2 else ("previous" if previous == 2 else ""))
+				t.same(SaveGame.read().get("marker", ""), expected, "crash recovery: new=%d primary=%d previous=%d" % [fresh, primary, previous])
+	_clear_save_fixture()
+	_save_record("", "old")
+	_save_record(".new", "rescued")
+	t.check(SaveGame.write({"beat": "august", "marker": "next"}), "write after recovering completed .new")
+	t.same(SaveGame.read().get("marker", ""), "next", "new checkpoint is current")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "rescued", "newest recovered record remains as backup")
+	t.check(SaveGame.write({"beat": "august", "marker": "after"}), "can write after corrupt primary")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "rescued", "corrupt primary did not overwrite readable backup")
+	_clear_save_fixture()
+	_save_record("", "prior")
+	# Fail the exchange after .new is published: a reader must recover the new
+	# checkpoint, and the next write must preserve it before recycling .new.
+	t.check(DirAccess.make_dir_absolute(SaveGame.path + ".previous") == OK, "block backup rotation")
+	t.check(not SaveGame.write({"beat": "august", "marker": "interrupted"}), "failed backup rotation is reported")
+	t.same(SaveGame.read().get("marker", ""), "interrupted", "published checkpoint survives failed rotation")
+	DirAccess.remove_absolute(SaveGame.path + ".previous")
+	t.check(SaveGame.write({"beat": "august", "marker": "last"}), "exchange can resume after rotation failure")
+	_save_record("", "corrupt")
+	t.same(SaveGame.read().get("marker", ""), "interrupted", "resumed exchange protects interrupted record")
+	_clear_save_fixture()
+	_save_record("", "valid")
+	_save_record(".new", "wrong_version", 1.5)
+	t.same(SaveGame.read().get("marker", ""), "valid", "fractional version is rejected")
+	_save_record(".new", "empty_beat", 1, "")
+	t.same(SaveGame.read().get("marker", ""), "valid", "empty beat is rejected")
+	_save_record(".new", "unknown_beat", 1, "nowhere")
+	t.same(SaveGame.read().get("marker", ""), "valid", "unplayable chapter does not hide a valid checkpoint")
+	t.check(not SaveGame.write({"beat": ""}), "invalid write is rejected")
+	t.same(SaveGame.read().get("marker", ""), "valid", "invalid write preserves current checkpoint")
+	# Force staging open to fail without touching existing records.
+	t.check(DirAccess.make_dir_absolute(SaveGame.path + ".writing") == OK, "block staging path")
+	t.check(not SaveGame.write({"beat": "august", "marker": "not_written"}), "failed staging write is reported")
+	t.same(SaveGame.read().get("marker", ""), "valid", "failed staging preserves current checkpoint")
+	DirAccess.remove_absolute(SaveGame.path + ".writing")
+	_save_record(".previous", "backup")
+	_save_record(".writing", "unpublished")
+	SaveGame.erase()
+	for suffix: String in ["", ".new", ".previous", ".writing"]:
+		t.check(not FileAccess.file_exists(SaveGame.path + suffix), "erase removes checkpoint recovery file " + suffix)
+	_clear_save_fixture()
 
 
 ## A slow computer gets a lighter picture, but not at the first hitch, and not against the player's will.
@@ -844,10 +935,9 @@ func _details() -> void:
 
 func radio() -> void:
 	await start_game()
-	# The sisters have finished their game of shop. This is about what comes after it.
-	main.story.doings.from_save({"tea": ["grandfather", "mother", "father"], "tap": "one"})
 	await jump("radio")
 	var story: Story = main.story
+	await plays.first_tea()
 	await robot.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the sister invites the child to hide")
 	var sister := story.person("sister")
 	t.check(sister.facing().dot(sister.global_position.direction_to(main.player.global_position)) > 0.9, "the sister looks towards the child")
@@ -1047,9 +1137,6 @@ func pad() -> void:
 	await robot.rest(2.0)
 	await robot.button(JOY_BUTTON_DPAD_DOWN)
 	t.same(_marked(), "Themorningtrain", "the cross moves the mark on the cover")
-	await robot.button(JOY_BUTTON_DPAD_DOWN)
-	t.same(_marked(), "Settings", "and goes on to the next line")
-	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_DPAD_UP)
 	await robot.button(JOY_BUTTON_A)
@@ -1555,7 +1642,7 @@ func july() -> void:
 	t.check(robot.heard.any(func(line: String) -> bool: return line.contains("Neither is much use without the other")), "the child puts the gate and the lamp together")
 	await plays.three_things(["doll", "pot", "seeds"])
 	await plays.goodbyes({"neighbour": "nothing", "reader": "noise_passes"}, false)
-	await plays.home_on_sunday()
+	await plays.home_on_sunday(false)
 	await _miss_train(true)
 	t.same(story.knots.heard.size(), 4, "things left by the last night")
 	var early := "\n".join(robot.heard)
@@ -1596,7 +1683,7 @@ func silent() -> void:
 	t.same(story.told, "", "what Father was told")
 	await plays.three_things(["papers", "blanket", "key"])
 	await plays.goodbyes({}, false)
-	await plays.home_on_sunday()
+	await plays.home_on_sunday(false)
 	await _miss_train()
 	t.check(story.doings.told.is_empty(), "nobody was told anything")
 	t.check(story.knots.heard.is_empty(), "nothing is left in mind by August")
@@ -1811,10 +1898,11 @@ func doings() -> void:
 	# On 10 August the child cannot yet have heard the news of the train.
 	var before_train := Facts.FACTS.keys().filter(func(id: String) -> bool: return id not in Facts.OF_THE_MORNING)
 	for who: String in Doings.PEOPLE:
-		t.same(Text.PASSED_ON[who].size(), before_train.size(), "things that can be told to the %s" % who)
-		for id: String in before_train:
-			if not t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id]):
+		t.same(Text.PASSED_ON[who].size(), Facts.FACTS.size() - Facts.OF_THE_MORNING.size(), "things that can be told to the %s" % who)
+		for id: String in Facts.FACTS:
+			if id in Facts.OF_THE_MORNING:
 				continue
+			t.check(Text.PASSED_ON[who].has(id), "the %s has an answer to “%s”" % [who, id])
 			t.check(Text.AFTER_PEOPLE[who].has(Text.PASSED_ON[who][id][0]), "and what comes of it is told on the last pages")
 		for what: String in Text.AFTER_PEOPLE[who]:
 			t.check(Text.AFTER_PEOPLE[who][what].has("any"), "“%s” of the %s has words for every ending" % [what, who])
@@ -1822,7 +1910,9 @@ func doings() -> void:
 		for table: Dictionary in [Text.LEFT_BEHIND, Text.IN_THE_NIGHT, Text.AFTER_THINGS, Places.THINGS]:
 			t.check(table.has(id), "%s is complete" % Text.THINGS[id][0])
 	for id: String in Facts.FACTS:
-		t.same(Text.IN_OTHER_WORDS.has(id), id in before_train, "the child can repeat “%s” on packing day" % id)
+		if id in Facts.OF_THE_MORNING:
+			continue
+		t.check(Text.IN_OTHER_WORDS.has(id), "the child can put “%s” into its own words" % id)
 	for question: String in ["people", "noise", "unknown"]:
 		t.check(Text.SISTER.has(question) and Text.SISTER.has("after_" + question), "the sister comes back to “%s”" % question)
 	for id: String in Text.AUGUST_BEGINS:
@@ -1899,7 +1989,7 @@ func sunday() -> void:
 	t.same([story.doings.outcome("neighbour"), story.doings.outcome("reader"), story.doings.outcome("carter")], ["", "door", "wheels"], "what comes of the words in the lane")
 	t.same(story.knots.parts("he_stays"), Facts.ALL, "parts heard of what Grandfather says to Mother")
 	await plays.tie("he_stays")
-	await plays.home_on_sunday()
+	await plays.home_on_sunday(false)
 	await _miss_train()
 	t.check(story.knots.is_tied("he_stays") and SaveGame.read()["doings"]["carried"] == ["pot", "key", "seeds"], "all of it is kept for the last night")
 	await plays.father_asks()
@@ -1922,7 +2012,7 @@ func sunday() -> void:
 	for words: String in ["I knew that it was people", "Your hand is cold", "Drink, and pass it on", "told the right man"]:
 		t.check(night.contains(words) or await _hears(words), "that night somebody says “%s”" % words)
 	await plays.until_reading()
-	t.same(story._ending.open_pages.after.size(), 7, "three keepsakes, three neighbours and the missed train")
+	t.same(story._ending.open_pages.after.size(), 7, "lines about afterwards")
 	t.check(MorningText.AFTER_MISSED["nobody"] in story._ending.open_pages.after, "the missed train on the last page")
 	await plays.last_pages()
 

@@ -187,10 +187,27 @@ static func create(asset_name: String, params: Dictionary = {}, coarse := false)
 
 # ---------------------------------------------------------------- people
 
+## Skin vertices nearest UV (0.255, 0.481) and (0.255, 0.571) on each
+## figure. Hair uses a separate atlas. Bind both surfaces in model space.
+const BROWS := {
+	"aunt": [Vector3(0.0268, 1.3867, 0.3111), Vector3(-0.0343, 1.3837, 0.31)],
+	"carter": [Vector3(0.0469, 1.1057, 0.4325), Vector3(-0.0193, 1.1006, 0.4417)],
+	"elder": [Vector3(0.0334, 1.1268, 0.3631), Vector3(-0.0334, 1.1268, 0.3631)],
+	"elder_up": [Vector3(0.0334, 1.4744, 0.4107), Vector3(-0.0334, 1.4744, 0.4107)],
+	"father": [Vector3(0.0369, 1.5469, 0.2412), Vector3(-0.0301, 1.5427, 0.246)],
+	"girl": [Vector3(0.0249, 0.5699, 0.1882), Vector3(-0.0335, 0.5658, 0.188)],
+	"girl_up": [Vector3(0.0227, 1.0511, 0.1194), Vector3(-0.0352, 1.0558, 0.1127)],
+	"keeper": [Vector3(0.0332, 1.548, 0.2974), Vector3(-0.0332, 1.548, 0.2974)],
+	"lampman": [Vector3(0.0693, 1.6082, 0.1795), Vector3(0.0026, 1.6108, 0.1857)],
+	"mother": [Vector3(0.0364, 1.4605, 0.1978), Vector3(-0.0236, 1.4664, 0.1909)],
+	"reader": [Vector3(0.0234, 1.4933, 0.246), Vector3(-0.0434, 1.4933, 0.246)],
+}
+
+
 ## A hand-made mesh names what each of its surfaces is made of; the look comes from here.
 static func _dress(holder: Node3D, asset_name: String) -> void:
-	# The same person standing up wears the same face and turban.
 	var who := asset_name.trim_suffix("_up")
+	# The same person standing up wears the same face and turban.
 	var neck := holder.find_child("Neck", true, false) as Node3D
 	for part: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
@@ -219,10 +236,8 @@ static func _folk_material(plain: BaseMaterial3D, who: String, asset: String, ne
 	m.set_shader_parameter("neck", neck)
 	m.set_shader_parameter("ankles",Stride.ANKLES.get(asset,Vector2.ZERO))
 	var kind := plain.resource_name
-	if asset=="reader" and kind in ["skin","cotton"]:
-		m.set_shader_parameter("reading",true)
-	if asset=="girl_up" and kind in ["skin","dots"]:
-		m.set_shader_parameter("child_arms",true)
+	# Retained base meshes do not contain the revised arm weights.
+	# Enable the specialized deformation only after mesh provenance is confirmed.
 	if kind=="timber":
 		m.set_shader_parameter("drape",3)
 		m.set_shader_parameter("tint",Color("845135"))

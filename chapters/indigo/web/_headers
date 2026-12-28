@@ -1,0 +1,5 @@
+# Keep private playtest builds out of search results.
+/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin

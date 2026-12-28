@@ -1,0 +1,347 @@
+PUNJAB, 1947
+The Crossing
+
+Private playtest build. Includes AI-generated illustrations. See the credits.
+The story includes displacement, separation and loss. The optional
+history pages also describe killings and enforced disappearance.
+
+Getting started
+
+Extract the archive. Open Punjab1947.exe on Windows or Punjab1947.x86_64
+on Linux. The Windows playtest executable is unsigned. No login, network
+connection or microphone is needed.
+
+Where to begin
+
+Choose Begin to start in July with the family around the radio.
+Choose The Morning Train to go straight to 13 August. Starting a new
+story replaces the previous one after confirmation. Continue resumes
+a checkpoint saved on this computer. If you see "Unsaved", keep the
+game open, check storage access and free space, then pause again.
+Closing the game can lose progress while the warning remains.
+If Continue says "Recovered", the game found a readable earlier save.
+You may need to repeat the last few actions.
+
+Controls and accessibility
+
+Walk with WASD. Look with the mouse. Press E to interact or hold it to
+listen. Tab opens the handkerchief. R ties or unties a knot. Shift lets
+you hurry. C crouches. Escape pauses. Enter confirms a choice.
+
+On an Xbox controller, move with the left stick and look with the right.
+Press the left stick to hurry. B toggles crouching. X interacts, Y opens
+the cloth, RB ties a knot and Start pauses. Follow the on-screen button
+names for other controllers.
+
+To listen without holding a button, turn on Listen while crouching
+in Settings. Press C, tap Low on a touchscreen or use the controller’s
+crouch toggle. Stay close and out of sight. Stand up to stop listening.
+You can still hold the interaction button while standing.
+
+Missed a line? Pause and choose Recent words. You can reread up to 36
+lines without losing time. Continue restores the lines saved during
+the July errand, packing, the train morning and in Amritsar. The
+14 and 17 August checkpoints also keep what you heard before each
+chapter began. Replaying the night restores the earlier list. Starting
+over clears it.
+
+On the July errand the game saves near the bend on the way out and
+at the gate on the way home. Pause while walking to save again.
+Continue puts you on clear ground near where you stopped. If you
+were listening to a conversation, you may hear it from the start.
+
+In Settings, cycle Dialogue through English, Gurmukhi, Shahmukhi
+and Roman Punjabi. Covers the family by the radio, the neighbour’s
+visit, the errand, packing, the departure morning at home, the tea stall
+and finding Father after he walks back along the line. The train scenes include
+the address you remember, the porter’s changed timetable and what the
+family says at home if the train leaves without them. On 14 August,
+the family remembers what happened in the same three scripts.
+The stop between
+stations includes both door choices and the questions about the boy and
+the next carriage. In Amritsar, you can also talk
+to your sister, the tailor and his daughter in all three scripts. Mother’s
+meeting place and directions are also available in Recent words once heard.
+When all the replies have translations, you can read them in your
+chosen script before answering. Other menus and lines remain in English.
+You can switch during a pause.
+
+In Recent words, choose Punjabi to see the last translated line on
+that page in Gurmukhi, Shahmukhi and Roman Punjabi alongside English.
+Earlier and Later move through translated lines. Back returns to the
+page you started from. Pages without translations omit the button.
+These draft translations await native-speaker review.
+
+If walking makes you dizzy, try Steady view while walking in Settings.
+This also keeps the horizon still as you wake on 13 August and cuts
+directly to the stitches when you lift the blue cloth.
+You can also change the angle of view, look speed and caption size.
+
+A first walk through Lahore
+
+In the first courtyard, try talking to Father during the radio
+conversation. When your sister shows you how to hide, crouch beside her.
+
+When voices turn to murmurs, move closer. If the speakers catch sight
+of you, give them room to start talking again. A few words can still
+be useful. You can carry four memories in the handkerchief, one in
+each corner. Choose a memory and tie it before the month changes.
+
+When Mother gives you the handkerchief, you can practise on the coins.
+Choose a free corner and select Tie coins here. Close the cloth when
+you’re ready. The corner comes free when you pay.
+
+On 13 August the family moves through Lahore while you explore.
+Opening the handkerchief lets time pass. Pause stops time.
+If the game pauses when you switch away, choose Go on to keep playing.
+If the train leaves without you, keep playing. The story continues at home.
+
+While walking in Lahore on 13 August, pause and choose Lane sketch.
+The red arrow shows where you are facing. Choose a place to trace a route
+in blue. Tea leads to the seller. Ask him about Mother and your sister.
+If you counted the five stitches with your sister in July, ask him about
+the blue bundle too. Check the handkerchief for the time he saw Father.
+Tea shows how long ago each person passed once the seller tells you.
+Father’s time and the time for Mother and your sister can differ.
+Clock marks the meeting place. Leaving a message doesn’t guarantee they got it.
+If the train leaves you behind, the sketch remains available while you
+search on foot. It opens on Clock if you remember Mother’s instructions
+or left word there. Time stands still while you read the sketch.
+
+History and sources
+
+Pause and choose Punjab in 1947 to compare six dates. Follow Gurdaspur
+shows the same day from the district on the Ravi. Compare the July list,
+the flag on 15 August and the public award on 17 August. Reading ahead
+leaves the child’s knowledge and the train clock unchanged.
+Choose Two cities to follow the two directions of travel between Lahore
+and Amritsar. The arrows show directions only. The 13 August journeys
+are fictional. Return takes you back to the date you were reading.
+HISTORY.txt includes links to the parliamentary statement and the Act.
+
+The family is fictional. On the cover, choose History to read about
+three objects in the Partition Museum, human rights in Indian Punjab,
+and the Punjabi language in Canada. HISTORY.txt lists the sources.
+During the call, choose History of Punjab since 1966 at the photograph
+to read about the language movement and 1984. Return to call brings
+you back to the same conversation.
+
+Optional scenes and later endings
+
+The rest of this guide reveals choices and their consequences.
+
+July and packing day
+
+In July, look at the blue washing by the courtyard door before you go
+out for salt and matches. If you missed the patch, look for your sister
+by the cloth on the way home before giving Mother the shopping.
+Count the stitches together. On packing day, listen for the person you
+put in the middle. With empty hands, look down at the blue parcel
+by the courtyard door to count the stitches again.
+Later, ask the granddaughter where her shoes are. Have her draw the
+blue cloth, then decide where she and her brother fit.
+
+On Sunday, Continue remembers what you put in the cloth and what
+you still hold. Once Mother ties the bundle, you can resume your
+goodbyes. The game saves after each answer, even if you kept quiet.
+
+The morning train
+
+The clock starts at seven when you stand up after the family
+conversation. Take your time reading those first lines. The game
+saves when you stand. From then on, time passes even as you talk.
+Press the interaction button to advance one line at a time.
+Watch near the top of the screen for the station clock, handbell
+and whistle. They can sound while somebody is talking. Pause and
+open Recent words to check when you heard them.
+
+If two departure times disagree, open Train times in Pause. Choose
+a source to see its time on the paper clock. The child remembers how
+someone knew, or when the time changed, only after hearing those details.
+If you ask the shopkeeper and then hear the lampman give the time
+himself, both accounts stay on the page. Comparing them costs no
+time. You still have to speak to Father.
+
+If Father goes to check with the lampman, you can follow him to
+the shelter. You hear only the lines spoken while you are close
+enough. On the way back or while he packs, ask Father what he found.
+His answer stays under Father in Train times, separate from what you
+heard yourself. If he changes his mind, choose Earlier to see the
+first time he gave you. If the lampman has left, look at the cup on the rope
+bed before you ask Father about the shelter.
+
+If you hid together by the radio in July, crouch beside your sister
+in the courtyard before you find Grandfather’s shoes. If you reach
+Amritsar together, speak to her on the platform. Later, on the Canada
+call about the train, ask where the granddaughter’s shoes are. Choose
+Tell her about our feet, then Let her work it out.
+
+Share four taps with your sister at breakfast. Try them at the tea stall
+or ticket shutter. If she is near, listen for her answer or follow the
+direction in the captions. On the Canada call, ask about the shoes and
+choose Teach her our knock.
+
+When you feel the taps on your wrist or arm, a gold stitch appears
+for each one, even with your eyes shut. A wider space means a longer
+pause. On the train call, choose Go back to the carriage door. Watch
+the teaspoon come to rest between the mugs before the knock.
+
+On the morning of 13 August, speak to the neighbour across the lane
+while Grandfather is still sitting at home. If you cross without him,
+choose Ask who else is on the train in the Canada call, then Ask about
+Grandfather. What the family can tell you depends on the crossing.
+
+If the train starts with you aboard and your family still in Lahore,
+there is a brief chance to jump down at the carriage door. If you do,
+listen to Mother the next morning. In Canada, follow the postcard back
+to Wednesday’s train and tell your granddaughter you were on it.
+
+If you board before your family, the woman with the trunk may ask
+who you are with. Ask her to watch the door. You can look down the
+carriage towards the other door or keep looking where you are.
+If you travel on without your family, listen to what the child says
+as the platform slips away.
+On the Canada call, ask who else was on the train. Tell your
+granddaughter about the woman and choose what goes on the recording.
+
+At the carriage door you can ask how the boy will know his mother
+sent you. You still decide what to do with the bolt. In Amritsar,
+speak to the woman at the water jars before you go to the clerk.
+
+While you decide what to do at the stopped train, Continue brings you
+back to the window. It remembers who boarded, where you sat and which
+questions you asked. Once the train moves again, Continue takes you to
+Amritsar with your decision intact.
+
+On the Canada call, choose Go back to the carriage
+door to hear the granddaughter recreate the journey with two mugs.
+
+Amritsar
+
+If you reach Amritsar, explore the platform or speak to the clerk.
+If you picked a middle stitch in July, talk to your sister here if she
+made the crossing. She’ll take your middle finger, remembering the
+patch. Choose the thumb to say goodnight to each of the others, or
+the little finger to make a promise.
+If you report a lead before finding both clues, you can revisit the
+unfinished entry on the Canada call. Tell her what you remember, then
+choose Rebuild the clerk’s page. Her notes reflect what you knew then.
+Continue remembers the clues you found. The clerk and register are fictional.
+
+Between the clerk and the bench, a tailor and his daughter are trying
+to reach Lahore. Help them mark the strip. Speak to them again when
+she has tied it around her wrist. She has a question for you. Later,
+ask the granddaughter who else was on the train. You can tell her about
+the family going the other way. Help her draw their journey and try
+two endings for her recording. Neither tells you where they arrived.
+
+While searching in Amritsar, pause and choose What I know. Turn
+between the places you remember. The words at the bottom are what
+you could tell the clerk. Reading them leaves the book untouched.
+
+At the bench, lift the blue shirt and examine the pocket. You can put it
+back to dry and come back later. The clerk will accept a partial report.
+
+If Grandfather made the crossing, stand with him by the carriage. You
+can ask him to stay put or ask for help looking for the boy.
+
+Finish the July shop errand. If Mother reaches Amritsar with you, find
+her on the platform and play a game on her drawing. On the Canada call,
+choose the train story, ask who else was there and help draw the lane.
+
+If Father brought Sunday’s bundle to Amritsar, open it before leaving.
+If the tea seller recognised the five stitches, you can ask Father to
+hold your sleeve or teach him the knock you shared at breakfast.
+You can also say “Let’s just open it.” If you leave the bundle tied,
+Father remembers your answer when you come back.
+On the call, ask who else was on the train. If you unpacked something,
+tell her about it first. If you shared a gesture, choose Father’s hands
+to revisit the knock
+or compare two memories of arriving, in Amritsar and Toronto.
+
+A call from Canada
+
+If you examined the lampman’s tea before boarding, follow the train
+story to Check the date on her map. Tell her what the ticket said,
+then tell her about the tea. You can keep it between the two of you
+or help her decide what she can say on her school recording.
+
+After packing on Sunday and crossing to Amritsar, choose Remember what
+stayed in Lahore on the train call. Pick one of the three things you
+left behind. Your granddaughter can make a sound in her own kitchen
+or record a question about it.
+
+After the final page, your granddaughter leaves a message. Choose Call
+her back to talk about the story you just finished, or Later to return
+to the cover. A call from Canada lets you revisit any completed route.
+If Father walked back to Lahore after the train left you behind, use four
+spoons to show your granddaughter where the parents and children were.
+She can leave them apart or bring them together on her kitchen table.
+When Father asks how to find your aunt in Amritsar, put the knot for
+The third door in his hand if you tied it. Choose that corner and show
+it to him, or close the cloth to say the directions aloud.
+If Father stayed in Lahore, choose Father stays in Lahore to follow
+the search for your aunt’s house. What you tied in the handkerchief
+changes how long it takes to find the door.
+You can annotate the postcard without changing what the child wrote.
+This fictional conversation can touch on enforced disappearance. You can
+stay with the station story or hang up at any time. No audio is recorded.
+
+On the train call, ask about the disappearance and stop the recording.
+Choose Look through the family album. The two prints are fictional.
+Captions last only for this call. You can leave either one blank.
+From the report reference, read about June and November 1984.
+Return to call keeps both caption choices.
+
+On another call, tell her about his mother and choose Ask his family
+first. Look at the space she left. Compare what she can write from a
+published report with what she wants to ask his sister in private.
+
+On either call, choose Show her how to write ghar and then Find two
+old envelopes. Compare the return addresses and choose what to copy.
+History of Punjab since 1966 lets you check the date and return.
+
+After recording the journey or the map, choose Check the Gurdaspur
+dates. When you tell her about a keepsake, you can read about three
+real families and their belongings. Ask where she was born to see what
+the Canadian census counted about Punjabi spoken at home.
+
+Use Return to call, Esc or the controller’s Start button to pick up
+where you left off. HISTORY.txt lists the sources for these pages.
+
+During the second take, select Show her how to write ghar. The notebook
+shows the same Punjabi sentence in Gurmukhi and Shahmukhi. Point to
+‘home’ and ‘we’ to see each word in both scripts. Ask who she meant,
+then choose who answers her little brother at the door.
+
+After missing the train in this version, tell her where you wrote the
+card. Go back to Wednesday to set her brother’s paper clock.
+If the family knew the new time but arrived late, tell her what you
+remember. Give the family four more minutes on paper and decide
+what to do about your sister’s shoe. The saved journey stays as it was.
+
+On 17 August, ask Father about the cities or the district. The
+questions, his answers and both sides of the card follow the Dialogue
+setting. You can switch scripts while writing. The message, its source
+and the date keep their places, including any lines you leave blank.
+
+Before handing the postcard to the lampman, turn back to Mother to
+read it again. You can change the source or date, leave a line blank,
+or send it as written. The address on the other side stays the same.
+
+If you asked Father about the boundary on 17 August and wrote the
+address, choose Look at the date and Explain what changed on Sunday.
+Your granddaughter can copy the address you remember and ask about
+the last line. Her copy leaves the original message alone.
+Use Read in on the message or address to compare scripts during the call.
+Your dialogue setting stays the same.
+
+Choose Tell her how you knew to read the second line together. If you
+ask her to add a note, she reads you a draft. Compare it with the card
+before deciding whether she can read it at school. You can still keep
+the conversation private.
+
+On the postcard call, follow ‘we’ to the night of 14 August. Help the
+granddaughter recreate a sound from that night in her kitchen. You can
+read the sound description, hear it again or stay with the words.
+The train call keeps its own first-night memory and tapping pattern.

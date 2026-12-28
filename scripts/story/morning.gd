@@ -30,11 +30,12 @@ const SEVEN := 7 * 60
 ## The light changes by itself up to this minute. See Season.LOOKS.
 const SUN_UP := 8 * 60 + 50.0
 const LEAVES := Train.LEAVES
+const CLEAR_LINE := LEAVES - 5
 
 ## How far a word carries that is not meant for the child alone, in metres.
 const CARRIES := {
 	"look_out": 32.0, "time": 34.0, "time_again": 34.0, "calls_child": 30.0, "hurry": 28.0, "found": 22.0, "stay_in": 16.0,
-	"no_room": 12.0, "waits_for_him": 16.0, "sets_out": 12.0, "hears_it_go": 12.0, "father_in": 6.0, "mother_in": 6.5, "grandfather_in": 6.5,
+	"no_room": 12.0, "waits_for_him": 16.0, "sets_out": 12.0, "ran_ahead": 16.0, "hears_it_go": 12.0, "father_in": 6.0, "mother_in": 6.5, "grandfather_in": 6.5,
 }
 const VOICE := 9.0
 const BELL := 260.0
@@ -279,7 +280,7 @@ func _on_minute(minute: int) -> void:
 		8 * 60 + 8:
 			story.sounds.play("hiss", train.global_position + Vector3(Train.FRONT - 1, 1, 0), 2.0, 90.0)
 			station.free_line(false)
-		8 * 60 + 35:
+		CLEAR_LINE:
 			story.sounds.play("handbell", Vector3(-8.6, 2.2, 49.0), 2.0, 170.0)
 			station.free_line(true)
 			_hear("handbell")
@@ -1358,6 +1359,8 @@ func _take_up(kept: Dictionary) -> bool:
 		home.works.connect(_on_work)
 		_open_the_ways()
 		return false
+	# Continue restores the signal without replaying the handbell or its dialogue.
+	station.free_line(clock.minute >= CLEAR_LINE and train.standing)
 	for id: Variant in kept.get("from_mother", []):
 		if id is String and id in ["meeting", "aunt_house"]:
 			from_mother.append(id)
@@ -1366,7 +1369,6 @@ func _take_up(kept: Dictionary) -> bool:
 			_said_once.append(id)
 	_asked_with = is_same(kept.get("asked_with"), true)
 	_jumped = is_same(kept.get("jumped"), true)
-	station.free_line(clock.minute >= 515)
 	from_keeper = is_same(kept.get("from_keeper"), true)
 	told_half = is_same(kept.get("told_half"), true)
 	has_shoes = is_same(kept.get("has_shoes"), true)

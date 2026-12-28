@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="description" content="Lahore, summer 1947. A child of eleven listens, remembers, and helps the family through one night.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0706">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Punjab, 1947">
+<style>
+html, body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: #0b0706;
+	color: #f2e8d1;
+	font-family: Georgia, "Times New Roman", serif;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+body { position: fixed; inset: 0; }
+#canvas { display: block; touch-action: none; }
+#canvas:focus { outline: none; }
+.over {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	background: #0b0706;
+	padding: 0 24px;
+}
+#front { transition: opacity 0.7s; overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
+#front > * { flex-shrink: 0; max-width: 100%; }
+#local { max-width: min(100%, 32em); text-align: left; line-height: 1.5; user-select: text; -webkit-user-select: text; }
+#local code { display: block; padding: 10px; background: #30231c; color: #ffe4ad; overflow-wrap: anywhere; }
+#local a { color: #ffe4ad; }
+#front.failed { padding-block: 16px; }
+#front.failed h2 { margin-bottom: 0; }
+#front.failed ~ #turn { display: none; }
+#front h1 { margin: 0; font-weight: 600; font-size: clamp(30px, 6.4vw, 68px); letter-spacing: 0.10em; color: #e3cfa3; }
+#front h2 { margin: 6px 0 34px; font-weight: 400; font-size: clamp(16px, 2.4vw, 26px); letter-spacing: 0.06em; }
+#track { width: min(340px, 62vw); height: 3px; background: #4a3a29; border-radius: 2px; overflow: hidden; }
+#bar { width: 0; height: 100%; background: #e3cfa3; }
+#words { min-height: 1.4em; margin-top: 14px; font-size: 15px; color: #bfae8c; max-width: 34em; line-height: 1.45; }
+button {
+	margin-top: 18px;
+	padding: 12px 22px;
+	font: inherit;
+	font-size: 17px;
+	color: #f2e8d1;
+	background: #3a2b1d;
+	border: 1px solid #b39669;
+	border-radius: 6px;
+}
+[hidden] { display: none !important; }
+#turn { display: none; font-size: 20px; line-height: 1.5; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+	#turn { display: flex; }
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="front" class="over">
+	<h1>PUNJAB, 1947</h1>
+	<h2>The Crossing</h2>
+	<div id="track"><div id="bar"></div></div>
+	<div id="words" role="status" aria-live="polite">Loading</div>
+	<div id="local" hidden>
+		<p>1. Extract the whole ZIP. Open a terminal in the folder containing <b>index.html</b>.</p>
+		<p>2. With Python 3 installed, run the command for your computer.</p>
+		Windows
+		<code>py -3 -m http.server 8080 --bind 127.0.0.1</code>
+		macOS or Linux
+		<code>python3 -m http.server 8080 --bind 127.0.0.1</code>
+		<p>3. Leave the terminal open and visit <a href="http://127.0.0.1:8080/">http://127.0.0.1:8080/</a>. Press Ctrl+C in the terminal when you finish.</p>
+	</div>
+	<button id="again" hidden>Load again</button>
+</div>
+<div id="turn" class="over">Please turn your phone<br>on its side.</div>
+<noscript><div class="over">This game needs JavaScript.</div></noscript>
+<script>
+// A telephone has more pixels than the eye can tell apart. Two for each of the page's own are enough,
+// and far less work.
+(function () {
+	const real = window.devicePixelRatio || 1;
+	if (real > 2) {
+		Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 2 });
+	}
+}());
+// A telephone goes dark when nobody touches it, even in the middle of the intro: here it stays lit until
+// ten minutes have passed without a touch. And nothing sounds on behind other pages.
+(function () {
+	const TEN_MINUTES = 600000;
+	const sounding = [];
+	const Sound = window.AudioContext;
+	if (Sound) {
+		window.AudioContext = class extends Sound {
+			constructor(...how) {
+				super(...how);
+				sounding.push(this);
+			}
+		};
+	}
+	let lamp = null;
+	let asked = false;
+	let timer = 0;
+	async function stayLit() {
+		clearTimeout(timer);
+		timer = setTimeout(() => { if (lamp) { lamp.release(); } }, TEN_MINUTES);
+		if (!navigator.wakeLock || document.hidden || asked || (lamp && !lamp.released)) {
+			return;
+		}
+		asked = true;
+		lamp = await navigator.wakeLock.request('screen').catch(() => null);
+		asked = false;
+	}
+	for (const kind of ['touchend', 'click', 'keydown']) {
+		window.addEventListener(kind, stayLit, { capture: true, passive: true });
+	}
+	document.addEventListener('visibilitychange', () => {
+		for (const one of sounding) {
+			if (document.hidden) {
+				one.suspend();
+			} else {
+				one.resume();
+			}
+		}
+		if (!document.hidden) {
+			stayLit();
+		}
+	});
+}());
+// The two large files lie on the server packed (tools/web_pack.gd) and are unpacked while they arrive.
+(function () {
+	const plain = window.fetch.bind(window);
+	const kinds = { wasm: 'application/wasm', pck: 'application/octet-stream' };
+	// Read just the signature, even when split across packets. Replay the
+	// original chunks so the engine can stream the rest without a second copy.
+	async function peek(stream, kind) {
+		const from = stream.getReader();
+		const chunks = [];
+		const bytes = [];
+		while (bytes.length < 4) {
+			const part = await from.read();
+			if (part.done) { throw new Error('Incomplete ' + kind + ' download.'); }
+			if (!part.value.length) { continue; }
+			chunks.push(part.value);
+			bytes.push(...part.value.subarray(0, 4 - bytes.length));
+		}
+		return { bytes, stream: new ReadableStream({
+			start: to => chunks.forEach(chunk => to.enqueue(chunk)),
+			pull: to => from.read().then(part => part.done ? to.close() : to.enqueue(part.value)),
+			cancel: reason => from.cancel(reason),
+		}) };
+	}
+	window.fetch = function (what, how) {
+		const match = typeof what === 'string' && what.match(/^(.*[.](wasm|pck))([?#].*)?$/);
+		if (!match) {
+			return plain(what, how);
+		}
+		const kind = kinds[match[2]];
+		return plain(match[1] + '.gz' + (match[3] || ''), how).then(async (got) => {
+			if (!got.ok || !got.body) {
+				throw new Error('Missing ' + match[2] + ' data (HTTP ' + got.status + '). Check that the entire ZIP was extracted.');
+			}
+			let head = await peek(got.body, match[2]);
+			// Servers may already have decompressed the file.
+			if (head.bytes[0] === 31 && head.bytes[1] === 139) {
+				head = await peek(head.stream.pipeThrough(new DecompressionStream('gzip')), match[2]);
+			}
+			const signature = match[2] === 'wasm' ? [0, 97, 115, 109] : [71, 68, 80, 67];
+			if (!signature.every((value, i) => head.bytes[i] === value)) {
+				head.stream.cancel().catch(() => {});
+				throw new Error('Expected game data at ' + match[1] + '.gz. Check the extracted files and serve the folder containing index.html.');
+			}
+			return new Response(head.stream, { status: 200, headers: { 'Content-Type': kind } });
+		});
+	};
+}());
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+(function () {
+	const config = $GODOT_CONFIG;
+	const front = document.getElementById('front');
+	const track = document.getElementById('track');
+	const bar = document.getElementById('bar');
+	const words = document.getElementById('words');
+	const again = document.getElementById('again');
+	let gone = false;
+	let slow;
+	let received = -1;
+	let expected = -1;
+	function waitForFrame() {
+		clearTimeout(slow);
+		slow = setTimeout(() => {
+			if (gone) { return; }
+			words.textContent = 'Still waiting for the game. You can keep waiting or try loading again.';
+			again.hidden = false;
+		}, 40000);
+	}
+
+	again.addEventListener('click', () => window.location.reload());
+
+	function trouble(text) {
+		gone = true;
+		clearTimeout(slow);
+		front.classList.add('failed');
+		front.hidden = false;
+		front.style.opacity = 1;
+		track.hidden = true;
+		words.textContent = text;
+		again.hidden = false;
+	}
+
+	// Called by the game as soon as there is something to see (scripts/main.gd).
+	window.gameIsReady = function () {
+		if (gone) {
+			return;
+		}
+		gone = true;
+		clearTimeout(slow);
+		again.hidden = true;
+		front.style.opacity = 0;
+		setTimeout(() => { front.hidden = again.hidden; }, 750);
+		document.getElementById('canvas').focus();
+	};
+
+	// Whoever serves the page may put a sign of their own into its lower right corner. How much of the
+	// window's width and height that takes, so that the game can keep clear of it (scripts/core/lettering.gd).
+	const ours = ['CANVAS', 'SCRIPT', 'NOSCRIPT'];
+	window.cornerTaken = function () {
+		let wide = 0;
+		let high = 0;
+		for (const one of document.body.children) {
+			const at = one.getBoundingClientRect();
+			if (ours.includes(one.tagName) || one.classList.contains('over') || at.width < 1 || at.height < 1) {
+				continue;
+			}
+			if (at.right > window.innerWidth * 0.9 && at.bottom > window.innerHeight * 0.9 && at.height < window.innerHeight * 0.5) {
+				wide = Math.max(wide, 1 - at.left / window.innerWidth);
+				high = Math.max(high, 1 - at.top / window.innerHeight);
+			}
+		}
+		return wide.toFixed(4) + ',' + high.toFixed(4);
+	};
+
+	document.getElementById('canvas').addEventListener('webglcontextlost', () => {
+		trouble('The browser has let go of the picture. The story is kept at the beginning of each part.');
+	});
+
+	if (window.location.protocol === 'file:') {
+		trouble('The game needs a local web server. These steps are also in PLAY.txt.');
+		document.getElementById('local').hidden = false;
+		again.hidden = true;
+		return;
+	}
+	if (typeof Engine === 'undefined') {
+		trouble('The game engine did not load. Check that index.js is beside index.html, then try again.');
+		return;
+	}
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (typeof DecompressionStream === 'undefined') {
+		missing.push('DecompressionStream');
+	}
+	if (missing.length > 0) {
+		const graphics = missing.some(item => /webgl/i.test(item));
+		trouble((graphics ? 'WebGL 2 is unavailable. Enable hardware acceleration and restart your browser, or try another device.' : 'Try a current browser with support for these features.') + ' Missing features: ' + missing.join(', '));
+		again.hidden = true;
+		return;
+	}
+	waitForFrame();
+	Promise.resolve().then(() => new Engine(config).startGame({
+		onProgress: (now, all) => {
+			if (gone || (now === received && all === expected)) { return; }
+			received = now;
+			expected = all;
+			waitForFrame();
+			again.hidden = true;
+			if (!(all > 0)) {
+				words.textContent = 'Loading';
+				bar.style.width = '0%';
+			} else {
+				const part = Math.min(now / all, 1);
+				bar.style.width = (part * 100).toFixed(1) + '%';
+				words.textContent = part < 1 ? 'Loading ' + Math.floor(part * 100) + ' %' : 'The house is waking up';
+			}
+		},
+	})).catch((error) => {
+		console.error(error);
+		trouble('The game could not be loaded. ' + (error && error.message ? error.message : ''));
+	});
+}());
+</script>
+</body>
+</html>

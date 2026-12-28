@@ -778,7 +778,7 @@ func from_save(data: Variant) -> bool:
 		p.be(one["doing"] != "gone")
 		doing[role] = one["doing"]
 		since[role] = _number(one.get("since"), clock.minute)
-	# Glances belong to the moment and are not kept.
+	# Everybody goes on from where they were.
 	_father_saw = null
 	_looks_back = false
 	_next_check = {"father": 1.65, "mother": 0.44}
@@ -795,7 +795,7 @@ func from_save(data: Variant) -> bool:
 		elif doing.mother == "carries":
 			people.mother.carry("folded_blanket", Vector3(0.0, 0.98, 0.25))
 		return true
-	# Older saves lack individual paths: everybody goes on from where they were.
+	# Older saves lack individual paths.
 	for role in ROLES:
 		if role != "sister" and not doing[role] in ["rises", "aboard", "stays"]:
 			_set_out(role, doing[role])

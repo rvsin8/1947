@@ -190,7 +190,10 @@ const SCENES := {
 		["narrator", "Blue comes out of the vat green. It turns blue only in the air. I looked at that for a long time."],
 	],
 	"engine": [
-		["driver", "That rod pulls. The other one only goes along with it."],
+		["driver", "That rod from the cylinder turns the middle wheel. See the one that joins all three?"],
+	],
+	"engine_quiet": [
+		["narrator", "A drop of oil hung from the rod on the middle wheel. I wanted to see it fall."],
 	],
 	"engine_end": [
 		["narrator", "I counted the spokes of all the wheels. When I looked round, other people were standing there."],

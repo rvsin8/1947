@@ -1300,6 +1300,34 @@
       "source": "Original fiction in Kiran’s story. See landmark_durgiana for the tank.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "broad_gauge_passenger",
+      "claim": "Plate 5 of the Indian locomotive standards report depicts a broad-gauge 4-6-0 passenger engine with a 4,000 gallon tender. The plate gives 5 ft 6 in gauge, 6 ft 2 in coupled wheels and a 26 in piston stroke.",
+      "date": "",
+      "used_in": [
+        "scripts/world/rail/steam_motion.gd",
+        "scripts/world/rail/station_shapes.gd",
+        "scripts/world/rail/boiler.gd"
+      ],
+      "to_check": "Check axle spacings against a high-resolution drawing. Check NWR roster, livery and route use separately. The engineering standard alone cannot establish the engine on a particular service.",
+      "source": "Engineering Standards Committee, Second report of the Locomotive Committee on standard locomotives for Indian railways, no. 26, February 1907, plate 5, standard 4-6-0 type engine with 4000 gallon tender. HathiTrust, Ohio State copy, https://babel.hathitrust.org/cgi/ssd?id=osu.32435015707664;seq=23;num=5",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "engine_eye",
+      "claim": "Kiran can lose herself in a bead of oil or hear an explanation of the rods. The train, specific linkage arrangement, colours, crew, operating times and passengers belong to this fictional journey.",
+      "date": "1947-08",
+      "used_in": [
+        "scripts/story/morning_text.gd",
+        "scripts/world/rail/train.gd",
+        "scripts/world/rail/station.gd"
+      ],
+      "to_check": "A railway historian should review the visual interpretation and the account of the running gear. No service number, exact engine or testimony is asserted.",
+      "source": "Original fiction. See broad_gauge_passenger for the dimensions used.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

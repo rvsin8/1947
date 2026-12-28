@@ -16,6 +16,7 @@ const Things := preload("res://scripts/world/detail/things.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Rail := preload("res://scripts/world/rail/station_shapes.gd")
+const Lahore := preload("res://scripts/world/rail/station.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const Journey := preload("res://scripts/story/journey.gd")
@@ -153,10 +154,11 @@ func _sidings(rail: bool) -> void:
 	var k := Craft.new(8183)
 	k.box("stone",Vector3(0,-0.08,11.22),Vector3(70,0.16,1.6))
 	k.box("brickwork",Vector3(0,-0.76,11.7),Vector3(70,1.22,0.5))
-	k.set_at(Craft.place(0,-1.2,14.3),func() -> void: Rail.track(k,-86,86))
-	k.set_at(Craft.place(0,-1.2,20.0),func() -> void: Rail.track(k,-80,80))
+	var ballast := Train.RAIL-Road.CITY_GRADE-Rail.TOP
+	k.set_at(Craft.place(0,ballast,14.3),func() -> void: Rail.track(k,-86,86))
+	k.set_at(Craft.place(0,ballast,20.0),func() -> void: Rail.track(k,-80,80))
 	for i in 4:
-		k.set_at(Craft.place(-26+10*i,-1.08,20.0),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
+		k.set_at(Craft.place(-26+10*i,ballast,20.0),func() -> void: Rail.wagon(k,9.25,[BLUE,FIRE,MOSS,Fronts.BARE][i]))
 	for x: float in [-15,-7,7,15]:
 		k.set_at(Craft.place(x,0,10.25),func() -> void: Rail.post(k,4.0))
 		Solid.post(self,Vector3(x,0,10.25),0.13,4)
@@ -178,6 +180,7 @@ func _sidings(rail: bool) -> void:
 		var engine := Train.new()
 		add_child(engine)
 		engine.build()
+		Lahore.passengers(engine)
 		receive(engine)
 
 

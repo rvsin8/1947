@@ -1,6 +1,7 @@
 extends RefCounted
 ## The tests themselves. Each group is one function; run_tests.gd calls them by name.
 
+const Railway := preload("res://tests/rail.gd")
 const East := preload("res://scripts/world/east.gd")
 const Footbridge := East.Footbridge
 const PrinterTable := preload("res://scripts/world/detail/printing_table.gd")
@@ -41,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -2081,6 +2082,18 @@ const PLATFORM := [Vector2(-8.6, 48), Vector2(-13.18, 49.4), Vector2(-13.18, 51.
 const BOARD := [Vector2(-13.18, 53.92)]
 
 
+func platform() -> void:
+	await Railway.platform(t)
+
+
+func watch_engine() -> void:
+	await Railway.watch(self)
+
+
+func linkage() -> void:
+	await Railway.linkage(t)
+
+
 func _train_start(kept := {}) -> Node:
 	if kept.is_empty():
 		await start_game()
@@ -2845,6 +2858,7 @@ func country_reload() -> void:
 	await _continue(data)
 	await plays.offer("naseem")
 	var j: Journey = main.story.journey
+	var aboard := Railway.manifest(t,main.story.passage.train)
 	t.check(main.player.vehicle!=null and j.road.time>=59 and j.road.time<62,"Continue stands at the carriage door in the same halt")
 	t.check(await robot.use("naseem"),"she can reach the woman in the doorway")
 	await plays.answer("called",53.0)
@@ -2860,6 +2874,7 @@ func country_reload() -> void:
 	t.check(is_instance_valid(main.story.passage._carry) and not main.story.passage._reachable(),"the corner has not returned to Naseem")
 	await robot.rest(3)
 	t.check(main.story.person("sister").get_parent()==main.story.passage.train,"a passenger returns on the train")
+	t.same(Railway.manifest(t,main.story.passage.train),aboard,"same places after a second load")
 	data = arrival("two")
 	data.beat = "passage"
 	data.journey.road = {"time":130.2,"where":[194.1,45.6,170,-12],"seen":["start"]}
@@ -4287,6 +4302,7 @@ func over_the_train() -> void:
 	t.near(robot.at().y,Footbridge.RISE,.02,"the wheels pass beneath me")
 	var first_train: Node = main.story.crossing.east.train
 	t.check(first_train!=null and main.story.journey.elapsed<Journey.TRAIN_MOVES,"I can see the train before it leaves")
+	Railway.manifest(t,first_train)
 	if not await plays.east_walk([Vector2(x,24.),Vector2(x,30.34)]):
 		return
 	if not await _return_above():

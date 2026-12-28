@@ -14,6 +14,7 @@ const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
 const Crowd := preload("res://scripts/world/rail/crowd.gd")
+const Boarding := preload("boarding.gd")
 const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
@@ -71,7 +72,7 @@ var aboard: Node3D
 var building := false
 
 var _unwanted := false
-var _in: Array[int] = []  # who has got in, by their number in BOARDING
+var boarding := Boarding.new()
 var _hands: Array = []  # [the hour hand, the minute hand] of every clock
 var _hidden: Array = []  # [the many of a kind, which one, where it stood]
 var _still: Array[Node3D] = []
@@ -100,6 +101,7 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
 	add_child(train)
 	train.build()
 	_fill_train()
+	boarding.fit(self)
 	await get_tree().process_frame
 	show_time(7 * 60)
 	building = false
@@ -445,7 +447,7 @@ func _build_line() -> void:
 	kit.hang(self, "Rails", 0.0, false)
 	var yard := _kit(1865)
 	for i in 6:
-		yard.set_at(Craft.place(-43.0 + i * 9.4, STREET + 0.02, 59.5), func() -> void:
+		yard.set_at(Craft.place(-43.0 + i * 9.4, STREET + 0.004, 59.5), func() -> void:
 			Shapes.wagon(yard, 8.3, [Color(0.13, 0.050, 0.034), Color(0.115, 0.105, 0.095), Color(0.15, 0.060, 0.035), Color(0.10, 0.098, 0.092)][i % 4]))
 	yard.set_at(Craft.place(34.6, STREET, 52.0), func() -> void: Shapes.signal_post(yard))
 	yard.hang(self, "Yard")
@@ -473,7 +475,7 @@ func _build_yard() -> void:
 			["sack", 14.6, 43.6, 0.0, {"tall": 0.62, "fat": 0.25, "n": 2.0}], ["sack", 15.2, 43.9, 0.0, {"tall": 0.58, "fat": 0.24, "n": 3.0}], ["sack", 15.9, 43.5, 0.0, {"tall": 0.6, "fat": 0.25, "n": 4.0}], ["sack", 15.3, 43.1, 0.0, {"tall": 0.55, "fat": 0.25, "n": 5.0}],
 			["trunk", -17.2, 50.0, 80.0, {}], ["bedroll", -17.0, 49.2, 100.0, {}], ["bundle", -16.4, 50.6, 0.0, {"size": 0.26, "cloth": "khes"}],
 			["trunk", -3.0, 50.8, 10.0, {}], ["bundle", -2.1, 50.9, 70.0, {"size": 0.24, "cloth": "madder"}], ["bedroll", -3.4, 50.0, 12.0, {}],
-			["trunk", 6.4, 50.6, 95.0, {}], ["bundle", 6.9, 49.6, 10.0, {"size": 0.28, "cloth": "indigo"}], ["trunk", -26.2, 50.7, 20.0, {}], ["bundle", -25.2, 50.9, 60.0, {"size": 0.25, "cloth": "turmeric"}],
+			["trunk", 6.4, 50.6, 95.0, {}], ["bundle", 6.9, 49.6, 10.0, {"size": 0.28, "cloth": "indigo"}], ["trunk", -26.2, 50.7, 20.0, {}], ["bundle", -25.405, 50.9, 60.0, {"size": 0.25, "cloth": "turmeric"}],
 			["bedroll", -26.6, 49.9, 40.0, {}]]:
 		var y := FLOOR if float(g[2]) > BACK else STREET + 0.02
 		_put(yard, g[0], Vector3(g[1], y, g[2]), g[3], g[4])
@@ -537,15 +539,15 @@ const DRIVER := 22
 const DRIVER_ABOUT: Array = [8 * 60 + 9, 8 * 60 + 34]
 ## Who gets in: number among those who wait, the minute, then carriage, place in it (x, z) and turn.
 const BOARDING: Array = [
-	[3, 8 * 60 + 11, 1, 0.0, -0.40, 20.0], [WOMAN, 8 * 60 + 12, 1, 3.15, -0.15, 75.0], [2, 8 * 60 + 12.5, 1, 2.45, 0.55, 150.0], [0, 8 * 60 + 14, 1, -2.4, -0.50, 160.0],
-	[12, 8 * 60 + 13, 2, 2.4, -0.40, 150.0], [15, 8 * 60 + 15, 2, 3.1, -0.80, 120.0], [13, 8 * 60 + 18, 2, 0.0, 0.40, 90.0], [14, 8 * 60 + 21, 2, -2.3, -0.50, 190.0],
-	[4, 8 * 60 + 16, 0, 5.4, -0.60, 200.0], [5, 8 * 60 + 17, 0, 2.3, 0.40, 90.0], [6, 8 * 60 + 22, 0, -0.2, -0.50, 170.0], [7, 8 * 60 + 27, 0, -2.6, 0.50, 160.0],
-	[11, 8 * 60 + 19, 0, -5.2, -0.40, 180.0], [9, 8 * 60 + 19.5, 0, -5.6, 0.20, 150.0], [8, 8 * 60 + 25, 0, 3.3, -0.60, 160.0], [10, 8 * 60 + 29, 2, 5.2, -0.60, 200.0],
+	[3, 8 * 60 + 11, 1, 0.0, -0.40, 20.0], [WOMAN, 8 * 60 + 12, 1, 3.15, -0.237, 75.0], [2, 8 * 60 + 12.5, 1, 2.45, 0.55, 150.0], [0, 8 * 60 + 14, 1, -2.4, -0.50, 160.0],
+	[12, 8 * 60 + 13, 2, 2.4, -0.237, 150.0], [15, 8 * 60 + 15, 2, 3.13, -0.237, 120.0], [13, 8 * 60 + 18, 2, 0.0, 0.40, 90.0], [14, 8 * 60 + 21, 2, -2.3, -0.50, 190.0],
+	[4, 8 * 60 + 16, 0, 5.4, -0.60, 200.0], [5, 8 * 60 + 17, 0, 2.3, 0.40, 90.0], [6, 8 * 60 + 22, 0, -0.2, -0.22, 170.0], [7, 8 * 60 + 27, 0, -2.6, 0.50, 160.0],
+	[11, 8 * 60 + 19, 0, -5.03, -0.33, 180.0], [9, 8 * 60 + 19.5, 0, -5.6, 0.20, 150.0], [8, 8 * 60 + 25, 0, 3.22, -0.251, 160.0], [10, 8 * 60 + 29, 2, 4.853, -0.453, 200.0],
 	[17, 8 * 60 + 24, 3, 2.2, 0.30, 120.0], [16, 8 * 60 + 26, 3, 3.0, -0.50, 170.0],
 ]
 ## Who already sits or stands in the train when it comes in: [figure, carriage, x, z, turn, dye].
 const TRAVELLERS: Array = [
-	["elder", 0, 1.57, 0.45, 90.0, EARTHY], ["elder", 0, -3.16, 1.00, 90.0, UNDYED], ["elder", 0, 3.16, 1.05, -90.0, GREYED], ["keeper", 0, -4.0, -0.7, 170.0, BLUISH],
+	["elder", 0, 1.57, 0.45, 90.0, EARTHY], ["elder", 0, -3.16, 1.00, 90.0, UNDYED], ["elder", 0, 3.16, 1.05, -90.0, GREYED], ["keeper", 0, -3.32, -0.245, 170.0, BLUISH],
 	["elder", 1, -3.16, 0.45, 90.0, GREENISH], ["elder", 1, -1.57, 1.00, -90.0, GREYED], ["aunt", 1, -5.6, 0.10, 120.0, GREENISH],
 	["elder", 2, 1.57, 1.00, 90.0, GREYED], ["elder", 2, -1.57, 0.45, -90.0, EARTHY], ["aunt", 2, -5.3, -0.6, 170.0, YELLOWISH],
 	["elder", 3, 3.16, 0.50, -90.0, UNDYED], ["reader", 3, -0.1, -0.6, 180.0, EARTHY], ["aunt", 3, 5.7, -0.5, 190.0, BLUISH],
@@ -558,53 +560,52 @@ func _build_people() -> void:
 		for p: Array in group[1]:
 			var y := FLOOR if float(p[2]) > BACK else (STREET + 0.02 if float(p[2]) < FRONT - 2.0 else STREET + 0.15 * (1.0 + floorf((float(p[2]) - FRONT + 2.10) / 0.35)))
 			who.append([p[0], Vector3(p[1], y, p[2]), p[3], p[4]])
-		waiting = Crowd.gather(self, group[0], who, 75.0)
+		waiting = Crowd.gather(self, group[0], who, 75.0,true,true)
 	Crowd.be(waiting, DRIVER, false)
 
 
 ## People for the train: those who came with it, and room for those who get in here.
 func _fill_train() -> void:
+	aboard = passengers(train,true)
+	for i in BOARDING.size():
+		Crowd.be(aboard, i, false)
+
+
+## A fresh arrival has exactly the same passengers as a continuous
+## ride from Lahore. Only the family can leave places empty.
+static func passengers(engine: Train, solid := false) -> Node3D:
 	var who: Array = []
 	for b: Array in BOARDING:
 		var one: Array = WAITING[b[0]]
 		who.append([one[0], _in_train(b[2], b[3], b[4]), b[5], one[4]])
 	for t: Array in TRAVELLERS:
 		who.append([t[0], _in_train(t[1], t[2], t[3]), t[4], t[5]])
-	aboard = Crowd.gather(train, "Aboard", who, 75.0)
-	for i in BOARDING.size():
-		Crowd.be(aboard, i, false)
+	return Crowd.gather(engine,"Aboard",who,75.,solid,true)
 
 
 static func _in_train(carriage: int, x: float, z: float) -> Vector3:
 	return Vector3(Train.middle(carriage) + x, TrainShapes.FLOOR, z)
 
 
-## Lets people get in, and the driver come and go, one after the other and only where `seen` says that
-## nobody is looking: they do not walk.
-func move_people(minute: float, seen: Callable) -> void:
-	for i in BOARDING.size():
-		var b: Array = BOARDING[i]
-		if minute < float(b[1]) or i in _in or not train.standing:
-			continue
-		var from: Vector3 = waiting.get_meta("each")[b[0]]["at"]
-		if seen.call(from) or seen.call(train.position + _in_train(b[2], b[3], b[4])):
-			continue
-		_in.append(i)
-		Crowd.be(waiting, b[0], false)
-		Crowd.be(aboard, i, true)
-	var about: bool = minute >= DRIVER_ABOUT[0] and minute < DRIVER_ABOUT[1]
-	if about != Crowd.is_here(waiting, DRIVER) and not seen.call(waiting.get_meta("each")[DRIVER]["at"]):
-		Crowd.be(waiting, DRIVER, about)
+## The same walk is reconstructed at any time, even in full view.
+func move_people(minute: float, child: Vector3) -> void:
+	boarding.move(self,minute,child)
+
+
+func driver_here() -> bool:
+	return Crowd.is_here(waiting,DRIVER)
 
 
 ## Nobody in the family's carriage stands in the way once it moves.
 func let_go() -> void:
+	# Also used when a save is opened after the train has left.
+	move_people(Train.LEAVES,Vector3.INF)
 	for one: Dictionary in aboard.get_meta("each"):
 		(one["post"] as StaticBody3D).collision_layer = 0
 
 
 func has_boarded(who: int) -> bool:
-	return not Crowd.is_here(waiting, who) and who != DRIVER
+	return boarding.aboard(who)
 
 
 # ---------------------------------------------------------------- what stops feet

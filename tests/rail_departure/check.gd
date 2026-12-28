@@ -85,9 +85,10 @@ func _run() -> void:
 		if out != "":
 			DirAccess.make_dir_recursive_absolute(out.path_join(route))
 		await _trip()
-		_restored()
 		m = null
+		# The next chapter keeps the same station while the child is aboard.
 		await trip.end_game()
+		_restored()
 		for words in complaints.take():
 			check(false, "engine: " + words)
 		print("ROUTE ", route, "  passed=", passed - passed_before, "  failed=", failed.size() - failed_before)
@@ -213,7 +214,7 @@ func _trip() -> void:
 		check(not m.home.child_aboard(), "the child remains on the platform")
 	if resume == "auto":
 		await _wait_until(510.25)
-		if not await _continue_from(510.0):
+		if not await _continue_from(510.25):
 			return
 		if riding:
 			await _watch_question(513.0)
@@ -296,8 +297,7 @@ func _trip() -> void:
 	check(not m.train.standing and m.train.gone > 0.0, "the train moves")
 	_bounds(false)
 	check(marked == [488, 515, 519, 520], "crossed each cue exactly once: " + str(marked))
-	for role: String in ["mother", "father", "grandfather", "sister"]:
-		same(game.story.person(role).get_parent() == m.train, role in m.home.travelling, "only travellers ride the train: " + role)
+	_check_passengers()
 	print("PEOPLE ", m.home.doing, " on train ", m.home.travelling)
 	if spot == "jump":
 		await _jump()
@@ -309,9 +309,11 @@ func _trip() -> void:
 		if game.story.beat == "train" and is_instance_valid(m):
 			_capture("16-moving-%03d" % roundi(t * 10))
 			if not m._over:
-				# All samples are before the speed limit. An independent check
-				# guards against changing the acceleration or the minute length.
+				# From the carriage the bend stretches the last part of the
+				# conversation. On the platform the timetable runs unchanged.
 				var seconds: float = (m.clock.minute - 520.0) * 8.0
+				if riding and seconds > 16.0:
+					seconds = 24.0 - 8.0 * exp((16.0 - seconds) / 8.0)
 				var distance := 0.135 * seconds * seconds
 				near(m.train.gone, distance, 0.001, "train displacement at %.1f seconds" % t)
 				near(r.at().x - at_rest.x, distance if riding else 0.0, 0.25, "child stays with the carriage or platform")
@@ -321,7 +323,6 @@ func _trip() -> void:
 	if filming:
 		rolling = false
 		process_frame.disconnect(_frame)
-		root.disable_3d = true
 	print("END ", scenario, " ", game.story.beat, " ", r.at(), " at step ", r._steps)
 	await _finish()
 
@@ -373,16 +374,25 @@ func _watch_question(until: float) -> void:
 		await trip.plays.answer("nobody")
 
 
-## Go out by the pause menu. The earlier trip uses the game's own strike
-## save, the late trip uses the explicit test save made by _save_take().
+## The regular save runs every quiet minute. Pausing writes a fresh
+## checkpoint, which is the one Continue will actually read.
 func _continue_from(at: float) -> bool:
-	var data: Dictionary = Save.read().get("hour", {})
-	if not check(data.has("minute"), "a morning to continue"):
+	var before: Dictionary = Save.read().get("hour", {})
+	if not check(before.has("minute"), "a morning to continue"):
 		return false
-	if not near(data.minute, at, 0.02, "minute in the checkpoint"):
+	if resume == "auto":
+		var age: float = m.clock.minute - before.minute
+		check(age >= -0.001 and age <= 1.0, "the automatic save is at most one minute old")
+	if not near(m.clock.minute, at, 0.025, "the intended moment to pause"):
 		return false
 	await r.tap(KEY_ESCAPE)
 	await r.rest(0.24)
+	var data: Dictionary = Save.read().get("hour", {})
+	if not check(paused and data.has("minute"), "the pause menu wrote a checkpoint"):
+		return false
+	if not near(data.minute, m.clock.minute, 0.001, "the checkpoint keeps the exact paused minute"):
+		return false
+	same(data.get("asked_with"), scenario == "alone", "the conversation is saved on the right side of the step")
 	await r.tap(KEY_DOWN)
 	await r.tap(KEY_DOWN)
 	await r.tap(KEY_ENTER)
@@ -460,6 +470,7 @@ func _with_family() -> void:
 	await _wait_until(518.42)
 	_save_take()
 	await _wait_until(520.21)
+	_check_passengers()
 	print("FAMILY ", scenario, " ", m.clock.minute, " ", m.home.doing, " ", m.home.travelling, " ", r.at())
 	if not same(m.how, scenario, "the minute fixed the outcome"):
 		return
@@ -468,29 +479,37 @@ func _with_family() -> void:
 	await _finish()
 
 
-func _finish() -> void:
+func _check_passengers() -> void:
 	for role: String in ["mother", "sister", "father", "grandfather"]:
 		var aboard: bool = role in RIDERS[scenario]
 		same(role in m.home.travelling, aboard, role + " counted correctly")
 		same(game.story.person(role).get_parent() == m.train, aboard, role + " is on only one side")
+
+
+func _finish() -> void:
 	if scenario == "missed":
 		await _august()
 		return
-	if not await r.until(func() -> bool: return game.story.reading(), 690.0, "the last pages of this morning"):
+	if not await trip.plays.beat("passage", 680.0):
 		return
-	await r.rest(1.25)
-	var pages: Node = game.story._ending.open_pages
-	same(pages.words.title, Words.ENDS[scenario].title, "the morning's last page")
-	check(scenario in Save.read().mornings, "the book remembers this outcome")
-	print("CHAPTER ", scenario, " into ", pages.words.title)
-	_capture("17-ending")
-	for i in 5:
-		if not is_instance_valid(pages):
-			break
-		same(pages.page, i, "turn page " + str(i))
-		await r.tap(KEY_SPACE)
-		await r.rest(1.46)
-	await r.until(func() -> bool: return game.cover != null, 8.0, "the cover after the last page")
+	if not await r.until(func() -> bool: return game.story.passage.live, 45.0, "the journey out of Lahore"):
+		return
+	var journey: RefCounted = game.story.journey
+	var riding := scenario not in ["two", "found"]
+	same(journey.route, scenario, "the journey remembers who left")
+	same(journey.by_rail(), riding, "the child continues by train or by road")
+	same(game.story.passage.shared, riding, "only riders keep the departing train")
+	check(not journey.train_notes.is_empty(), "the family carries memories from the station")
+	var saved := Save.read()
+	same(saved.get("beat"), "passage", "the journey is checkpointed")
+	check(scenario in saved.get("mornings", []), "the book remembers this outcome")
+	var record: Dictionary = saved.get("journey", {})
+	same(record.get("route"), scenario, "the route survives in the checkpoint")
+	same(record.get("train_notes"), journey.train_notes, "the checkpoint keeps the same memories")
+	print("CHAPTER ", scenario, " into ", "the line east" if riding else "the cart road")
+	# Keep the picture live across the handover for the 25-second departure take.
+	await r.rest(4.0 if filming else 2.0)
+	_capture("17-passage")
 
 
 func _august() -> void:

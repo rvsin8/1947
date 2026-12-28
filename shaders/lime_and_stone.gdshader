@@ -20,7 +20,7 @@ void fragment(){
 	vec2 p = n.y>.67 ? local.xz : (n.x>n.z ? local.zy : local.xy);
 	vec3 lime = as_light(texture(plaster,p*.47).rgb);
 	vec3 m = texture(weather,p*.136).rgb;
-	vec3 c = pow(COLOR.rgb,vec3(1.9))*(.86+.19*m.r+.16*m.g);
+	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.9))*(.86+.19*m.r+.16*m.g);
 	c *= mix(vec3(.9),min(lime*1.63,vec3(1.3)),.31);
 	float ff = 1.-smoothstep(.033,.155,max(fwidth(p.x),fwidth(p.y)));
 	if (n.y>.84 && local.y<.02) {

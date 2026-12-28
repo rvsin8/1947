@@ -16,6 +16,8 @@ void vertex() {
 	at = VERTEX;
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec4 screen = texture(lattice_tex, UV / tile);
 	vec2 texel = UV / tile * vec2(textureSize(lattice_tex, 0));
@@ -28,4 +30,5 @@ void fragment() {
 	ALPHA_TEXTURE_COORDINATE = texel;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.15;
+	LANE_LIGHT;
 }

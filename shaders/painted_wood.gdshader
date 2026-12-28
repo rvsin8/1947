@@ -34,6 +34,8 @@ float bare(vec2 uv, float grain) {
 	return smoothstep(limit - 0.018, limit + 0.018, loose);
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 wood = as_light(texture(wood_tex, UV / WOOD_TILE).rgb);
 	float grain = dot(wood, vec3(0.45, 0.4, 0.15)) * 2.2;
@@ -51,4 +53,5 @@ void fragment() {
 	NORMAL_MAP_DEPTH = mix(0.45, 1.0, gone);
 	ROUGHNESS = mix(0.58, 0.92, gone);
 	SPECULAR = mix(0.28, 0.12, gone);
+	LANE_LIGHT_ON_RELIEF;
 }

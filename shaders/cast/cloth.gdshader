@@ -25,6 +25,8 @@ void vertex() {
 	VERTEX.z += loose * (breath.y + 0.0060 * breath.w * sin(t * 0.83 + VERTEX.y * 4.0 + VERTEX.x * 6.0));
 }
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	if (folded) {
 		vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
@@ -55,4 +57,5 @@ void fragment() {
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.12;
 	BACKLIGHT = c * thin * COLOR.g;
+	LANE_LIGHT_ON_RELIEF;
 }

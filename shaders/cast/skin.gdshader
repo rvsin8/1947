@@ -11,14 +11,18 @@ uniform bool limb = false;
 uniform float relief : hint_range(0.0, 3.0) = 1.0;
 uniform float warmth : hint_range(0.0, 1.0) = 0.5;
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec3 c;
 	float open;
 	float thin = 0.0;
 	if (limb) {
-		// OpenGL adds up its light in the colours of the screen (folk.gdshader does the same).
-		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
-		open = COLOR.a;
+		// OpenGL adds up its light in the colours of the screen (folk.gdshader does the same). Along an outline the
+		// samples of one point lie beyond the triangle, and there a colour can come out below nought, whose
+		// power is no number at all: the skin's soft light made black squares of such points.
+		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+		open = clamp(COLOR.a, 0.0, 1.0);
 		ROUGHNESS = 0.62;
 		NORMAL_MAP = texture(grain_tex, UV).xyz;
 		NORMAL_MAP_DEPTH = 0.16 * relief;
@@ -26,7 +30,7 @@ void fragment() {
 	} else {
 		c = texture(albedo_tex, UV).rgb;
 		c = mix(vec3(0.045, 0.010, 0.008), c, smoothstep(0.15, 0.75, COLOR.r));
-		open = COLOR.g;
+		open = clamp(COLOR.g, 0.0, 1.0);
 		vec3 orm = texture(rough_tex, UV).rgb;
 		ROUGHNESS = orm.g;
 		thin = orm.b;
@@ -40,4 +44,5 @@ void fragment() {
 	SPECULAR = 0.40;
 	SSS_STRENGTH = 0.55 * warmth + 0.35 * thin;
 	BACKLIGHT = vec3(0.42, 0.10, 0.045) * (0.18 + 0.82 * thin) * warmth * open;
+	LANE_LIGHT_ON_RELIEF;
 }

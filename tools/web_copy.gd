@@ -9,6 +9,9 @@ const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 
 const LEFT_OUT: Array[String] = [".git", ".godot", ".github", ".vscode", "build", "docs", "tests", "tools", "archive", "festival", "chapters"]
+## The browser's renderer has no use for the light in the lanes (shaders/lane_light.gdshaderinc), and keeps the
+## older figures (see _build_world() in main.gd).
+const NOT_FOR_BROWSERS: Array[String] = ["res://assets/light", "res://assets/cast", "res://scripts/cast", "res://shaders/cast", "res://scenes/cast_preview.tscn"]
 ## Not pictures but numbers (depth, movement, chance): the smallest change would tear what they shape.
 const EXACT: Array[String] = ["*/depth*.png", "*/motion.png", "*_map.png", "*_drift.png", "*/noise.png"]
 ## The longest side a picture may have, and how closely it keeps to the original (0..1). The first line
@@ -55,12 +58,14 @@ func _initialize() -> void:
 func _copy(from: String, to: String) -> void:
 	DirAccess.make_dir_recursive_absolute(to)
 	for file in DirAccess.get_files_at(from):
+		if from.path_join(file) in NOT_FOR_BROWSERS:
+			continue
 		var bytes := FileAccess.get_file_as_bytes(from.path_join(file))
 		if file.ends_with(".import"):
 			bytes = _lighter(from.path_join(file).trim_prefix("res://"), bytes.get_string_from_utf8()).to_utf8_buffer()
 		_write(to.path_join(file), bytes)
 	for folder in DirAccess.get_directories_at(from):
-		if not (from == "res://" and folder in LEFT_OUT):
+		if not (from == "res://" and folder in LEFT_OUT) and not from.path_join(folder) in NOT_FOR_BROWSERS:
 			_copy(from.path_join(folder), to.path_join(folder))
 
 

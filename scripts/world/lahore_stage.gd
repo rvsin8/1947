@@ -15,6 +15,7 @@ const Season := preload("res://scripts/world/season.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
 const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
+const OldCity := preload("res://scripts/world/old_city/old_city.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const DomeShader: Shader = preload("res://shaders/haze_dome.gdshader")
@@ -111,6 +112,7 @@ func build() -> void:
 func tasks() -> Array[Callable]:
 	var work: Array[Callable] = [_build_light,_build_sky,_build_courtyard,_build_lane,_build_streets,_build_solids,_weather]
 	work.append_array(Dress.new().tasks(self))
+	work.append_array(OldCity.new().tasks(self))
 	work.append(_finish)
 	return work
 
@@ -210,6 +212,10 @@ func _process(delta: float) -> void:
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"
+	if season.lanes != null:
+		var eyes := get_viewport().get_camera_3d()
+		if eyes != null:
+			season.lanes.look_from(eyes.global_position)
 	if radio_light != null:
 		radio_light.visible = everyday.is_visible_in_tree()
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)

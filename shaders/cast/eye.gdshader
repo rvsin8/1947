@@ -5,6 +5,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 uniform float age : hint_range(0.0, 1.0) = 0.0;
 
+#include "res://shaders/lane_light.gdshaderinc"
+
 void fragment() {
 	vec2 q = UV - vec2(0.5);
 	float r = length(q) * 2.0 * 1.75;
@@ -23,4 +25,5 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.55;
 	ROUGHNESS = mix(0.09, 0.22, smoothstep(0.44, 0.60, r));
 	SPECULAR = 0.55 * mix(0.45, 1.0, shade);
+	LANE_LIGHT;
 }

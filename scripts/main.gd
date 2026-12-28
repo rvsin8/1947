@@ -183,6 +183,10 @@ func _build_world() -> void:
 	intro.finished.connect(func() -> void: _play("radio"))
 	_playing(intro, "IntroDirector")
 	intro.prepare()
+	# The new figures have never been tried in a browser and would take it past what it can draw at one go
+	# (`world` in tests/checks.gd). OpenGL keeps the figures it was tested with.
+	if not Settings.on_opengl():
+		add_child(load("res://scripts/cast/company.gd").new())
 
 
 ## Adds something that stands still while the game is paused.

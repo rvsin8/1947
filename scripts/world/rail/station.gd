@@ -11,6 +11,7 @@ const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Things := preload("res://scripts/world/detail/things.gd")
 const Gather := preload("res://scripts/world/gather.gd")
+const Keepings := preload("res://scripts/world/detail/keepings.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Slate := preload("res://scripts/world/rail/slate.gd")
 const Shapes := preload("res://scripts/world/rail/station_shapes.gd")
@@ -20,6 +21,7 @@ const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const Train := preload("res://scripts/world/rail/train.gd")
 const TrainShapes := preload("res://scripts/world/rail/train_shapes.gd")
 const Ways := preload("res://scripts/world/ways.gd")
+const OldCityRoad := preload("res://scripts/world/old_city/rail_approach.gd")
 
 const STREET := -0.12
 const FLOOR := 0.78  ## Of the hall and the platform.
@@ -67,7 +69,11 @@ const WALLS: Array = [
 	[12.0, 45.9, 20.0, 45.9, 1.9], [20.0, 45.9, 27.9, 45.9, 1.9],
 	[-52.0, 64.0, -26.0, 64.0, 2.9], [-26.0, 64.0, 0.0, 64.0, 2.7], [0.0, 64.0, 26.0, 64.0, 2.9], [26.0, 64.0, 52.0, 64.0, 2.6],
 	[-27.2, 45.8, -46.0, 45.8, 2.4],
+	# Either side of the small square outside the south gate, where one could look, and walk, between the houses.
+	[-8.35, 9.75, -10.75, 9.75, 2.7], [5.2, 9.65, 8.1, 9.65, 2.6],
 ]
+## The houses of the streets (STREETS in lahore_stage.gd) that the child can come up to on the way to the station.
+const NEARBY := Rect2(-18.0, -12.0, 44.0, 42.0)
 
 var byway: Byway
 var train: Train
@@ -94,10 +100,12 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
 		byway = Byway.new()
 		add_child(byway)
 	_make_room(stage)
-	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, _build_people]:
+	for part: Callable in [_build_road, _build_ground, _build_front, _build_hall, _build_platform, _build_line, _build_yard, OldCityRoad.dress.bind(self), _build_people]:
 		part.call()
 		await get_tree().process_frame
 	_build_solids()
+	_harden_streets(stage)
+	Keepings.on_the_platform(self)
 	if byway:
 		byway.begin()
 		await get_tree().process_frame
@@ -750,6 +758,14 @@ func _build_solids() -> void:
 	for b: Array in [[-19.6, 46.75], [-15.0, 46.75], [6.4, 46.75], [16.8, 47.4], [-5.2, 46.72]]:
 		_edge(Vector3(b[0], FLOOR + 0.4, b[1]), Vector3(2.1, 0.8, 0.6))
 	_edge(Vector3(-30.6, FLOOR + 1.0, 49.3), Vector3(0.3, 2.0, 2.6))
+
+
+## On other days nobody gets near them, so the stage puts them up without anything to walk into.
+func _harden_streets(stage: Node3D) -> void:
+	for h: Array in stage.STREETS:
+		if NEARBY.has_point(Vector2(h[1], h[2])):
+			var size: Vector3 = stage.HOUSES[h[0]]["size"]
+			Solid.masonry(self, Vector3(h[1], STREET + size.y * 0.5, h[2]), size, deg_to_rad(h[3] * 90.0 + h[4]))
 
 
 func _edge(at: Vector3, size: Vector3) -> StaticBody3D:

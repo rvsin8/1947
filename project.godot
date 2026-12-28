@@ -46,3 +46,59 @@ lost_darks={
 "type": "float",
 "value": 0.0
 }
+lane_sky_mean={
+"type": "sampler3D",
+"value": ""
+}
+lane_sky_way={
+"type": "sampler3D",
+"value": ""
+}
+lane_sun_a_mean={
+"type": "sampler3D",
+"value": ""
+}
+lane_sun_a_way={
+"type": "sampler3D",
+"value": ""
+}
+lane_sun_b_mean={
+"type": "sampler3D",
+"value": ""
+}
+lane_sun_b_way={
+"type": "sampler3D",
+"value": ""
+}
+lane_tops={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_fill_even={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_fill_up={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_fill_curve={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_sun_a={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_sun_b={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+lane_gain={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+lane_force={
+"type": "float",
+"value": 0.0
+}

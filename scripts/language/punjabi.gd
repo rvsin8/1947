@@ -1434,4 +1434,15 @@ const LINES := {
 	"I think I did. Check again.": ["ਮੈਨੂੰ ਲੱਗਦਾ ਏ ਵਧ ਗਿਆ। ਫੇਰ ਮਿਣ।", "مینوں لگّدا اے ودھ گیا۔ فیر مِن۔", "Mainu laggda ae vadh gaya. Fer min."],
 	"I spoke to six sparrows. They all wanted to know where we keep the crumbs.": ["ਮੈਂ ਛੇ ਚਿੜੀਆਂ ਨਾਲ ਗੱਲ ਕੀਤੀ ਸੀ। ਸਾਰੀਆਂ ਪੁੱਛਦੀਆਂ ਸਨ, ਤੁਸੀਂ ਭੋਰੇ ਕਿੱਥੇ ਰੱਖਦੇ ਓ?", "میں چھے چڑیاں نال گلّ کیتی سی۔ ساریاں پُچھدیاں سن، تُسیں بھورے کِتھے رکھدے او؟", "Main chhe chiriyaan naal gall keeti si. Saariyaan puchhdiyaan san, tusin bhore kithe rakhde o?"],
 	"I told them to come for breakfast.": ["ਮੈਂ ਆਖਿਆ ਸਵੇਰੇ ਰੋਟੀ ਖਾਣ ਆ ਜਾਇਓ।", "میں آکھیا سویرے روٹی کھان آ جائیو۔", "Main aakhia savere roti khaan aa jaaio."],
+
+	# The mouse under the mill
+	"There! You woke him up.": ["ਲੈ, ਤੂੰ ਉਹਨੂੰ ਜਗਾ ਦਿੱਤਾ!", "لَے، تُوں اوہنوں جگا دِتّا!", "Lai, tu ohnu jagaa ditta!"],
+	"Who was asleep?": ["ਸੁੱਤਾ ਕੌਣ ਸੀ?", "سُتّا کَون سی؟", "Sutta kaun si?"],
+	"The mouse under the mill.": ["ਚੱਕੀ ਥੱਲੇ ਜਿਹੜਾ ਚੂਹਾ ਏ।", "چکّی تھلّے جہڑا چُوہا اے۔", "Chakki thalle jehra chooha ae."],
+	"He only squeaks in one place.": ["ਉਹ ਇੱਕੋ ਥਾਂ ਚੀਂ ਕਰਦਾ ਏ।", "اوہ اِکّو تھاں چیں کردا اے۔", "Oh ikko thaan cheen karda ae."],
+	"That's where his bed is.": ["ਉੱਥੇ ਈ ਤਾਂ ਉਹਦੀ ਮੰਜੀ ਏ।", "اُتّھے ای تاں اوہدی منجی اے۔", "Otthe ee taan ohdi manji ae."],
+	"He can mind the house till we get back.": ["ਜਦ ਤਾਈਂ ਅਸੀਂ ਮੁੜਦੇ ਆਂ, ਘਰ ਉਹ ਸਾਂਭ ਲਊ।", "جد تائیں اسیں مُڑدے آں، گھر اوہ سانبھ لَؤ۔", "Jad taain asi murde aan, ghar oh saambh lau."],
+	"Once more, Billo.": ["ਇੱਕ ਵਾਰੀ ਹੋਰ, ਬਿੱਲੋ।", "اِک واری ہور، بلّو۔", "Ikk vaari hor, Billo."],
+	"I saw your mouth move.": ["ਮੈਂ ਤੇਰੇ ਬੁੱਲ੍ਹ ਹਿੱਲਦੇ ਵੇਖ ਲਏ।", "میں تیرے بُلّھ ہلّدے ویکھ لَئے۔", "Main tere bullh hilde vekh lae."],
+	"You were supposed to watch the stone.": ["ਤੂੰ ਤਾਂ ਚੱਕੀ ਦਾ ਪੁੜ ਵੇਖਣਾ ਸੀ।", "تُوں تاں چکّی دا پُڑ ویکھنا سی۔", "Tu taan chakki da purh vekhna si."],
 }

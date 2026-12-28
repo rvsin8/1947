@@ -1,6 +1,7 @@
 extends Node3D
 ## Two sisters' make-believe tea stall. The order of service matters. The first
 ## customer pays with a promise, and the youngest insists on keeping the account.
+const Mill := preload("res://scripts/story/mill.gd")
 const ShopTray := preload("res://scripts/world/detail/shop_tray.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
@@ -132,9 +133,11 @@ func play(s: Node) -> void:
 		cups.append(cup)
 	if d.tea.is_empty():
 		s.hud.aim("My sister wants me to play shop. She’s sitting by the radio.")
+		Mill.new().offer(s,s.stage.mill)
 		s.add_spot("shop_game", "play shop with my sister", s.person("sister"), func() -> void: _served = "sister").reaching(2.4)
 		await s.until(func() -> bool: return _served != "")
 		s.drop_spot("shop_game")
+		s.drop_spot("mill")
 		await s.say(OPEN)
 		s.look_ahead()
 	while d.tea.size() < 3:

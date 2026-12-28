@@ -101,15 +101,34 @@ static func plate(kit: Craft, r: float, stuff := "brassware", color := Color.WHI
 
 
 ## Two round millstones, one turning on the other, with flour round them and a peg to turn it by.
-static func quern(kit: Craft) -> void:
-	kit.turned("parapet", Transform3D.IDENTITY, [[0.0, 0.04], [0.25, 0.04], [0.262, 0.085], [0.295, 0.085], [0.315, 0.05], [0.33, 0.0]], 26, Color(0.95, 0.92, 0.88))
+static func quern(kit: Craft, runner: Craft = null) -> void:
+	kit.turned("parapet", Transform3D.IDENTITY, [[.33,0],[.315,.05],[.299,.082],[.283,.088],[.266,.083],[.25,.04],[0.,.04]], 36, Color(.83,.76,.68))
 	kit.turned("stone", Craft.place(0, 0.05, 0), [[0.215, 0.0], [0.218, 0.075], [0.205, 0.088], [0.0, 0.090]], 26, Color(0.40, 0.40, 0.41))
-	kit.turned("stone", Craft.place(0, 0.146, 0, Vector3(0.8, 0, 0.5)), [[0.0, 0.0], [0.205, 0.0], [0.213, 0.012], [0.208, 0.068], [0.190, 0.080], [0.05, 0.086], [0.034, 0.075], [0.030, 0.02], [0.0, 0.02]], 26, Color(0.47, 0.46, 0.45))
-	kit.pole("timber", [Vector3(0.155, 0.20, 0.03), Vector3(0.158, 0.36, 0.03)], [0.015, 0.017], 9)
-	for i in 40:
-		var turn := kit.rng.randf() * TAU
-		var r := kit.rng.randf_range(0.225, 0.262)
-		kit.lump("heap", Vector3(cos(turn) * r, 0.052, sin(turn) * r), Vector3(0.05, 0.014, 0.05), Color(1.25, 1.05, 0.72), 6)
+	# A working quern needs its top stone and peg on one movable axis.
+	if runner == null:
+		runner = kit
+	runner.turned("stone", Craft.place(0, 0.146, 0, Vector3(0.8, 0, 0.5)), [[0.0, 0.0], [0.205, 0.0], [0.213, 0.012], [0.208, 0.068], [0.190, 0.080], [0.05, 0.086], [0.034, 0.075], [0.030, 0.02], [0.0, 0.02]], 26, Color(0.47, 0.46, 0.45))
+	runner.pole("timber", [Vector3(0.155, 0.20, 0.03), Vector3(0.158, 0.36, 0.03)], [0.015, 0.017], 9)
+	if runner == kit:
+		meal(kit)
+
+
+## A bank of flour between the rim and the lower stone. The crest is
+## uneven, and steepest where it has fallen in the same place twice.
+static func meal(kit: Craft) -> void:
+	var lines := []
+	for j in 7:
+		var line := []
+		var across := float(j)/6.
+		for i in 75:
+			var a := TAU*(i%74)/74.
+			var top := .53+.24*sin(3.*a)+.13*sin(7.*a+.3)+.14*sin(16.*a)
+			var r := lerpf(.255+.004*sin(8.*a),.212,across)
+			var y := .038+(.029+.02*top)*sin(across*PI*.641)
+			y += .0025*sin(26.*a+j*1.07)*smoothstep(.0,.31,across)
+			line.append(Vector3(cos(a)*r,y,sin(a)*r))
+		lines.append(line)
+	kit.sheet("heap",lines,Color(.69,.58,.427))
 
 
 # ---------------------------------------------------------------- baskets, brooms, trays

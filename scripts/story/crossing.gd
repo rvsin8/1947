@@ -1,6 +1,7 @@
 extends Node
 ## The eastward leg. The volunteer's board and the copy carried away by
 ## the runner are different objects. Kiran can change one after losing the other.
+const Mill := preload("res://scripts/story/mill.gd")
 const Returned := preload("res://scripts/ui/returned_card.gd")
 const Bridges := preload("res://scripts/story/which_bridge.gd")
 const Slip := preload("res://scripts/world/detail/in_the_fold.gd")
@@ -1030,6 +1031,7 @@ func _october() -> void:
 ## Optional work before the account is opened. Every length of thread
 ## stays where it went in, including a single stitch on a quiet route.
 func _offer_cloth() -> void:
+	Mill.new().offer(story,east.mill)
 	var prompt := "sew with Masi" if j.hem.is_empty() else ("look at my stitches" if j.hem.length()==4 else "pick up the needle")
 	_spot("needle",prompt,story.voices.aunty,1.96)
 	_spot("hem",prompt,east.sampler,1.82)

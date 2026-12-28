@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
 const Approach := preload("res://scripts/world/landmarks/rail_approach.gd")
 const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Doorstep := preload("res://scripts/world/detail/doorstep.gd")
@@ -39,6 +40,7 @@ const MOSS := Color(0.15, 0.23, 0.14)
 const CHALK := Color("f6e6ba")
 const ON_BOARD := {"full":"Kiran Kaur • Lahore", "first":"Kiran", "pet":"Billo", "blank":"", "":""}
 
+var mill: HandMill
 var south := Footbridge.new()
 var outer := Approach.new()
 var train: Train
@@ -398,6 +400,8 @@ func _lane() -> void:
 
 
 func _yard() -> void:
+	mill = HandMill.new(HandMill.AMRITSAR,28.,728)
+	add_child(mill)
 	var k := Craft.new(998)
 	for side: float in [-1,1]:
 		var x := 6+side*4.3

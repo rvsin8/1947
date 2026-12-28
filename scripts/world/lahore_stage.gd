@@ -4,6 +4,7 @@ extends Node3D
 ## intro flies down into it and the child then walks about in it. Everything is built through
 ## AssetFactory. North is -z. In July the sun is in the south-west, as in the reference picture.
 
+const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 const Settings := preload("res://scripts/core/settings.gd")
@@ -60,6 +61,7 @@ const STREETS: Array = [
 	[4, -3.6, 16.4, 2, 2.0], [2, 6.4, 16.8, 2, -3.0], [1, 1.0, 26.0, 2, 0.0],
 ]
 
+var mill: HandMill
 var sun: DirectionalLight3D
 var environment: Environment
 var radio_light: OmniLight3D
@@ -119,6 +121,8 @@ func _weather() -> void:
 
 
 func _finish() -> void:
+	mill = HandMill.new(HandMill.LAHORE,-90.,11)
+	add_child(mill)
 	heights = Heights.new()
 	add_child(heights)
 	heights.build()

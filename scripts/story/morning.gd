@@ -6,6 +6,7 @@ extends Node
 ##
 ## Who does what at which minute stands in household.gd. This script gives the child its part in it.
 
+const Mill := preload("res://scripts/story/mill.gd")
 const Conversation := preload("res://scripts/story/conversation.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Household := preload("res://scripts/story/household.gd")
@@ -458,6 +459,7 @@ func _offer_everything() -> void:
 	s.add_spot("window", "knock at the shutter", Vector3(-13.6, 1.9, 43.7), func() -> void:
 		s.sounds.play("knock", Vector3(-13.6, 1.9, 43.7), -6.0)
 		await _scene("window_shut")).reaching(1.7)
+	Mill.new().offer(s,s.stage.mill)
 	s.add_spot("top", "spin the top", Vector3(0.44, 0.06, 3.62), _spin_top).reaching(1.5).only(func() -> bool: return _spun < 0.0 and how == "")
 	s.add_spot("engine", "look at the engine", Train.BEARING, _look_at_engine).reaching(4.046).only(func() -> bool: return train.standing and how == "")
 	s.add_spot("vat", "look into the vat", VAT, _look_into_vat).reaching(1.9)

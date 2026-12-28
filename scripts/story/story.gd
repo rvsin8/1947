@@ -573,6 +573,11 @@ func _offer(delta: float) -> void:
 		_held_on = null
 		_offer_listening()
 		return
+	# Looking away or standing up lets go. Progress on one object
+	# never carries over to another, including a single-press action.
+	if best!=_held_on or (best.low and not player.crouching):
+		_held = 0.0
+		_held_on = null
 	if best.low and not player.crouching:
 		hud.prompt(best.words + " (go down low first)")
 		return

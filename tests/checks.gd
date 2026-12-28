@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1269,6 +1269,80 @@ func recent_lines() -> void:
 	var before: int = h.get_instance_id()
 	await jump("train")
 	t.check(main.hud.get_instance_id() != before and main.hud.recent.size() < 2, "no line from another story")
+
+
+## Every choice must be legible before selection, including a single tap.
+func spoken_choices() -> void:
+	const Amritsar := preload("res://scripts/story/crossing_text.gd")
+	const Canal := preload("res://scripts/story/passage_text.gd")
+	var old := [t.root.size, Settings.punjabi, Settings.text_size, Controls.pad, Lettering.corner]
+	t.root.size = Vector2i(667,331)
+	await start_game()
+	main._close_cover()
+	Controls.pad = Controls.TOUCH
+	Settings.text_size = 1.6
+	Lettering.fit_to(t.root,true)
+	Lettering.corner = Vector2(201,64) * t.root.get_visible_rect().size / Vector2(t.root.size)
+	var cards: Array = []
+	for k: String in Text.CARD.what:
+		if k != "shut":
+			cards.append([k,Text.CARD.what[k]])
+	var sets := [Amritsar.IDENTITY,Amritsar.NAME,Amritsar.MESSAGE,Canal.NAME,Text.REPLIES.coin,
+			Text.REPLIES.sister,preload("res://scripts/story/tea.gd").REPLY,
+			preload("res://scripts/story/green_window.gd").ROOM,
+			preload("res://scripts/story/operator.gd").DIAL]
+	sets.append_array(MorningText.REPLIES.values())
+	sets.append(cards)
+	for rows: Array in sets:
+		var card: CardView
+		if rows == cards:
+			card = CardView.new()
+			main.add_child(card)
+			card.write(0,Text.CARD.what.gate,true)
+			card.write(2,Text.CARD.when.thursday,true)
+		var choice := ReplyView.new()
+		choice.lines = rows
+		main.add_child(choice)
+		choice._age = 1.0
+		for i in [1,2,3,0]:
+			Settings.punjabi = i
+			for j in 5:
+				await robot.step()
+			var page := "%s, script %d" % [rows[0][1],i]
+			_all_inside(page)
+			t.check(choice._box.get_global_rect().end.y <= t.root.get_visible_rect().size.y, "options inside "+page)
+			if card != null:
+				t.check(card.lower_edge()+6 <= choice._box.position.y,"nothing lies over the card")
+				var writing: String = Text.CARD.what.gate
+				t.same(card._rows[0].text,CaptionDisplay.Punjabi.LINES[writing][i] if i<3 else writing,"keep the chosen line on the page")
+			for b in choice._buttons:
+				var gloss: Label = b.get_node("Reading")
+				t.same(gloss.visible, i<3, "can read before choosing "+b.name)
+				if gloss.visible:
+					var area := b.get_global_rect()
+					t.check(area.grow(1.).encloses(gloss.get_global_rect()) and absf(area.get_center().x-gloss.get_global_rect().get_center().x)<1.1, "paired answers share a centre "+page)
+					t.check(b.size.y > gloss.size.y + b.get_theme_font("font").get_height(b.get_theme_font_size("font_size")), "space for both readings "+page)
+		if rows == Amritsar.IDENTITY:
+			var answer := []
+			choice.said.connect(func(id: String) -> void: answer.append(id))
+			await robot.touch_on(choice._buttons[4].get_node("Reading"))
+			t.same(answer,["quiet"],"touch the Punjabi line to remain silent")
+		if rows == Amritsar.NAME:
+			var answer := []
+			choice.said.connect(func(id: String) -> void: answer.append(id))
+			await robot.button(JOY_BUTTON_DPAD_DOWN)
+			await robot.button(JOY_BUTTON_A)
+			t.same(answer,["first"],"one step per answer on the controller")
+		choice.free()
+		if card != null:
+			card.free()
+		await robot.step()
+	Settings.punjabi = old[1]
+	Settings.text_size = old[2]
+	Controls.pad = old[3]
+	Lettering.corner = old[4]
+	t.root.size = old[0]
+	Lettering.fit_to(t.root)
 
 
 func _button_called(words: String) -> Button:
@@ -3324,7 +3398,10 @@ func card_dry() -> void:
 		if not await robot.until(func() -> bool: return main.story.reply!=null,18,"back at "+row):
 			return
 		var page: Node = main.story._sunday._view
-		t.check(page._rows[0].text==Text.CARD.what.door and page._rows[0].visible_ratio==1,"the ink was dry")
+		var sent: String = Text.CARD.what.door
+		var reading: String = CaptionDisplay.Punjabi.LINES[sent][Settings.punjabi] if Settings.punjabi < 3 else sent
+		t.same(page._original[0], sent, "the card keeps the words that Kiran chose")
+		t.check(page._rows[0].text==reading and page._rows[0].visible_ratio==1,"the ink is dry in the current script")
 		t.check(not main.story.hud.aim_text.contains("Look round"),"no second look once we have written")
 		await plays.answer("none" if row=="how" else "thursday")
 	if not await plays.offer("give_card",42):

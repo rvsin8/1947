@@ -37,6 +37,9 @@ var _clip: Control
 var _script: Control
 var _answer := 0
 var _script_id := -1
+var _print_faces: Array[FontVariation] = []
+var _answers_face := Lettering.sans(570)
+var _choices: Array[Label] = []
 var _head := Lettering.serif(610, 0)
 var _normal := Lettering.sans(570)
 var _small := Lettering.sans(615)
@@ -46,6 +49,17 @@ var _pencil_face := FontVariation.new()
 
 func _ready() -> void:
 	name = "ShopBook"
+	_answers_face.spacing_top = -2
+	_answers_face.spacing_bottom = -2
+	for script in 3:
+		var face := Language.typeface(script)
+		if script == 1:
+			# Naskh's single-line leading allows for stacked vowel signs.
+			# The ledger words have no stacked marks. Keep the dots at full size.
+			face.spacing_top = -4
+			face.spacing_bottom = -6
+		_print_faces.append(face)
+	_script_id = Preferences.punjabi
 	_pencil_face.base_font = Slant
 	_pencil_face.variation_opentype = {"weight": 490}
 	add_to_group(Lettering.IN_CORNER)
@@ -84,7 +98,7 @@ func _ready() -> void:
 		var b := MenuKit.button(line[1],func() -> void: _say(id))
 		b.name = "Say_" + id
 		b.custom_minimum_size = Vector2(426,60)
-		b.add_theme_font_override("font",_normal)
+		b.add_theme_font_override("font",_answers_face)
 		for mode: String in ["normal","hover","focus","pressed","hover_pressed"]:
 			var style := StyleBoxFlat.new()
 			var active := mode!="normal"
@@ -99,6 +113,13 @@ func _ready() -> void:
 		b.focus_entered.connect(func() -> void: _answer = _buttons.find(b))
 		list.add_child(b)
 		_buttons.append(b)
+		var gloss := Label.new()
+		gloss.name = "Reading"
+		gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gloss.add_theme_color_override("font_color", INK)
+		gloss.position = Vector2(14,0)
+		b.add_child(gloss)
+		_choices.append(gloss)
 	_clip = Control.new()
 	_clip.position = Vector2(583,197)
 	_clip.size = Vector2(0,344)
@@ -159,11 +180,40 @@ func _lay_out() -> void:
 	_stock.position = (middle-BOUND*0.5).round()
 	_stock.scale = Vector2.ONE*maxf(zoom,0.1)
 	_text_size = Preferences.text_size
-	for b in _buttons:
-		var pt := clampi(roundi(26.0*maxf(_text_size,Lettering.grow)),25,35)
-		while pt>18 and _normal.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x > 402:
-			pt -= 1
-		b.add_theme_font_size_override("font_size",pt)
+	for i in _buttons.size():
+		_fit_entry(i)
+	_box.reset_size()
+
+
+## Five answers fit on the right leaf above the stitches. Write the two
+## readings on adjacent rules, keeping the whole row one tap target.
+func _fit_entry(i: int) -> void:
+	var b := _buttons[i]
+	var gloss := _choices[i]
+	gloss.visible = _script_id < 3 and Language.LINES.has(b.text)
+	var lower := 0.
+	if gloss.visible:
+		var face := _print_faces[_script_id]
+		gloss.add_theme_font_override("font", face)
+		gloss.language = ["pa_Guru","pa_Arab","pa_Latn"][_script_id]
+		gloss.text_direction = Control.TEXT_DIRECTION_RTL if _script_id == 1 else Control.TEXT_DIRECTION_LTR
+		gloss.text = Language.LINES[b.text][_script_id]
+		var point := 27
+		while point > 16 and (face.get_string_size(gloss.text,HORIZONTAL_ALIGNMENT_LEFT,-1,point).x > 402 or face.get_height(point) > 35):
+			point -= 1
+		gloss.add_theme_font_size_override("font_size", point)
+		gloss.size = Vector2(402,gloss.get_minimum_size().y)
+		lower = gloss.size.y
+		gloss.position.y = 67 - lower
+	var pt := clampi(roundi(26.0*maxf(_text_size,Lettering.grow)),25,35)
+	if gloss.visible:
+		pt = mini(pt,24)
+	while pt>18 and _normal.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x > 402:
+		pt -= 1
+	b.add_theme_font_size_override("font_size",pt)
+	b.custom_minimum_size.y = 67 if gloss.visible else 60
+	for mode: String in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
+		b.get_theme_stylebox(mode).content_margin_bottom = lower
 
 
 func _cover() -> void:
@@ -249,7 +299,7 @@ func _line() -> void:
 		_print(_script,Vector2(0,88),readings[0],_head,73,INK)
 		sketch.line(2,101,_head.get_string_size(readings[0],HORIZONTAL_ALIGNMENT_LEFT,-1,73).x,103,2.2,Color(RED,0.72))
 		if _script_id<3 and readings[_script_id+1]!=readings[0]:
-			_print(_script,Vector2(4,165),readings[_script_id+1],Language.FACES[_script_id],44,INK)
+			_print(_script,Vector2(4,165),readings[_script_id+1],_print_faces[_script_id],44,INK)
 	_script.draw_set_transform(Vector2(185,158),0.036,Vector2(0.86,0.86))
 	sketch.cups(rhythm)
 	_script.draw_set_transform(Vector2.ZERO)

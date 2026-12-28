@@ -29,6 +29,12 @@ Please read each exchange in sequence, including interruptions. Keep separate no
 | rumal | cloth with four knotted corners | Is the language of tying a reminder familiar? |
 | kara | steel bangle | Do the words around covering or showing it respect the wearer? |
 
+## Taking a reading copy
+
+Run `python3 tools/reading_list.py --csv readings.csv` at the project root. The sheet includes repetitions, speakers, the purpose of each line and the passage it came from. For the two clocks, read the time in place of the percent sign and s. Each distinct use gets space for the reader’s name, a suggested change and the place and period behind it. Preserve the source column so a change can be checked in the game. Keep filled sheets private unless the reader agrees to share them.
+
+Run `python3 tools/reading_list.py --list-missing` to look for gaps while drafting. The `--strict` option fails if it finds a gap or an unused reading. These checks cover text that the tool recognises. Test new conversations in the game and check that all the expected lines appear on the sheet.
+
 ## Files
 
 - `scripts/language/punjabi.gd` keeps the English lookup, three Punjabi readings, town signs and the shop book together.

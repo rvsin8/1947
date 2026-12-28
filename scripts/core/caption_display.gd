@@ -52,13 +52,8 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 1)
 	_box.add_child(column)
-	# The Latin face starts at ExtraLight. Use explicit weights so that
-	# each script holds up against the street in the smallest view.
 	for i in Punjabi.FACES.size():
-		var face := FontVariation.new()
-		face.base_font = Punjabi.FACES[i]
-		face.variation_opentype = {"weight": [490, 530, 540][i]}
-		_fonts.append(face)
+		_fonts.append(Punjabi.typeface(i))
 	_punjabi = Label.new()
 	_punjabi.name = "Punjabi"
 	_punjabi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

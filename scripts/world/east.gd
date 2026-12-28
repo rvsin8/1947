@@ -54,6 +54,7 @@ var water: Node3D
 var runner_copy: Node3D
 var cup_on_step: Node3D
 var ledger: Node3D
+var bookmark: MeshInstance3D
 var written: Node3D
 var service: TeaService
 var sampler: Node3D
@@ -485,8 +486,15 @@ func _people() -> void:
 
 
 func reflect(j: Journey, snap := false) -> void:
+	if j.reached("tap") and j.paper.taken>=.0 and bookmark==null:
+		bookmark = Footbridge.Door.sheet(self,j.paper.taken)
+		bookmark.position = COUNTER+Vector3(-.239,.726,.156)
+		bookmark.rotation_degrees = Vector3(-90.,-14.,.0)
 	if j.reached("leave"):
 		_opened_book(j.entry)
+		if bookmark!=null:
+			bookmark.position = ledger.position+Vector3(-.116,.028,-.048)
+			bookmark.rotation_degrees = Vector3(-90.,6.,.0)
 	name_line.text = ON_BOARD[j.board]
 	blue_line.text = "Sakina    /    Blue courtyard" if j.address else ("The blue quilt is finished" if j.message == "stitch" else "")
 	runner_copy.visible = j.copied == ""

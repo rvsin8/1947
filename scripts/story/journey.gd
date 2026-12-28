@@ -3,6 +3,7 @@ extends RefCounted
 ## can change that sheet. Erasing the board will still protect the next reader.
 const Text := preload("res://scripts/story/script_text.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
+const Rubbing := preload("res://scripts/story/rubbing.gd")
 const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Company := preload("res://scripts/story/company.gd")
 const PassageTime := preload("res://scripts/story/passage_time.gd")
@@ -55,6 +56,7 @@ var entry := ""
 ## l and r are actual stitch directions. Work on the hem may be left unfinished.
 var hem := ""
 var silk := ""
+var paper := Rubbing.new()
 var position: Array = []
 var talked: Array[String] = []
 
@@ -177,7 +179,7 @@ func from_train(id: String, notes: Array[String], minutes: float) -> void:
 
 
 func to_save() -> Dictionary:
-	var data: Dictionary = {"road":road.to_save(),"watch":watch.record()}
+	var data: Dictionary = {"road":road.to_save(),"watch":watch.record(),"rubbing":paper.keep()}
 	for field: String in ["route", "train_notes", "lost", "step", "elapsed", "arrival", "opened_at", "met_at", "copied_early", "board", "first_board", "copied", "copied_address",
 			"water", "cuff", "wrist_seen", "address", "message", "claim", "overheard", "public_question", "doors", "answer", "entry", "hem", "silk", "position", "talked"]:
 		data[field] = get(field)
@@ -256,4 +258,6 @@ func from_save(value: Variant) -> bool:
 		var south := not reached("home") and Footbridge.contains(Vector2(pt[0],pt[1]))
 		if old or south:
 			position = pt.duplicate()
+	paper = Rubbing.new()
+	paper.restore(data.get("rubbing"),position,step)
 	return true

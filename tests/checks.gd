@@ -41,7 +41,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -4327,3 +4327,160 @@ func over_the_train() -> void:
 		return
 	t.check(main.story.journey.copied=="blank" and main.story.journey.copied_address,
 		"an entry made after returning cannot change what left the station")
+
+
+func _paper_start(known: bool) -> bool:
+	var data := arrival("five")
+	data.journey.merge({"position":[Footbridge.POST.x-.93,Footbridge.POST.z,-90.,-16.],
+		"step":"notice","elapsed":116.3},true)
+	if known:
+		data.doings.measure = "mark"
+	await _continue(data)
+	if not await plays.offer("salma"):
+		return false
+	if not await robot.use("salma"):
+		return false
+	if not await robot.until(func() -> bool: return main.story.journey.paper.phase=="place",5.,"slide the slip"):
+		return false
+	await robot.rest(.23)
+	return true
+
+
+func _paper_reload() -> bool:
+	var phase: String = main.story.journey.paper.phase
+	var at: float = main.story.journey.paper.level
+	var age: float = main.story.journey.paper.age
+	var then: float = main.story.journey.elapsed
+	await robot.tap(KEY_ESCAPE)
+	var kept := SaveGame.read()
+	if not t.check(Story.playable(kept),"can stop with the paper against the post"):
+		return false
+	await _continue(kept)
+	if not await robot.until(func() -> bool: return main.story.crossing!=null and main.story.crossing._live,10.,"back at the post"):
+		return false
+	await robot.rest(.067)
+	var paper: RefCounted = main.story.journey.paper
+	t.check(paper.phase==phase and not main.player.can_move,"resumed the same gesture")
+	t.near(main.story.journey.elapsed,then,.21,"no time away from the game")
+	t.near(paper.level,at,.00001,"same height as before")
+	t.near(paper.age,age,.21,"time within this stroke")
+	return t.check(is_instance_valid(main.story.crossing.east.south.door.hands),"the hands are still on the paper")
+
+
+func rub_last() -> void:
+	if not await _paper_start(true):
+		return
+	await robot.tap(KEY_D)
+	await robot.rest(.39)
+	t.check(main.story.journey.paper.taken<.0 and main.player.can_move,"let go without marking the slip")
+	if not await robot.use("salma"):
+		return
+	await robot.rest(2.)
+	robot.press(KEY_W)
+	await robot.rest(1.24)
+	robot.release(KEY_W)
+	await robot.rest(.12)
+	if not await _paper_reload():
+		return
+	t.near(main.story.journey.paper.level,Footbridge.Door.UPPER,.00001,"against the top line")
+	await robot.tap(KEY_E)
+	await robot.rest(1.214)
+	if not await _paper_reload():
+		return
+	var j: RefCounted = main.story.journey
+	if not await robot.until(func() -> bool: return j.paper.phase=="" and main.player.can_move,6.,"put the rubbing away"):
+		return
+	t.same(Footbridge.Door.caught(j.paper.taken),[4,5],"the two highest grooves")
+	t.check(j.paper.named and j.copied_early and j.copied=="blank","Salma's marks and no name for the runner")
+	t.check(not main.story.crossing.east.south.door.spare.visible,"only one piece of paper")
+	await robot.tap(KEY_E)
+	t.check(j.paper.phase=="" and main.player.can_move,"no second chance after it goes in my pocket")
+
+
+func rub_first() -> void:
+	if not await _paper_start(false):
+		return
+	robot.press(KEY_S)
+	await robot.rest(1.4)
+	robot.release(KEY_S)
+	await robot.tap(KEY_E)
+	await robot.rest(4.45)
+	var j: RefCounted = main.story.journey
+	t.near(j.paper.taken,Footbridge.Door.LOWER,.00001,"against the bottom line")
+	t.same(Footbridge.Door.caught(j.paper.taken),[0],"only the lowest mark fits against the bottom stop")
+	t.check(not j.paper.named and j.paper.phase=="" and main.player.can_move,"a child whose name I never knew")
+	t.check(j.copied_early and j.copied=="blank","the bell can go in the middle of a stroke")
+	for i in 405:
+		var lines := Footbridge.Door.caught(Footbridge.Door.LOWER+.00099*i)
+		t.check(lines.size()>=1 and lines.size()<=3,"legible even on the torn edges")
+	for bad in [null,{},[1,2,3],{"taken":"1.1","hand":4},{"taken":-1.,"hand":["place",.4,1.,400.,0.,18.,4.,0.]},
+			{"taken":INF},{"taken":1.4},{"taken":.2,"hand":["rub",.67,.87,33.66,0.,48.05,1.,.2]}]:
+		var data: Dictionary = j.to_save()
+		data.rubbing = bad
+		var clone := Journey.new()
+		t.check(clone.from_save(data) and clone.paper.taken<.0 and clone.paper.phase=="","a damaged slip cannot move the child")
+
+
+func rub_touch() -> void:
+	var prior := Settings.steady_view
+	Settings.steady_view = true
+	if not await _paper_start(true):
+		Settings.steady_view = prior
+		return
+	var saved_pitch: float = main.player.pitch
+	var here: Vector2 = t.root.get_visible_rect().size*Vector2(.16,.62)
+	var down := here+Vector2(.0,86.)
+	var fold: RefCounted = main.story.journey.paper
+	robot.finger(0,here,true)
+	robot.slide(0,here,down)
+	await robot.rest(.5)
+	robot.finger(0,down,false)
+	await robot.rest(.111)
+	t.check(Controls.touching() and main.touch.shown() and main.touch.is_lit("use"),"the pencil is available on the right")
+	t.check(fold.phase=="place" and fold.level<.928,"left thumb lowers the slip")
+	t.near(main.player.pitch,saved_pitch,.001,"steady view prevents the gaze following the pencil")
+	var at: float = fold.level
+	await robot.touch(_touch_button("use"))
+	await robot.rest(.39)
+	t.near(fold.taken,at,.001,"the right thumb fixes the height")
+	t.check(fold.phase=="rub" and main.player.lean==Vector3.ZERO,"pencil moves instead of the camera")
+	await robot.rest(4.1)
+	t.check(not main.hud.hands_busy and main.player.can_move,"let go on touch")
+	Settings.steady_view = prior
+	Controls.pad = ""
+
+
+func rub_account() -> void:
+	var kept := _tin_story("road","seen","",true)
+	var high := 1.13106666666667
+	kept.journey.rubbing = {"taken":high,"named":true}
+	kept.doings.measure = "mark"
+	kept.journey.position = [5.835,-27.34,0.,-15.]
+	await _continue(kept)
+	if not await plays.offer("paper") or not await robot.use("paper"):
+		return
+	await robot.rest(1.21)
+	t.check(not main.story.crossing.east.bookmark.visible and not main.player.can_move,"I am holding it up")
+	if not await plays.offer("book",37.):
+		return
+	t.check(main.story.journey.paper.lifted and main.story.crossing.east.bookmark.visible,"the same rubbing goes back on the counter")
+	t.check(robot.heard.any(func(line: String)->bool: return "the ladder" in line),"my sister remembers which home")
+	var saved := SaveGame.read()
+	t.check(saved.journey.rubbing.lifted,"can stop between showing her and opening the book")
+	await _continue(saved)
+	if not await plays.offer("book") or not await robot.use("book"):
+		return
+	if not await robot.until(func()->bool: return main.story.reply!=null,44.,"the red book opens"):
+		return
+	var leaf: Node = main.story.reply._stock.get_node_or_null("InTheFold")
+	if t.check(leaf!=null,"the doorpost is beside Father's bicycle"):
+		t.near(leaf.material.get_shader_parameter("at_height"),high,.0001,"the same two grooves")
+	await plays.answer("human")
+	if not await plays.offer("pour",38.):
+		return
+	var at: Node = main.story.crossing.east
+	t.check(at.bookmark.position.distance_to(at.ledger.position)<.15,"the paper is between the leaves")
+	t.check(main.story.journey.entry=="human" and "Salma" in Aftermath.east(main.story.journey).text,"a page with room for another name")
+	var other := Journey.new()
+	saved.journey.rubbing.named = false
+	t.check(other.from_save(saved.journey) and not "Salma" in Aftermath.east(other).text,"her name is never learned from a groove alone")

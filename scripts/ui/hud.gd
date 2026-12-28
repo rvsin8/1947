@@ -19,6 +19,7 @@ var lids: Eyelids
 var spoken := ""
 var original := ""
 var aim_text := ""
+var hands_busy := false
 var hint_text := ""
 var prompt_text := ""
 var heard_text := ""
@@ -263,8 +264,9 @@ func _process(delta: float) -> void:
 	_centre(_hint, 96.0)
 
 	_prompt.visible = prompt_text != ""
-	_dot.visible = _prompt.visible
-	_centre(_prompt, _screen.size.y * 0.65)
+	_dot.visible = _prompt.visible and not hands_busy
+	_aim_box.visible = aim_text!="" and not hands_busy
+	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65))
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)

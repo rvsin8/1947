@@ -2,6 +2,8 @@ extends "res://scripts/ui/reply_view.gd"
 ## The school copybook opens over the table. The left page is a memory of
 ## a real turn at the tea stall, even when that customer did not arrive.
 ## The right page is private. It can never change the public list.
+const Post := preload("res://scripts/world/detail/salma_door.gd")
+const Tucked := preload("res://shaders/tucked_in.gdshader")
 const Pencil := preload("res://scripts/ui/sketch.gd")
 const Paper := preload("res://shaders/ledger_leaf.gdshader")
 const Language := preload("res://scripts/language/punjabi.gd")
@@ -23,6 +25,7 @@ const HOLD_TIME := 3.55
 
 signal inscribed(value: String)
 
+var rubbing := -1.
 var customer := ""
 var rhythm := 0
 var hem := ""
@@ -67,6 +70,8 @@ func _ready() -> void:
 	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	under.draw.connect(_ruled.bind(under))
 	_stock.add_child(under)
+	if rubbing>=.0:
+		_tuck_in()
 	_box = PanelContainer.new()
 	_box.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	_box.position = Vector2(588,192)
@@ -109,6 +114,33 @@ func _ready() -> void:
 	_lay_out()
 	_root.modulate.a = 0.0
 	_buttons[0].grab_focus()
+
+
+## A torn scrap overlaps the tea ring. Same size relative to the
+## ledger as the physical slip beside the cup. Keep the margin clear.
+func _tuck_in() -> void:
+	var card := ColorRect.new()
+	card.name = "InTheFold"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.position = Vector2(386,352)
+	card.size = Vector2(109,155)
+	card.rotation = -.089
+	var mat := ShaderMaterial.new()
+	mat.shader = Tucked
+	mat.set_shader_parameter("marks",PackedVector3Array(Post.HEIGHTS))
+	mat.set_shader_parameter("size",Vector2(Post.WIDTH,Post.TALL))
+	mat.set_shader_parameter("at_height",rubbing)
+	mat.set_shader_parameter("rubbed",1.1)
+	mat.set_shader_parameter("flecks",Post.Flecks)
+	card.material = mat
+	var shade := ColorRect.new()
+	shade.position = card.position+Vector2(-1.,4.)
+	shade.rotation = card.rotation
+	shade.size = card.size
+	shade.color = Color(.174,.089,.047,.184)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stock.add_child(shade)
+	_stock.add_child(card)
 
 
 func _lay_out() -> void:
@@ -195,7 +227,7 @@ func _ruled(page: Control) -> void:
 		var dx := -7.5 if hem[i]=="l" else 7.5
 		sketch.line(x+dx,560,x-dx,575,2.8,silk)
 	_print(page,Vector2(598,140),"Kiran Kaur",_head,41,INK)
-	_print(page,Vector2(599,174),"Who do I belong to?",_pencil_face,25,INK)
+	_print(page,Vector2(599,174),"What goes after my name?",_pencil_face,25,INK)
 
 
 

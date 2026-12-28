@@ -9,8 +9,8 @@ const COUSIN := [
 	["noor","Salma. My cousin. She and her mother came from Amritsar last night."],
 	["noor","She wants her door."],
 	["child","Which door?"],
-	["noor","The one with all her heights on it. Where her mother stood her up every year."],
-	["child","Oh. We've got one too."],
+	["noor","The blue one with a bird on it. Her mother stood her up against the post every year."],
+	["child","For her height? We've got one too."],
 	["noor","I cut a thread just as tall as she is now. Have you room on yours?"],
 ]
 const ROOM := [

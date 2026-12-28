@@ -1270,6 +1270,22 @@
       "source": "Fictional staging. See landmark_durgiana and the separate site notes for documentary evidence on the tank.",
       "status": "FICTION",
       "needs_review": true
+    },
+    {
+      "id": "door_above_the_tracks",
+      "claim": "A child can recognize Farida’s painted door in Amritsar and put paper over the grooves made while measuring Salma. Its location, the wrapping paper, the pencil, the family and the October conversation are invented.",
+      "date": "1947",
+      "used_in": [
+        "scripts/story/rubbing.gd",
+        "scripts/world/detail/salma_door.gd",
+        "scripts/story/crossing.gd",
+        "scripts/ui/shop_book.gd",
+        "scripts/story/aftermath.gd"
+      ],
+      "to_check": "Check the household objects and form of address with families. No claim about ownership, return, a particular street or a general custom of making rubbings.",
+      "source": "Original fiction. See three_heights for the Lahore connection.",
+      "status": "FICTION",
+      "needs_review": true
     }
   ]
 }

@@ -543,6 +543,9 @@ func knots_given() -> bool:
 
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
+	if beat=="crossing" and is_instance_valid(crossing) and journey.paper.phase!="" and crossing._live:
+		journey.paper.offer(crossing,delta)
+		return
 	if beat=="train" and is_instance_valid(morning) and morning.printers and morning.printers.phase!="":
 		morning.printers.offer(delta)
 		return

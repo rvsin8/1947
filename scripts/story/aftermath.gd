@@ -114,4 +114,13 @@ static func east(j: RefCounted) -> Dictionary:
 		"name":"The schoolmistress called me Kiran. Everyone who bought tea knew me as Billo.",
 		"empty":"The page stayed empty for a long time. There is a ring on it where somebody put down a cup.",
 	}
-	return {"title":"THE SHOP BOOK","text":"\n\n".join([paper,blue,entries.get(j.entry,entries.empty)])}
+	var pages := [paper,blue]
+	if j.paper.taken>=.0:
+		if j.paper.lifted and j.paper.named:
+			pages.append("My sister used to open the shop book and check whether Salma had grown.")
+		elif j.paper.lifted:
+			pages.append("I kept the bit of the door in our book. My sister would ask the children who came for tea if it was theirs.")
+		else:
+			pages.append("The paper went on leaving a little of the door on the page opposite.")
+	pages.append(entries.get(j.entry,entries.empty))
+	return {"title":"THE SHOP BOOK","text":"\n\n".join(pages)}

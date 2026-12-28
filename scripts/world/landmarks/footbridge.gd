@@ -1,6 +1,7 @@
 extends Node3D
 ## Fictional connection in the east chapter. The street and the platform
 ## share one coordinate frame. At the top the train runs below the child.
+const Door := preload("res://scripts/world/detail/salma_door.gd")
 const Mandir := preload("amritsar.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
@@ -19,6 +20,8 @@ const NEAR := FLIGHT.z-HALF
 const FAR := 25.48
 const FOOT := FAR+RUN
 const STREET := 57.0
+const MARKET := Vector3(CROSS+Mandir.HALF,.0,FOOT+4.31+5.87+4.591*.5-.723)
+const POST := Vector3(MARKET.x-Door.HERE.z,.0,MARKET.z+Door.HERE.x)
 const TEMPLE := Vector3(CROSS+Mandir.MOUTH,0.,STREET+Mandir.BANK+58.)
 const SIDES := [-1.,1.]
 const PLATE := Color(.339,.422,.416)
@@ -29,6 +32,7 @@ const CROSSING := [Vector2(14.64,7.19),Vector2(16.82,8.),Vector2(CROSS,8.),
 	Vector2(CROSS,FOOT+.94),Vector2(CROSS,STREET+1.)]
 var arriving_by_rail := false
 var temple: Mandir
+var door := Door.new()
 var _built := false
 
 
@@ -251,7 +255,7 @@ func _street() -> void:
 			k.box("parapet",center+Vector3.UP*(high*.5),Vector3(8.47,.182,wide+.137))
 			Solid.masonry(self,center,Vector3(8.,high,wide))
 			k.here = Craft.place(CROSS+Mandir.HALF*d,0.,center.z,Vector3(0.,-90.*d,0.))
-			var shade: Color = paint[(j+int(d)+4)%4]
+			var shade: Color = Fronts.BLUE if d>0. and j==2 else paint[(j+int(d)+4)%4]
 			for m in 5:
 				k.box("timber",Vector3((m-2)*wide/5.,high-.38,.107),Vector3(.137,.16,.638))
 			k.set_at(Craft.place(1.139,1.754,.04),func() -> void:
@@ -270,3 +274,7 @@ func _street() -> void:
 	k.set_at(Craft.place(CROSS+5.279,.0,52.439,Vector3(.0,89.,.0)),func() -> void: Things.bicycle(k))
 	Solid.box(self,Vector3(CROSS+5.279,.453,52.439),Vector3(.628,.932,1.8))
 	k.hang(self,"LowerMarket",119.)
+	door.position = MARKET
+	door.rotation.y = -PI*.5
+	add_child(door)
+	door.build()

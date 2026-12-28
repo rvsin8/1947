@@ -20,12 +20,14 @@ const READ := [
 	[["farida","Do you know where I can get a length of good cotton?"],
 	["child","Where did you get it before?"],
 	["farida","Three doors down from my own. In Amritsar."],
-	["farida","I brought one block with me. The one with the berry. Do you want to see how it comes out?"]]
+	["farida","My Salma stamped this bird on our blue door. In the market over the railway."],
+	["farida","Do you want to see how it comes out?"]]
 ]
 const RECOGNISE := [
 	["farida","Kiran? Noor said you'd be wearing green."],
 	["child","You're Salma's mother."],
 	["farida","She's sent you a berry. There. In that bird's beak."],
+	["farida","She tried it on our front door. On the way to Durgiana, just over the railway."],
 	["farida","I'll show you where to put your hand."]
 ]
 const IN_PASSING := [
@@ -202,6 +204,8 @@ func _talk(i: int) -> void:
 	if role not in visited:
 		var recognise: bool = i==1 and s.doings.measure in ["spool","mark","declined"]
 		await s.say(RECOGNISE if recognise else READ[i],true)
+		if i==1:
+			s.doings.farida = true
 		visited.append(role)
 	elif _working(0) and _working(1) and "together" not in visited:
 		await s.say(TOGETHER,true)

@@ -1,0 +1,53 @@
+"""A person's body: shaped, scaled to the eye height the game knows, and standing."""
+import numpy as np
+
+import mh
+import rig as R
+from people import PEOPLE
+from stance import EYES, STANCE
+
+BASE = mh.Base()
+
+
+class Body:
+    def __init__(self, name, stance=None, soft_knees=0.993):
+        stance = stance or name
+        raw = mh.shape(BASE, PEOPLE[name]) / 10.0
+        soles = raw[BASE.verts("body"), 1].min()
+        raw[:, 1] -= soles
+        self.name = name
+        scale = EYES[stance] / raw[BASE.verts("helper-l-eye"), 1].mean()
+        for _ in range(4):
+            v = raw * scale
+            rig = R.Rig(v)
+            pose = dict(STANCE[stance])
+            leg = sum(np.linalg.norm(rig.head[a + ".L"] - rig.head[b + ".L"]) for a, b in (("shin", "thigh"), ("foot", "shin")))
+            if "ankle.L" in pose and "sat" not in stance:
+                # The hips come down until both legs reach the ground without being stretched.
+                drop = []
+                for s in R.SIDES:
+                    hip, foot = rig.head["thigh." + s], np.array(pose["ankle." + s], float)
+                    foot[1] = rig.head["foot." + s][1]
+                    pose["ankle." + s] = foot
+                    flat = np.hypot(hip[0] - foot[0], hip[2] - foot[2])
+                    drop.append(np.sqrt((leg * soft_knees) ** 2 - flat ** 2) + foot[1] - hip[1])
+                pose["move"] = np.array(pose.get("move", (0, 0, 0)), float) + np.array([0, min(drop), 0])
+            world = rig.solve(pose)
+            now = rig.bend(world)
+            eyes = now[np.r_[BASE.verts("helper-l-eye"), BASE.verts("helper-r-eye")], 1].mean()
+            scale *= EYES[stance] / eyes
+        self.scale, self.rig, self.pose, self.world, self.v = scale, rig, pose, world, now
+        self.flat = v
+        self.heads, self.tails = rig.joints(world)
+
+    def eyes(self):
+        return [self.v[BASE.verts("helper-%s-eye" % s)] for s in "lr"]
+
+
+def normals(v, f):
+    a, b, c, d = (v[f[:, i]] for i in range(4))
+    n = np.cross(c - a, d - b)
+    out = np.zeros_like(v)
+    for i in range(4):
+        np.add.at(out, f[:, i], n)
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)

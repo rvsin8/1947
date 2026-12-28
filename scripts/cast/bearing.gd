@@ -24,13 +24,15 @@ var _dart := Vector2.ZERO
 var _dart_in := 0.7
 var _glance_turn := Vector2.ZERO
 var _swing := 0.0
+var _seated := false
 var _stick_top := Vector3.ZERO
 var _stick_foot := Vector3.ZERO
 var _stick_wrist := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 
 
-func prepare(skeleton: Skeleton3D, who: String) -> void:
+func prepare(skeleton: Skeleton3D, who: String, seated := false) -> void:
+	_seated = seated
 	_rng.seed = hash(who)
 	_swing = {"father": 0.30, "reader": 0.26, "sister": 0.40, "neighbour": 0.12, "mother": 0.14, "grandfather": 0.16}.get(who, 0.2)
 	for i in skeleton.get_bone_count():
@@ -65,6 +67,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var arms: Variant = person.get("_arms")
 	if arms != null:
 		_reach_for(s, arms)
+	elif _seated:
+		_keep_hands(s)
 	elif _bones.has("stick"):
 		_stick(s, steps, gait)
 
@@ -211,6 +215,20 @@ func _reach_for(s: Skeleton3D, arms: Object) -> void:
 		var after := s.get_bone_global_pose(hand)
 		after.basis = pose.basis
 		s.set_bone_global_pose(hand, after)
+
+
+## Both hands of somebody sitting stay on the stick, or in the lap, when the shoulders turn to another.
+func _keep_hands(s: Skeleton3D) -> void:
+	if not _bones.has("stick"):
+		return
+	for side: String in ["R", "L"]:
+		var hand: int = _bones["hand." + side]
+		var held := s.get_bone_global_pose(hand)
+		var rest := s.get_bone_global_rest(hand)
+		_two_links(s, _bones["upperarm." + side], _bones["forearm." + side], hand, rest.origin, Vector3(-0.9 if side == "R" else 0.9, -0.5, -0.5))
+		held.origin = s.get_bone_global_pose(hand).origin
+		held.basis = rest.basis
+		s.set_bone_global_pose(hand, held)
 
 
 ## Grandfather's hand stays on his stick, and the stick's end stays on the ground until he lifts it.

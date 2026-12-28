@@ -78,6 +78,8 @@ static func material(kind: String, tint: Color, who: String) -> Material:
 			s.set_shader_parameter("tint", tint)
 			if kind.ends_with(".over") and BORDERS.has(who):
 				s.set_shader_parameter("border", BORDERS[who])
+			if kind.ends_with(".garment"):
+				s.set_shader_parameter("folded", true)
 			if kind.ends_with(".turban"):
 				s.set_shader_parameter("dust", 0.0)
 			m = s

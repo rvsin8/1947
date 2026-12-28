@@ -179,8 +179,9 @@ def _line(q, points, width, uneven=0.0, seed=0):
     return np.exp(-(d / width) ** 2) * fade
 
 
-def paint(name, flat_v, faces, folder):
+def paint(name, body, folder):
     look = LOOK[name]
+    flat_v, faces = body.flat, head_faces(body.rig.w, body.rig.index)
     rng = np.random.default_rng(abs(hash(name)) % 2 ** 31 if False else sum(map(ord, name)) * 7919)
     n = normals(flat_v, BASE.f[BASE.faces("body")])
     mask = np.stack([_part(v) for v in MASKS.values()], 1)
@@ -217,7 +218,7 @@ def paint(name, flat_v, faces, folder):
     sun = 0.5 * smooth(0.3, 0.9, m["bone"]) + 0.5 * np.exp(-((x / 0.05) ** 2 + ((y - 0.045) / 0.02) ** 2)) * front
     c = c * (1 - 0.06 * sun[..., None] * np.array([0.8, 1.0, 1.1]))
     # Lips, darker at their edge than within.
-    lips = smooth(0.10, 0.40, m["lips"]) * front * smooth(0.030, 0.022, x)
+    lips = smooth(0.15, 0.42, m["lips"]) * front * smooth(0.030, 0.022, x)
     rim = lips * (1 - smooth(0.40, 0.75, m["lips"]))
     lip = np.array(look["lip"]) * (1 + 0.10 * mid[..., None])
     c = c * (1 - 0.62 * lips[..., None]) + lip * 0.62 * lips[..., None]
@@ -282,9 +283,23 @@ def paint(name, flat_v, faces, folder):
         c = c * (1 - s[..., None] * np.array([0.22, 0.17, 0.12]))
         c = c * (1 - (s * dots * 0.55)[..., None])
         h += dots * s * 0.00005
-    # What little brow is seen between the hairs.
-    brow = np.exp(-((y - 0.0195 + 9.0 * (x - ex - 0.002) ** 2 + 0.10 * np.maximum(x - ex - 0.008, 0)) / 0.0032) ** 2) * smooth(ex - 0.025, ex - 0.017, x) * smooth(ex + 0.029, ex + 0.016, x) * front
-    c = c * (1 - 0.34 * look["brow"] * brow[..., None])
+    # Hair that grows out of the skin, one by one.
+    import head as H
+    h_ = H.Head(body, seed=sum(map(ord, name)))
+    way_down = lambda q: (0.0, -1.0, -0.15)
+    way_out = lambda q: (np.sign(q[0]) * (0.45 + 26 * abs(q[0])), -0.6 - 9 * abs(q[0]), 0)
+    hair = {"mother": (0.052, 0.036, 0.030), "father": (0.055, 0.040, 0.034), "grandfather": (0.66, 0.63, 0.59), "sister": (0.075, 0.048, 0.036), "neighbour": (0.17, 0.145, 0.13), "reader": (0.16, 0.14, 0.13)}[name]
+    sets = {"mother": lambda: H.brow_hairs(h_, 150, 0.80, 1.0, 0.0, 0.85) + H.baby_hairs(h_, 700, 0.8),
+            "sister": lambda: H.brow_hairs(h_, 105, 0.68, 0.85, 0.05, 0.62) + H.baby_hairs(h_, 800, 0.7),
+            "neighbour": lambda: H.brow_hairs(h_, 105, 0.85, 0.95, 0.15, 0.62) + H.baby_hairs(h_, 600, 0.55),
+            "father": lambda: H.brow_hairs(h_, 210, 1.25, 1.12, 0.10, 0.90) + H.region_hairs(h_, "sides", 420, way_down, 0.008, 0.75) + H.region_hairs(h_, "moustache", 520, way_out, 0.009, 0.8, 0.12),
+            "reader": lambda: H.brow_hairs(h_, 170, 1.10, 1.10, 0.25, 0.78) + H.region_hairs(h_, "sides", 380, way_down, 0.008, 0.65) + H.region_hairs(h_, "moustache", 460, way_out, 0.007, 0.7, 0.12),
+            "grandfather": lambda: H.brow_hairs(h_, 120, 1.25, 1.2, 0.5, 0.75) + H.region_hairs(h_, "sides", 420, way_down, 0.009, 0.7) + H.region_hairs(h_, "beard", 1500, way_down, 0.010, 0.7)}[name]()
+    drawn = H.strokes(h_, sets, SIZE)
+    soft = ndimage.gaussian_filter(drawn, 1.6)
+    c = c * (1 - 0.30 * soft[..., None])
+    c = c * (1 - drawn[..., None]) + np.array(hair) * drawn[..., None]
+    h += drawn * 0.00006
 
     # --- normals from height
     du = np.stack([np.gradient(p[..., k], axis=1) for k in range(3)], -1)
@@ -318,5 +333,5 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     for who in sys.argv[2:]:
         b = Body(who)
-        paint(who, b.flat, head_faces(b.rig.w, b.rig.index), out)
+        paint(who, b, out)
         print(who, "painted", flush=True)

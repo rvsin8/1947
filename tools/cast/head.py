@@ -223,12 +223,108 @@ def brows(h, count=90, tone=1.0, long=1.0, wild=0.0, thick=1.0):
             way.append(d)
             side.append(np.cross(n, d))
             length.append(h.k * long * h.rng.uniform(0.0055, 0.0088) * (0.8 + 0.4 * np.sin(np.pi * u)))
-            width.append(h.k * h.rng.uniform(0.0016, 0.0026) * (1 + 0.5 * wild))
+            width.append(h.k * h.rng.uniform(0.0016, 0.0024))
             tile.append(3)
             tones.append(tone * h.rng.uniform(0.75, 1.1))
             soft.append(n)
     n = np.array(soft)
     return cards("hair", np.array(root), np.array(way), np.array(side), length, width, tile, tones, bend=-n * 0.30, segments=2, soft=n, taper=0.6)
+
+
+def strokes(h, sets, size):
+    """Single hairs drawn on the skin's picture, each following the face. sets: (root, way, length, breadth in metres, darkness)."""
+    import cairocffi as cairo
+    scale = 2
+    surface = cairo.ImageSurface(cairo.FORMAT_A8, size * scale, size * scale)
+    g = cairo.Context(surface)
+    g.set_line_cap(cairo.LINE_CAP_ROUND)
+    f = h.f
+
+    def place(p):
+        q, n, i, _ = h.tree.find_nearest(Vector(p))
+        q = np.array(q)
+        v = f[i]
+        w = 1 / (np.linalg.norm(h.v[v] - q, axis=1) + 1e-6) ** 2
+        # Exact place within the quad, by its two triangles.
+        best = None
+        for t in ((0, 1, 2), (0, 2, 3)):
+            a, b, c = h.v[v[list(t)]]
+            e, d, r = b - a, c - a, q - a
+            m = np.array([[e @ e, e @ d], [e @ d, d @ d]])
+            try:
+                s, u = np.linalg.solve(m, [r @ e, r @ d])
+            except np.linalg.LinAlgError:
+                continue
+            bad = max(-s, -u, s + u - 1, 0)
+            if best is None or bad < best[0]:
+                best = (bad, S.UV[v[t[0]]] * (1 - s - u) + S.UV[v[t[1]]] * s + S.UV[v[t[2]]] * u)
+        return q, np.array(n), best[1]
+
+    for root, way, length, wide, dark in sets:
+        p, line = np.array(root, float), []
+        d = np.array(way, float)
+        for k in range(5):
+            q, n, uv = place(p)
+            line.append(uv)
+            d = d - n * (d @ n)
+            d /= max(np.linalg.norm(d), 1e-9)
+            p = q + d * length / 4
+        a = np.array(line) * size * scale
+        if np.abs(np.diff(a, axis=0)).max() > 60 * scale:
+            continue
+        # A pixel is about a quarter of a millimetre here.
+        base = wide / 0.00024 * scale
+        for k in range(4):
+            g.set_source_rgba(0, 0, 0, dark * (1 - 0.18 * k))
+            g.set_line_width(max(base * (1 - 0.20 * k), 0.9))
+            g.move_to(*a[k])
+            g.line_to(*a[k + 1])
+            g.stroke()
+    raw = np.ndarray((size * scale, surface.get_stride()), np.uint8, surface.get_data())[:, :size * scale].astype(float) / 255
+    return raw.reshape(size, scale, size, scale).mean((1, 3))
+
+
+def brow_hairs(h, count, thick=1.0, long=1.0, wild=0.0, dark=0.9):
+    ex, out = S.EYE_L[0], []
+    for s in (1, -1):
+        for u in h.rng.beta(1.05, 1.25, count):
+            x = ex - 0.0225 + 0.0485 * u
+            y = 0.0193 - 8.0 * (x - ex - 0.003) ** 2 - 0.12 * max(x - ex - 0.008, 0)
+            band = 0.0021 * thick * np.interp(u, [0, 0.15, 0.55, 1], [0.95, 1.15, 0.85, 0.35])
+            y += h.rng.uniform(-1, 1) * band * 1.25
+            d = np.abs(h.q[:13380, 0] - s * x) + np.abs(h.q[:13380, 1] - y) + 10 * (h.q[:13380, 2] < 0)
+            i = np.argsort(d)[:4]
+            w = 1 / (d[i] + 1e-5)
+            p = (h.v[i] * w[:, None]).sum(0) / w.sum()
+            below = (y - (0.0193 - 8.0 * (x - ex - 0.003) ** 2)) / max(band, 1e-5)
+            up = np.interp(u, [0, 0.18, 0.55, 1], [1.7, 0.65, -0.02, -0.42]) - 0.28 * below
+            way = np.array([s * (0.35 + 0.8 * u), up, 0]) + h.rng.normal(0, 0.12 + 0.4 * wild, 3)
+            out.append((p, way, h.k * long * h.rng.uniform(0.0050, 0.0086) * (0.75 + 0.35 * np.sin(np.pi * u)), h.k * h.rng.uniform(0.00022, 0.00036), dark * h.rng.uniform(0.55, 1.0)))
+    return out
+
+
+def region_hairs(h, kind, count, way, long, dark, spread=0.2):
+    w = np.zeros(len(h.v))
+    w[:13380] = region(h, kind)[:13380]
+    p, n, q = h.scatter(w, count)
+    out = []
+    for i in range(count):
+        d = np.array(way(q[i]), float) + h.rng.normal(0, spread, 3)
+        out.append((p[i], d, h.k * long * h.rng.uniform(0.6, 1.1), h.k * h.rng.uniform(0.00020, 0.00032), dark * h.rng.uniform(0.4, 1.0)))
+    return out
+
+
+def baby_hairs(h, count=520, dark=0.75):
+    """The soft beginning of the hair, for those who comb it back."""
+    out = []
+    for i in range(count):
+        s = 1 if i % 2 else -1
+        a = h.rng.random()
+        az, el = np.interp(a, LINE, LINE_AZ), np.interp(a, LINE, LINE_EL) - abs(h.rng.normal(0, 2.1))
+        p = h.out(sphere(s * az, el))
+        d = sphere(s * 100, np.interp(a, [0, 1], [48, 4])) - sphere(s * az, el)
+        out.append((p, d + h.rng.normal(0, 0.10, 3), h.k * h.rng.uniform(0.010, 0.019), h.k * h.rng.uniform(0.00018, 0.00030), dark * h.rng.uniform(0.35, 1.0)))
+    return out
 
 
 # ------------------------------------------------------------------ hair of the head
@@ -271,7 +367,7 @@ def combed(h, tone=1.0, end_az=168, end_el=(-8, -30), part=0.0, sheets=2, rows=1
     # Short hairs along the hairline, so that it does not end like a cap.
     root, way, side, soft, tones = [], [], [], [], []
     for s in (1, -1):
-        for _ in range(110):
+        for _ in range(70):
             a = h.rng.random()
             az = np.interp(a, LINE, LINE_AZ) + h.rng.normal(0, 2)
             el = np.interp(a, LINE, LINE_EL) - h.rng.uniform(0, 3.0)
@@ -328,9 +424,10 @@ def plait(h, path, tone=1.0, r=0.0085, turns=7.0, rings=74, around=7):
 def region(h, kind):
     x, y, z = np.abs(h.q[:, 0]), h.q[:, 1], h.q[:, 2]
     ss = S.smooth
-    lips = S._part(S.MASKS["lips"])
+    # Nothing grows inside the mouth.
+    lips = np.where((x < 0.030) & (np.abs(y + 0.075) < 0.034) & (z < 0.006), 1.0, S._part(S.MASKS["lips"]))
     if kind == "moustache":
-        w = np.exp(-((y + 0.0490 + 0.20 * np.maximum(x - 0.006, 0)) / 0.0052) ** 2) * ss(0.034, 0.025, x) * (z > 0.01)
+        w = np.exp(-((y + 0.0490 + 0.22 * np.maximum(x - 0.006, 0)) / 0.0050) ** 2) * ss(0.033, 0.023, x) * (z > 0.01)
         return w * (lips < 0.12)
     if kind == "beard":
         w = ss(-0.044, -0.056, y - 0.55 * np.maximum(x - 0.032, 0)) * ss(-0.150, -0.118, y) * ss(-0.030, -0.012, z)
@@ -349,35 +446,43 @@ def moustache(h, count=260, tone=1.0, long=1.0, droop=0.45):
     p, n, q = h.scatter(w, count)
     s = np.sign(q[:, 0] + h.rng.normal(0, 0.0006, count))
     x = np.abs(q[:, 0])
-    d = np.stack([s * (0.40 + 24 * x), -np.full(count, droop) - 9 * x, np.full(count, 0.05)], 1) + h.rng.normal(0, 0.07, (count, 3))
+    d = np.stack([s * (0.32 + 15 * x), -np.full(count, droop) - 6 * x, np.full(count, 0.05)], 1) + h.rng.normal(0, 0.07, (count, 3))
     d = d - n * (d * n).sum(1, keepdims=True)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     way = d + n * 0.30
     length = h.k * long * h.rng.uniform(0.010, 0.015, count) * (0.85 + 11 * x)
-    bend = -n * 0.42 + np.array([0, -0.35, 0])
-    return cards("hair", p, way, np.cross(n, d), length, h.k * h.rng.uniform(0.0042, 0.0064, count), np.full(count, 1), tone * h.rng.uniform(0.72, 1.12, count),
+    bend = -n * 0.42 + np.array([0, -0.55, 0])
+    return cards("hair", p, way, np.cross(n, d), length, h.k * h.rng.uniform(0.0034, 0.0052, count), np.full(count, 1), tone * h.rng.uniform(0.72, 1.12, count),
                  bend=bend, segments=3, soft=n, taper=0.55)
 
 
-def beard(h, count=900, tone=1.0, long=0.15, short=0.018):
+def beard(h, count=900, tone=1.0, long=0.15, short=0.018, segments=4):
     w = np.zeros(len(h.v))
     w[:13380] = region(h, "beard")[:13380]
     p, n, q = h.scatter(w, count)
+    # The floor of the mouth looks upward; no beard does.
+    good = ~((n[:, 1] > 0.45) & (np.abs(q[:, 0]) < 0.032))
+    p, n, q = p[good], n[good], q[good]
+    count = len(p)
     x, y = np.abs(q[:, 0]), q[:, 1]
     chin = np.exp(-(x / 0.034) ** 2) * S.smooth(-0.058, -0.092, y)
-    length = h.k * (short + (long - short) * chin ** 0.8 + 0.022 * S.smooth(-0.05, -0.09, y)) * h.rng.uniform(0.62, 1.0, count)
-    d = np.stack([np.sign(q[:, 0]) * (0.02 + 1.6 * x), np.full(count, -1.0), np.full(count, 0.18)], 1) + h.rng.normal(0, 0.07, (count, 3))
-    d -= n * (d * n).sum(1, keepdims=True) * 0.8
+    # Toward its upper edge a beard gets shorter and thinner; it has no border.
+    edge = S.smooth(-0.046, -0.068, y - 0.55 * np.maximum(x - 0.032, 0)) * S.smooth(-0.022, 0.000, q[:, 2])
+    length = h.k * (short + (long - short) * chin ** 0.8 + 0.022 * S.smooth(-0.05, -0.09, y)) * h.rng.uniform(0.62, 1.0, count) * (0.45 + 0.55 * edge)
+    d = np.stack([np.sign(q[:, 0]) * (0.4 * x), np.full(count, -1.0), np.full(count, 0.20)], 1) + h.rng.normal(0, 0.07, (count, 3))
+    # Under the jaw hair falls straight; projected on the skin there it would stand out sideways.
+    under = np.clip(-n[:, 1:2] * 1.6, 0, 1)
+    d -= n * (d * n).sum(1, keepdims=True) * 0.8 * (1 - under)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
-    way = d + n * (0.24 + 0.34 * chin[:, None])
+    way = d + n * (0.12 + 0.12 * edge[:, None] + 0.34 * chin[:, None]) * (1 - 0.8 * under)
     # The mass comes together below the chin.
-    pull = np.stack([-q[:, 0] * 16 * (0.35 + chin), np.full(count, -1.15), -0.12 - 0.40 * chin], 1) * 0.9
+    pull = np.stack([-q[:, 0] * 18 * (0.55 + chin), np.full(count, -1.15), -0.10 - 0.34 * chin], 1) * 0.9
     ripple = np.stack([np.sin(np.arange(count) * 2.4), np.zeros(count), np.cos(np.arange(count) * 1.7)], 1) * 0.16
     side = np.cross(n, d) + n * h.rng.normal(0, 0.55, count)[:, None]
     soft = n * 0.6 + np.array([0, -0.15, 0.55])
     soft /= np.linalg.norm(soft, axis=1, keepdims=True)
-    return cards("hair", p, way, side, length, h.k * np.interp(length, [0.02, 0.13], [0.0080, 0.0170]) * h.rng.uniform(0.8, 1.25, count), np.full(count, 2),
-                 tone * h.rng.uniform(0.80, 1.08, count), bend=pull + ripple, segments=5, soft=soft, taper=0.30)
+    return cards("hair", p, way, side, length, h.k * np.interp(length, [0.02, 0.13], [0.0068, 0.0135]) * h.rng.uniform(0.8, 1.25, count) * (0.55 + 0.45 * edge), np.full(count, 2),
+                 tone * h.rng.uniform(0.80, 1.08, count), bend=pull + ripple, segments=segments, soft=soft, taper=0.22)
 
 
 def side_hair(h, count=130, tone=1.0, long=1.0):
@@ -429,7 +534,7 @@ def pagri(h, wraps=6, full=1.0, seed=3, tilt=1.0, tone=1.0, around=72, across=15
         a = 2 * np.pi * i / 48
         for j in range(rows):
             u = np.sin(np.pi / 2 * j / (rows - 1)) if j else 0
-            y = lo_at(a) + tall * u * 0.998
+            y = lo_at(a) * (1 - u) + (brim_f + brim_b) / 2 * u + (tall + (brim_f - (brim_f + brim_b) / 2) * u) * u * 0.97
             crease = 0.0020 * np.sin(a * 5 + 5 * u + seed) * np.sin(np.pi * u)
             r = max(surface(a, y, -0.0035 * k) + crease * k, 0)
             pts[i, j] = (np.sin(a) * r, y - 0.0015 * k, mid_z + np.cos(a) * r)
@@ -455,13 +560,13 @@ def pagri(h, wraps=6, full=1.0, seed=3, tilt=1.0, tone=1.0, around=72, across=15
             here = wide * (1 + 0.14 * np.sin(a * 2 + ph[4]))
             for j in range(across):
                 b = j / (across - 1)
-                y = max(centre + (b - 0.5) * here, lo - 0.001 * k)
+                y = min(max(centre + (b - 0.5) * here, lo - 0.001 * k), lo + tall * 0.965)
                 # A soft roll below, long flat pleats, and the upper edge running in under what follows.
                 edge = np.clip(b / 0.10, 0, 1) ** 0.5 * np.clip((1 - b) / 0.22, 0, 1) ** 0.7
                 phase = folds * (b + 0.13 * np.sin(a * 1.3 + ph[1]) + 0.05 * np.sin(3 * a + ph[2]))
                 saw = phase - np.floor(phase)
                 pleat = (saw ** 0.65 if saw < 0.86 else (1 - saw) / 0.14) * (0.75 + 0.25 * np.sin(2 * a + ph[3]))
-                out = (-0.0040 + 0.0062 * edge + 0.0026 * pleat * edge + 0.0010 * w * edge) * k
+                out = (-0.0028 + 0.0052 * edge + 0.0026 * pleat * edge + 0.0010 * w * edge) * k
                 r = max(surface(a, y, out), 0)
                 pts[i, j] = (np.sin(a) * r, y, mid_z + np.cos(a) * r)
                 uv[i, j] = (along + a * 0.115 * k, b * 0.20)
@@ -484,7 +589,7 @@ def glasses(h, r=0.0205):
         parts.append(tube("steel", np.concatenate([ring, ring[:1]]), 0.00085 * k))
         ear = h.v[:13380][np.argmax(np.where(h.q[:13380, 1] > -0.02, h.v[:13380, 0] * s, -1))]
         parts.append(tube("steel", np.array([c + np.array([s * r * k, 0.003 * k, -0.002 * k]), c + np.array([s * (r + 0.006) * k, 0.004 * k, -0.012 * k]),
-                                             [ear[0] * 0.99 + s * 0.001, c[1] + 0.003 * k, (c[2] + ear[2]) / 2 + 0.004], [ear[0] - s * 0.004 * k, c[1] + 0.002 * k, ear[2] - 0.002 * k]]), 0.0007 * k))
+                                             [ear[0] * 0.90, c[1] + 0.004 * k, (c[2] + ear[2]) / 2 + 0.004], [ear[0] * 0.86, c[1] + 0.003 * k, ear[2] - 0.004 * k]]), 0.0007 * k))
     a, b = h.el.mean(0), h.er.mean(0)
     parts.append(tube("steel", np.array([a + np.array([-(r - 0.0015) * k, 0.004 * k, 0.0265 * k]), (a + b) / 2 + np.array([0, 0.0075 * k, 0.0305 * k]), b + np.array([(r - 0.0015) * k, 0.004 * k, 0.0265 * k])]), 0.0008 * k))
     return join("steel", parts)
@@ -540,14 +645,16 @@ def pictures(folder):
 
     hairs(0, 60, 5.0, 10, 0.75, 0.2)
     hairs(1, 15, 7.0, 16, 0.65, 0.30)
-    hairs(2, 44, 5.0, 20, 0.60, 0.45)
+    hairs(2, 60, 3.8, 22, 0.55, 0.50)
     hairs(3, 9, 6.5, 22, 0.55, 0.25)
     raw = np.ndarray((H, W, 4), np.uint8, surface.get_data())[..., [2, 1, 0, 3]].astype(float) / 255
-    a = raw[..., 3:]
+    a = raw[..., 3:].copy()
     rgb = np.where(a > 0.02, raw[..., :3] / np.maximum(a, 0.02), 0.8)
     from scipy import ndimage
     w = ndimage.distance_transform_edt(a[..., 0] < 0.3, return_distances=False, return_indices=True)
     rgb = rgb[w[0], w[1]]
+    # No hair begins with a cut edge.
+    a *= S.smooth(0.0, 0.16, (np.arange(H) + 0.5) / H)[:, None, None]
     Image.fromarray((np.concatenate([rgb, a], 2) * 255).astype(np.uint8)).save(folder / "hair.png")
     # Combed hair: long strands, a little uneven, v runs along them.
     n = 512

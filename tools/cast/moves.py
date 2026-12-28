@@ -28,7 +28,7 @@ def _key(d):
         if k.startswith("fingers"):
             for a, c in v.items():
                 out["%s/%s" % (k, a)] = np.array(list(c)[:3], float)
-        elif k.startswith("palm"):
+        elif k.startswith(("palm", "sole")):
             out[k + "/w"], out[k + "/n"] = (np.array(x, float) for x in v)
         else:
             out[k] = np.atleast_1d(np.array(v, float))
@@ -41,7 +41,7 @@ def _pose(flat):
         if k.startswith("fingers"):
             n, a = k.split("/")
             out.setdefault(n, {})[int(a)] = tuple(v)
-        elif k.startswith("palm"):
+        elif k.startswith(("palm", "sole")):
             n, j = k.split("/")
             out.setdefault(n, [None, None])[0 if j == "w" else 1] = v
         else:
@@ -53,7 +53,7 @@ def base_pose(p):
     pose = dict(p.b.pose)
     f = pose.pop("fingers")
     for s in R.SIDES:
-        pose["fingers." + s] = f
+        pose.setdefault("fingers." + s, f)
         pose.setdefault("heel." + s, 0.0)
         pose.setdefault("clavicle." + s, (0, 0, 0))
     return pose
@@ -101,8 +101,18 @@ def play(p, moments, length, loop=True, breath=1.0, unrest=1.0, seed=1):
 # ------------------------------------------------------------------ who does what
 
 def clips(p):
-    n = p.name
+    n = p.stance
     out = {}
+    if n == "grandfather_sat":
+        # Breath, and now and then a thumb over the back of the other hand.
+        out["idle"] = dict(length=11.7, breath=1.3, unrest=0.25, moments=[
+            (0, {}), (3.6, {"+ribs": (1.4, 0.8, 0), "fingers.L": {**p.b.pose["fingers.L"], 1: (26, 24, 20)}}), (4.9, {"fingers.L": p.b.pose["fingers.L"]}), (8.2, {"+ribs": (0.2, -0.8, 0)})])
+    if n == "sister_sat":
+        base = base_pose(p)
+        shift = lambda s, x, y, zz: np.array(base["wrist." + s]) + np.array([x, y, zz])
+        out["idle"] = dict(length=9.75, unrest=0.5, moments=[
+            (0, {}), (1.6, {"wrist.R": shift("R", 0.012, 0.014, 0.0), "fingers.R": PINCH}), (2.7, {"wrist.R": base["wrist.R"]}), (4.4, {"+spine": (3, 3, 0), "fingers.L": PINCH}),
+            (6.0, {"fingers.L": base["fingers.L"], "fingers.R": base["fingers.R"], "+spine": (0, -2, 0)}), (8.1, {"+spine": (0, 0, 0)})])
     if n in ("mother", "neighbour"):
         k = p.b.scale / 0.985 if n == "mother" else p.b.scale / 0.97
         q = lambda x, y, zz: tuple(np.array([x, y, zz]) * k)
@@ -200,15 +210,22 @@ def folding(p):
         # Then the hand slides back to the fold and takes it there.
         (7.1, {"wrist.R": q(-0.085, 1.075, 0.300), "+ribs": (0, 1, 0), "+head": (6, 0, 0)}), (7.4, {"fingers.R": PINCH}),
         # The lower half goes up and under.
-        (8.9, {"wrist.R": q(-0.075, 0.930, 0.300), "wrist.L": q(0.120, 0.985, 0.225), "palm.L": ((-0.72, 0.05, 0.62), (-0.40, 0.85, -0.05)), "fingers.L": CRADLE, "+head": (8, 2, 0)}),
-        (9.8, {"wrist.R": q(-0.055, 1.030, 0.300), "palm.R": ((0.62, 0.0, 0.62), (0.10, -0.95, -0.10)), "fingers.R": OPEN}),
+        (8.9, {"wrist.R": q(-0.075, 0.930, 0.300), "wrist.L": q(0.120, 0.985, 0.225), "palm.L": ((-0.80, 0.02, 0.58), (-0.10, 0.98, 0.05)), "fingers.L": CRADLE, "+head": (8, 2, 0)}),
+        (9.8, {"wrist.R": q(-0.085, 1.075, 0.255), "palm.R": ((0.55, -0.10, 0.80), (0.10, -0.97, -0.12)), "fingers.R": OPEN}),
         # Smoothed twice, the second time for no reason.
-        (10.6, {"wrist.R": q(0.018, 1.022, 0.262)}), (11.5, {"wrist.R": q(-0.055, 1.022, 0.285)}), (12.3, {"wrist.R": q(0.012, 1.020, 0.258)}),
-        (14.6, {"wrist.R": q(0.006, 1.018, 0.258), "+head": (6, 0, 1.5), "+ribs": (1.5, 0, 0), "fingers.R": CRADLE}),
+        (10.6, {"wrist.R": q(-0.020, 1.068, 0.225), "palm.R": ((0.55, -0.20, 0.80), (0.10, -0.97, -0.12))}), (11.5, {"wrist.R": q(-0.085, 1.066, 0.245)}), (12.3, {"wrist.R": q(-0.030, 1.064, 0.222)}),
+        (14.6, {"wrist.R": q(-0.040, 1.060, 0.225), "+head": (6, 0, 1.5), "+ribs": (1.5, 0, 0), "fingers.R": CRADLE}),
         (15.4, {"+ribs": (0, 0, 0)}),
         (17.6, {**down}), (19.0, {}),
     ]
     return dict(length=19.5, moments=m, garment=True)
+
+
+def packet(at, c, k, W):
+    """The shirt folded twice, on the hand at `at`: three points of column c, each layer lying on the last."""
+    x = at + np.array([0.075 * k - (W * 0.5 if c == 1 else 0.0), 0.024 * k, 0.012 * k])
+    low, high = {0: (0.000, 0.021), 1: (0.0035, 0.0175), 2: (0.007, 0.014)}[c]
+    return x + np.array([0, low, -0.050]) * k, x + np.array([0, (low + high) / 2, 0.072]) * k, x + np.array([0, high, -0.046]) * k
 
 
 def garment_rows(p, hands, t):
@@ -243,24 +260,19 @@ def garment_rows(p, hands, t):
             flat = lambda x: np.array([x[0], 0, 0])
             for c in range(3):
                 top = out[0, c]
-                lie = l + np.array([-0.035 - (0.0 if c != 1 else W * 0.50) - 0.0, 0.026, 0.030]) * [k, k, k] + np.array([0.03, 0, 0]) * k
-                rows = (lie + np.array([0, 0.004, -0.035]) * k, lie + np.array([0, 0.0, 0.095]) * k, lie + np.array([0, 0.012, -0.030]) * k)
+                rows = packet(l, c, k, W)
                 for i in range(3):
                     arc = np.sin(np.pi * up) * np.array([0, -0.02 * i, 0.07 * i]) * k
                     out[i, c] = out[i, c] * (1 - up) + rows[i] * up + arc
     else:
-        lie = l + np.array([-0.005, 0.026, 0.030]) * k
         for c in range(3):
-            x = lie + np.array([-(0.0 if c != 1 else W * 0.50), 0, 0])
-            for i, d in enumerate(((0, 0.004, -0.035), (0, 0, 0.095), (0, 0.012, -0.030))):
-                out[i, c] = x + np.array(d) * k
+            for i, x in enumerate(packet(l, c, k, W)):
+                out[i, c] = x
     if t < 2.5:
         # Coming off the pile it is still the packet, and falls open as it is lifted.
-        lie = (left + right) / 2 + np.array([W * 0.25, 0.010, 0.050]) * k
+        lie = (left + right) / 2 + np.array([-0.030, 0.0, 0.0]) * k
         for c in range(3):
-            x = lie + np.array([-(0.0 if c != 1 else W * 0.50), 0, 0])
-            for i, d in enumerate(((0, 0.004, -0.035), (0, 0, 0.095), (0, 0.012, -0.030))):
-                pack = x + np.array(d) * k
+            for i, pack in enumerate(packet(lie, c, k, W)):
                 out[i, c] = pack * (1 - opened) + out[i, c] * opened
     if t > 17.2:
         u = ss(17.4, 19.3)
@@ -278,13 +290,18 @@ def extra_bones(p):
         h = p.b.heads["hand.R"]
         f = p.b.heads["f31.R"]
         top = h * 0.25 + f * 0.75
-        p.stick_top = top
         p.stick_foot = np.array([top[0] - 0.035, 0.0, top[2] + 0.075])
+        if p.seated:
+            top = f + np.array([0.004, -0.030, 0.0])
+            p.stick_foot = np.array([0.0, 0.0, top[2] + 0.055])
+        p.stick_top = top
         p.bone("stick", top, p.stick_foot, None)
         over = p.wear["over_v"]
         edge = p.border(p.wear["over_uv"], np.array([p.wear["over_uv"][..., 0].max(), p.wear["over_uv"][..., 1].max()]))
         near = np.unique(p.wear["over_f"][edge < 0.03])
         want = p.b.heads["upperarm.L"] * [0.62, 1, 1] + np.array([0, -0.115, 0.13])
+        if len(near) == 0:
+            near = np.arange(len(over))
         d = np.linalg.norm(over[near] - want, axis=1)
         p.edge = over[near][np.argsort(d)[:6]].mean(0)
         p.bone("shawl.L", p.edge, p.edge + np.array([0, 0.06, 0]), "ribs")
@@ -308,7 +325,8 @@ def extra_weights(p, kind, v, w):
 def extra_parts(p):
     if p.name == "grandfather":
         t = np.linspace(0, 1, 9)[:, None]
-        line = p.stick_top + np.array([0, 0.055, -0.004]) + (p.stick_foot - p.stick_top - np.array([0, 0.055, -0.004])) * t
+        over = np.array([0, 0.055 if not p.seated else 0.012, -0.004])
+        line = p.stick_top + over + (p.stick_foot - p.stick_top - over) * t
         line = line + np.stack([0.0035 * np.sin(t[:, 0] * 7), 0 * t[:, 0], 0.003 * np.sin(t[:, 0] * 5 + 1)], 1)
         g = tube("wood", line, 0.0118, around=9)
         n = len(line)

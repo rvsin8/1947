@@ -11,6 +11,7 @@ uniform float relief : hint_range(0.0, 2.0) = 0.42;
 uniform float thin : hint_range(0.0, 1.0) = 0.35;  // how much light comes through
 uniform float dust : hint_range(0.0, 1.0) = 0.24;
 uniform float normal_scale = 1.0;  // repeats of the weave picture for one repeat of the print
+uniform bool folded = false;  // held in the hands and folded by bones that only move: its light is worked out from its shape
 instance uniform vec4 breath = vec4(0.0);  // sway sideways and ahead in metres, time offset, strength of the air
 
 varying float low;
@@ -25,6 +26,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (folded) {
+		vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		NORMAL = n * sign(dot(n, VIEW));
+		TANGENT = normalize(cross(NORMAL, vec3(0.0, 1.0, 0.31)));
+		BINORMAL = cross(NORMAL, TANGENT);
+	}
 	vec3 weave = texture(albedo_tex, UV).rgb;
 	vec3 c = weave * tint.rgb;
 	if (border.a > 0.5) {

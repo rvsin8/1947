@@ -12,6 +12,7 @@ import mh
 import rig as R
 import see
 from body import BASE, normals
+from stance import BED, SEATED
 
 SKIN = BASE.f[BASE.faces("body")]
 
@@ -83,6 +84,53 @@ def start_world(body):
     for s in R.SIDES:
         pose["wrist." + s] = turned[:3, :3] @ pose["wrist." + s] + turned[:3, 3]
     return body.rig.solve(pose)
+
+
+def sit_down(body, arms=6, sit=9):
+    """From arms out, standing before the seat, to sitting on it."""
+    up = body.standing
+    first = movement(up, arms)
+    end = body.pose
+    begin = dict(up.pose)
+    f = begin.pop("fingers")
+    back = np.array([0, 0, 0.40 * body.scale if SEATED[body.stance] == "bed" else 0.0])
+    frames = [v + back for v in first]
+    free = up.rig.joints(up.world)[0]
+    for i in range(1, sit + 1):
+        u = i / sit
+        u = u * u * (3 - 2 * u)
+        pose = {"fingers": f}
+        for k in ("hips", "spine", "chest", "ribs", "neck", "head", "clavicle.L", "clavicle.R"):
+            pose[k] = np.array(begin.get(k, (0, 0, 0)), float) * (1 - u) + np.array(end.get(k, (0, 0, 0)), float) * u
+        pose["spine"] = pose["spine"] + np.array([14, 0, 0]) * np.sin(np.pi * u)
+        pose["move"] = (np.array(begin.get("move", (0, 0, 0)), float) + back) * (1 - u) + np.array(end["move"]) * u
+        for s in R.SIDES:
+            side = 1 if s == "L" else -1
+            a, b = np.array(begin["ankle." + s], float) + back, np.array(end["ankle." + s], float)
+            pose["ankle." + s] = a * (1 - u) + b * u + np.array([0.10 * side * body.scale, 0.03, 0.05]) * np.sin(np.pi * u) * (SEATED[body.stance] == "ground")
+            pose["knee." + s] = np.array(begin.get("knee." + s, (0, 0, 1)), float) * (1 - u) + np.array(end["knee." + s], float) * u
+            pose["toe_out." + s] = begin.get("toe_out." + s, 0) * (1 - u) + end.get("toe_out." + s, 0) * u
+            if "sole." + s in end:
+                toe, top = (np.array(x, float) for x in end["sole." + s])
+                out = np.radians(begin.get("toe_out." + s, 0))
+                pose["sole." + s] = (np.array([np.sin(out), 0, np.cos(out)]) * (1 - u) + toe * u, np.array([0, 1.0, 0]) * (1 - u) + top * u)
+            pose["wrist." + s] = (np.array(begin["wrist." + s], float) + back) * (1 - u) + np.array(end["wrist." + s], float) * u + np.array([0.05 * side, 0, 0.10]) * np.sin(np.pi * u)
+            pose["elbow." + s] = np.array(begin["elbow." + s], float) * (1 - u) + np.array(end["elbow." + s], float) * u
+            pose["palm." + s] = tuple(np.array(begin["palm." + s][j], float) * (1 - u) + np.array(end["palm." + s][j], float) * u for j in (0, 1))
+        frames.append(body.rig.bend(body.rig.solve(pose)))
+    return frames
+
+
+def seat(body):
+    """What is sat on, as something for cloth to lie on."""
+    if SEATED[body.stance] == "bed":
+        x, zz, y = np.linspace(-0.62, 0.62, 14), np.linspace(-0.62, 0.17, 10), BED
+    else:
+        x, zz, y = np.linspace(-0.62, 0.62, 14), np.linspace(-0.55, 0.65, 14), 0.0
+    v = np.array([(a, y, b) for a in x for b in zz])
+    n = len(zz)
+    f = np.array([(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(x) - 1) for j in range(n - 1)])
+    return v, f
 
 
 class Piece:
@@ -368,7 +416,7 @@ def around(piece, body_v, faces=None, room=0.012, rounds=40, hold=None):
 
 
 def fall(piece, frames, settle=45, dress=4, beat=6, stiff=30.0, bend=0.06, mass=0.30, gap=0.0045, quality=7, self_hit=True, extra=None,
-         follow=None, thin=0.004, shrink=0.0, damping=1.2, friction=2.5, wind=None, faces=None, quiet=True):
+         follow=None, thin=0.004, shrink=0.0, damping=1.2, friction=2.5, wind=None, faces=None, quiet=True, moving=None, samples=None):
     """Runs the solver. `frames`: the body moving. `extra`: other clothes already on it (vertices, quads).
     `follow`: (indices, positions per frame) of vertices that are held and carried along."""
     scene = bpy.context.scene
@@ -398,6 +446,17 @@ def fall(piece, frames, settle=45, dress=4, beat=6, stiff=30.0, bend=0.06, mass=
     hits = [man]
     if extra is not None:
         hits.append(see.mesh("under", extra[0], extra[1]))
+    if moving is not None:
+        cover = see.mesh("cover", moving[0][0], moving[1])
+        cover.shape_key_add(name="Basis")
+        for i, v in enumerate(moving[0]):
+            key = cover.shape_key_add(name="m%d" % i)
+            key.data.foreach_set("co", see.z_up(v).ravel())
+            for j, t in ((i - 1, 0.0), (i, 1.0), (i + 1, 0.0)):
+                if 0 <= j < len(moving[0]):
+                    key.value = t
+                    key.keyframe_insert("value", frame=at[j])
+        hits.append(cover)
     for ob in hits:
         ob.modifiers.new("hit", "COLLISION")
         ob.collision.thickness_outer = gap
@@ -446,6 +505,11 @@ def fall(piece, frames, settle=45, dress=4, beat=6, stiff=30.0, bend=0.06, mass=
     scene.frame_start, scene.frame_end = 1, last
     for t in range(1, last + 1):
         scene.frame_set(t)
+        if samples is not None and t in at:
+            done = cloth.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            now = np.empty(len(piece.v) * 3)
+            done.data.vertices.foreach_get("co", now)
+            samples.append(see.y_up(now.reshape(-1, 3)))
     deps = bpy.context.evaluated_depsgraph_get()
     done = cloth.evaluated_get(deps)
     out = np.empty(len(piece.v) * 3)

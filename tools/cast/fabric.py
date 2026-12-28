@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-REPEAT = {"khaddar": 0.036, "mulmul": 0.026, "sprig": 0.120, "check": 0.150, "dots": 0.090, "stripe": 0.090}
+REPEAT = {"khaddar": 0.052, "mulmul": 0.036, "sprig": 0.092, "check": 0.150, "dots": 0.090, "stripe": 0.090}
 
 
 def _threads(n, count, rng, uneven):
@@ -29,7 +29,7 @@ def weave(n, count, seed, uneven, slub):
     # Handspun yarn swells here and there.
     swell = ndimage.gaussian_filter(rng.normal(0, 1, (n, n)), (0.7, 16), mode="wrap") * 16 * slub
     swell2 = ndimage.gaussian_filter(rng.normal(0, 1, (n, n)), (16, 0.7), mode="wrap") * 16 * slub
-    tone = 0.90 + 0.028 * np.where(over, tone_w, tone_f) + 0.020 * np.where(over, swell2, swell) - 0.17 * (1 - height)
+    tone = 0.90 + 0.011 * np.where(over, tone_w, tone_f) + 0.012 * np.where(over, swell2, swell) - 0.13 * (1 - height)
     return tone, height + 0.18 * np.where(over, swell2, swell)
 
 
@@ -77,10 +77,10 @@ def buti(n, seed):
 def pictures(folder):
     folder = Path(folder)
     n = 512
-    t, h = weave(n, 40, 4, 0.16, 0.8)
+    t, h = weave(n, 56, 4, 0.14, 0.6)
     save(np.repeat(t[..., None], 3, 2), folder / "khaddar.png")
     save(normal(h, 1.5), folder / "khaddar_normal.png")
-    t2, h2 = weave(n, 44, 9, 0.10, 0.5)
+    t2, h2 = weave(n, 56, 9, 0.10, 0.4)
     save(np.repeat(t2[..., None], 3, 2), folder / "mulmul.png")
     # Red-brown ground with a pale print, for Mother; the yarn shows through both.
     fine, _ = weave(n, 60, 11, 0.12, 0.6)

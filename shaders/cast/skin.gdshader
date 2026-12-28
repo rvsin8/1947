@@ -20,7 +20,7 @@ void fragment() {
 		open = COLOR.a;
 		ROUGHNESS = 0.62;
 		NORMAL_MAP = texture(grain_tex, UV).xyz;
-		NORMAL_MAP_DEPTH = 0.35 * relief;
+		NORMAL_MAP_DEPTH = 0.16 * relief;
 		thin = 0.25;
 	} else {
 		c = texture(albedo_tex, UV).rgb;

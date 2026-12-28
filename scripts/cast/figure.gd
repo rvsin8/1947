@@ -118,7 +118,7 @@ func _fit() -> void:
 	bearing.name = "Bearing"
 	bearing.person = person
 	_skeleton.add_child(bearing)
-	bearing.prepare(_skeleton, who.trim_suffix("_sat"))
+	bearing.prepare(_skeleton, who.trim_suffix("_sat"), who.ends_with("_sat"))
 	_seen = VisibleOnScreenNotifier3D.new()
 	_seen.aabb = AABB(Vector3(-0.7, -0.1, -0.7), Vector3(1.4, 2.0, 1.6))
 	_new.add_child(_seen)

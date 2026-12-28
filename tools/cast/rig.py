@@ -152,6 +152,13 @@ class Rig:
             elif kind == "foot" and "ankle." + s in pose:
                 # Flat on the ground, toes turned out.
                 want = turn((0, 1, 0), pose.get("toe_out." + s, 0)) @ turn((1, 0, 0), pose.get("heel." + s, 0))
+                if "sole." + s in pose:
+                    # Somebody sitting on the ground: toe and upper side of the foot are given.
+                    toe, up = (np.array(x, float) for x in pose["sole." + s])
+                    zz = toe / np.linalg.norm(toe)
+                    xx = np.cross(up, zz)
+                    xx /= np.linalg.norm(xx)
+                    want = np.stack([xx, np.cross(zz, xx), zz], 1)
                 local[n] = world[PARENT[n]][:3, :3].T @ want
                 place(n)
             elif kind == "twist" and "palm." + s in pose:

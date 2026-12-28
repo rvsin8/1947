@@ -3,6 +3,8 @@ extends "res://tests/run_tests.gd"
 ## story and left to run. The same marks work on an older tree: copy this file there. Needs a display.
 ##
 ##   godot --path . --resolution 1280x720 --fixed-fps 60 --script res://tests/crossing/moments.gd -- /ABSOLUTE/OUT SUFFIX [moment ...]
+##
+## LANES=0 leaves the light in the shade as it was. On a computer with 8 GB take one moment at a time.
 
 const Settings := preload("res://scripts/core/settings.gd")
 
@@ -39,6 +41,9 @@ func _run() -> void:
 			await robot.until(func() -> bool: return game.story.morning.station != null and not game.story.morning.station.building, 90.0, "the station")
 		var way: Vector3 = m[3] - (m[2] + Vector3(0, 1.40, 0))
 		game.player.place(m[2], rad_to_deg(atan2(-way.x, -way.z)), rad_to_deg(atan2(way.y, Vector2(way.x, way.z).length())))
+		if OS.get_environment("LANES") == "0" and game.stage.season.get("lanes") != null:
+			game.stage.season.lanes.force = 0.0
+			game.stage.season._show()
 		await robot.rest(m[1])
 		if OS.get_environment("WHO") != "":
 			for role: String in game.story.people:
@@ -53,9 +58,32 @@ func _run() -> void:
 			root.scaling_3d_scale = share
 			for i in 2:
 				await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png(args[0].path_join("%s_%s.png" % [name, args[1]]))
+			var picture := root.get_texture().get_image()
+			picture.save_png(args[0].path_join("%s_%s.png" % [name, args[1]]))
+			var lost := _black_squares(picture)
+			check(lost.is_empty(), "%s: no black squares" % name + ("" if lost.is_empty() else ", first at %s" % lost[0]))
 			RenderingServer.render_loop_enabled = false
 		print("MOMENT ", name)
 		await checks.end_game()
 		complaints.take()
 	_report()
+
+
+## Eight points square and wholly black. Nothing in this world is: it is how a number that is none looks once it
+## has been through a blur.
+func _black_squares(picture: Image) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	picture.convert(Image.FORMAT_RGB8)
+	var bytes := picture.get_data()
+	var wide := picture.get_width()
+	for y in range(0, picture.get_height() - 8, 4):
+		for x in range(0, wide - 8, 4):
+			var black := true
+			for i in 64:
+				var k := 3 * ((y + i / 8) * wide + x + i % 8)
+				if bytes[k] > 2 or bytes[k + 1] > 2 or bytes[k + 2] > 2:
+					black = false
+					break
+			if black:
+				found.append(Vector2i(x, y))
+	return found

@@ -377,7 +377,7 @@ void fragment() {
 	vec3 c = texture(albedo_tex, UV / tile).rgb * tint.rgb * dye * COLOR.r;
 	if (drape == 5) {
 		// Cord, lining and sole share a surface with the upper.
-		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
+		c = OUTPUT_IS_SRGB ? COLOR.rgb : pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	} else if (seam && thread.r > 0.0) {
 		vec3 floss = OUTPUT_IS_SRGB ? thread.rgb : pow(thread.rgb, vec3(2.2));
 		c = mix(c, floss * COLOR.r, 0.85 * stitches(UV));

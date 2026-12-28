@@ -37,10 +37,13 @@ In an oral history described by the Partition Museum, Ijaz Khan tells of his fat
 
 A. Macfarquhar's account of Amritsar district, with a preface dated July 1947, describes village yards and access to roofs. It also lists the stations on the line from Lahore. The book is a colonial district survey. It gives us a comparison for the objects in this story and leaves the particular arrangements of an urban home in Lahore open to question.
 
+Two earlier accounts describe the city of Lahore. Syad Muhammad Latif writes about painted shop fronts and carved wooden balconies over narrow streets. G. C. Walker describes people sleeping on open roofs and the sound of grain being ground at daybreak. He also writes that few of the houses he describes have a front courtyard, and acknowledges how little European observers knew about life inside those houses. Kiran's yard belongs to her particular family.
+
 The three places you can visit are based on descriptions from different dates. Repairs, access, sight lines and internal arrangements in 1947 are still under study. The streets linking them are invented. The distances and the hours of the journey are compressed. The engine takes its proportions from a broad-gauge passenger design. The departure time, the crew, the train itself and its passengers are fictional.
 
 * [*Punjab District Gazetteers, Amritsar District*, housing on pp. 70–71](https://archive.org/details/dli.csl.2859/page/n80/mode/1up) and [railways on p. 175](https://archive.org/details/dli.csl.2859/page/n185/mode/1up)
-* [Syad Muhammad Latif, *Lahore*, 1892, pp. 113, 118, 130](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up)
+* [G. C. Walker, *Gazetteer of the Lahore District*, 1893–94, revised edition, pp. 62–63](https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up)
+* [Syad Muhammad Latif, *Lahore*, 1892, pp. 113, 118, 130](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up) and [p. 272, The streets of Lahore](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n415/mode/1up)
 * [*Gazetteer of the Amritsar District*, 1892–93, chapter VI, p. 162](https://archive.org/details/in.ernet.dli.2015.105589)
 * [Engineering Standards Committee, *Second report of the Locomotive Committee on standard locomotives for Indian railways*, February 1907, plate 5](https://babel.hathitrust.org/cgi/ssd?id=osu.32435015707664;seq=23;num=5)
 

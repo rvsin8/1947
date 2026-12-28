@@ -831,7 +831,8 @@
       "date": "",
       "used_in": [
         "scripts/world/detail/workroom.gd",
-        "shaders/phulkari.gdshader"
+        "shaders/phulkari.gdshader",
+        "scripts/world/detail/evening_shawl.gd"
       ],
       "to_check": "Confirm the way the shawl hangs and the fall of the floss with an embroiderer. The pattern, palette and division of stitches between the sisters are original. The garment is distinct from the blue quilt.",
       "source": "Impart, Phulkari, https://imp-art.org/articles/phulkari/ and Philadelphia Museum of Art, Phulkari, 23 January 2017, https://press.philamuseum.org/phulkari-the-embroidered-textiles-of-punjab-from-the-jill-and-sheldon-bonovitz-collection/",
@@ -1302,7 +1303,8 @@
       "used_in": [
         "scripts/story/which_bridge.gd",
         "scripts/story/journey.gd",
-        "scripts/world/detail/bazaar.gd"
+        "scripts/world/detail/bazaar.gd",
+        "scripts/story/shawl_exchange.gd"
       ],
       "to_check": "Review the plausibility of private arrangements for temporary shelter, terms of address and market activity near the temple on the story dates. The scene makes no claim of legal ownership or formal allocation of property.",
       "source": "Original fiction in Kiran’s story. See landmark_durgiana for the tank.",
@@ -1401,6 +1403,45 @@
       ],
       "to_check": "An attributed paraphrase of a published oral history summary. Check the wording with the museum and a specialist. It does not represent all returns, imply a permanent return, or supply dialogue to any character.",
       "source": "The Partition Museum, Oral Histories, Ijaz Khan entry, https://www.partitionmuseum.org/oral-history",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_roof_sleep",
+      "claim": "The Lahore district gazetteer describes brick houses several storeys high, a small room at the back of the upper floor and people sleeping on an open roof. It also mentions low seats woven with cotton and cots in a trader’s home.",
+      "date": "",
+      "used_in": [
+        "scripts/world/lahore_stage.gd",
+        "scripts/world/detail/terrace.gd"
+      ],
+      "to_check": "This is a late nineteenth-century colonial account. The author notes the limits of his knowledge. The particular room plan, roof parapet, joinery and how one family used the roof in 1947 require local review.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter III, section B, pp. 62–63. Archaeological Survey of India Library copy 30664. https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_house_work",
+      "claim": "The gazetteer mentions spinning, cleaning cotton, needlework and grinding grain for cooking in Lahore homes. It places sounds of grinding, calls to prayer and temple bells in its description of the city at daybreak.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/detail/things.gd"
+      ],
+      "to_check": "Review these activities across different social settings and seasons. This account does not establish the mechanism, dimensions, position or sound of any one family's grinding stone.",
+      "source": "G. C. Walker, Gazetteer of the Lahore District, 1893–94, revised edition, chapter III, section B, pp. 62–63, City life in Lahore and Daily occupations. https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "lahore_street_fronts",
+      "claim": "Latif describes winding streets with shops on the ground floor and projecting woodwork above. He mentions carved and coloured balconies, painted fronts and ornamented awnings.",
+      "date": "",
+      "used_in": [
+        "scripts/world/detail/fronts.gd",
+        "scripts/world/lane.gd"
+      ],
+      "to_check": "The author dates this description to an earlier city and also notes that newer buildings differed. Confirm the particular frontage designs, materials and extent of the paint in 1947.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 272, The streets of Lahore. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n415/mode/1up",
       "status": "SOURCED",
       "needs_review": true
     }

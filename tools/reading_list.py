@@ -158,7 +158,8 @@ def audit(book):
         if len(words) != 3:
             raise ValueError("Need three readings of " + line)
         for i, word in enumerate(words):
-            if not word or word.strip() != word or any(unicodedata.category(c) == "Cc" for c in word):
+            if not word or word.strip() != word or any(unicodedata.category(c).startswith("C")
+                                                       and c not in "\u200c\u200d" for c in word):
                 raise ValueError("Check whitespace in " + line)
             if word.count("%s") != line.count("%s"):
                 raise ValueError("Time placeholder mismatch in " + line)

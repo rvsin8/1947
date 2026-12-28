@@ -251,6 +251,19 @@ func mixing() -> void:
 func words() -> void:
 	_ledger()
 	var corpus := CaptionDisplay.Punjabi.LINES.duplicate()
+	var at_the_door := 0
+	const REQUIRED := [["ਥੱਲੇ","ਦੋ ਵਾਰ"],["تھلّے","دو وار"],["thalle","do vaar"]]
+	for source: String in corpus:
+		var prompt := source.to_lower()
+		# The spoon, the bell and a head count also say "twice".
+		if "low" not in prompt or "twice" not in prompt:
+			continue
+		at_the_door += 1
+		for i in 3:
+			var clue: String = corpus[source][i].to_lower()
+			for part: String in REQUIRED[i]:
+				t.check(part in clue, "a listener can repeat the knock from " + clue + " (" + source + ")")
+	t.check(at_the_door >= 11, "keep the knock in speech, reports and answers")
 	corpus.merge(CaptionDisplay.Punjabi.SIGNS)
 	for line: String in corpus:
 		var readings: Array = corpus[line]
@@ -3916,6 +3929,9 @@ func exchange() -> void:
 	await robot.tap(KEY_E)
 	await robot.until(func() -> bool: return main.story.reply!=null,22.,"a question")
 	await robot.rest(2.)
+	var eyes := main.player.camera as Camera3D
+	var height := eyes.unproject_position(l.toy.noor.eyes()).y / t.root.get_visible_rect().size.y
+	t.check(height > .24 and height < .37,"keep the other caller clear of the captions")
 	t.check(l.toy.end_a.distance_to(main.player.eyes())<.47 and l.toy.tension>.96,"the arm cannot grow during a long call")
 	t.check(l.connected() and main.story.shops.elapsed>l.SUPPER and l.toy.noor.visible,"Noor gives a caller time to answer")
 	main.story.checkpoint()

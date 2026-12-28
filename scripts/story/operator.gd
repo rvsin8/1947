@@ -194,7 +194,11 @@ func advance(s: Node, dt: float) -> void:
 		if not Settings.steady_view:
 			var way: Vector3 = toy.noor.eyes()-s.player.eyes()
 			s.player.yaw = lerp_angle(s.player.yaw,atan2(-way.x,-way.z),1.-exp(-dt*8.6))
-			s.player.pitch = lerpf(s.player.pitch,atan2(way.y,Vector2(way.x,way.z).length()),1.-exp(-dt*8.6))
+			# Keep Noor near the upper third. A long line in two scripts
+			# may occupy almost half the view between the player's thumbs.
+			var space := atan(.36 * tan(deg_to_rad(s.player.camera.fov * .5)))
+			var sight := atan2(way.y,Vector2(way.x,way.z).length())
+			s.player.pitch = lerpf(s.player.pitch,sight-space,1.-exp(-dt*8.6))
 	if phase!="hold":
 		return
 	var other: Vector3 = toy.end_b-s.player.eyes()

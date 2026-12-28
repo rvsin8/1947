@@ -320,9 +320,14 @@ func _ledger() -> void:
 		t.same(c.keys(), ["id", "claim", "date", "used_in", "to_check", "source", "status", "needs_review"], "fields of claim “%s”" % id)
 		t.check(id != "" and not ids.has(id), "claim “%s” has a name of its own" % id)
 		ids[id] = true
-		# Nothing counts as checked until somebody has supplied a source.
-		if str(c["source"]) == "":
-			t.check(c["status"] == "UNVERIFIED" and c["needs_review"] == true, "claim “%s” has no source and is flagged" % id)
+		var status: String = c["status"]
+		t.check(status in ["UNVERIFIED","SOURCED","FICTION"],"historical status of " + id)
+		t.check(not str(c["claim"]).strip_edges().is_empty() and not c["used_in"].is_empty(),"where the claim appears for " + id)
+		if status != "UNVERIFIED":
+			t.check(not str(c["source"]).strip_edges().is_empty(),"a named source or fiction credit for " + id)
+		# Documentation alone cannot sign off the reconstruction.
+		if status == "UNVERIFIED" or c["needs_review"]:
+			t.check(is_same(c["needs_review"],true) and not str(c["to_check"]).strip_edges().is_empty(),"an open question for " + id)
 		t.check(c["date"] == "" or day.search(c["date"]) != null, "the date of claim “%s”" % id)
 		for path: String in c["used_in"]:
 			t.check(FileAccess.file_exists("res://" + path), "claim “%s” is used in %s" % [id, path])

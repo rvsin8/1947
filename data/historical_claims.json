@@ -409,14 +409,14 @@
     },
     {
       "id": "story_four_rulers",
-      "claim": "Somebody of Grandfather's age had seen four rulers' faces on the rupee.",
+      "claim": "British Indian one-rupee issues carried the portraits of Victoria, Edward VII, George V and George VI in succession.",
       "date": "",
       "used_in": [
         "scripts/story/script_text.gd"
       ],
-      "to_check": "Meant are Victoria, Edward VII, George V and George VI. Confirm that all four were on money in daily use in Punjab in one lifetime.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Grandfather remembers four faces over his lifetime. He is fictional. The catalogue identifies the designs. It cannot establish the mix of coins in a particular Lahore shop in July.",
+      "source": "J. Franklin Campbell, The Coins of British India. Compare the rupee obverses for 1883 Bombay, 1909, 1911 Calcutta and George VI. https://jfcampbell.us/india/victoria/index.htm , https://jfcampbell.us/india/edward7/edward7.htm , https://jfcampbell.us/india/george5/george5.htm , https://jfcampbell.us/india/george6/george6.htm",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -1054,8 +1054,8 @@
         "scripts/story/script_text.gd"
       ],
       "to_check": "Review the domestic details with families familiar with the city. No market-wide closing hour is implied.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "source": "Original fiction",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -1095,8 +1095,8 @@
         "scripts/story/aftermath.gd"
       ],
       "to_check": "The family, balcony, toy and game are fictional. Check materials, domestic play and children’s familiarity with an exchange with Lahore families. The toy gives no information about actual telephone service.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "source": "Original fiction",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -1118,98 +1118,99 @@
     },
     {
       "id": "landmark_amritsar_streetlights",
-      "claim": "Macfarquhar reported more than 6,500 electric streetlights in Amritsar.",
+      "claim": "Macfarquhar recorded more than 6,500 electric streetlights in Amritsar in his account of conditions at the time of the district settlement.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/amritsar.gd"
       ],
-      "to_check": "The July 1947 preface dates the account to wartime settlement conditions. Pole locations, fixture design and service in August remain unverified.",
-      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, p. 243. https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
-      "status": "UNVERIFIED",
+      "to_check": "The preface explains why the manuscript preserves earlier wartime conditions. Pole locations, fixture design and service in August 1947 remain unverified.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and p. 243, Electric lighting. https://archive.org/details/dli.csl.2859/page/n1/mode/1up and https://archive.org/details/dli.csl.2859/page/n253/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_dera",
-      "claim": "Gurdwara Dera Sahib stood near the fort in Lahore before Partition.",
+      "claim": "A shrine commemorating Guru Arjan stood on the road from Hazuri Bagh in front of the mausoleum of Ranjit Singh. Butalia identifies Gurdwara Dera Sahib and describes its property before 1947.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/dera_sahib.gd"
       ],
-      "to_check": "Confirm the depicted building against a dated plan and distinguish it from the adjacent samadhi.",
-      "source": "T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
-      "status": "UNVERIFIED",
+      "to_check": "Review the model against a dated plan. The shrine and the neighbouring samadhi are distinct. The buildings could have changed since the first account.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up and T. S. Butalia, Sikh Historical Shrines in Pakistan, Lahore District, entry 13. https://jeevaysanjhapunjab.com/wp-content/uploads/2026/01/Sikh-Historical-Shrines-in-Pakistan-Lahore-District.pdf",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_dera_materials",
-      "claim": "The 1947 Dera Sahib study provisionally retains silk, marble railings and mirror-inlaid stucco described by Latif in 1892.",
+      "claim": "Latif described a silk awning, marble platform and railings, and stucco with mirror fragments at the shrine in 1892.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/dera_sahib.gd"
       ],
-      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout and ornament are reconstruction choices.",
-      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10 and plate of Guru Arjan’s shrine. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
-      "status": "UNVERIFIED",
+      "to_check": "Establish the platform footprint and which fittings remained in 1947. The interior layout, ornament and retention of the awning are reconstruction choices.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 130, section 10. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n187/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_badshahi_reservoir",
-      "claim": "The 1947 Badshahi Mosque study provisionally retains the central ablution reservoir described by Latif in 1892.",
+      "claim": "Latif located a reservoir for ablutions at the centre of the Badshahi Mosque courtyard in 1892.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/badshahi.gd"
       ],
-      "to_check": "Check the 1947 water level, coping and restoration condition. The 50 ft square and 3 ft depth come from the secondary measurement table.",
-      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
-      "status": "UNVERIFIED",
+      "to_check": "Check the 1947 water level, coping and restoration condition. Check the model’s 50 ft square and 3 ft depth independently. These dimensions come from a later secondary table at https://www.newworldencyclopedia.org/entry/Badshahi_Mosque",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113, section 5. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_badshahi",
-      "claim": "Badshahi Mosque had a raised east approach and a three-domed prayer hall.",
+      "claim": "The raised east entrance to Badshahi Mosque has twenty-two steps. Three large domes rise above the prayer hall.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/badshahi.gd"
       ],
       "to_check": "Check the restoration stage in summer 1947, particularly the paving and finishes.",
-      "source": "Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
-      "status": "UNVERIFIED",
+      "source": "Syad Muhammad Latif, Lahore, 1892, p. 113, section 5. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and Pakistan, UNESCO tentative list entry 1277, Description. https://whc.unesco.org/en/tentativelists/1277/",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_durgiana",
-      "claim": "Hindu pilgrims visited the Durgiana tank near Fort Gobindgarh in Amritsar before Partition.",
+      "claim": "The 1892–93 gazetteer describes Hindu visitors to Durgiana tank near Fort Gobindgarh and gives its dimensions as 541 by 432 feet.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/durgiana.gd"
       ],
-      "to_check": "Confirm the post-rebuild island, bridge and peripheral shrines with dated photographs.",
+      "to_check": "The game converts these earlier measurements to metres. Check the 1947 footprint, post-rebuild island, bridge, bank orientation and peripheral shrines against dated plans and photographs.",
       "source": "Gazetteer of the Amritsar District, 1892–93, chapter VI, p. 162. https://archive.org/details/in.ernet.dli.2015.105589",
-      "status": "UNVERIFIED",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_garden",
-      "claim": "Hazuri Bagh stood between Badshahi Mosque and Lahore Fort.",
+      "claim": "Hazuri Bagh with its marble pavilion occupied the space between Badshahi Mosque and Lahore Fort.",
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/lahore.gd"
       ],
-      "to_check": "Verify the open pathways, the condition of the pavilion after 1932 and the lane to Dera Sahib.",
-      "source": "Pakistan, UNESCO tentative list entry 1277 and the photograph catalogued as The Hazuri Bagh Pavilion (1870). https://commons.wikimedia.org/wiki/File:The_Hazuri_Bagh_Pavilion_(1870).jpg",
-      "status": "UNVERIFIED",
+      "to_check": "Verify the open paths, the pavilion after 1932 and the lane to Dera Sahib. The study uses a single storey. The nineteenth-century plate shows an earlier state.",
+      "source": "Syad Muhammad Latif, Lahore, 1892, pp. 113, 118 and plate of the marble baradari. https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up and https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n165/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
       "id": "landmark_rail",
-      "claim": "The Lahore line ran through Atari, Gurusar Sutlani, Khasa and Chheharta toward Amritsar. The Amritsar district section was double track.",
+      "claim": "Macfarquhar lists Atari, Gurusar Sutlani, Khasa and Chheharta in that order on the North Western Railway from Lahore toward Amritsar. He describes a double line through Amritsar district.",
       "date": "1947",
       "used_in": [
-        "scripts/world/landmarks/passage.gd"
+        "scripts/world/landmarks/passage.gd",
+        "scripts/world/detail/fields.gd"
       ],
-      "to_check": "Verify summer service and travel conditions against a period timetable. The game duration and cart connections are fictional.",
-      "source": "A. Macfarquhar, Amritsar District, section G, p. 175, paragraph 2. https://archive.org/details/dli.csl.2859/page/n185/mode/1up and Gazetteer of the Amritsar District, 1892–93, chapter IV B, p. 123, Railways. https://archive.org/details/in.ernet.dli.2015.105589",
-      "status": "UNVERIFIED",
+      "to_check": "Check the summer service and travel conditions against a period timetable. The departure, halt, duration, spacings, connections and passengers are fictional. Double track within the district does not establish how many tracks there were everywhere between the cities.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and p. 175, section G, paragraph 2. https://archive.org/details/dli.csl.2859/page/n1/mode/1up and https://archive.org/details/dli.csl.2859/page/n185/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -1327,6 +1328,47 @@
       "to_check": "A railway historian should review the visual interpretation and the account of the running gear. No service number, exact engine or testimony is asserted.",
       "source": "Original fiction. See broad_gauge_passenger for the dimensions used.",
       "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "regional_courtyard",
+      "claim": "The Amritsar district account of village housing describes an open courtyard, a veranda with roof access by steps or a wooden ladder, and cooking in a partly roofed corner or in the open.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/lane.gd",
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "Compare urban Lahore and Amritsar plans separately. This is a district description of villages. It does not establish the plan, class or dimensions of either city home.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 70, Dwellings. https://archive.org/details/dli.csl.2859/page/n80/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "regional_yard_work",
+      "claim": "The account places bedsteads, water pots and spinning wheels in yards in Amritsar district. It mentions drying chillies and maize on roofs and describes overflow from domestic hand pumps.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/things.gd",
+        "scripts/world/east.gd",
+        "scripts/world/detail/furnish.gd"
+      ],
+      "to_check": "Check the designs and placement in the particular urban streets and houses. The district account does not establish that a pump stood near a well in Kiran’s yard.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 71, Dwellings. https://archive.org/details/dli.csl.2859/page/n81/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "regional_hand_goods",
+      "claim": "The district account lists tea sets, enamelware, metal trunks, lamps and clocks in its discussion of living standards in Amritsar villages.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/detail/furnish.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "Review distribution across class and place with local readers. An official account that generalises about ownership should not be read as a household inventory.",
+      "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 68, paragraph 20. https://archive.org/details/dli.csl.2859/page/n78/mode/1up",
+      "status": "SOURCED",
       "needs_review": true
     }
   ]

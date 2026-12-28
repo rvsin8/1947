@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const Controls := preload("res://scripts/core/controls.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
+const StoryNotes := preload("res://scripts/ui/story_notes.gd")
 const RecentLines := preload("res://scripts/ui/recent_lines.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 
@@ -20,6 +21,7 @@ const FINGERS := 7
 var save_ok := true
 var recent: Array[Array] = []
 var _read: Button
+var _notes: Button
 var _home: Control
 var _menu: PanelContainer
 var _first: Button
@@ -49,6 +51,8 @@ func _ready() -> void:
 	list.add_child(MenuKit.button("Leave to the cover", func() -> void: left.emit()))
 	var note := "Continue from the last\nautomatic save." if save_ok else "Save failed. Check free space\nand folder permissions."
 	list.add_child(MenuKit.text(note, 16))
+	_notes = MenuKit.button("Story notes",_open_notes,22)
+	list.add_child(_notes)
 	var keys := GridContainer.new()
 	keys.columns = 2
 	keys.add_theme_constant_override("h_separation", 18)
@@ -72,6 +76,16 @@ func clear_corner() -> void:
 	for panel: Control in _home.get_children():
 		if panel.visible and not panel.is_queued_for_deletion():
 			MenuKit.keep_clear(_home, panel)
+
+
+func _open_notes() -> void:
+	_menu.hide()
+	var notes := StoryNotes.new()
+	notes.closed.connect(func() -> void:
+		_menu.show()
+		_notes.grab_focus()
+		MenuKit.keep_clear(_home,_menu))
+	add_child(notes)
 
 
 func _open_recent() -> void:

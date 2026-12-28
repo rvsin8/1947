@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","clearance","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","clearance","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","quilt_reply","passage_words","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1063,7 +1063,19 @@ func menus() -> void:
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
 	await robot.tap(KEY_DOWN)
-	t.same(_marked(), "Credits", "the fifth line")
+	t.same(_marked(), "Storynotes", "the notes are visible before play")
+	await robot.tap(KEY_ENTER)
+	await robot.rest(.2)
+	t.same(_marked(), "Next", "history without opening the story")
+	await robot.tap(KEY_RIGHT)
+	t.same(main.cover.get_node("StoryNotes").page,1,"next page with the right arrow")
+	await robot.button(JOY_BUTTON_DPAD_LEFT)
+	t.same(main.cover.get_node("StoryNotes").page,0,"back a page with the pad")
+	await robot.tap(KEY_ESCAPE)
+	t.same(_marked(), "Storynotes", "return to the cover with the notes marked")
+	t.check(not SaveGame.exists(),"the notes have no effect on the kept story")
+	await robot.tap(KEY_DOWN)
+	t.same(_marked(), "Credits", "the sixth line")
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
 	t.same(_marked(), "Back", "the way out of the credits")
@@ -1330,6 +1342,72 @@ func _touch_button(action: String) -> Vector2:
 
 
 ## The reader remembers the caption, not the sound event that prompted it.
+func story_notes() -> void:
+	const Notes := preload("res://scripts/ui/story_notes.gd")
+	await start_game()
+	await jump("radio")
+	await robot.tap(KEY_ESCAPE)
+	if main.pause == null:
+		t.check(false,"the pause opens")
+		return
+	var lamp: float = main.stage.smoke_clock
+	var usual := t.root.size
+	var scale := Settings.text_size
+	var larger := Lettering.grow
+	var corner_before := Lettering.corner
+	_button_called("Story notes").pressed.emit()
+	await robot.step()
+	var spread: Notes = main.pause.get_node("StoryNotes")
+	t.same(spread.page,0,"the content note opens first")
+	var here: Vector2 = spread.size * .5
+	robot.finger(0,here,true)
+	await robot.step()
+	robot.slide(0,here,here-Vector2(115.,17.))
+	await robot.step()
+	robot.finger(0,here-Vector2(115.,17.),false)
+	await robot.rest(.11)
+	t.same(spread.page,1,"a swipe turns one page")
+	await robot.touch_on(spread._previous)
+	t.same(spread.page,0,"the previous button responds to a tap")
+	t.same(_marked(),"Next","back on the first page the focus is on an enabled control")
+	Settings.text_size = 1.6
+	for shape: Array in [[Vector2i(1280,720),1.0],[Vector2i(1024,768),1.0],
+			[Vector2i(667,331),1.45],[Vector2i(750,331),1.45],[Vector2i(667,375),1.38]]:
+		t.root.size = shape[0]
+		await robot.step()
+		Lettering.grow = shape[1]
+		Lettering.corner = Vector2(201.,64.) * t.root.get_visible_rect().size / Vector2(t.root.size)
+		spread.clear_corner()
+		await robot.step()
+		for i in Notes.LEAVES.size():
+			if i > 0:
+				await robot.tap(KEY_RIGHT)
+			t.same(spread.page,i,"one leaf at a time")
+			_all_inside("story note %d at %s" % [i,shape[0]])
+			t.check(spread._text_bottom+8.<spread._credit.position.y and spread._body_px>=22,
+					"room for the source and both paragraphs")
+			t.check(spread._title.get_line_count()==1 and spread._eyebrow.get_line_count()==1,
+					"headings fit the column")
+			t.check(not spread._next.get_rect().intersects(spread._previous.get_rect()),
+					"separate targets")
+		for i in Notes.LEAVES.size()-1:
+			await robot.button(JOY_BUTTON_DPAD_LEFT)
+	t.root.size = usual
+	Settings.text_size = scale
+	Lettering.grow = larger
+	Lettering.corner = corner_before
+	await robot.step()
+	t.check(t.paused and is_equal_approx(main.stage.smoke_clock,lamp),"the story waits while we read")
+	await robot.button(JOY_BUTTON_B)
+	t.check(t.paused and main.pause._menu.visible and _marked()=="Storynotes","the pause keeps its place")
+	await robot.tap(KEY_ENTER)
+	for i in Notes.LEAVES.size():
+		await robot.tap(KEY_ENTER)
+	t.check(t.paused and main.pause._menu.visible and _marked()=="Storynotes","Close ends on the same button")
+	await robot.tap(KEY_ESCAPE)
+	t.check(not t.paused,"the pause ends only on a separate press")
+
+
 func recent_lines() -> void:
 	await start_game()
 	await jump("radio")
@@ -1524,7 +1602,7 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 	main._close_cover()
 	main._show_cover()
 	await robot.rest(0.25)
-	for line: String in ["Settings", "Credits"]:
+	for line: String in ["Settings", "Story notes", "Credits"]:
 		_button_called(line).pressed.emit()
 		await robot.rest(0.3)
 		_all_inside("the cover's %s, %s" % [line.to_lower(), name])

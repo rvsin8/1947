@@ -18,7 +18,8 @@
       "claim": "3 June. A plan for partition is announced. Two countries will emerge, India and Pakistan.",
       "date": "1947-06-03",
       "used_in": [
-        "scripts/intro/intro_director.gd"
+        "scripts/intro/intro_director.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Review scope and wording.",
       "source": "Partition Museum, The Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india/#punjab",
@@ -90,7 +91,8 @@
       "claim": "In March, violence broke out in Lahore and Amritsar.",
       "date": "1947-03",
       "used_in": [
-        "scripts/intro/intro_director.gd"
+        "scripts/intro/intro_director.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Review scope and wording.",
       "source": "Partition Museum, The Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india/#punjab",
@@ -295,7 +297,8 @@
       "claim": "The Punjab Boundary Commission chairman’s report bears the date 12 August 1947, New Delhi, and the name Cyril Radcliffe.",
       "date": "1947-08-12",
       "used_in": [
-        "scripts/story/facts.gd"
+        "scripts/story/facts.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "The date on the report is distinct from publication, and does not date every decision or say when rumours reached a particular lane. The public date appears in the book.",
       "source": "Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, final paragraph immediately before the Schedule to the Punjab award.",
@@ -309,7 +312,8 @@
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd",
-        "scripts/story/seventeenth.gd"
+        "scripts/story/seventeenth.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Check contemporary Lahore reactions. The script gives the date of publication, without assigning an hour or describing the two countries as celebrating the same anniversary.",
       "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india. Government of India, Reports of the Bengal Boundary Commission and Punjab Boundary Commission (Radcliffe Awards), D.S. 419, 1958 printing, Punjab report, https://archive.org/details/dli.csl.1040, Annexure A, especially paragraphs 2–3 and 6. Indian Independence Act 1947, 10 & 11 Geo. 6 c. 30, as enacted on 18 July 1947, https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted, sections 2 and 4.",
@@ -400,7 +404,8 @@
       "date": "1947",
       "used_in": [
         "scripts/story/script_text.gd",
-        "scripts/story/facts.gd"
+        "scripts/story/facts.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Totals differ in dates and geographic coverage. Avoid a single exact number and any assumption that every person left or chose the same path.",
       "source": "National Army Museum, Independence and Partition, 1947, https://www.nam.ac.uk/explore/independence-and-partition-1947, section on migration. The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india.",
@@ -967,10 +972,11 @@
     },
     {
       "id": "politics_punjab",
-      "claim": "A coalition headed by Unionist premier Khizr Hayat Tiwana included Congress and Sikh ministers after the Punjab election of 1946. It fell on 2 March 1947.",
+      "claim": "In Punjab’s 1946 election the Muslim League won the most seats but fell short of a majority. A coalition headed by Unionist premier Khizr Hayat Tiwana included Congress and Sikh ministers after the Punjab election of 1946. It fell on 2 March 1947.",
       "date": "",
       "used_in": [
-        "scripts/story/script_text.gd"
+        "scripts/story/script_text.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "The relative who voted Unionist is fictional. Political views in a single family do not stand for all members of a faith or party.",
       "source": "The Partition Museum, Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india",
@@ -1206,7 +1212,8 @@
       "date": "1947",
       "used_in": [
         "scripts/world/landmarks/passage.gd",
-        "scripts/world/detail/fields.gd"
+        "scripts/world/detail/fields.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Check the summer service and travel conditions against a period timetable. The departure, halt, duration, spacings, connections and passengers are fictional. Double track within the district does not establish how many tracks there were everywhere between the cities.",
       "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and p. 175, section G, paragraph 2. https://archive.org/details/dli.csl.2859/page/n1/mode/1up and https://archive.org/details/dli.csl.2859/page/n185/mode/1up",
@@ -1337,7 +1344,8 @@
       "used_in": [
         "scripts/world/lane.gd",
         "scripts/world/detail/furnish.gd",
-        "scripts/world/east.gd"
+        "scripts/world/east.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Compare urban Lahore and Amritsar plans separately. This is a district description of villages. It does not establish the plan, class or dimensions of either city home.",
       "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 70, Dwellings. https://archive.org/details/dli.csl.2859/page/n80/mode/1up",
@@ -1351,7 +1359,8 @@
       "used_in": [
         "scripts/world/detail/things.gd",
         "scripts/world/east.gd",
-        "scripts/world/detail/furnish.gd"
+        "scripts/world/detail/furnish.gd",
+        "scripts/ui/story_notes.gd"
       ],
       "to_check": "Check the designs and placement in the particular urban streets and houses. The district account does not establish that a pump stood near a well in Kiran’s yard.",
       "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 71, Dwellings. https://archive.org/details/dli.csl.2859/page/n81/mode/1up",
@@ -1368,6 +1377,30 @@
       ],
       "to_check": "Review distribution across class and place with local readers. An official account that generalises about ownership should not be read as a household inventory.",
       "source": "A. Macfarquhar, Punjab District Gazetteers, Amritsar District, preface of July 1947 and section C, p. 68, paragraph 20. https://archive.org/details/dli.csl.2859/page/n78/mode/1up",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "assembly_parts",
+      "claim": "The plan announced on 3 June proposed separate votes in the Punjab Assembly by members for Muslim-majority districts and by those for the remaining districts, excluding European members. A simple majority for partition in either part would divide the province. A commission would determine the boundary.",
+      "date": "1947-06-03",
+      "used_in": [
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "Check the summary against the announcement. It describes the proposed procedure and does not give vote totals or a voting date.",
+      "source": "UK House of Commons, India (Transfer of Power), 3 June 1947, Hansard, cols. 36–38, https://api.parliament.uk/historic-hansard/commons/1947/jun/03/india-transfer-of-power",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "return_jalandhar",
+      "claim": "The Partition Museum describes Ijaz Khan’s account of the welcome his father and relatives received from Hindu friends and neighbours when they returned to their home in Jalandhar a few years after Partition.",
+      "date": "",
+      "used_in": [
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "An attributed paraphrase of a published oral history summary. Check the wording with the museum and a specialist. It does not represent all returns, imply a permanent return, or supply dialogue to any character.",
+      "source": "The Partition Museum, Oral Histories, Ijaz Khan entry, https://www.partitionmuseum.org/oral-history",
       "status": "SOURCED",
       "needs_review": true
     }

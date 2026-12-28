@@ -1,0 +1,235 @@
+extends Node3D
+## One of the new figures, standing in for the old one of a Person. It is added as a child, hides the old surfaces and
+## follows the Person's own state. Collider, path, sight, gaze, eye height, timing and captions stay with person.gd.
+## Taking this node away brings the old figure back.
+
+const Bearing := preload("res://scripts/cast/bearing.gd")
+const Looks := preload("res://scripts/cast/looks.gd")
+const DIR := "res://assets/cast/"
+## Name and figure of a Person to one of the cast. Nobody else is changed.
+const WHO := {
+	"Mother/mother": "mother", "Father/father": "father", "Grandfather/elder_up": "grandfather", "Grandfather/elder": "grandfather_sat",
+	"Little sister/girl_up": "sister", "Little sister/girl": "sister_sat", "Neighbour/aunt": "neighbour", "Man with the newspaper/reader": "reader",
+}
+const LOOPS: Array[StringName] = [&"idle", &"hold", &"fold"]
+## What a face does when nothing is asked of it: [worry, frown, low lids, pressed lips, smile].
+const REST := {
+	"mother": [0.16, 0.0, 0.12, 0.05, 0.0], "father": [0.06, 0.20, 0.10, 0.14, 0.0], "grandfather": [0.12, 0.0, 0.16, 0.0, 0.10],
+	"sister": [0.10, 0.0, 0.0, 0.0, 0.05], "neighbour": [0.0, 0.10, 0.10, 0.12, 0.0], "reader": [0.10, 0.12, 0.16, 0.0, 0.0],
+}
+## Beyond this many metres a figure moves at every second frame only, and its face not at all.
+const NEAR := 12.0
+
+var person: Node3D
+var who := ""
+var player: AnimationPlayer
+var bearing: SkeletonModifier3D
+
+var _old: Node3D
+var _new: Node3D
+var _body: MeshInstance3D
+var _faces: Array[MeshInstance3D] = []
+var _shapes: Array[Dictionary] = []
+var _shoes: MeshInstance3D
+var _garment: MeshInstance3D
+var _skeleton: Skeleton3D
+var _asked := &""
+var _last := Vector3.ZERO
+var _sway := Vector2.ZERO
+var _seen: VisibleOnScreenNotifier3D
+var _skipped := 0.0
+
+
+func _ready() -> void:
+	_fit()
+
+
+## True if a new figure is showing.
+func wearing() -> bool:
+	return is_instance_valid(_new)
+
+
+## Plays one of the authored movements once: "fold", "shawl", "glance". For a glance, `at` is what is looked for.
+func perform(movement: StringName, at: Variant = null) -> bool:
+	if not wearing() or not player.has_animation(movement) or _carrying() or person.get("walking"):
+		return false
+	_asked = movement
+	bearing.glance = at
+	player.play(movement, 0.6)
+	return true
+
+
+func stop() -> void:
+	_asked = &""
+	bearing.glance = null
+
+
+func performing() -> StringName:
+	return _asked
+
+
+func give_back() -> void:
+	if is_instance_valid(_new):
+		_new.queue_free()
+		_new = null
+	if is_instance_valid(_old):
+		_old.visible = true
+
+
+func _fit() -> void:
+	give_back()
+	_old = person.get("_holder")
+	who = WHO.get("%s/%s" % [person.get("role"), person.get("figure")], "")
+	_asked = &""
+	if who == "" or not ResourceLoader.exists(DIR + who + ".glb"):
+		return
+	_new = (load(DIR + who + ".glb") as PackedScene).instantiate()
+	_new.name = "Cast"
+	add_child(_new)
+	_skeleton = _new.find_children("*", "Skeleton3D", true, false)[0]
+	player = _new.find_children("*", "AnimationPlayer", true, false)[0]
+	_faces.clear()
+	_shapes.clear()
+	for part: MeshInstance3D in _new.find_children("*", "MeshInstance3D", true, false):
+		Looks.dress(part.mesh, who.trim_suffix("_sat"))
+		match str(part.name):
+			"Face", "Lashes":
+				_faces.append(part)
+				var places := {}
+				for i in part.mesh.get_blend_shape_count():
+					places[str(part.mesh.get_blend_shape_name(i))] = i
+				_shapes.append(places)
+				if part.name == &"Lashes":
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"Shoes":
+				_shoes = part
+			"Garment":
+				_garment = part
+				part.visible = false
+			_:
+				_body = part
+	for movement in LOOPS:
+		if player.has_animation(movement):
+			player.get_animation(movement).loop_mode = Animation.LOOP_LINEAR
+	player.play(&"idle")
+	# Nobody in a family breathes in step.
+	player.seek(fposmod(hash(who) * 0.001, player.current_animation_length), true)
+	bearing = Bearing.new()
+	bearing.name = "Bearing"
+	bearing.person = person
+	_skeleton.add_child(bearing)
+	bearing.prepare(_skeleton, who.trim_suffix("_sat"), who.ends_with("_sat"))
+	_seen = VisibleOnScreenNotifier3D.new()
+	_seen.aabb = AABB(Vector3(-0.7, -0.1, -0.7), Vector3(1.4, 2.0, 1.6))
+	_new.add_child(_seen)
+	_old.visible = false
+	_last = person.global_position
+
+
+func _carrying() -> bool:
+	return not (person.get("_carried") as Dictionary).is_empty()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(person):
+		return
+	if person.get("_holder") != _old:
+		_fit()
+	if not wearing():
+		return
+	# The old figure stays the measure of size, of stepping aside and of turning on a seat.
+	_new.transform = _old.transform
+	var far := false
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		far = camera.global_position.distance_squared_to(person.global_position) > NEAR * NEAR
+	var awake := _seen.is_on_screen() or DisplayServer.get_name() == "headless"
+	player.active = awake
+	bearing.active = awake
+	if not awake:
+		return
+	if far:
+		_skipped += delta
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if Engine.get_process_frames() % 2 == 0:
+			player.advance(_skipped)
+			_skipped = 0.0
+	elif player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	_choose(delta)
+	_drape(delta)
+	_things()
+	if _shoes != null:
+		_shoes.visible = person.has_method("wearing_shoes") and person.call("wearing_shoes")
+	if not far:
+		_face()
+
+
+func _choose(delta: float) -> void:
+	var want := &"idle"
+	if _carrying() and player.has_animation(&"hold"):
+		want = &"hold"
+		_asked = &""
+	elif _asked != &"":
+		if person.get("walking") or float(person.get("_gait")) > 0.2 or (not _asked in LOOPS and player.current_animation != _asked):
+			stop()
+		else:
+			want = _asked
+	bearing.hands_taken = want == &"hold" or (person.get("_arms") != null)
+	if player.current_animation != want:
+		player.play(want, 0.9)
+	if _garment != null:
+		_garment.visible = want == &"fold"
+	var share := 0.0
+	if _asked == &"glance":
+		var t := player.current_animation_position
+		share = smoothstep(1.0, 2.1, t) * (1.0 - smoothstep(5.2, 6.6, t))
+		if t > 5.6:
+			bearing.glance = null
+	bearing.glancing = share if _asked == &"glance" else move_toward(bearing.glancing, 0.0, delta * 1.5)
+
+
+## Loose cloth answers a step or a turn a little late.
+func _drape(delta: float) -> void:
+	var went := person.global_position - _last
+	_last = person.global_position
+	var speed := _new.global_transform.basis.orthonormalized().inverse() * went / maxf(delta, 0.001)
+	var gait: float = person.get("_gait")
+	var stride: float = person.get("_stride")
+	var want := Vector2(-speed.x, -speed.z).limit_length(2.0) * 0.022 + Vector2(sin(stride) * 0.010, sin(stride * 2.0) * 0.006) * gait
+	_sway = _sway.lerp(want, 1.0 - exp(-delta * 5.0))
+	_body.set_instance_shader_parameter(&"breath", Vector4(_sway.x, _sway.y, fposmod(hash(who) * 0.01, TAU), 1.0 + gait))
+
+
+## What is carried goes with the arms that hitch it up.
+func _things() -> void:
+	if player.current_animation != &"hold":
+		return
+	var i := _skeleton.find_bone("grip")
+	if i < 0:
+		return
+	var by := _skeleton.get_bone_pose_position(i) - _skeleton.get_bone_rest(i).origin
+	for thing: Node3D in (person.get("_carried") as Dictionary).values():
+		if is_instance_valid(thing):
+			thing.position += by * _new.scale.y
+
+
+func _face() -> void:
+	var now: Vector4 = person.call("_feeling") if person.has_method("_feeling") else person.get("_face").expression
+	var rest: Array = REST.get(who.trim_suffix("_sat"), [0, 0, 0, 0, 0])
+	var listening: float = bearing.glancing
+	var set := {
+		"blink_L": now.x, "blink_R": now.x,
+		"speak": clampf(now.y, 0.0, 1.0) * 0.85,
+		"smile": clampf(maxf(now.z, 0.0) * 0.85 + rest[4], 0.0, 1.0),
+		"sorrow": maxf(-now.z, 0.0) * 0.80,
+		"worry": clampf(maxf(now.w, 0.0) * 0.75 + rest[0] + 0.35 * listening, 0.0, 1.0),
+		"frown": clampf(maxf(-now.w, 0.0) * 0.70 + rest[1], 0.0, 1.0),
+		"low": rest[2] * (1.0 - now.x) * (1.0 - listening),
+		"wide": 0.55 * listening * (1.0 - now.x),
+		"press": rest[3] * (1.0 - clampf(now.y * 3.0, 0.0, 1.0)),
+	}
+	for k in _faces.size():
+		for shape: String in set:
+			if _shapes[k].has(shape):
+				_faces[k].set_blend_shape_value(_shapes[k][shape], set[shape])

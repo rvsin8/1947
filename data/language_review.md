@@ -1,32 +1,39 @@
-# Punjabi / Urdu terms needing native-speaker review
+# Reading the Punjabi dialogue
 
-All terms below are UNVERIFIED until a native speaker confirms spelling, usage and period fit.
-One of them, *kafila*, is shown on screen, in Latin letters; the others are names used for assets and
-in code. The story itself is written in plain English and uses none of them.
+**All Punjabi, Urdu and Latin-script readings are UNVERIFIED drafts.** No speaker or historian has signed them off. The family and their words are fictional. A successful font or timing check cannot establish how someone in Lahore or Amritsar spoke in 1947.
 
-| Term | Where used | Meaning intended | Status |
-|------|-----------|------------------|--------|
-| kafila | on screen: plate "THE KAFILA CONVOYS" in the intro's split screen | large column of refugees travelling together on foot and by cart | UNVERIFIED |
-| manji | `AssetFactory` "manji" (rope-strung cot) | woven rope bed | UNVERIFIED |
-| ghara | `AssetFactory` "ghara" | clay water pot | UNVERIFIED |
-| mumti | `AssetFactory` rooftop stair-head room | small room atop a stair | UNVERIFIED |
-| khes | `AssetFactory` "khes" (checked cotton spread) | thick cotton bedspread woven in checks | UNVERIFIED |
+The game shows Punjabi above an English reading. Players can choose Gurmukhi, Shahmukhi, a Latin reading or English alone in Settings. The first three are ways of writing the Punjabi line. Shahmukhi must read as Punjabi. The Latin text is a reading aid, with doubled long vowels in many words, without a claim to formal transliteration. English is also the fallback for a line without a draft. The internal narration and the descriptions of sound are in English. There are no recorded performances. The distant wash of voices contains no intelligible dialogue.
 
-## Also for a native reader
+The pause menu holds up to 24 captions that reached the screen in this session. A reader can compare the same line in different scripts here. This does not change the family's clock, what Kiran has learned or the main script preference. Leaving the story clears the list.
 
-- **How people address each other.** They are only called by their roles (Mother, Grandfather, the
-  neighbour across the lane). Would a child in Lahore in 1947 say it like that, and what would each
-  adult call the child?
-- **The lines in English.** Do the sayings in `scripts/story/script_text.gd` ("Nobody will have to
-  move", "Low, and twice") sound like people from this place, or like a translation of somewhere else?
-- **What must not show.** Nobody's religion is ever said or meant to be read from clothing, names or
-  greetings. Please point out anything that gives it away.
-- **Things and food.** The story says “the checked blanket”, “the twist of seeds”, “the rag doll” and
-  “roasted chickpeas” in plain English. Is there a word that a child in this lane would have used and
-  that an English reader would still understand?
-- **The card of 17 August.** The child writes to “Mother's sister”, whom the last pages call “my aunt”.
-  Which word would the child have used, and in which language and script would it have written?
-- **How the grown-ups talk to each other.** Father calls his own father “Father”, and Grandfather
-  speaks of “my son”. Would they have said it like that in front of the children?
-- **Spoken lines are captions only** until recordings are supplied. The wordless murmur in the
-  distance is generated and is meant to be no language at all.
+## What to check aloud
+
+Please read each exchange in sequence, including interruptions. Keep separate notes on the spoken line, each script, the sense of the English reading and whether the speaker would use the words. Please include your preferred wording and the place, social setting and period you are drawing on. If two speakers disagree, keep both readings and the context for each.
+
+- Kiran is eleven. The younger sister calls her Billo, a name that matters later. Does the adult addressing a child as *dhiye* sound right here, and does the younger child give away her age in her jokes? Check the shifts between *tu* and *tusin*, and how the parents speak to their elders and to each other in front of the children.
+- Listen for *Baapu*, *Bhaapa ji*, *Masi*, everyday terms of respect and kinship without a direct English equivalent. The line about the carter’s cousin needs a family reading that does not invent which side of the family he is on.
+- At the radio, check the period vocabulary for the League, the Unionists, the commission and West Punjab. The small type and the fold in the paper turn on the provisional meaning of “until”. A child needs to hear that distinction more than once.
+- Keep the instructions for the neighbour’s knock consistent. The clue is the height of the knock and the number of knocks. Check *aral* for the loose bar at the dyers’ gate, *hatti vadhauni* at closing, *diyaasalaayi* and *teeli* for matches and *gandha* for the small onion. In the tea game, *paise* means money. There is no decimal price.
+- At the station, the reader’s watch is twelve minutes slow. The tea seller uses the station clock. Check the local constructions for minutes, half hours, quarters and twenty to nine. Both the wording and the minute determine what a player may believe.
+- Kiran can give her name, keep it private, claim a different identity or decline to answer. Check the register of each possible answer, including silence. A name, language, form of dress or choice of script cannot be used to judge a person’s loyalties. The final word *insaan* is written in several hands and scripts.
+
+## Words in the built world
+
+| Word | Intended use | Review question |
+| --- | --- | --- |
+| kafila | column of people travelling together | Would a family use this term in the circumstances shown? |
+| manji | woven rope cot | Does the word match the weaving and frame? |
+| ghara | earthen water vessel | Does the shape fit the word and use? |
+| mumti | roof stair enclosure | Is this how the household would name it? |
+| khes | woven cover | Which of the checked covers would be called this? |
+| rumal | cloth with four knotted corners | Is the language of tying a reminder familiar? |
+| kara | steel bangle | Do the words around covering or showing it respect the wearer? |
+
+## Files
+
+- `scripts/language/punjabi.gd` keeps the English lookup, three Punjabi readings, town signs and the shop book together.
+- `scripts/language/clock_speech.gd` combines number words with the particular speaker’s phrasing. Read the two voices separately.
+- `scripts/story/` contains the conversations, optional replies and cues. A clue can appear in a whisper, an interrupted version, the child’s account and a neighbour’s response.
+- `data/historical_claims.json` records historical questions separately from this language review.
+
+A change of speaker, timing, spelling or register needs another reading on screen. Test both sides of the dialogue on a small screen. Check connected letters and punctuation in Shahmukhi, marks above and below Gurmukhi, and words carried across a line break. A spoken performance must be cleared with the performer before it can be added.

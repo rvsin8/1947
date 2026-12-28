@@ -42,7 +42,7 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage","platform","watch_engine","practice","footing","leather","company","passage_clock","country_bowls","country_reload","country_walk","country_rail","mixing","waters","words", "knots", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "talk", "menus", "recent_lines", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -1213,6 +1213,64 @@ func _touch_button(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
+## The reader remembers the caption, not the sound event that prompted it.
+func recent_lines() -> void:
+	await start_game()
+	await jump("radio")
+	var h: Node = main.hud
+	h.hush()
+	h.recent.clear()
+	h.murmur(.4)
+	await robot.rest(.12)
+	t.check(h.recent.is_empty(), "murmuring does not give away a sentence")
+	h.say("Father", "Never displayed", 1.0)
+	h.say("Grandfather", "When I was young.", 3.0)
+	await robot.step()
+	t.same(h.recent, [["Grandfather", "When I was young."]], "a caption overwritten before display stays out")
+	h.say("Mother", "How can you know that?", 4.0)
+	await robot.rest(.2)
+	await robot.tap(KEY_ESCAPE)
+	if main.pause == null:
+		t.check(false, "the pause opens")
+		return
+	var lamp: float = main.stage.smoke_clock
+	var left: float = h._spoken_left
+	var original: int = Settings.punjabi
+	t.same(main.pause.recent.size(), 2, "just the two captions in view")
+	await robot.tap(KEY_RIGHT)
+	t.same(_marked(), "Recentlines", "the reader has keyboard focus from Go on")
+	await robot.tap(KEY_ENTER)
+	var panel: Node = main.pause.find_child("Reader", true, false)
+	if panel == null:
+		t.check(false, "the reader opened")
+		return
+	t.same(panel._name.text, "Mother", "last speaker first")
+	t.check(panel._later.disabled and not panel._earlier.disabled, "there is nothing ahead")
+	await robot.tap(KEY_UP)
+	t.same(panel._words.text, "When I was young.", "arrow up returns one line")
+	await robot.button(JOY_BUTTON_DPAD_DOWN)
+	t.same(panel._words.text, "How can you know that?", "D-pad moves forward again")
+	for i in 4:
+		_button_called("Read").pressed.emit()
+		var which := (original + i + 1) % 4
+		t.same(panel._words._script, which, "this page can be read in each script")
+		t.same(panel._words._punjabi.visible, which != 3, "English stays visible")
+		t.same(Settings.punjabi, original, "the reader keeps the general setting")
+	t.check(t.paused and is_equal_approx(main.stage.smoke_clock, lamp) and is_equal_approx(h._spoken_left, left),
+			"the same world and the same caption wait outside the reader")
+	await robot.button(JOY_BUTTON_B)
+	t.check(t.paused and main.pause._menu.visible and _marked() == "Recentlines", "return to the pause")
+	await robot.tap(KEY_ESCAPE)
+	t.check(not t.paused and main.pause == null and h.spoken.contains("How can you know that?"), "the interrupted line resumes")
+	for i in 27:
+		h.say("Mother", str(i), 2.0)
+		await robot.step()
+	t.check(h.recent.size() == 24 and h.recent[0][1] == "3" and h.recent.back()[1] == "26", "old lines drop away in order")
+	var before: int = h.get_instance_id()
+	await jump("train")
+	t.check(main.hud.get_instance_id() != before and main.hud.recent.size() < 2, "no line from another story")
+
+
 func _button_called(words: String) -> Button:
 	for b: Button in t.root.find_children("*", "Button", true, false):
 		if b.is_visible_in_tree() and b.text.strip_edges().begins_with(words):
@@ -1327,9 +1385,29 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 		t.same(captions.text, line, "the caption")
 		t.check(captions._box.size.y < t.root.get_visible_rect().size.y * 0.4, "and its box of %s for “%s”, %s" % [captions._box.size, line.left(20), name])
 	_all_inside("a caption, " + name)
+	var sample: String = Text.TALKS.radio.lines[4][1]
+	main.hud.say("Grandfather", sample, 5.0)
+	captions.set_size_now(43)
+	await robot.rest(.18)
+	main.hud.prompt("Hold E: listen", .72)
+	main.hud._process(.01)
+	t.check(main.hud._prompt.visible and main.hud._prompt_label.text.contains("listen") and main.hud._bar.visible,
+			"holding to listen stays legible, " + name)
+	var lettering: Rect2 = captions._box.get_global_rect()
+	t.check(lettering.position.y >= main.hud._prompt.get_global_rect().end.y + 6, "action above the two readings, " + name)
+	if grow > 1.0:
+		t.check(lettering.position.x >= (TouchControls.REST.x + TouchControls.REACH) * grow, "left thumb is clear, " + name)
 	main._pause()
 	await robot.rest(0.2)
 	_all_inside("the pause, " + name)
+	_button_called("Recent lines").pressed.emit()
+	await robot.rest(.2)
+	for i in 4:
+		_button_called("Read").pressed.emit()
+		await robot.step()
+		_all_inside("reading a caption again, %d, %s" % [i,name])
+	_button_called("Back").pressed.emit()
+	await robot.rest(.15)
 	_button_called("Settings").pressed.emit()
 	await robot.rest(0.2)
 	_all_inside("the settings, " + name)
@@ -2111,6 +2189,65 @@ func _wait_for_train(m: Node, minute: float) -> void:
 	m.clock.rush = 5.0
 	await robot.until(func() -> bool: return m.clock.minute >= minute or main.story.reply != null, 185.0, "the station clock at %f" % minute)
 	m.clock.rush = 1.0
+
+
+func spoken_hours() -> void:
+	const Speech := CaptionDisplay.ClockSpeech
+	const Watch := Speech.TownClock
+	var ears := {}
+	for key: String in Speech.LINES:
+		for minute in range(408, 521):
+			var phrase: String = MorningText.ANSWERS[key][1] % Watch.words(minute)
+			var lines := Speech.readings(phrase)
+			t.check(lines.size() == 3 and not ears.has(phrase), "both tellers keep their own minute at " + phrase)
+			ears[phrase] = true
+			for i in lines.size():
+				var face: Font = CaptionDisplay.Punjabi.FACES[i]
+				var missing := ""
+				for ch: String in lines[i]:
+					if not face.has_char(ch.unicode_at(0)):
+						missing += ch
+				t.check(missing == "" and "%" not in lines[i], "a complete reading of " + lines[i] + " missing " + missing)
+	t.same(Speech.time_at(520,0), "ਨੌਂ ਵੱਜਣ ਨੂੰ ਵੀਹ ਮਿੰਟ ਨੇ", "twenty to nine")
+	t.same(Speech.time_at(495,1), "سوا اٹھّ وجّے نیں", "a quarter past eight")
+	t.same(Speech.time_at(510,2), "saadhe atth vajje ne", "half past eight")
+	t.same(Speech.time_at(465,2), "paune atth vajje ne", "a quarter to eight")
+	var old: int = Settings.punjabi
+	var m := await _train_start()
+	Settings.punjabi = 0
+	await _wait_for_train(m, 452.0)
+	var past := ""
+	for role: String in ["reader","teaman"]:
+		if role == "reader":
+			m._talk_to_reader()
+		else:
+			m._talk_to_teaman()
+		await plays.answer("time")
+		var who: String = Text.NAMES[role]
+		await robot.until(func() -> bool: return main.hud.spoken.begins_with(who), 12.0, "a reply from " + who)
+		await robot.step()
+		var named := Watch.words(m.clock.minute - (12.0 if role == "reader" else 0.0))
+		var reply: String = MorningText.ANSWERS[role + "_time"][1] % named
+		t.same(main.hud.original,reply,"the reader's watch loses twelve minutes")
+		t.check(main.hud.captions._punjabi.visible and main.hud.captions._readings == Speech.readings(reply),
+				"the spoken time reaches the screen")
+		if role == "reader":
+			past = reply
+		await robot.rest(7.0)
+	main._pause()
+	await robot.rest(.2)
+	_button_called("Recent lines").pressed.emit()
+	await robot.rest(.2)
+	var panel: Node = main.pause.find_child("Reader",true,false)
+	while panel._at > 0 and panel._words.text != past:
+		panel._turn(-1)
+	t.same(panel._words.text,past,"the old watch reading stays on that page")
+	t.same(panel._words._readings,Speech.readings(past),"in all scripts")
+	main._resume()
+	Settings.punjabi = old
+	await _wait_for_train(m,520.1)
+	t.same(m.how,"missed","watching the time is not boarding")
+	t.check(m.train != null and not m.train.standing,"the train departs")
 
 
 func train_resume() -> void:

@@ -12,12 +12,18 @@ const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 
 const FADE := 0.35
+const RECENT_LIMIT := 24
 
 var captions: CaptionDisplay
 var lids: Eyelids
 ## The line on screen, for tests and for the debug page.
 var spoken := ""
 var original := ""
+## The last captions actually shown in this play session. An overheard
+## voice we could not make out is never copied here, even while paused.
+var recent: Array[Array] = []
+var _pending := false
+var _speaker := ""
 var aim_text := ""
 var hands_busy := false
 var hint_text := ""
@@ -117,6 +123,12 @@ func _ready() -> void:
 	for box: Control in [_aim_box, _hint, _prompt, _bar, _dot]:
 		box.visible = false
 	_make_room()
+	get_window().size_changed.connect(refresh)
+	add_to_group(Lettering.IN_CORNER)
+
+
+func clear_corner() -> void:
+	_make_room()
 
 
 func _full(c: Control) -> Control:
@@ -154,6 +166,8 @@ func show_play(on: bool) -> void:
 ## One spoken line. `who` may be empty for the child's own thoughts.
 func say(who: String, text: String, seconds: float) -> void:
 	original = text
+	_pending = true
+	_speaker = who
 	spoken = text if who == "" else "%s: “%s”" % [who, text]
 	_spoken_for = seconds
 	_spoken_left = seconds
@@ -245,6 +259,12 @@ func _process(delta: float) -> void:
 	_spoken_left = maxf(_spoken_left - delta, 0.0)
 	var a := minf(_spoken_left / FADE, 1.0) * minf((_spoken_for - _spoken_left) / 0.18 + 0.15, 1.0)
 	captions.show_caption(spoken if _spoken_left > 0.0 else "", a, original if _spoken_left > 0.0 else "")
+	if _pending:
+		_pending = false
+		if original != "" and captions.is_visible_in_tree() and captions.alpha > 0.0:
+			recent.append([_speaker, original])
+			if recent.size() > RECENT_LIMIT:
+				recent.pop_front()
 	if _spoken_left <= 0.0:
 		spoken = ""
 
@@ -266,7 +286,7 @@ func _process(delta: float) -> void:
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible and not hands_busy
 	_aim_box.visible = aim_text!="" and not hands_busy
-	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65))
+	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)
@@ -291,15 +311,16 @@ func _process(delta: float) -> void:
 
 
 ## Lays a box out anew only when its words or the window have changed: this is costly.
-func _centre(box: PanelContainer, y: float) -> void:
-	var now := [(box.get_child(0) as Label).text, _screen.size, y]
+func _centre(box: PanelContainer, y: float, bottom := INF) -> void:
+	var now := [(box.get_child(0) as Label).text, _screen.size, y, bottom]
 	if _laid.get(box) == now:
 		return
 	_laid[box] = now
 	box.reset_size()
-	box.position = Vector2((_screen.size.x - box.size.x) * 0.5, y).round()
+	box.position = Vector2((_screen.size.x - box.size.x) * 0.5, minf(y, bottom - box.size.y)).round()
 
 
 ## The caption size follows the settings.
 func refresh() -> void:
+	_make_room()
 	captions.set_size_now(roundi(27 * Settings.text_size))

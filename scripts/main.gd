@@ -338,6 +338,7 @@ func _pause() -> void:
 	Controls.hold_mouse(false)
 	hud.show_play(false)
 	pause = PauseMenu.new()
+	pause.recent = hud.recent.duplicate()
 	pause.save_ok = story.save_ok
 	pause.name = "Pause"
 	pause.resumed.connect(func() -> void:

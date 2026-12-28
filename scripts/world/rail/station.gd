@@ -69,7 +69,11 @@ const WALLS: Array = [
 	[12.0, 45.9, 20.0, 45.9, 1.9], [20.0, 45.9, 27.9, 45.9, 1.9],
 	[-52.0, 64.0, -26.0, 64.0, 2.9], [-26.0, 64.0, 0.0, 64.0, 2.7], [0.0, 64.0, 26.0, 64.0, 2.9], [26.0, 64.0, 52.0, 64.0, 2.6],
 	[-27.2, 45.8, -46.0, 45.8, 2.4],
+	# Either side of the small square outside the south gate, where one could look, and walk, between the houses.
+	[-8.35, 9.75, -10.75, 9.75, 2.7], [5.2, 9.65, 8.1, 9.65, 2.6],
 ]
+## The houses of the streets (STREETS in lahore_stage.gd) that the child can come up to on the way to the station.
+const NEARBY := Rect2(-18.0, -12.0, 44.0, 42.0)
 
 var byway: Byway
 var train: Train
@@ -100,6 +104,7 @@ func build(stage: Node3D, walk_to_garden := false) -> void:
 		part.call()
 		await get_tree().process_frame
 	_build_solids()
+	_harden_streets(stage)
 	Keepings.on_the_platform(self)
 	if byway:
 		byway.begin()
@@ -753,6 +758,14 @@ func _build_solids() -> void:
 	for b: Array in [[-19.6, 46.75], [-15.0, 46.75], [6.4, 46.75], [16.8, 47.4], [-5.2, 46.72]]:
 		_edge(Vector3(b[0], FLOOR + 0.4, b[1]), Vector3(2.1, 0.8, 0.6))
 	_edge(Vector3(-30.6, FLOOR + 1.0, 49.3), Vector3(0.3, 2.0, 2.6))
+
+
+## On other days nobody gets near them, so the stage puts them up without anything to walk into.
+func _harden_streets(stage: Node3D) -> void:
+	for h: Array in stage.STREETS:
+		if NEARBY.has_point(Vector2(h[1], h[2])):
+			var size: Vector3 = stage.HOUSES[h[0]]["size"]
+			Solid.masonry(self, Vector3(h[1], STREET + size.y * 0.5, h[2]), size, deg_to_rad(h[3] * 90.0 + h[4]))
 
 
 func _edge(at: Vector3, size: Vector3) -> StaticBody3D:

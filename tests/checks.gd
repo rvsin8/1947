@@ -2278,7 +2278,38 @@ func _wait_for_train(m: Node, minute: float) -> void:
 	m.clock.rush = 1.0
 
 
+## The clerk was right a week ago. Preserve both the direction of the
+## correction and the words on the board when Kiran repeats them.
+func _reported_hours() -> void:
+	const TO := ["ਨੌਂ ਵੱਜਣ ਨੂੰ ਵੀਹ", "نَوں وجّن نوں ویہہ", "naun vajjan nu veeh"]
+	const PAST := ["ਨੌਂ ਵੱਜ ਕੇ ਵੀਹ", "نَوں وجّ کے ویہہ", "naun vajj ke veeh"]
+	const BOARD := ["ਅੱਠ ਵੱਜ ਕੇ ਚਾਲੀ", "اٹھ وجّ کے چالّی", "atth vajj ke chaali"]
+	var reports := 0
+	var script := CaptionDisplay.Punjabi.LINES
+	for source: String in script:
+		var said := source.to_lower()
+		if "twenty to ten" in said:
+			continue
+		var a := said.find("twenty to")
+		var b := said.find("twenty past")
+		if a < 0 and b < 0 and source != Facts.FACTS.train_board.what:
+			continue
+		reports += 1
+		for i in 3:
+			var line: String = script[source][i].to_lower()
+			var early := line.find(TO[i])
+			var late := line.find(PAST[i])
+			t.same(early >= 0,a >= 0,"twenty to in " + source + " / " + line)
+			t.same(late >= 0,b >= 0,"twenty past in " + source + " / " + line)
+			if a >= 0 and b >= 0:
+				t.same(a < b,early < late,"the correction comes in the same order")
+			if source == Facts.FACTS.train_board.what:
+				t.check(BOARD[i] in line,"Kiran repeats the digits in full")
+	t.check(reports >= 23,"the family, witnesses and the three reports all have times")
+
+
 func spoken_hours() -> void:
+	_reported_hours()
 	const Speech := CaptionDisplay.ClockSpeech
 	const Watch := Speech.TownClock
 	var ears := {}

@@ -158,12 +158,15 @@ def audit(book):
         if len(words) != 3:
             raise ValueError("Need three readings of " + line)
         for i, word in enumerate(words):
-            if not word or word.strip() != word or any(unicodedata.category(c).startswith("C")
+            if not word or word.strip() != word or "  " in word or any(unicodedata.category(c).startswith("C")
                                                        and c not in "\u200c\u200d" for c in word):
                 raise ValueError("Check whitespace in " + line)
             if word.count("%s") != line.count("%s"):
                 raise ValueError("Time placeholder mismatch in " + line)
-            letters = set(unicodedata.name(c, "?").split()[0] for c in word.replace("%s", "") if c.isalpha())
+            # Vowel signs belong to the script too. An orphaned mark from
+            # a different alphabet is hard to see in joined text.
+            letters = {unicodedata.name(c, "?").split()[0] for c in word.replace("%s", "")
+                       if unicodedata.category(c)[0] in ("L", "M")}
             if letters != [{"GURMUKHI"}, {"ARABIC"}, {"LATIN"}][i]:
                 raise ValueError("Unexpected script " + str(letters) + " in " + word + " (" + line + ")")
 

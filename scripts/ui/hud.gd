@@ -8,6 +8,7 @@ const Eyelids := preload("res://scripts/core/eyelids.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 
@@ -51,10 +52,13 @@ var _heard_left := 0.0
 var _plate_age := -1.0
 var _hold := 0.0
 var _below_hands := false
+var _knocking := false
 var _attention := 0.0
 var _shade := -1.0
 var _laid: Dictionary = {}
 var _pad := ""
+var at_counter := false
+var _doll := false
 
 
 func _init() -> void:
@@ -150,11 +154,26 @@ func _note(font_size: int) -> PanelContainer:
 ## The thumbs lie on the lower corners of the screen, and a button in the upper right one.
 func _make_room() -> void:
 	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
-	captions.offset_left = taken.x
-	captions.offset_right = -taken.y
+	captions.offset_left = 0.0 if at_counter else taken.x
+	captions.offset_right = 0.0 if at_counter or _doll else -taken.y
+	captions.anchor_right = 0.59 if at_counter else (0.63 if _doll else 1.0)
 	captions.room = 0.98 if Controls.touching() else 0.86
 	_write_prompt()
 	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
+
+
+## The last close-up leaves a patch of wall above the keepsakes, to the
+## left of the sister. The thumb controls are hidden during this shot.
+func beside_cup(on: bool) -> void:
+	at_counter = on
+	captions.gap = 0.51 if on else CaptionDisplay.DEFAULT_GAP
+	_make_room()
+
+
+## Keep the thumb controls active while carrying her sister’s doll.
+func beside_doll(on: bool) -> void:
+	_doll = on
+	_make_room()
 
 
 ## Shows or hides everything but the eyelids, for example under the pause menu.
@@ -206,16 +225,34 @@ func remind() -> void:
 
 func hint(text: String, seconds := 9.0) -> void:
 	hint_text = text
-	_hint_label.text = Controls.words(text)
+	_say_hint()
 	_hint_left = seconds
+
+
+func _say_hint() -> void:
+	if Settings.tap_listen and hint_text == Text.HINTS["listen"]:
+		_hint_label.text = Controls.words("Press E to listen. Press again to stop.")
+	else:
+		_hint_label.text = Controls.words(hint_text)
 
 
 func drop_hint() -> void:
 	_hint_left = minf(_hint_left, FADE)
 
 
+## Once the child has found her sister, make room for the exchange.
+## Retain warnings, and fade the location from its present opacity.
+func at_the_counter() -> void:
+	aim("")
+	if hint_text in [Text.HINTS["walk"], Text.HINTS["click"]]:
+		drop_hint()
+	if _plate_age >= 0.0 and is_instance_valid(_plate):
+		_plate_age = maxf(_plate_age, 6.0 + maxf(0.0, 0.8 - _plate_age))
+
+
 ## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
-func prompt(text: String, hold := -1.0, below_hands := false) -> void:
+func prompt(text: String, hold := -1.0, below_hands := false, at_door := false) -> void:
+	_knocking = at_door
 	_hold = hold
 	_below_hands = below_hands
 	if text != prompt_text:
@@ -267,6 +304,10 @@ func plate(text: String) -> void:
 ## 0..1: how closely the child is listening. The edges of the view darken.
 func attend(amount: float) -> void:
 	_attention = amount
+	# Once the child can hear them, let the instruction to approach recede.
+	var guide := 1.0 - smoothstep(0.04, 0.91, amount) if aim_text == Text.AIMS.whisper else 1.0
+	_aim_box.self_modulate.a = guide
+	_aim.self_modulate.a = guide
 
 
 func _process(delta: float) -> void:
@@ -288,17 +329,21 @@ func _process(delta: float) -> void:
 	if _pad != Controls.pad:
 		_pad = Controls.pad
 		_make_room()
-		_hint_label.text = Controls.words(hint_text)
+		_say_hint()
 	_hint_left = maxf(_hint_left - delta, 0.0)
-	_hint.visible = _hint_left > 0.0
+	# At her door the next action replaces both directions. Keep the
+	# remaining time on the hint so a child who turns away can find it.
+	_hint.visible = _hint_left > 0.0 and not (_knocking and hint_text == Text.HINTS.knock)
 	_hint.modulate.a = minf(_hint_left / FADE, 1.0)
-	if not _hint.visible:
+	if _hint_left <= 0.0:
 		hint_text = ""
 	_centre(_hint, 96.0)
 
 	_prompt.visible = prompt_text != ""
-	_dot.visible = _prompt.visible and not hands_busy
-	_aim_box.visible = aim_text!="" and not hands_busy
+	var by_hand := aim_text == Text.AIMS.path_hand and _prompt.visible
+	_dot.visible = _prompt.visible and not hands_busy and not by_hand
+	var replaced := by_hand or (_knocking and aim_text == Text.AIMS.path_door)
+	_aim_box.visible = aim_text != "" and not hands_busy and not replaced
 	_centre(_prompt, _screen.size.y * (.845 if hands_busy or _below_hands else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
@@ -340,5 +385,6 @@ func _centre(box: PanelContainer, y: float, bottom := INF) -> void:
 
 ## The caption size follows the settings.
 func refresh() -> void:
+	_say_hint()
 	_make_room()
 	captions.set_size_now(roundi(27 * Settings.text_size))

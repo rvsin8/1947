@@ -1120,7 +1120,7 @@ const CREDITS: Array[String] = [
 	"The figures use MakeHuman meshes, shapes and skeleton (CC0). The clothing, hair and fabrics were made for this game.",
 	"The map uses Natural Earth data and Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA and U.S. Geological Survey).",
 	"Set in Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License).",
-	"The soundscape was composed procedurally. Built in the Godot Engine.",
+	"“Four Knots” and “On the Parapet” made with OpenAI Sound. Built with Godot Engine.",
 ]
 
 ## Hints about the controls, shown when they are first needed.
@@ -1132,7 +1132,7 @@ const HINTS := {
 	"open": "Tab: open the handkerchief",
 	"counter": "Low down, close under the counter, nobody inside can see you.",
 	"show": "Tab: open the handkerchief      E: show the knot",
-	"knock": "Go down low (Ctrl or C), then E: knock",
+	"knock": "Go down low (Ctrl or C), then E: knock twice",
 	"wait": "Stay still.",
 	"pack": "E: take something, then lay it in the cloth on the bed",
 	"passing_on": "You can tell each of them one thing that you have heard. They will ask how you know.",
@@ -1140,6 +1140,6 @@ const HINTS := {
 	"hour": "Nobody waits for you today. Listen for the station clock, look at it, or ask people.",
 	"tie_in": "Tab: tie what you must not forget into the handkerchief",
 	"sit": "E: sit down and wait. The time goes by faster than you think.",
-	"click": "Click into the picture to look about",
+	"click": "Look around with I J K L or click to use the mouse",
 	"lighter": "The picture is simpler now, so that it moves more smoothly. (Esc, Settings: Picture)",
 }

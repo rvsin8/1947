@@ -208,6 +208,7 @@ func _show() -> void:
 	_sun.rotation_degrees = Vector3(-at.x, at.y, 0.0)
 	_sun.light_color = _now["light"]
 	_sun.light_energy = _now["strength"]
+	RenderingServer.global_shader_parameter_set("daylight", smoothstep(0.46, 1.30, _sun.light_energy))
 	if Settings.on_opengl():
 		var real := _for_opengl(_now["light"], _now["strength"], _now["level"], _now["shade"])
 		_sun.light_energy = maxf(real.r, maxf(real.g, real.b))
@@ -235,6 +236,9 @@ func _show() -> void:
 	_wall.visible = _wall.light_energy > 0.0
 	if lanes != null:
 		lanes.follow(_now, _between[0], _between[1], _between[2])
+	var outside := ["morning", "forenoon", "noon", "evening"]
+	var open_sky := lerpf(float(_between[0] in outside), float(_between[1] in outside), _between[2])
+	_dome.set_shader_parameter("open_sky", open_sky)
 	_dome.set_shader_parameter("sun_way", _sun.basis.z)
 	_dome.set_shader_parameter("sun_glow", _now["glow"])
 	var tint: Color = _now["tint"]

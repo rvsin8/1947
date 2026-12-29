@@ -4,6 +4,7 @@ extends RefCounted
 
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
+const Settings := preload("res://scripts/core/settings.gd")
 const ACROSS := 60
 const DOWN := 26
 # For each cloth of lane.gd and lahore_stage.gd: its dyes (linear light) and what they are made up as.
@@ -31,7 +32,12 @@ static func hang_anew(world: Node3D) -> void:
 			cloth.name = "Cloth"
 			cloth.set_meta("dye", c[0])
 			var ours: bool = line.get_meta("family_linen", false) and c[0] == "indigo"
-			cloth.mesh = _cloth(p, c, look[0], rng, ours)
+			# A short sheet on the higher lines in the bazaar needs fewer
+			# segments along the fall. Keep the child's washing in full.
+			if Settings.on_opengl() and not line.get_meta("family_linen", false):
+				cloth.mesh = _cloth(p, c, look[0], rng, false, 40, 14)
+			else:
+				cloth.mesh = _cloth(p, c, look[0], rng, ours)
 			cloth.material_override = _mended(false) if ours else Looks.of(look[1])
 			line.add_child(cloth, true)
 

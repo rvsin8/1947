@@ -52,6 +52,8 @@ var _shape: CapsuleShape3D
 var _body: CollisionShape3D
 var _stride := 0.0
 var _foot := 1.0
+var _look_keys := Vector2.ZERO
+var _turn_time := 0.0
 
 
 func _init() -> void:
@@ -159,10 +161,21 @@ func _turn(by: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# A tap fine-tunes the aim. A held key turns quickly enough for a walk.
+	# Release immediately, including when the cloth or an answer opens.
+	var keys := Input.get_vector("look_left", "look_right", "look_up", "look_down") if can_look else Vector2.ZERO
+	if keys != _look_keys:
+		_turn_time = 0.0
+		_look_keys = keys
 	if can_look:
-		var stick := Controls.look_stick()
-		if stick != Vector2.ZERO:
-			_turn(stick * delta * 2.4 * Settings.mouse_speed)
+		if keys != Vector2.ZERO:
+			_turn_time += delta
+			var speed := lerpf(0.58, 2.25, smoothstep(0.09, 0.40, _turn_time))
+			_turn(keys * delta * speed * Settings.mouse_speed)
+		else:
+			var stick := Controls.look_stick()
+			if stick != Vector2.ZERO:
+				_turn(stick * delta * 2.4 * Settings.mouse_speed)
 	var wish := Vector2.ZERO
 	if can_move and (seat_eye <= 0.0 or aisle.has_area()):
 		wish = Input.get_vector("move_left", "move_right", "move_forward", "move_back")

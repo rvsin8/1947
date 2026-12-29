@@ -216,6 +216,24 @@ func _nearest_reach(q: Vector2, line: PackedVector2Array) -> float:
 ## Fast movement and a focused listener should never build up a
 ## backlog of footfalls or steal a bell or the two quiet knocks.
 func mixing() -> void:
+	var air := preload("res://scripts/audio/procedural_audio.gd").new()
+	t.root.add_child(air)
+	var bed := air._court.stream as AudioStreamOggVorbis
+	t.check(bed.loop and bed.get_length() > 30.0, "the courtyard can last through all three cups")
+	air.courtyard = 1.0
+	air._process(1.0)
+	var open: float = air._court.volume_linear
+	t.check(open > 0.1 and air._court.playing, "hear the courtyard")
+	air.muffle = 1.0
+	air.duck = 1.0
+	air._process(1.0)
+	t.check(air._court.volume_linear < open * 0.05, "a hush when the eyes close")
+	air.courtyard = 0.0
+	air._process(1.0)
+	t.check(not air._court.playing, "leave the courtyard behind")
+	air.quiet()
+	air.queue_free()
+	await t.process_frame
 	var sounds := preload("res://scripts/audio/spot_sounds.gd").new()
 	t.root.add_child(sounds)
 	# The bank is made on a low-priority thread. Headless fixed-fps runs
@@ -224,6 +242,8 @@ func mixing() -> void:
 	while not sounds.is_ready() and Time.get_ticks_msec() < deadline:
 		await t.process_frame
 	t.check(sounds.is_ready(),"the soundbank is ready")
+	for signal_id in ["cup_nail", "cup_spoon", "cup_full"]:
+		t.same(sounds.group_for(signal_id, true), "signal", "keep the sisters’ reply clear of other household sounds")
 	for id in sounds.IDS:
 		if not t.check(sounds.streams.has(id),"the bank has "+id):
 			continue
@@ -719,21 +739,25 @@ func keeping() -> void:
 	t.same(main.story.seen, ["door"] as Array[String], "ways through the night that are remembered")
 	await end_game()
 	# Settings.
+	Settings.tap_listen = true
 	Settings.volume = 0.35
 	Settings.text_size = 1.3
 	Settings.picture = 1
 	Settings.save_all()
+	Settings.tap_listen = false
 	Settings.volume = 1.0
 	Settings.text_size = 1.0
 	Settings.picture = 0
 	Settings.load_all()
 	t.check(is_equal_approx(Settings.volume, 0.35) and is_equal_approx(Settings.text_size, 1.3) and Settings.picture == 1, "settings are kept")
+	t.check(Settings.tap_listen, "listening preference survives restart")
 	var wrong := ConfigFile.new()
 	wrong.set_value("sound", "volume", "loud")
 	wrong.set_value("view", "view_angle", 900.0)
 	wrong.set_value("view", "picture", -4)
 	wrong.save(Settings.path)
 	Settings.load_all()
+	t.check(not Settings.tap_listen, "older settings retain hold-to-listen")
 	t.check(is_equal_approx(Settings.volume, 0.35) and Settings.view_angle <= 85.0 and Settings.picture == 0, "settings that make no sense do no harm")
 	Settings.volume = 0.85
 	Settings.text_size = 1.0
@@ -848,6 +872,28 @@ func _lighter() -> void:
 		Settings.picture_chosen = false
 	Settings.picture = 0
 	t.same(Settings.web_scale(Vector2i(480,320), 0.8), 0.8, "small canvas is never upscaled")
+	var large := Vector2i(1920,1080)
+	watch.free()
+	watch = FrameWatch.new()
+	var run := func(fps: int, seconds: int) -> int:
+		for i in seconds:
+			if not watch.fit_canvas(1.0, fps, large):
+				watch.weigh(1.0, fps)
+		return roundi(Settings.web_scale(large, 1.0) * large.x)
+	t.same(run.call(60, 5), 640, "wait for a steady stream of real frames")
+	t.same(run.call(60, 1), 960, "use the first increase on a fast desktop")
+	t.same(run.call(60, 4), 1280, "try the full frame after settling")
+	t.same(run.call(18, 2), 1280, "a brief hitch after a change is harmless")
+	t.same(run.call(18, 1), 960, "stop if it costs too much")
+	t.same(run.call(60, 30), 960, "do not oscillate")
+	t.same(run.call(19, 2), 640, "fall all the way back if necessary")
+	Settings.extra = 1
+	t.same(run.call(60, 10), 528, "a genuinely smaller safety step at 1080p")
+	Settings.extra = 0
+	Settings.picture_chosen = true
+	Settings.picture = 0
+	t.same(run.call(5, 20), 1280, "manual quality wins")
+	Settings.picture_chosen = false
 	watch.free()
 
 
@@ -869,6 +915,21 @@ func world() -> void:
 	await robot.tap(KEY_C)
 	await robot.rest(1.2)
 	t.near(child.eyes().y - child.global_position.y, 1.40, 0.01, "eyes standing again")
+	var view := Vector2(child.yaw, child.pitch)
+	await robot.tap(KEY_I)
+	await robot.tap(KEY_J)
+	var lift := child.pitch - view.y
+	t.check(lift > 0.0 and lift < 0.08 and angle_difference(view.x, child.yaw) > 0.0, "a small correction up and left with I and J")
+	await robot.tap(KEY_K)
+	await robot.tap(KEY_L)
+	await robot.rest(0.15)
+	t.near(child.pitch, view.y, 0.001, "K cancels the same tap up")
+	t.near(angle_difference(view.x, child.yaw), 0.0, 0.001, "L cancels the same tap left with no drift")
+	robot.press(KEY_L)
+	await robot.rest(0.65)
+	robot.release(KEY_L)
+	t.check(angle_difference(view.x, child.yaw) < -0.80, "a sustained turn is faster")
+	child.yaw = view.x
 	t.near(await _speed([KEY_W]), 2.4, 0.06, "walking")
 	t.near(await _speed([KEY_W, KEY_SHIFT]), 3.6, 0.08, "hurrying")
 	t.near(await _speed([KEY_W, KEY_D], -7.7), 2.4, 0.06, "walking aslant")
@@ -1068,6 +1129,13 @@ func radio() -> void:
 	await start_game()
 	await jump("radio")
 	var story: Story = main.story
+	await robot.rest(0.1)
+	var radio_at_start: float = main.audio.radio
+	main.player.place(Vector3(3.5, 0.0, -0.62), -90.0)
+	await robot.rest(0.1)
+	t.check(main.audio.radio > radio_at_start and main.audio.courtyard == 1.0, "the dial grows clearer as we approach")
+	await jump("radio")
+	story = main.story
 	await plays.first_tea()
 	await robot.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the sister invites the child to hide")
 	var sister := story.person("sister")
@@ -1085,6 +1153,144 @@ func radio() -> void:
 	sister.phrase("", 0.0)
 	sister._process(0.5)
 	t.check(sister._expression == Vector3.ZERO, "skip clears expression")
+	await _behind_the_washing()
+	await _coins_in_the_corner()
+	await _first_customer()
+
+
+func _behind_the_washing() -> void:
+	await jump("whisper")
+	var stage: Story.LahoreStage = main.stage
+	var sheet := stage.door_sheet
+	var ordinary := sheet.material_override
+	await robot.go([Vector2(0.88, 1.70), Vector2(-3.0, 1.70)])
+	await robot.tap(KEY_C)
+	if not await robot.until(func() -> bool: return main.hud.prompt_text.contains("listen"), 40.0, "the whisper through cotton"):
+		return
+	var shadow: Story.BehindTheSheet = main.story._through_linen
+	t.check(sheet.material_override == ordinary and shadow.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+			"the extra camera is idle until the child listens")
+	robot.face(main.story.person("mother").eyes())
+	robot.press(KEY_E)
+	await robot.rest(1.3)
+	t.check(sheet.material_override != ordinary and shadow._strength > 0.95, "the two visitors appear in the weave")
+	t.check(main.hud._aim_box.self_modulate.a < 0.02, "the invitation fades when we have found them")
+	t.check(main.story.talks[0].times_hushed == 0 and main.story.talks[0].listening, "the sheet still hides the child")
+	robot.release(KEY_E)
+	await robot.rest(1.4)
+	t.check(sheet.material_override == ordinary and shadow.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+			"letting go restores the same sheet and retires the second view")
+	t.check(main.hud._aim_box.self_modulate.a == 1.0, "the invitation comes back")
+	robot.press(KEY_E)
+	await robot.rest(1.3)
+	robot.release(KEY_E)
+	await jump("handkerchief")
+	t.check(not is_instance_valid(shadow) and sheet.material_override == ordinary, "a chapter change cannot leave figures behind")
+
+
+func _coins_in_the_corner() -> void:
+	await jump("handkerchief")
+	await robot.go([Vector2(-2.63, 2.94)])
+	if not await robot.until(func() -> bool: return main.story.speaking, 4.0, "Mother has her errand"):
+		return
+	await robot.rest(1.93)
+	var piece := main.story.get_node_or_null("TheHeavyCorner") as Story.CoinCorner
+	if not t.check(is_instance_valid(piece) and piece.visible, "Kiran feels the knot as Mother names it"):
+		return
+	var eye: Camera3D = main.player.camera
+	var seen := eye.to_local(piece.global_position)
+	t.check(seen.x < -0.02 and seen.z < -0.17 and seen.z > -0.5, "a child's reach, clear of Mother's face")
+	t.same(main.hud.aim_text, "", "Kiran is already with Mother")
+	await robot.tap(KEY_ESCAPE)
+	var when := piece._clock
+	await robot.rest(0.4)
+	t.check(t.paused and piece._clock == when, "the hand waits for the child to return")
+	await robot.tap(KEY_ESCAPE)
+	for i in 3:
+		await robot.rest(0.5)
+		await robot.tap(KEY_E)
+	await robot.rest(0.2)
+	t.check(not is_instance_valid(piece) and main.player.can_move, "moving on quickly clears the cloth and gives back control")
+	t.same(main.story.knots.corners.count(Handkerchief.COINS), 1, "even a hurried handover gives one knot")
+	await robot.tap(KEY_TAB)
+	t.check(main.story.kerchief != null, "opening the cloth after the last word still works")
+	await robot.tap(KEY_TAB)
+
+
+func _first_customer() -> void:
+	await start_game()
+	await jump("radio")
+	var family: Story = main.story
+	main.player.place(Vector3(2.0, 0.0, 1.1), 0.0)
+	t.same(main.hud.hint_text, Text.HINTS.walk, "help on the approach")
+	await robot.use("shop_game")
+	await robot.rest(1.1)
+	t.check(main.hud.hint_text == "" and main.hud.aim_text == "" and main.hud._plate_age < 0.0,
+			"room for the shopkeeper as soon as we sit with her")
+	await robot.until(func() -> bool: return main.hud.aim_text.contains("Who pays"), 30.0, "the first cup is ready")
+	# A step beyond Mother's reach, with Grandfather much nearer and still in view.
+	main.player.place(Vector3(2.51, 0.0, 0.14), -45.9, 5.6)
+	await robot.rest(0.2)
+	t.same(main.hud.prompt_text, "Step closer to Mother", "a near miss is not a different customer")
+	main._pause()
+	var near_mother := SaveGame.read()
+	main._resume()
+	t.same(near_mother.get("counter", {}).get("step"), "serve", "pause keeps the invitation even before the first pour")
+	robot.press(KEY_E)
+	await robot.rest(0.75)
+	main.player.place(Vector3(2.50, 0.0, -0.22), -45.9, 5.6)
+	await robot.rest(0.75)
+	t.check(family.doings.tea.is_empty() and family._held_on == null, "walking into reach cannot spend an old hold")
+	robot.release(KEY_E)
+	for who: String in ["Grandfather", "Father", "Mother"]:
+		robot.face(family.person(who.to_lower()).eyes())
+		await robot.rest(0.2)
+		t.same(main.hud.prompt_text, "Hold E: pour tea for " + who, "offer the cup to " + who)
+	await robot.use("serve_mother")
+	await robot.until(func() -> bool: return family.doings.tea.size() == 1, 2.0, "Mother takes the cup")
+	t.same(family.doings.tea, ["mother"], "only the intended promise is recorded")
+	t.same(main.hud.aim_text, "", "a served customer is free to answer")
+	main._leave()
+	await robot.rest(0.3)
+	main._go_on()
+	await robot.rest(0.4)
+	t.check(main.hud.hint_text == "" and main.hud._plate_age < 0.0, "the tutorial stays off on Continue")
+	t.same(main.story.doings.tea, ["mother"], "the served cup survives the reload")
+	t.check("How much?" in main.hud.spoken, "an interrupted first promise survives the pour")
+	await robot.until(func() -> bool: return "One story" in main.hud.spoken, 8.0, "the price of Mother's cup")
+	await _counter_saves(near_mother)
+
+
+func _counter_saves(first: Dictionary) -> void:
+	await _continue(first)
+	await robot.rest(1.2)
+	t.check(main.player.position.distance_to(Vector3(2.51, 0, 0.14)) < 0.03 and
+			main.hud.prompt_text == "Step closer to Mother", "same place, view and cup on Continue")
+	t.same(main.story.doings.tea.size(), 0, "no phantom payment for resuming the first cup")
+	var asking := first.duplicate(true)
+	asking.doings.tea = ["mother", "grandfather", "father"]
+	asking.counter.step = "question"
+	asking.counter.child[5] = true
+	await _continue(asking)
+	t.check(main.story.choosing() and main.player.crouching, "the unanswered tap and low point of view both return")
+	await plays.answer("three")
+	t.same(main.story.doings.tap, "three", "the shopkeeper heard the reply")
+	var kept_signal := SaveGame.read()
+	t.same(kept_signal.get("counter", {}).get("step"), "signal", "keep a signal interrupted before the last knock")
+	await _continue(kept_signal)
+	await robot.until(func() -> bool: return "even if it's dark" in main.hud.spoken, 10.0, "the sister hears the saved signal")
+	t.check(main.story.doings.tap == "three" and not main.story.choosing(), "never ask twice")
+	t.same(main.sounds.played.count("cup_nail"), 3, "the saved signal has three distinct contacts on the empty cup")
+	var previous := first.duplicate(true)
+	previous.erase("counter")
+	await _continue(previous)
+	t.check(main.hud.aim_text.contains("play shop"), "an older July save still starts at the invitation")
+	for invalid: Array in [[0,0,30,0,0,false], [-0.15,0,-3.55,0,0,false], [1,0,1,"left",0,true]]:
+		var broken := first.duplicate(true)
+		broken.counter = {"child": invalid, "step": [] if invalid[5] else "promise"}
+		await _continue(broken)
+		t.check(main.player.position.distance_to(Story.Places.CHILD.radio[0]) < 0.05 and
+				main.story.counter_step == "", "ignore an impossible spot or an unearned promise")
 
 
 func talk() -> void:
@@ -1132,6 +1338,25 @@ func talk() -> void:
 	await robot.rest(55.0)
 	t.check(story.knots.parts("line_known") == 0 and story.knots.parts("station_road") == 0, "nothing is learned without holding E")
 	t.check(main.hud.prompt_text.contains("listen"), "but the game offers it: “%s”" % main.hud.prompt_text)
+	# An alternative to holding down E for an entire conversation.
+	Settings.tap_listen = true
+	await robot.rest(0.20)
+	t.same(main.hud.prompt_text, "E: listen", "a tap is offered")
+	await robot.tap(KEY_E)
+	await robot.rest(0.30)
+	t.check(t_shelter.listening and not story._use_down and main.hud.prompt_text == "E: stop listening", "a tap keeps listening after release")
+	await robot.tap(KEY_E)
+	await robot.rest(0.20)
+	t.check(not t_shelter.listening and story._listening_to == null, "another tap stops")
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return story.knots.parts("line_known") != 0, 75.0, "learning by tapping once")
+	main.player.place(Vector3(-6.4, Lane.GROUND, -9.5), 180.0)
+	await robot.rest(0.25)
+	t.check(story._listening_to == null and not t_shelter.listening, "leaving earshot cancels a tap")
+	main.player.place(Vector3(-7.5, Lane.GROUND, 1.5), 20.0)
+	await robot.rest(0.30)
+	t.check(not t_shelter.listening, "returning does not listen by itself")
+	Settings.tap_listen = false
 	# And with E held.
 	robot.press(KEY_E)
 	await robot.until(func() -> bool: return story.knots.parts("line_known") == Facts.ALL and story.knots.parts("station_road") == Facts.ALL, 110.0, "hearing it all from a hiding place")
@@ -1211,7 +1436,8 @@ func menus() -> void:
 	await robot.tap(KEY_ENTER)
 	await robot.rest(0.2)
 	t.same(_marked(), "Back", "the way out of the credits")
-	await robot.tap(KEY_ENTER)
+	await robot.button(JOY_BUTTON_B)
+	t.check(main.cover._corner.visible and main.cover._side == null, "B closes the credits")
 	await robot.rest(0.2)
 	await robot.tap(KEY_SPACE)
 	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
@@ -1222,6 +1448,25 @@ func menus() -> void:
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story after the intro is skipped")
 	t.same(main.story.beat, "radio", "the first part")
 	t.check(main.player.can_move and main.hud.visible, "the child can walk")
+	# Browser help shares a line with listening and other story hints.
+	var web := Controls.in_browser
+	var pad_name := Controls.pad
+	Controls.in_browser = true
+	Controls.pad = ""
+	main.hud.hint(Text.HINTS["listen"], 1.0)
+	main._process(0.65)
+	t.same(main.hud.hint_text, Text.HINTS["listen"], "mouse advice never displaces a gameplay hint")
+	main.hud._process(1.1)
+	main._process(0.1)
+	t.same(main.hud.hint_text, Text.HINTS["click"], "point out how to turn when the hint line is free")
+	main.hud._process(7.0)
+	main._process(0.1)
+	t.same(main.hud.hint_text, "", "the click hint expires for a keyboard-only player")
+	main.hud.hint(Text.HINTS["listen"], 1.0)
+	main._process(0.1)
+	t.same(main.hud.hint_text, Text.HINTS["listen"], "a later gameplay hint also has priority")
+	Controls.in_browser = web
+	Controls.pad = pad_name
 	# Pause.
 	await robot.rest(1.0)
 	await robot.tap(KEY_ESCAPE)
@@ -1271,6 +1516,20 @@ func menus() -> void:
 	await robot.tap(KEY_ENTER)
 	await robot.rest(1.2)
 	t.check(main.at == COVER and SaveGame.exists(), "“Begin” asks before a kept story goes")
+	var line: Button = main.cover._begin
+	var area := line.get_global_rect()
+	t.check(main.cover._armed == line, "route asks for confirmation")
+	await robot.tap(KEY_ESCAPE)
+	t.check(main.cover._armed == null and main.cover._labels[line].text == "Full story · July", "Esc keeps the story")
+	await robot.tap(KEY_ENTER)
+	t.check(area == line.get_global_rect() and main.cover._armed == line, "the second tap stays in place")
+	await robot.tap(KEY_DOWN)
+	t.check(main.cover._armed == null, "changing routes disarms the previous choice")
+	await robot.tap(KEY_ENTER)
+	t.check(main.cover._armed == main.cover._morning, "the jump to August has its own confirmation")
+	await robot.button(JOY_BUTTON_B)
+	t.check(main.cover._armed == null and SaveGame.exists(), "B keeps the story")
+	await robot.tap(KEY_UP)
 	await robot.tap(KEY_UP)
 	await robot.tap(KEY_ENTER)
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "going on with the story")
@@ -1279,6 +1538,13 @@ func menus() -> void:
 
 ## A gamepad does what the keys do, and what is written names its buttons.
 func pad() -> void:
+	t.same(Controls._look_curve(Vector2(0.1, -0.12)), Vector2.ZERO, "stay still with a resting stick")
+	t.near(Controls._look_curve(Vector2(0.181, 0.0)).x, 0.0, 0.001, "begin a fine turn gently")
+	t.near(Controls._look_curve(Vector2(0.5, 0.0)).x, 0.24, 0.03, "half travel leaves room to aim")
+	t.same(Controls._look_curve(Vector2.UP), Vector2.UP, "a full turn")
+	var corner := Controls._look_curve(Vector2(-1.0, 1.0))
+	t.near(corner.length(), 1.0, 0.001, "diagonal input stays at the full turn rate")
+	t.near(corner.dot(Vector2(-1.0, 1.0).normalized()), corner.length(), 0.001, "keep the stick angle")
 	await start_game()
 	await robot.rest(2.0)
 	await robot.button(JOY_BUTTON_DPAD_DOWN)
@@ -1289,9 +1555,16 @@ func pad() -> void:
 	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
 	await robot.rest(0.5)
 	t.same(main.intro._skip_hint.text, "A / Start: skip", "the intro says")
+	var lens: MeshInstance3D = main.intro._lens
+	t.check(not lens.visible, "no camera effect over the map")
+	main.intro.advance(70.0 - main.intro.clock)
+	t.check(lens.visible and main.intro._still_life.visible, "the first three cups")
+	main.intro.advance(5.1)
+	t.check(main.intro._glanced and main.intro._listening, "the little shopkeeper looks up")
 	await robot.button(JOY_BUTTON_A)
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story")
 	await robot.rest(0.5)
+	t.check(not is_instance_valid(lens), "skip retires the short lens before walking")
 	t.check(main.hud._hint_label.text.begins_with("Left stick: walk"), "the first hint: “%s”" % main.hud._hint_label.text)
 	robot.stick(JOY_AXIS_LEFT_Y, -1.0)
 	await robot.rest(0.8)
@@ -2029,8 +2302,13 @@ func _miss_train(read_board := false) -> void:
 	await robot.until(func() -> bool: return story.morning.clock.minute > 432, 90.0, "seven twelve")
 	await robot.use("sit_1")
 	t.check(story.morning._sits, "the child sits on the platform")
+	t.check(absf(main.player.pitch) < 0.25, "sitting lifts the view off the floor")
+	t.check(main.player.forward().dot((Ways.at("platform_middle") - main.player.position).normalized()) > 0.93,
+		"the family will be in sight from the middle bench")
 	await robot.until(func() -> bool: return story.morning.how != "", 180.0, "departure")
 	t.same(story.morning.how, "missed", "the train leaves without the family")
+	t.same(main.hud.aim_text, "", "no boarding order over the moving train")
+	t.check(MorningText.THOUGHTS.train_in not in story._thoughts, "a delayed thought cannot announce a standing train after departure")
 	await plays.beat("august", 240.0)
 	t.same(story.doings.missed, "knew" if read_board else "nobody", "what the child knew")
 	t.same(SaveGame.read().get("mornings"), ["missed"], "the morning is kept")
@@ -2454,8 +2732,40 @@ func knock() -> void:
 	await _continue(night_with(["quiet_door"], {"carried": ["doll"], "told": {"reader": {"fact": "quiet_door", "whole": true}}}))
 	await plays.father_asks()
 	await plays.show("quiet_door")
-	await plays.quiet_door()
+	await plays.to_quiet_door()
+	robot.face(Lane.NEIGHBOUR_DOOR + Vector3(0.45, 0.85, 0.0))
+	await robot.rest(0.3)
+	t.same(main.hud.prompt_text, "Ctrl or C: go low to knock", "standing at the door gives a control, not an action")
+	t.check(not main.hud._aim_box.visible and not main.hud._hint.visible and main.hud._prompt.visible, "only the next step on the door")
+	robot.face(main.player.eyes() + Vector3.RIGHT)
+	await robot.rest(0.2)
+	t.check(main.hud._aim_box.visible and main.hud._hint.visible, "looking away brings back the route and its controls")
+	robot.face(Lane.NEIGHBOUR_DOOR + Vector3(0.45, 0.85, 0.0))
+	await robot.rest(0.2)
+	await robot.tap(KEY_E)
+	t.same(main.story._knocks, 0, "standing up, the child cannot give the signal")
+	await robot.go_low(true)
+	await robot.rest(0.6)
+	await robot.use("knock")
+	t.same(main.hud.prompt_text, "E: knock once more", "one knock left")
+	t.check(not main.hud._aim_box.visible and not main.hud._hint.visible, "do not ask for two more knocks after the first")
+	await robot.rest(5.1)
+	t.same(main.hud.prompt_text, "E: knock twice", "after the signal expires the prompt starts over")
+	await plays.knock_and_go_in()
 	await plays.answer("people", 60.0)
+	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["path_hand"], 30.0, "in the lamplight")
+	await robot.rest(0.2)
+	t.check("take her hand" in main.hud.prompt_text, "she is close enough and visible by the lamp")
+	await robot.rest(0.9)
+	t.check(main.story.person("sister").performance.reaching > 0.97 and not main.hud._aim_box.visible, "the gesture takes the place of the explanation")
+	await robot.use("hand")
+	var close := main.get_viewport().get_camera_3d() as Camera3D
+	t.check(close.name == &"InHerLap" and main.story.doings.held_hand, "a completed hold gets the shot")
+	robot.face(main.player.eyes() + main.player.camera.global_basis.z)
+	await robot.rest(0.32)
+	t.check(main.player.camera.current and main.story.doings.held_hand, "a turn leaves the shot without undoing the hold")
+	await _hears("Your hand is cold", 58.0)
+	t.check(not main.story._ending.has_node("TwoHands"), "the close-up has given the room back")
 	await _hears("is no use if it stays shut", 120.0)
 	await plays.last_pages()
 	t.check("\n".join(robot.heard).contains("Do we know them?"), "the sister answers")
@@ -2488,6 +2798,19 @@ func hand() -> void:
 	await plays.show("noise_passes")
 	await plays.until_dawn()
 	await plays.answer("unknown", 60.0)
+	await robot.until(func() -> bool: return main.hud.aim_text == Text.AIMS["path_hand"], 30.0, "in the dark")
+	await robot.rest(0.2)
+	t.check("take her hand" in main.hud.prompt_text, "Kiran sits looking at her family")
+	var before: Vector3 = main.player.camera.global_basis.z
+	t.check(main.player.camera.current and not main.story._ending._hands.visible and not main.story._ending._hands.is_processing(),
+			"the cuffs are prepared behind closed eyes without changing what we see")
+	await _hears("I noticed it", 65.0)
+	await robot.rest(0.18)
+	var close := main.get_viewport().get_camera_3d() as Camera3D
+	t.check(close.name == &"InHerLap" and not main.story.doings.held_hand, "her sister takes the initiative")
+	await robot.rest(3.2)
+	t.check(main.player.camera.current and before.is_equal_approx(main.player.camera.global_basis.z), "look up facing the same way")
+	t.check(not main.story._ending.has_node("TwoHands"), "no spare camera or lights left in the room")
 	await plays.until_reading()
 	var night := "\n".join(robot.heard)
 	t.check(night.contains("I noticed it only when it was over") and night.contains("Do you know now?"), "the sister helps herself")
@@ -2917,6 +3240,22 @@ func train_resume() -> void:
 	t.same(main.story.talks.size(), 1, "a conversation is not duplicated by a restore")
 	await _wait_for_train(m, 466.0)
 	t.check(m.home.doing.lampman == "rests", "the lampman crossed to the shelter")
+	# Visit each bench via ordinary actions from a point just in front of it.
+	var before_benches: Array = main.player.snapshot()
+	for i in Story.Morning.BENCHES.size():
+		var start: Vector3 = Story.Morning.BENCHES[i][0] + Vector3(0, 0, 0.86)
+		main.player.place(start, 0.0)
+		await robot.rest(0.3)
+		if not await robot.use("sit_%d" % i, 2.0):
+			return
+		await robot.rest(0.7)
+		t.check(m._sits and m.clock.rush > 1.0 and absf(main.player.pitch) < 0.25,
+			"bench %d advances time with a view across the platform" % i)
+		await robot.tap(KEY_E)
+		await robot.rest(0.15)
+		t.check(not m._sits and main.player.can_move and m.clock.rush == 1.0
+			and start.distance_to(main.player.position) < 0.2, "bench %d gives back control" % i)
+	main.player.return_to(before_benches)
 	await _wait_for_train(m, 510.0)
 	t.check(m.train.standing, "the morning train has arrived")
 	await _wait_for_train(m, 520.1)
@@ -2927,6 +3266,9 @@ func train_resume() -> void:
 	t.same(m.how, "missed", "no second chance to board on restore")
 	t.check(main.hud._plate.get_child(0).text.ends_with("8:40 AM"), "the date on Continue agrees with departure")
 	t.check(m.clock.minute >= 520.0, "the station clock has not gone back")
+	t.same(main.hud.aim_text, "", "Continue retires the old boarding order too")
+	await robot.rest(6.0)
+	t.same(main.hud.aim_text, MorningText.AIMS.find_family, "after the departure, the child can look for family at home")
 	await plays.beat("august", 170.0)
 	t.same(main.story.doings.missed, "nobody", "this family never learned the new time")
 
@@ -3033,11 +3375,11 @@ func _rail_trip(result: String) -> void:
 			await robot.until(func() -> bool: return m.home.knows(), 70.0, "Father believes the child")
 		if with_elder:
 			await robot.go([Vector2(0.55, 1.3), Vector2(1.2, -0.7)])
-			robot.press(KEY_CTRL)
+			await robot.go_low(true)
 			await robot.rest(0.5)
 			await robot.use("shoes")
-			robot.release(KEY_CTRL)
 			await robot.until(func() -> bool: return not main.story.speaking, 30.0, "the shoes")
+			await robot.go_low(false)
 			await robot.use("grandfather")
 			await plays.answer("found")
 			await robot.until(func() -> bool: return m.home.doing.grandfather == "walks", 70.0, "Grandfather sets off")
@@ -3113,10 +3455,18 @@ func book() -> void:
 ## touches paper. The runner's list cannot acquire that answer.
 func ledger() -> void:
 	var kept := arrival("four")
+	kept.doings.carried = ["doll", "pot", "seeds"]
 	kept.journey.merge({"step":"book", "elapsed":149.0, "board":"first", "copied":"full",
 			"claim":"aunt", "opened_at":75.0, "answer":"two","address":false},true)
+	# An old game could stop in the middle of Masi's trunk.
+	kept.journey.position = [9.25, -29.33, 34.0, -21.5]
 	await _continue(kept)
-	if not await plays.offer("book") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
+	if not await plays.offer("book"):
+		return
+	var resumed: Vector3 = main.player.position - Story.Crossing.East.ORIGIN
+	t.check(Vector2(resumed.x, resumed.z).distance_to(Vector2(8.51, -28.61)) < 0.03, "Continue puts the child on the near side of the trunk")
+	t.check(absf(rad_to_deg(main.player.pitch) + 21.5) < 0.1 and absf(rad_to_deg(main.player.yaw) - 34.0) < 0.1, "keep the direction she was looking")
+	if not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
 		return
 	if not await robot.until(func() -> bool: return main.story.reply is ShopBook, 55.0, "the sisters' book is open"):
 		return
@@ -3145,6 +3495,22 @@ func ledger() -> void:
 	if not await plays.offer("pour"):
 		return
 	var east: Node = main.story.crossing.east
+	var unpacked := east.get_node_or_null(^"Unpacked")
+	if t.check(unpacked != null, "Continue unpacks the bundle before the first pour"):
+		t.check(unpacked.get_child_count() == 3 and unpacked.has_node(^"doll/PlaceAtTheShop")
+				and unpacked.has_node(^"pot") and unpacked.has_node(^"seeds/OneSeed"), "only what she carried is at Masi's")
+		var doll: Node3D = unpacked.get_node(^"doll")
+		t.check(doll.position.distance_to(Story.Crossing.East.COUNTER + Vector3.UP * 0.72) < 0.90,
+				"the doll is on the counter, close to her sister")
+	# Check at ankle height. A ray to the floor below the prop would always hit.
+	for object: Vector3 in [Story.Crossing.East.STOVE, Story.Crossing.East.BICYCLE, Story.Crossing.East.WHEEL,
+			Story.Crossing.East.TRUNK, Story.Crossing.East.Unpacked.PLACES.pot[0]]:
+		var blocked := Vector2(object.x, object.z)
+		var spare: Vector2 = east.safe_footing(blocked)
+		t.check(spare != blocked and east.safe_footing(spare) == spare, "Continue has clear ground next to %s" % object)
+		var base := Story.Crossing.East.ORIGIN + object
+		t.check(not _ray(base + Vector3.UP * 1.15, base + Vector3.UP * 0.08).is_empty(),
+				"the solid in the yard stops Kiran's feet at %s" % object)
 	t.check(east.written.visible and not east.ledger.visible and main.story.reply==null, "the table remembers the open ledger")
 	t.check(east.written.find_children("*","Label3D",true,false).any(func(l: Label3D)->bool: return l.text=="Billo"),"the chosen name is in the room")
 	t.check(main.story.journey.entry=="name" and not main.story.person("grandfather").visible,"a missing person is still missing")
@@ -3162,6 +3528,7 @@ func ledger() -> void:
 			t.check(absf(centre.distance_to(knuckle)-0.043)<0.004,"the fingers meet the rim on side %d" % i)
 	await plays.until_reading()
 	t.check("tea" in main.sounds.played and main.story.journey.entry=="name","the pour completes this choice")
+	t.same(main.sounds.played.count("cup_full"), 3, "her full cup answers the original knock, even when the second answer differed")
 	t.check(main.story._ending.open_pages.words.text.contains("Billo"),"the last pages agree")
 	await plays.last_pages()
 
@@ -3211,6 +3578,7 @@ func service() -> void:
 		await t.process_frame
 	Settings.steady_view = steady
 	var kept := arrival("five")
+	kept.doings.carried = ["key", "blanket", "papers"]
 	kept.journey.merge({"step":"tap","elapsed":159.0,"copied":"first","claim":"quiet"},true)
 	await _continue(kept)
 	if not await plays.offer("secret") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("secret"):
@@ -3223,6 +3591,14 @@ func service() -> void:
 	if not await plays.offer("book",101.0):
 		return
 	t.check(main.story.journey.answer=="one" and main.story.doings.tap=="three","the two rhythms remain distinct")
+	var bundle: Node = main.story.crossing.east.get_node_or_null(^"Unpacked")
+	if t.check(bundle != null, "her things are in the room when she answers her sister"):
+		t.check(bundle.get_child_count() == 3 and bundle.has_node(^"key") and bundle.has_node(^"blanket")
+				and bundle.has_node(^"papers") and not bundle.has_node(^"doll"), "the missing doll stays in Lahore")
+		var pot: Vector3 = Story.Crossing.East.ORIGIN + Story.Crossing.East.Unpacked.PLACES.pot[0]
+		t.check(_ray(pot + Vector3.UP * 1.15, pot + Vector3.UP * 0.08).is_empty(), "no invisible pot beside the stove")
+		var flat := Vector2(pot.x, pot.z) - Vector2(Story.Crossing.East.ORIGIN.x, Story.Crossing.East.ORIGIN.z)
+		t.same(main.story.crossing.east.safe_footing(flat), flat, "a pot left behind cannot move the player on Continue")
 
 
 ## A loose thread can be put down without being unpicked. The four
@@ -3300,7 +3676,19 @@ func finale() -> void:
 		await plays.answer(id,56.0)
 		if not await plays.offer("pour") or not await robot.use("pour"):
 			return
+		var crossing: Node = main.story.crossing
+		if not await robot.until(func() -> bool: return is_instance_valid(crossing._last_cup), 25.0, "the sister answers"):
+			return
+		t.check(crossing._last_cup.current and not main.player.can_look and main.hud.captions.anchor_right < 0.61, "the last line leaves room for the hands")
+		var saved_view := Settings.steady_view
+		Settings.steady_view = true
+		await robot.rest(0.05)
+		var fixed: Transform3D = crossing._last_cup.global_transform
+		await robot.rest(0.5)
+		t.check(crossing._last_cup.global_transform.is_equal_approx(fixed), "a steady last shot")
+		Settings.steady_view = saved_view
 		await plays.until_reading()
+		t.check(crossing._last_cup == null and main.player.camera.current and main.hud.captions.anchor_right == 1.0, "the last camera retires under closed eyes")
 		var pages: EndingPages = main.story._ending.open_pages
 		t.check(pages.page==0 and pages.coda!=null and not pages.uncovered,"the last cup for "+id)
 		t.check(pages.memory.entry==id and pages.memory.hem=="lrrl" and pages.memory.rhythm==3,"the private page and stitches for "+id)
@@ -3655,6 +4043,23 @@ func _cross_fields(route: String, answer: String) -> void:
 	var data := arrival(route)
 	data.beat = "passage"
 	await _continue(data)
+	if not await robot.until(func() -> bool: return main.story.passage.live,48.0,"the road opens"):
+		return
+	var flock: MultiMeshInstance3D = main.story.passage.land._egrets
+	if route == "gate":
+		if not t.check(flock != null and not flock.visible,"the rice is quiet before Kiran steps out"):
+			return
+		flock.pass_over(5.0)
+		t.check(flock.visible and flock.multimesh.visible_instance_count == 4,"one bird waits behind")
+		flock.pass_over(6.1)
+		t.same(flock.multimesh.visible_instance_count,5,"the last egret catches up")
+		flock.pass_over(44.0)
+		t.check(not flock.visible,"no second flight from a late save")
+		flock.pass_over(5.0)
+		t.check(flock.visible and flock.multimesh.visible_instance_count == 4,"restore the same flight on the cart clock")
+		flock.pass_over(main.story.journey.road.time)
+	else:
+		t.check(flock == null,"no roadside flock on the train")
 	if not t.check(await plays.travel(answer),"the actual route reaches the eastern platform"):
 		return
 	var j: Journey = main.story.journey
@@ -4043,6 +4448,20 @@ func footing() -> void:
 	for i in 130:
 		father._process(1.0/60.0)
 	t.check(father._holder.position.length()<0.003 and bag.position.distance_to(grip)<0.004,"both return to rest together")
+	var shade := Story.Morning.PlatformShade.new({"father": father, "mother": null, "sister": null, "grandfather": null})
+	t.root.add_child(shade)
+	father.stand(Vector3(-16, Story.Morning.Station.FLOOR, 48), 15)
+	father.be(true)
+	shade._process(0)
+	t.same(shade._next, 3, "one patch of shade and one print per shoe")
+	father.visible = false
+	shade._process(0)
+	t.same(shade._next, 0, "no trace of a hidden family member")
+	father.visible = true
+	father.position.y += 0.14
+	shade._process(0)
+	t.same(shade._next, 0, "no print on the platform from the carriage")
+	shade.free()
 	father.free()
 
 ## Grandfather has just boarded, but nobody else is in the train

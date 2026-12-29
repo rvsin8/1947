@@ -407,7 +407,40 @@ static func on_peg(kit: Craft, color: Color, wide: float, drop: float, kind := "
 			var slope := absf(u) * 0.16 * (1.0 - smoothstep(0.0, 0.35, v))
 			row.append(Vector3(u * wide * open + 0.018 * sin(v * 4.0 + phase), 0.015 - v * length - slope, 0.050 + fold * (0.35 + 0.8 * v)))
 		rows.append(row)
-	kit.sheet(kind, rows, color, 0.003)
+	if kind == "folded_end":
+		_folded_end(kit, rows, color, wide, drop)
+	else:
+		kit.sheet(kind, rows, color, 0.003)
+
+
+## Keep the stitch count across the folds, even where they close up
+## around the peg. The design used under the cups appears again here.
+static func _folded_end(kit: Craft, rows: Array, color: Color, wide: float, drop: float) -> void:
+	var bag := kit._bag("folded_end")
+	var start := bag.uvs.size()
+	kit.sheet("folded_end", rows, color)
+	var hem: Array = rows.back()
+	var columns := hem.size()
+	for j in rows.size():
+		var along := 1.618 - drop * (1.0 - float(j) / (rows.size() - 1))
+		for i in columns:
+			var across := 0.6185 + wide * (float(i) / (columns - 1) - 0.5)
+			var point: Vector3 = rows[j][i]
+			var index := start + j * columns + i
+			bag.uvs[index] = Vector2(across, along)
+			# Very little light finds its way into the valley next to the wall.
+			bag.colors[index].a = smoothstep(0.025, 0.077, point.z)
+	# Knotted tufts along the hem. Leave one pair of ends uncut.
+	var before := kit.rng.state
+	for i in range(0, columns, 3):
+		var root: Vector3 = hem[i]
+		var knot := root + Vector3(0.003 * sin(i), -0.013, 0.0)
+		var tip := knot + Vector3(0.004 * sin(i * 2.8), -0.043 - 0.009 * cos(i * 5.3), 0.005)
+		kit.pole("yarn", [root, knot, knot + Vector3.DOWN * 0.008, tip], [0.0028, 0.005, 0.0028, 0.009], 5, TURMERIC if i % 6 else MADDER)
+		if i == 3:
+			kit.rod("yarn", knot, tip + Vector3(-0.007, -0.034, 0.0), 0.0018, UNDYED)
+			kit.rod("yarn", knot, tip + Vector3(-0.013, -0.029, 0.0), 0.0016, UNDYED)
+	kit.rng.state = before
 
 
 ## A flat-woven rug `size` large, striped across.

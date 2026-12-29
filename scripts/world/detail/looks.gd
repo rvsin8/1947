@@ -80,6 +80,9 @@ static func of(kind: String) -> Material:
 				m = _with(Paving,{"earth_tex":MATERIALS+"earth.webp","earth_normal":MATERIALS+"earth_normal.jpg"})
 			"quilted":
 				m = _with(Quilt,{"weave_tex":MATERIALS+"weave.webp","weave_normal":MATERIALS+"weave_normal.jpg","prints_tex":DETAIL+"prints.webp"})
+			"folded_end":
+				m = of("phulkari!").duplicate() as ShaderMaterial
+				m.set_shader_parameter("folded", true)
 			"phulkari":
 				m = _with(Embroidery, {"weave_tex": MATERIALS + "weave.webp", "weave_normal": MATERIALS + "weave_normal.jpg"})
 			"awning", "line_cloth", "line_print", "line_print_dark", "line_stripes":

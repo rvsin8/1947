@@ -53,13 +53,13 @@ func beat(name: String, limit := 60.0) -> bool:
 
 ## Listens with E held for some seconds, low down, looking at somebody.
 func listen(to: String, seconds: float) -> void:
-	r.press(KEY_CTRL)
+	await r.go_low(true)
 	await r.rest(0.4)
 	r.face(main.story.person(to).eyes())
 	r.press(KEY_E)
 	await r.rest(seconds)
 	r.release(KEY_E)
-	r.release(KEY_CTRL)
+	await r.go_low(false)
 	await r.rest(0.4)
 
 
@@ -137,7 +137,7 @@ func first_tea(curious := true) -> void:
 func whisper(curious := true) -> void:
 	await first_tea(curious)
 	await r.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the hint about going down low")
-	r.press(KEY_CTRL)
+	await r.go_low(true)
 	await beat("whisper")
 	await r.go([Vector2(-0.1, 1.72), Vector2(-3.0, 1.72)])
 	await r.until(func() -> bool: return not main.story.talks.is_empty(), 40.0, "the whisper at the door")
@@ -146,7 +146,7 @@ func whisper(curious := true) -> void:
 		r.press(KEY_E)
 	await beat("handkerchief", 180.0)
 	r.release(KEY_E)
-	r.release(KEY_CTRL)
+	await r.go_low(false)
 
 
 func to_mother() -> void:
@@ -162,7 +162,7 @@ func errand(curious := true) -> void:
 		await listen("reader", 58.0)
 	await r.go([Vector2(-6.4, 1.2), Vector2(-6.4, -9.0), Vector2(-5.2, -12.0), Vector2(-1.2, -12.6)])
 	if curious:
-		r.press(KEY_CTRL)
+		await r.go_low(true)
 		await r.go([Vector2(2.6, -13.55)])
 		await listen("lampman", 90.0)
 
@@ -260,16 +260,25 @@ func father_asks() -> void:
 
 
 func quiet_door(from_lane := false) -> void:
+	await to_quiet_door(from_lane)
+	await knock_and_go_in()
+
+
+func to_quiet_door(from_lane := false) -> void:
 	if not from_lane:
 		await r.go([Vector2(0.6, 3.3), Vector2(-1.9, 3.35), Vector2(-3.4, 3.05), Vector2(-5.6, 3.05)])
 	await r.go([Vector2(-6.6, 3.9), Vector2(-7.15, 4.4)])
-	r.press(KEY_CTRL)
+
+
+func knock_and_go_in() -> void:
+	await r.go_low(true)
 	await r.rest(0.6)
 	await r.use("knock")
 	await r.rest(0.4)
 	await r.use("knock")
-	r.release(KEY_CTRL)
 	await r.until(func() -> bool: return main.hud.aim_text == "Go in.", 20.0, "the open door")
+	# The toggle locks during the neighbour’s greeting.
+	await r.go_low(false)
 	await r.go([Vector2(-7.6, 4.4), Vector2(-9.9, 4.3)])
 
 
@@ -320,13 +329,13 @@ func until_dawn(from_corner := false) -> void:
 func overhear(at: Array, who: String, id: String, limit := 80.0) -> void:
 	if not at.is_empty():
 		await r.go(at)
-	r.press(KEY_CTRL)
+	await r.go_low(true)
 	await r.rest(0.3)
 	r.face(main.story.person(who).eyes())
 	r.press(KEY_E)
 	await r.until(func() -> bool: return main.story.knots.parts(id) == Facts.ALL and main.story.knots.month(id) == Facts.AUGUST, limit, "hearing about “%s”" % id)
 	r.release(KEY_E)
-	r.release(KEY_CTRL)
+	await r.go_low(false)
 	await r.rest(0.4)
 
 
@@ -334,7 +343,7 @@ func overhear(at: Array, who: String, id: String, limit := 80.0) -> void:
 func overhear_parents() -> void:
 	await r.go(OUT_AND_WAIT)
 	await r.until(func() -> bool: return main.story.talks.size() == 3, 30.0, "Mother and Father talking at home")
-	r.press(KEY_CTRL)
+	await r.go_low(true)
 	await r.go(BACK_IN_QUIETLY)
 	await overhear([], "father", "noise_passes")
 

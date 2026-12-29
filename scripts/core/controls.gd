@@ -7,6 +7,10 @@ const KEYS := {
 	"move_back": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
+	"look_up": [KEY_I],
+	"look_left": [KEY_J],
+	"look_down": [KEY_K],
+	"look_right": [KEY_L],
 	"hurry": [KEY_SHIFT],
 	"crouch": [KEY_CTRL],
 	"crouch_toggle": [KEY_C],
@@ -37,6 +41,7 @@ const STICK := {
 const PAD_WORDS := {
 	"W A S D": "Left stick",
 	"Mouse": "Right stick",
+	"Mouse or I J K L": "Right stick",
 	"Shift": "Press left stick",
 	"Ctrl": "LB",
 	"C": "B",
@@ -52,6 +57,7 @@ const PAD_WORDS := {
 const TOUCH_WORDS := {
 	"W A S D": "Left thumb",
 	"Mouse": "Right thumb",
+	"Mouse or I J K L": "Right thumb",
 	"Shift": "Push further",
 	"Hold Ctrl, or press C": "Low",
 	"Ctrl, or C": "Low",
@@ -206,6 +212,18 @@ static func _add(action: String, event: InputEvent) -> void:
 static func look_stick() -> Vector2:
 	for pad in Input.get_connected_joypads():
 		var v := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
-		if v.length() > 0.18:
-			return v * v.length()
+		var turn := _look_curve(v)
+		if turn != Vector2.ZERO:
+			return turn
 	return Vector2.ZERO
+
+
+## Keep fine corrections near the centre and one full speed in every direction.
+## Some controllers can reach a corner with both axes at full travel.
+static func _look_curve(axes: Vector2) -> Vector2:
+	const REST := 0.18
+	var radius_squared := axes.length_squared()
+	if radius_squared <= REST * REST:
+		return Vector2.ZERO
+	var speed := inverse_lerp(REST * REST, 1.0, minf(radius_squared, 1.0))
+	return axes.normalized() * speed

@@ -23,7 +23,9 @@ static func box(parent: Node3D, middle: Vector3, size: Vector3, turn := 0.0, lay
 ## limits, grilles, cloth, or an entire facade with an open door.
 static func masonry(parent: Node3D, middle: Vector3, size: Vector3, turn := 0.0, layer := Layer.WORLD) -> StaticBody3D:
 	var body := box(parent, middle, size, turn, layer)
-	if layer != Layer.WORLD or size.x < 0.4 or size.y < 1.3 or size.z < 0.30:
+	# The single-threaded Web export has no occlusion culler. Keep the
+	# physical wall but never allocate the unsupported render proxy.
+	if OS.has_feature("web") or layer != Layer.WORLD or size.x < 0.4 or size.y < 1.3 or size.z < 0.30:
 		return body
 	var cover := OccluderInstance3D.new()
 	var interior := BoxOccluder3D.new()

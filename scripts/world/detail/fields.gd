@@ -262,7 +262,14 @@ static func groves(parent: Node3D) -> void:
 			if x>110 and x<134 and side<0:
 				continue
 			var t := path(x,side)
-			trees.append(Craft.place(t.x,t.y,t.z,Vector3(0,rng.randi()%360,0),rng.randf_range(0.75,1.18)))
+			var at := Craft.place(t.x,t.y,t.z,Vector3(0,rng.randi()%360,0),rng.randf_range(0.75,1.18))
+			# Keep the same roots and passage width. Each crown has grown
+			# towards a different patch of light, with gaps over the road.
+			var stretch := sin(x * 5.83)
+			at.basis = at.basis.scaled_local(Vector3(1.0 + stretch*0.23, 0.91 + 0.19*cos(x), 1.01 - stretch*0.18))
+			at.basis.y.x += 0.063 * cos(x*0.88)
+			at.basis.y.z += 0.057 * stretch
+			trees.append(at)
 			Solid.post(parent,t,0.23,3.6)
 		for j in 20:
 			var x := 36 + i * 70 + rng.randf_range(0,71)
@@ -279,7 +286,7 @@ static func groves(parent: Node3D) -> void:
 					"habit":"wide" if m else "tall","tall":7.5 if m else 10.2,
 					"spread":4.1 if m else 2.74,"seed":128+i+m*11,
 					"clumps":24,"sprays":58 if m else 45,"spray_size":0.88,
-					"hue":Color(0.62,0.98,1.2) if m else Color(0.42,0.89,1.27)},row)
+					"hue":Color(0.82,0.93,0.99) if m else Color(0.53,0.93,1.28)},row)
 				parent.add_child(close)
 				for piece: GeometryInstance3D in close.get_children():
 					piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

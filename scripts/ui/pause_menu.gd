@@ -5,6 +5,7 @@ const Controls := preload("res://scripts/core/controls.gd")
 const MenuKit := preload("res://scripts/ui/menu_kit.gd")
 const StoryNotes := preload("res://scripts/ui/story_notes.gd")
 const RecentLines := preload("res://scripts/ui/recent_lines.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const SettingsPanel := preload("res://scripts/ui/settings_panel.gd")
 
 signal resumed
@@ -12,7 +13,7 @@ signal left
 signal settings_changed
 
 const HANDS := [
-	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
+	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse or I J K L", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
 	["hold E", "listen"], ["Tab", "handkerchief"], ["R", "tie or untie a knot"], ["F8", "ink outline"],
 ]
 ## Without keys: the last two are done otherwise.
@@ -21,6 +22,7 @@ const FINGERS := 7
 var save_ok := true
 var heading: Label
 var recent: Array[Array] = []
+var _listen_key: Label
 var _read: Button
 var _notes: Button
 var _home: Control
@@ -63,7 +65,11 @@ func _ready() -> void:
 	both.add_child(other)
 	other.add_child(keys)
 	for c: Array in HANDS.slice(0, FINGERS) if Controls.touching() else HANDS:
-		keys.add_child(MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD))
+		var key := MenuKit.text(Controls.words(c[0]), 19, 0.0, MenuKit.Lettering.GOLD)
+		keys.add_child(key)
+		if c[0] == "hold E":
+			_listen_key = key
+			_listening_key()
 		keys.add_child(MenuKit.text(c[1], 19))
 	_read = MenuKit.button("Recent lines", _open_recent, 22)
 	_read.disabled = recent.is_empty()
@@ -104,12 +110,17 @@ func _open_recent() -> void:
 	clear_corner()
 
 
+func _listening_key() -> void:
+	_listen_key.text = Controls.words("tap E" if Settings.tap_listen else "hold E")
+
+
 func _open_settings() -> void:
 	_menu.visible = false
 	var panel := SettingsPanel.new()
 	panel.changed.connect(func() -> void: settings_changed.emit())
 	panel.closed.connect(func() -> void:
 		_menu.visible = true
+		_listening_key()
 		_first.grab_focus()
 		MenuKit.keep_clear(_home, _menu))
 	_home.add_child(panel)

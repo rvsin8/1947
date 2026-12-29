@@ -11,6 +11,7 @@ const Measure := preload("res://scripts/story/measure.gd")
 const GreenWindow := preload("res://scripts/story/green_window.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Places := preload("res://scripts/story/places.gd")
+const DollGrip := preload("res://scripts/world/family/doll_grip.gd")
 const RagDoll := preload("res://scripts/world/family/rag_doll.gd")
 const ShopHour := preload("res://scripts/story/shop_hour.gd")
 const Text := preload("res://scripts/story/script_text.gd")
@@ -53,7 +54,7 @@ var _fresh := true
 var _things: Dictionary = {}
 var _cloth: Node3D
 var _tied: Node3D
-var _lift: Tween
+var _grip: DollGrip
 var _spoken_of: Array[String] = []
 var _asked: Array[String] = []
 
@@ -64,6 +65,8 @@ func _init(teller: Node) -> void:
 
 
 func _exit_tree() -> void:
+	if held == "doll" and is_instance_valid(story) and is_instance_valid(story.hud):
+		story.hud.beside_doll(false)
 	if is_instance_valid(story.person("sister")):
 		story.person("sister").performance.reset()
 	if is_instance_valid(roof.line.toy):
@@ -361,35 +364,31 @@ func _say_how_many() -> void:
 func _hold(id: String, quiet := false) -> void:
 	held = id
 	var thing: Node3D = _things[id]
-	var from := thing.global_position
-	thing.reparent(story.player.camera, false)
-	thing.position = IN_HAND
-	thing.rotation_degrees = Vector3(8, 24, 0)
 	if id == "doll":
-		thing.rotation_degrees = Vector3(-8, -19, -3)
-		if quiet:
-			# From a save: it was in the hand already.
-			thing.position = RagDoll.IN_HAND
-		else:
-			# Let the sister follow a continuous lift from the floor or cloth. A
-			# quick put-back can interrupt it without ever moving the camera.
-			thing.position = story.player.camera.to_local(from)
-			_lift = create_tween()
-			_lift.tween_property(thing, "position", RagDoll.IN_HAND, 0.40).set_trans(Tween.TRANS_SINE)
+		if _grip == null:
+			_grip = DollGrip.new(thing)
+		story.hud.beside_doll(true)
+		_grip.take(story.player.camera, quiet)
+		if not quiet:
 			_sister().cue(thing, 0.82, 0.065, story.player)
+	else:
+		thing.reparent(story.player.camera, false)
+		thing.position = IN_HAND
+		thing.rotation_degrees = Vector3(8, 24, 0)
 	_throw_shadow(thing, false)
 	if not quiet:
 		story.sounds.play("cloth")
 
 
 func _let_go(at: Vector3, turn: Vector3) -> void:
-	if _lift != null:
-		_lift.kill()
-		_lift = null
 	var thing: Node3D = _things[held]
-	thing.reparent(self, false)
-	thing.position = at
-	thing.rotation_degrees = turn
+	if held == "doll":
+		story.hud.beside_doll(false)
+		_grip.release(self, at, turn)
+	else:
+		thing.reparent(self, false)
+		thing.position = at
+		thing.rotation_degrees = turn
 	_throw_shadow(thing, true)
 	held = ""
 	story.sounds.play("cloth")
@@ -397,7 +396,8 @@ func _let_go(at: Vector3, turn: Vector3) -> void:
 
 func _throw_shadow(thing: Node3D, on: bool) -> void:
 	for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var casts := on and (held != "doll" or part.get_parent() == _grip)
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _pick_up(id: String) -> void:

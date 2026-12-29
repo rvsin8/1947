@@ -116,6 +116,49 @@ func _give(cup: Node3D, to: String) -> void:
 	story.sounds.play("cup", cup.position)
 
 
+## The same three cups wait for Kiran in the opening and in play.
+func lay_table(served: Array) -> ShaderMaterial:
+	var plate := ShopTray.place(self, TRAY, served.size())
+	for i in 3:
+		var cup := tumbler(self, i)
+		if i < served.size():
+			cup.position = PLACES[served[i]]
+		else:
+			cup.position = TRAY + Vector3(0.091, 0.0057, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+		cups.append(cup)
+	return plate
+
+
+## Only resume steps consistent with cups actually served. Earlier saves have
+## just the list of customers. Preserve their original behaviour.
+static func resume_step(mark: Variant, d: RefCounted) -> String:
+	if not mark is String:
+		return ""
+	if d.tap != "":
+		return "signal" if mark == "signal" else ""
+	if d.tea.is_empty():
+		return mark if mark in ["greeting", "serve"] else ""
+	if mark == "promise":
+		return "promise"
+	return "question" if mark == "question" and d.tea.size() == 3 else "serve"
+
+
+func _mark(step: String) -> void:
+	story.counter_step = step
+	story._keep()
+
+
+func _payment(served: Array) -> void:
+	var who: String = served.back()
+	if served.size() == 2:
+		await story.wait(0.12)
+		story.sounds.play("kara")
+		await story.say(RATTLE)
+	await story.say(FIRST[who] if served.size() == 1 else NEXT[who])
+	story.look_ahead()
+	_mark("serve")
+
+
 func play(s: Node) -> void:
 	story = s
 	# She turns away from the radio and makes a shop of the open yard.
@@ -123,23 +166,22 @@ func play(s: Node) -> void:
 	s.person("sister").gaze = s.player
 	s.person("father").turn_to(TRAY)
 	var d: RefCounted = s.doings
-	var plate := ShopTray.place(self,TRAY,d.tea.size())
-	for i in 3:
-		var cup := tumbler(self, i)
-		if i < d.tea.size():
-			cup.position = PLACES[d.tea[i]]
-		else:
-			cup.position = TRAY + Vector3(0.091, 0.0057, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
-		cups.append(cup)
-	if d.tea.is_empty():
+	var plate := lay_table(d.tea)
+	if d.tea.is_empty() and s.counter_step == "":
 		s.hud.aim("My sister wants me to play shop. She’s sitting by the radio.")
 		Mill.new().offer(s,s.stage.mill)
 		s.add_spot("shop_game", "play shop with my sister", s.person("sister"), func() -> void: _served = "sister").reaching(2.4)
 		await s.until(func() -> bool: return _served != "")
 		s.drop_spot("shop_game")
 		s.drop_spot("mill")
+		s.hud.at_the_counter()
+		_mark("greeting")
+	if s.counter_step == "greeting":
 		await s.say(OPEN)
 		s.look_ahead()
+		_mark("serve")
+	if s.counter_step == "promise":
+		await _payment(d.tea)
 	while d.tea.size() < 3:
 		var customers := []
 		_served = ""
@@ -151,29 +193,31 @@ func play(s: Node) -> void:
 				continue
 			customers.append(FAMILY[who])
 			s.person(who).gaze = s.player
-			s.add_spot("serve_" + who, "pour tea for " + FAMILY[who], s.person(who), _serve.bind(who)).reaching(2.25).holding(0.5)
+			var counter: RefCounted = s.add_spot("serve_" + who, "pour tea for " + FAMILY[who], s.person(who), _serve.bind(who))
+			counter.reaching(2.25).holding(0.5)
+			counter.approach = "Step closer to " + FAMILY[who]
 		s.hud.aim("Who pays for the tea? Serve someone first." if d.tea.is_empty() else "Tea for " + " and ".join(customers) + ".")
 		await s.until(func() -> bool: return _served != "")
 		for who: String in CUSTOMERS:
 			s.drop_spot("serve_" + who)
+		s.hud.aim("")
 		await _give(cup, _served)
 		d.tea.append(_served)
-		s._keep()
-		if d.tea.size()==2:
-			await s.wait(0.12)
-			s.sounds.play("kara")
-			await s.say(RATTLE)
-		await s.say(FIRST[_served] if d.tea.size() == 1 else NEXT[_served])
-		s.look_ahead()
+		_mark("promise")
+		await _payment(d.tea)
 	s.hud.aim("")
-	await s.say(CLOSE)
-	s.sounds.play("cup", TRAY)
-	await s.wait(0.6)
-	d.tap = await s.ask(REPLY)
-	s._keep()
+	if d.tap == "":
+		if s.counter_step != "question":
+			await s.say(CLOSE)
+			s.sounds.play("cup", TRAY)
+			await s.wait(0.6)
+			_mark("question")
+		d.tap = await s.ask(REPLY)
+		_mark("signal")
 	await taps(s, d.tap)
 	await s.say([["sister", "Now even if it's dark I'll know it's you."]])
 	s.look_ahead()
+	_mark("")
 	s.person("father").turn_to(Vector3(4.7, 0, -0.34))
 	s.person("sister").turn_to(Vector3(4.7, 0, -0.34))
 
@@ -197,9 +241,12 @@ static func tumbler(parent: Node3D, i: int) -> Node3D:
 static func taps(s: Node, code: String, on_tap := Callable()) -> void:
 	var n: int = CODE.get(code, 2)
 	s.hud.say("", ["", "( One tap )", "( Two taps )", "( Three taps )"][n], 1.3)
+	# Only the last reply is made with both of her hands round a full cup.
+	var sound := "cup_full" if on_tap.is_valid() else ("cup_spoon" if n == 2 else "cup_nail")
 	for i in n:
 		if on_tap.is_valid():
 			on_tap.call()
-		s.sounds.play("cup")
-		await s.wait(0.17 if n == 3 else 0.32)
+		s.sounds.play(sound, null, -3.0 if i == 0 else (-5.0 if i == 1 else -2.5))
+		# A quick pair and then the third. Keep the entire signal the same length.
+		await s.wait([0.14, 0.20, 0.17][i] if n == 3 else 0.32)
 	await s.wait(0.8)

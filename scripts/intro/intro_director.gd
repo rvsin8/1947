@@ -5,6 +5,7 @@ extends Node
 
 signal finished
 
+const ShortLens := preload("res://scripts/ui/short_lens.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Controls := preload("res://scripts/core/controls.gd")
@@ -14,6 +15,8 @@ const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const Person := preload("res://scripts/world/person.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Eyelids := preload("res://scripts/core/eyelids.gd")
 
 const TOTAL := 90.0
@@ -84,6 +87,15 @@ var map: Control
 var captions: CaptionDisplay
 var audio: ProceduralAudio
 
+# The map lasts longer than the music. Let the paper fall quiet before Kiran speaks.
+const FOUR_KNOTS: AudioStream = preload("res://assets/music/four_knots.ogg")
+var _score: AudioStreamPlayer
+var _still_life: Tea
+var _lens: ShortLens
+var sister: Person
+var _glanced := false
+var _listening := false
+var _previous_gaze: Variant
 var _map_layer: CanvasLayer
 var _post_layer: CanvasLayer
 var _ui_layer: CanvasLayer
@@ -116,6 +128,13 @@ func start() -> void:
 	prepare()
 	_skip_hint.text = Controls.words("Space / Enter / Esc: skip")
 	_started = true
+	if autoplay and DisplayServer.get_name() != "headless":
+		_score = AudioStreamPlayer.new()
+		_score.stream = FOUR_KNOTS
+		_score.volume_db = 3.0
+		add_child(_score)
+		_score.finished.connect(_score.queue_free)
+		_score.play()
 	set_process(autoplay)
 
 
@@ -133,6 +152,9 @@ func _build() -> void:
 	camera.far = 300.0
 	add_child(camera)
 	camera.current = true
+	_lens = ShortLens.new(0.44)
+	_lens.visible = false
+	camera.add_child(_lens)
 
 	_map_layer = CanvasLayer.new()
 	_map_layer.layer = 1
@@ -229,6 +251,12 @@ func skip() -> void:
 
 func _finish() -> void:
 	is_finished = true
+	if _still_life:
+		_still_life.hide()
+	if is_instance_valid(_score) and _score.playing:
+		var fade := _score.create_tween()
+		fade.tween_property(_score, "volume_linear", 0.0, 0.32)
+		fade.tween_callback(_score.queue_free)
 	set_process(false)
 	_black.color.a = 0.0
 	_skip_hint.visible = false
@@ -326,6 +354,31 @@ func _apply_rooftops(t: float) -> void:
 
 
 func _apply_camera(t: float) -> void:
+	_lens.visible = t >= 69.35 and t < LID_KEYS[1][0]
+	if _lens.visible:
+		_lens.focus(0.83 if t >= 72.15 else 0.44)
+	if t >= ROOFS_START and t < TOTAL and not _still_life:
+		_still_life = Tea.new()
+		_still_life.name = "BeforeTheFirstCustomer"
+		add_child(_still_life)
+		_still_life.lay_table([])
+	# The child has just had an idea. Her eyes leave the set for the first
+	# customer, then return to the radio as the view changes hands.
+	if is_instance_valid(sister):
+		if t >= 70.0 and t < 77.2:
+			if not _listening:
+				_previous_gaze = sister.gaze
+				_listening = true
+			var towards_cup := stage.radio_pos.lerp(Vector3(3.56, .36, .61), _seg(t, 73.26, 74.10))
+			# Share the joke just as Kiran starts to blink.
+			sister.gaze = towards_cup.lerp(Vector3(3.89, .712, .47), _seg(t, 74.44, 75.06))
+			if t >= 73.52 and not _glanced:
+				_glanced = true
+				sister.react(Vector3(.77, .20, 0), 2.85, .96)
+		elif _listening:
+			sister.gaze = _previous_gaze
+			sister.react(Vector3.ZERO, 0.0)
+			_listening = false
 	if t < ROOFS_START:
 		for i in MEMORIES.size():
 			var shot: Array = MEMORIES[i]
@@ -341,8 +394,23 @@ func _apply_camera(t: float) -> void:
 		_place_child_camera(t)
 		return
 	stage.sky_turn = 0.0
+	# Let the joke about charging for tea land on the three empty cups.
+	# A reverse angle finds their owner, listening to the radio, before
+	# the lids close and Kiran's own view takes over.
+	if t >= 72.15:
+		var hold := 0.5 if Settings.steady_view else _seg(t, 72.15, 77.2)
+		camera.position = Vector3(3.98, .77, .30).lerp(Vector3(3.86, .703, .495), hold)
+		camera.look_at(Vector3(3.09, .486, .25))
+		camera.fov = 27.0
+		return
+	if t >= 69.35:
+		var lift := 0.5 if Settings.steady_view else _seg(t, 69.35, 72.15)
+		camera.position = Vector3(2.34,.31,1.09).lerp(Vector3(2.31,.225,1.02), lift)
+		camera.look_at(Tea.TRAY + Vector3(0,.059,0))
+		camera.fov = 32.0
+		return
 	if Settings.steady_view:
-		t = 61.5 if t < 69.7 else 75.2
+		t = 61.5
 	var last := COURT_KEYS.size() - 1
 	var i := 0
 	while i < last - 1 and t > COURT_KEYS[i + 1][0]:
@@ -412,11 +480,13 @@ func _apply_audio(t: float) -> void:
 	var brush_active := brushing >= 0.0 and brushing <= (map as MapPainting).brush_duration()
 	var a := audio
 	a.master = _seg(t, 0.0, 3.0)
-	a.breeze = 0.22 + 0.5 * _seg(t, 34.5, 40.0) - 0.15 * _seg(t, 71.0, 77.0)
-	a.city_hum = 0.65 * _seg(t, 34.5, 40.0)
-	a.birds = 0.45 * _seg(t, 27.0, 32.0) * (1.0 - _seg(t, 66.0, 74.0))
+	# The courtyard is audible a little before the map gives way to Lahore.
+	a.courtyard = _seg(t, 32.5, 40.0)
+	a.breeze = 0.14 + 0.10 * _seg(t, 34.5, 40.0) - 0.11 * _seg(t, 71.0, 77.0)
+	a.city_hum = 0.24 * _seg(t, 34.5, 40.0)
+	a.birds = 0.28 * _seg(t, 27.0, 32.0) * (1.0 - _seg(t, 34.0, 44.0))
 	a.brush = 0.7 if brush_active else 0.0
-	a.radio = 0.62 * _seg(t, 46.1, 47.2) * (1.0 - _seg(t, 50.4, 53.1)) + 0.9 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
+	a.radio = 0.48 * _seg(t, 46.1, 47.2) * (1.0 - _seg(t, 50.4, 53.1)) + 0.36 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
 	a.heartbeat = 0.8 * _seg(t, 73.9, 76.7) * (1.0 - _seg(t, 78.6, 85.5))
 	var closed := lid_closure(t)
 	a.muffle = clampf(closed, 0.0, 1.0)

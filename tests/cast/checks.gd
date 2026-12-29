@@ -36,6 +36,7 @@ func _run() -> void:
 		await _one(asset, PAIRS[asset])
 	await _others()
 	await _company()
+	await _lantern()
 	print(passed, " checks passed, ", failed, " failed")
 	quit(1 if failed else 0)
 
@@ -203,3 +204,29 @@ func _company() -> void:
 	await _steps(2)
 	check(girl._holder.visible, "without the company everybody has the old figure")
 	girl.free()
+
+
+## His lantern hangs from one hand, at rest and on the way, and the other stays free.
+func _lantern() -> void:
+	var p := Person.new("Lampman", "lampman")
+	root.add_child(p)
+	p.stand(Vector3(40, 0, 0), 0.0)
+	p.be(true)
+	var figure := Cast.attach(p)
+	var lamp := p.carry("lantern", "Hand", {"lit": false}, Vector3(0, 20, 0))
+	await _steps(80)
+	check(figure.player.current_animation == "idle", "lampman: no two arms round a lantern")
+	var worst := [0.0]
+	var s := figure._skeleton
+	var measure := func() -> void:
+		var knuckle := s.to_global(s.get_bone_global_pose(s.find_bone("f31.R")).origin)
+		worst[0] = maxf(worst[0], knuckle.distance_to(lamp.global_position))
+	figure.bearing.modification_processed.connect(measure)
+	await _steps(30)
+	check(worst[0] < 0.045, "lampman: the bail lies in his fingers (%.0f mm)" % (worst[0] * 1000))
+	p.walk([Vector3(40, 0, 3)] as Array[Vector3], 1.1)
+	await _steps(100)
+	check(worst[0] < 0.045, "lampman: and on the way (%.0f mm)" % (worst[0] * 1000))
+	figure.bearing.modification_processed.disconnect(measure)
+	p.free()
+	await _steps(2)

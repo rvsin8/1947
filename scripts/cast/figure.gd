@@ -193,8 +193,10 @@ func _fit() -> void:
 	_last = person.global_position
 
 
+## With both arms. A lantern hangs from one hand (bearing.gd), and its owner stands and walks as ever.
 func _carrying() -> bool:
-	return not (person.get("_carried") as Dictionary).is_empty()
+	var things: Dictionary = person.get("_carried")
+	return things.size() > (1 if things.has("lantern") else 0)
 
 
 func _process(delta: float) -> void:

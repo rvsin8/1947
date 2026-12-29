@@ -44,6 +44,8 @@ func _show(folder: String, role: String, asset: String) -> void:
 	root.add_child(p)
 	p.stand(Vector3.ZERO, 0.0)
 	p.be(true)
+	if asset == "lampman":
+		p.carry("lantern", "Hand", {"lit": false}, Vector3(0, 20, 0))
 	var figure := Cast.attach(p)
 	var child := Vector3(0.18, 1.40, 1.25)
 	p.gaze = child

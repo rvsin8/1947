@@ -104,9 +104,9 @@ func give_hand(at: Vector3, seconds := OFFER_TIME) -> void:
 	hand_at = at
 	_out_left = seconds
 	var here := person.to_local(at)
-	# The nearer hand, but never the one that holds the stick.
+	# The nearer hand, but never the one that holds the stick or the lantern.
 	if _out < 0.05:
-		_out_side = "L" if here.x > 0.0 or _bones.has("stick") else "R"
+		_out_side = "L" if here.x > 0.0 or _bones.has("stick") or _lantern() != null else "R"
 
 
 func withdraw() -> void:
@@ -147,6 +147,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_keep_hands(s)
 	elif _bones.has("stick"):
 		_stick(s, steps, gait)
+	elif _lantern() != null:
+		_hang(s, _lantern())
 	elif not hands_taken and gait < 0.5:
 		_speak_with_a_hand(s, 1.0 - gait * 2.0)
 	_give(s, delta, arms != null or hands_taken or is_instance_valid(counter) or gait > 0.35)
@@ -349,6 +351,27 @@ func _two_links(s: Skeleton3D, upper: int, lower: int, end: int, goal: Vector3, 
 	c = s.get_bone_global_pose(end).origin
 	m.basis = Basis(Quaternion((c - m.origin).normalized(), (a.origin + way * d - m.origin).normalized())) * m.basis
 	s.set_bone_global_pose(lower, m)
+
+
+func _lantern() -> Node3D:
+	return (person.get("_carried") as Dictionary).get("lantern")
+
+
+## A lantern hangs from four fingers of the right hand, a little in front of its owner. person.gd says where, and swings it.
+func _hang(s: Skeleton3D, lamp: Node3D) -> void:
+	var bail := s.global_transform.affine_inverse() * lamp.global_position
+	var along := Vector3(0.10, -0.52, 0.85).normalized()
+	var palm := Vector3.RIGHT.slide(along).normalized()
+	var hand: int = _bones["hand.R"]
+	_two_links(s, _bones["upperarm.R"], _bones["forearm.R"], hand, bail - along * (_palm_length(s, "R") - 0.012) - palm * 0.022, Vector3(-0.35, -0.6, -1.0))
+	var own: Array = _open["R"]
+	var from := Basis(own[0], own[1], (own[0] as Vector3).cross(own[1])).orthonormalized()
+	var pose := s.get_bone_global_pose(hand)
+	pose.basis = (Basis(along, palm, along.cross(palm)) * from.inverse()).scaled(pose.basis.get_scale())
+	s.set_bone_global_pose(hand, pose)
+	for finger in range(2, 6):
+		_turn(s, "f%d1.R" % finger, Basis(along.cross(palm), 0.30))
+		_turn(s, "f%d2.R" % finger, Basis(along.cross(palm), 0.45))
 
 
 ## Work after the stride, the speaker's lean and the little hitch of a bundle.

@@ -26,6 +26,7 @@ const Tea := preload("res://scripts/story/tea.gd")
 const Shopkeeper := preload("res://scripts/world/detail/shopkeeper.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 
 const WITH_US := {
 	"five":["mother","sister","father","grandfather"], "four":["mother","sister","father"],
@@ -68,6 +69,9 @@ var _time_cue := ""
 var _last_turn := ""
 var bridges: Bridges
 var _keeper: Shopkeeper
+var _last_cup: Camera3D
+var _close_time := 0.0
+var _answered_at := -1.0
 var _night: September
 var _tin: Node3D
 
@@ -363,6 +367,8 @@ func _turn(at: Vector3) -> void:
 func _tick(delta: float) -> void:
 	if not _live:
 		return
+	if _last_cup:
+		_frame_answer(delta)
 	var here: Vector3 = story.player.global_position-East.ORIGIN
 	east.south.approach(here)
 	if bridges==null and east.south.temple!=null and j.step in Bridges.WHEN:
@@ -1284,14 +1290,47 @@ func _close() -> void:
 			elapsed += await story.ticked
 	sister.gaze = story.player
 	await story.wait(0.35)
-	await story.say(Words.SEND)
+	await story.say(Words.SEND, false, _listen_at_the_counter)
 	await Tea.taps(story,story.doings.tap if story.doings.tap!="" else j.answer,_tap_back)
 	story.hud.lids.move_to(1.0,2.65)
 	await story.wait(2.75)
+	if _last_cup:
+		story.player.camera.make_current()
+		story.hud.beside_cup(false)
+		_last_cup.queue_free()
+		_last_cup = null
 	story.player.can_look = false
 	_next("done")
 
 
+## Keep the pour in the player's hands. On Kiran's last line, return to
+## the height of the little shopkeeper in July. The cup is full this time.
+func _listen_at_the_counter(who: String, words: String, _duration: float) -> void:
+	if who != "child" or words != Words.SEND.back()[1] or _last_cup:
+		return
+	story.player.can_look = false
+	story.hud.beside_cup(true)
+	_last_cup = Camera3D.new()
+	_last_cup.name = "AcrossTheCounter"
+	_last_cup.fov = 34.0
+	add_child(_last_cup)
+	_frame_answer(0.0)
+	_last_cup.make_current()
+
+
+func _frame_answer(delta: float) -> void:
+	_close_time += delta
+	var lift := 0.5 if Settings.steady_view else smoothstep(0.0, 4.6, _close_time)
+	_last_cup.global_position = East.ORIGIN + Vector3(5.41, 1.137, -27.96).lerp(Vector3(5.44, 1.138, -28.04), lift)
+	_last_cup.look_at(East.ORIGIN + Vector3(5.529, 0.891 + lift * 0.027, -28.99))
+	var sister: Person = story.person("sister")
+	var meeting := 0.0 if _answered_at < 0.0 else smoothstep(0.18, 0.71, _close_time - _answered_at)
+	sister.gaze = east.service.glass.global_position.lerp(_last_cup.global_position, meeting)
+
+
 func _tap_back() -> void:
+	if _last_cup and _answered_at < 0.0:
+		_answered_at = _close_time
+		story.person("sister").react(Vector3(0.44, 0.18, 0), 3.8, 0.42)
 	if is_instance_valid(_keeper):
 		_keeper.knocks = 1.0

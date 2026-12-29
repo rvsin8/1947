@@ -55,6 +55,7 @@ var _attention := 0.0
 var _shade := -1.0
 var _laid: Dictionary = {}
 var _pad := ""
+var at_counter := false
 
 
 func _init() -> void:
@@ -151,10 +152,18 @@ func _note(font_size: int) -> PanelContainer:
 func _make_room() -> void:
 	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
 	captions.offset_left = taken.x
-	captions.offset_right = -taken.y
+	captions.offset_right = 0.0 if at_counter else -taken.y
 	captions.room = 0.98 if Controls.touching() else 0.86
 	_write_prompt()
 	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
+
+
+## In the last shot the hands occupy the lower right. Reserve that space
+## for both the line and the sound caption, even if a gamepad takes over.
+func beside_cup(on: bool) -> void:
+	at_counter = on
+	captions.anchor_right = 0.59 if on else 1.0
+	_make_room()
 
 
 ## Shows or hides everything but the eyelids, for example under the pause menu.

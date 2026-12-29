@@ -3428,7 +3428,19 @@ func finale() -> void:
 		await plays.answer(id,56.0)
 		if not await plays.offer("pour") or not await robot.use("pour"):
 			return
+		var crossing: Node = main.story.crossing
+		if not await robot.until(func() -> bool: return is_instance_valid(crossing._last_cup), 25.0, "the sister answers"):
+			return
+		t.check(crossing._last_cup.current and not main.player.can_look and main.hud.captions.anchor_right < 0.61, "the last line leaves room for the hands")
+		var saved_view := Settings.steady_view
+		Settings.steady_view = true
+		await robot.rest(0.05)
+		var fixed: Transform3D = crossing._last_cup.global_transform
+		await robot.rest(0.5)
+		t.check(crossing._last_cup.global_transform.is_equal_approx(fixed), "a steady last shot")
+		Settings.steady_view = saved_view
 		await plays.until_reading()
+		t.check(crossing._last_cup == null and main.player.camera.current and main.hud.captions.anchor_right == 1.0, "the last camera retires under closed eyes")
 		var pages: EndingPages = main.story._ending.open_pages
 		t.check(pages.page==0 and pages.coda!=null and not pages.uncovered,"the last cup for "+id)
 		t.check(pages.memory.entry==id and pages.memory.hem=="lrrl" and pages.memory.rhythm==3,"the private page and stitches for "+id)

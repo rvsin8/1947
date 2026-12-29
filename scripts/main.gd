@@ -324,6 +324,7 @@ func _visit() -> void:
 
 
 func touch_active() -> bool:
+	touch.watch_only = hud != null and hud.at_counter
 	return _wants_mouse()
 
 

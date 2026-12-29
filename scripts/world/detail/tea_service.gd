@@ -19,6 +19,8 @@ const EBO := Color(0.067, 0.026, 0.013)
 
 var kettle: Node3D
 var glass: Node3D
+var _warmth: ShaderMaterial
+var _rise := 0.0
 var surface: Node3D
 var left: Offer
 var right: Node3D
@@ -231,3 +233,23 @@ func set_down() -> void:
 	_near.queue_free()
 	_far.queue_free()
 	_shadows(true)
+	# In July the cups were empty. Let the first real cup give off heat
+	# over the green of her kurta as she takes it in her hands.
+	var breath := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(0.148, 0.192)
+	breath.mesh = sheet
+	breath.name = "FirstCup"
+	breath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	breath.position = Vector3(0, 0.202, 0)
+	_warmth = ShaderMaterial.new()
+	_warmth.shader = preload("res://shaders/milk_tea.gdshader")
+	_warmth.set_shader_parameter("grain", preload("res://assets/textures/materials/noise.png"))
+	breath.material_override = _warmth
+	glass.add_child(breath)
+
+
+func _process(delta: float) -> void:
+	if _warmth and not Settings.steady_view and is_visible_in_tree():
+		_rise += delta
+		_warmth.set_shader_parameter("rise", _rise)

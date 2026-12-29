@@ -65,13 +65,19 @@ func target(contact: Transform3D) -> Transform3D:
 
 
 ## Let the forearm take part of the roll, without changing the wrist's solved position.
-func turn(s: Skeleton3D, aim: Basis) -> void:
+func turn(s: Skeleton3D, aim: Basis, roll_from_elbow := false) -> void:
 	var hand := s.get_bone_global_pose(wrist)
 	var lower := s.get_bone_global_pose(twist)
 	var axis := (hand.origin - lower.origin).normalized()
 	var q := (aim * hand.basis.inverse()).get_rotation_quaternion()
 	var angle := wrapf(2.0 * atan2(axis.dot(Vector3(q.x, q.y, q.z)), q.w), -PI, PI)
-	lower.basis = Basis(axis, angle * 0.62) * lower.basis
+	# An open palm rising from the lap turns much further than a grip.
+	# Spread that motion along the line of the forearm to keep its volume.
+	if roll_from_elbow:
+		var elbow := s.get_bone_global_pose(forearm)
+		elbow.basis = Basis(axis, angle * 0.34) * elbow.basis
+		s.set_bone_global_pose(forearm, elbow)
+	lower.basis = Basis(axis, angle * (0.71 if roll_from_elbow else 0.62)) * lower.basis
 	s.set_bone_global_pose(twist, lower)
 	hand.basis = aim
 	s.set_bone_global_pose(wrist, hand)

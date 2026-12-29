@@ -3,6 +3,11 @@ extends RefCounted
 ## never the Person, its collision body, its gaze or its idea of where the child is.
 ## Where the feet come down is Stride's business, lids and lips are Face's.
 
+## A seated sister holds out her left hand. The contact is the middle knuckle in
+## her own coordinates, with Y towards the open palm and Z towards the fingers.
+var offered := Transform3D.IDENTITY
+var reaching := 0.0
+var squeeze := 0.0
 var seat_turn := 0.0
 var head := Vector2.ZERO
 var shoulders := Vector2.ZERO
@@ -33,6 +38,8 @@ func release() -> void:
 
 func reset() -> void:
 	release()
+	reaching = 0.0
+	squeeze = 0.0
 	crossing = false
 	attending = false
 	focus = null

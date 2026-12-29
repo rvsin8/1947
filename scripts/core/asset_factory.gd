@@ -242,6 +242,8 @@ static func _folk_material(plain: BaseMaterial3D, who: String, asset: String, ne
 		m.set_shader_parameter("printer",1 if asset=="mother" else 2)
 	if asset=="girl_up" and kind in ["skin","dots"]:
 		m.set_shader_parameter("child_arms",true)
+	if asset=="girl" and kind in ["skin","dots"]:
+		m.set_shader_parameter("seated_child",true)
 	if kind=="timber":
 		m.set_shader_parameter("drape",3)
 		m.set_shader_parameter("tint",Color("845135"))

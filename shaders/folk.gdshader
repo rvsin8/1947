@@ -48,6 +48,7 @@ instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
 uniform bool child_arms = false;
+uniform bool seated_child = false;
 uniform int printer = 0;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
 instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
@@ -56,6 +57,24 @@ instance uniform vec4 wrist_r = vec4(0.,0.,0.,1.);
 
 vec3 swung(vec4 q, vec3 v) {
 	return v + 2.0*cross(q.xyz,cross(q.xyz,v) + q.w*v);
+}
+
+// Only the seated girl's left arm moves. On her sleeve, alpha follows the
+// bend of the elbow. Below the cuff it rolls the hand about the wrist.
+void offered(inout vec3 p, inout vec3 n, inout vec3 t, vec2 weights) {
+	vec3 shoulder = vec3(.121, .410, .062);
+	vec3 elbow = vec3(.170, .229, .096);
+	vec3 wrist = vec3(.077, .160, .175);
+	vec3 joint = shoulder + swung(arm_r, elbow - shoulder);
+	vec3 end = joint + swung(wrist_r, wrist - elbow);
+	vec3 lower = joint + swung(wrist_r, p - elbow);
+	vec3 rest = anatomy == 1 ? end + swung(wrist_l, p - wrist) : lower;
+	vec3 start = anatomy == 1 ? lower : shoulder + swung(arm_r, p - shoulder);
+	vec4 a = anatomy == 1 ? wrist_r : arm_r;
+	vec4 b = anatomy == 1 ? wrist_l : wrist_r;
+	p = mix(p, mix(start, rest, weights.y), weights.x);
+	n = normalize(mix(n, mix(swung(a,n), swung(b,n), weights.y), weights.x));
+	t = normalize(mix(t, mix(swung(a,t), swung(b,t), weights.y), weights.x));
 }
 
 // The kurta and both arms are a single mesh. The sleeve turns with
@@ -317,6 +336,10 @@ void vertex() {
 		float shoulder = smoothstep(1.12,1.215,y)*(1.-smoothstep(1.251,1.366,y));
 		around += vec2(side*.04,.021)*shoulder;
 		VERTEX.xz = mix(VERTEX.xz,around,t);
+	}
+	if (seated_child && COLOR.b < .999 && length(arm_r.xyz) > .0001) {
+		offered(VERTEX, NORMAL, TANGENT, 1. - COLOR.ba);
+		COLOR.g = mix(COLOR.g, max(.74, COLOR.g), (1. - COLOR.b) * smoothstep(.0, .35, length(arm_r.xyz)));
 	}
 	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((child_arms || working) && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);

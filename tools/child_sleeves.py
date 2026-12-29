@@ -74,8 +74,8 @@ def weights(pos, tri, fabric):
     return result.astype(np.uint8)
 
 
-def surfaces(data):
-    """Yield writable arrays for the materials of a single figure."""
+def read_arrays(data):
+    """Read a binary glTF header with a writable view of each accessor."""
     size = struct.unpack_from("<I", data, 12)[0]
     info = json.loads(data[20:20 + size].decode())
     buf = memoryview(data)[size + 28:]
@@ -89,6 +89,12 @@ def surfaces(data):
                           buffer=buf, offset=view.get("byteOffset", 0) + entry.get("byteOffset", 0),
                           strides=(view.get("byteStride", dtype.itemsize * width), dtype.itemsize))
 
+    return info, array
+
+
+def surfaces(data):
+    """Yield writable arrays for the materials of a single figure."""
+    info, array = read_arrays(data)
     for p in info["meshes"][0]["primitives"]:
         fabric = info["materials"][p["material"]]["name"]
         attr = p["attributes"]

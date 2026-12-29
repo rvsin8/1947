@@ -26,6 +26,7 @@ var _swing := 0.0
 var _seated := false
 var _palms: Array[Palm] = []
 var _contact := -1.0
+var _offered: Palm
 var _stick_top := Vector3.ZERO
 var _stick_foot := Vector3.ZERO
 var _stick_wrist := Vector3.ZERO
@@ -33,6 +34,8 @@ var _stick_wrist := Vector3.ZERO
 
 func prepare(skeleton: Skeleton3D, who: String, seated := false) -> void:
 	_seated = seated
+	if who == "sister" and seated:
+		_offered = Palm.new(skeleton, ".L")
 	if who in ["mother", "father", "reader"]:
 		_palms = [Palm.new(skeleton, ".R"), Palm.new(skeleton, ".L")]
 	_swing = {"father": 0.30, "reader": 0.26, "sister": 0.40, "neighbour": 0.12, "mother": 0.14, "grandfather": 0.16}.get(who, 0.2)
@@ -70,6 +73,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	if arms != null and not person.get("paper_reader"):
 		_reach_for(s, arms)
+	elif _offered != null and acts != null and acts.reaching > 0.0:
+		_offer(s, acts.offered, acts.reaching, acts.squeeze)
 	elif _seated:
 		_keep_hands(s)
 	elif _bones.has("stick"):
@@ -250,17 +255,30 @@ func _holding(s: Skeleton3D, delta: float) -> bool:
 func _place_hand(s: Skeleton3D, palm: Palm, goal: Transform3D, pole: Vector3, amount: float) -> void:
 	if amount >= 1.0:
 		_two_links(s, palm.upper, palm.forearm, palm.wrist, goal.origin, pole)
-		palm.turn(s, goal.basis)
+		palm.turn(s, goal.basis, _seated)
 		return
 	var joints := [palm.upper, palm.forearm, palm.twist, palm.wrist]
 	var before: Array[Quaternion] = []
 	for joint: int in joints:
 		before.append(s.get_bone_pose_rotation(joint))
 	_two_links(s, palm.upper, palm.forearm, palm.wrist, goal.origin, pole)
-	palm.turn(s, goal.basis)
+	palm.turn(s, goal.basis, _seated)
 	for i in joints.size():
 		var joint: int = joints[i]
 		s.set_bone_pose_rotation(joint, before[i].slerp(s.get_bone_pose_rotation(joint), amount))
+
+
+## The younger child opens the fingers that normally curl into her lap.
+## They close a little later than the wrist, once Kiran has reached her.
+func _offer(s: Skeleton3D, at: Transform3D, amount: float, squeeze: float) -> void:
+	var frame := Palm.frame(at.origin, at.basis.z, at.basis.y)
+	_place_hand(s, _offered, _offered.target(frame), Vector3(0.72, -0.85, -0.18), amount)
+	var spread := amount * (1.0 - squeeze * 0.54)
+	for i in range(2, 6):
+		_turn(s, "f%d1.L" % i, Basis(at.basis.x, spread * (0.48 + 0.035 * (i - 2))))
+		_turn(s, "f%d2.L" % i, Basis(at.basis.x, spread * 0.21))
+	_turn(s, "f11.L", Basis(at.basis.x, -amount * (1.08 - 0.12 * squeeze)))
+	_turn(s, "f12.L", Basis(at.basis.x, amount * 0.23 * squeeze))
 
 
 ## The game already works out where the hands hold the tin or a printing block (arms.gd).

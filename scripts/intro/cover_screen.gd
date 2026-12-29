@@ -236,7 +236,7 @@ func _on_begin(line: Button, way: Signal) -> void:
 
 func _open_settings() -> void:
 	var panel := SettingsPanel.new()
-	panel.closed.connect(func() -> void: _show_menu(true))
+	panel.closed.connect(_close_side)
 	_open(panel)
 
 
@@ -257,12 +257,17 @@ func _open_credits() -> void:
 	list.add_child(MenuKit.title("Credits"))
 	for line: String in Text.CREDITS:
 		list.add_child(MenuKit.text(line, 17, minf(800.0, size.x * 0.66 / Lettering.grow - 50.0)))
-	var back := MenuKit.button("Back", func() -> void:
-		panel.get_parent().queue_free()
-		_show_menu(true))
+	var back := MenuKit.button("Back", _close_side)
 	list.add_child(back)
 	_open(panel)
 	back.grab_focus()
+
+
+## Leaving the full-screen margin in place would block taps on the cover.
+func _close_side() -> void:
+	_side.queue_free()
+	_side = null
+	_show_menu(true)
 
 
 func _open(panel: Control) -> void:

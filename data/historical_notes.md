@@ -10,10 +10,11 @@ Kiran Kaur, her family and neighbours are fictional. No testimony was used as th
 
 The Muslim League won more seats than any other party in the 1946 Punjab election and fell short of a majority. Sir Khizr Hayat Tiwana, a Unionist, headed a coalition with Congress and Sikh ministers. After its fall on 2 March 1947, violence broke out in Lahore and Amritsar within days.
 
-On 3 June the British government announced a plan under which members of the Punjab Assembly would vote in two groups. One group represented districts with a Muslim majority and the other represented the rest. The plan excluded European members from these proceedings. A simple majority for division in either group would divide Punjab. A boundary commission would then determine the line. The word *provisional* mattered. An announcement about division could not tell you which country your house would be in.
+On 3 June the British government announced a plan under which members of the Punjab Assembly would vote in two groups. One group represented districts with a Muslim majority and the other represented the rest. The plan excluded European members from these proceedings. A simple majority for division in either group would divide Punjab. On 23 June the western section voted against division and the eastern section voted for it. That settled the question of division. A boundary commission would still have to determine the line. The word *provisional* mattered. An announcement about division could not tell you which country your house would be in.
 
 * [The Partition Museum, *The Partition of India*, Punjab section](https://www.partitionmuseum.org/partition-of-india)
 * [House of Commons, *India (Transfer of Power)*, 3 June 1947, vol. 438, cols. 35–46](https://api.parliament.uk/historic-hansard/commons/1947/jun/03/india-transfer-of-power)
+* [Provincial Assembly of the Punjab, *The Punjab Parliamentarians 1897–2013*, pp. 101–102](https://www.pap.gov.pk/uploads/downloads/punjab_parlimentarian.pdf#page=148) and [Mohammad Waseem, *Partition, Migration and Assimilation*, p. 23](https://giss.org/pdf/4_1_Punjab_F.pdf#page=29)
 
 ### The days in between
 
@@ -21,8 +22,12 @@ Cyril Radcliffe dated his report on the Punjab boundary 12 August. By 15 August,
 
 The game distinguishes a newspaper, a rumour repeated in a lane and information the family can actually check. A person may pass on something in good faith which was true when they heard it. The paper on the table, the words on the radio, the household's night without power and particular decisions about gates and roads are dramatized.
 
+Kiran hopes to travel east on 13 August. Railway engineer Ali Ahmed Ismail Vohra remembered a journey in the opposite direction that day. Near Amritsar, Muslim families crowded aboard. Vohra recalled the heat after passengers were told to shut the shutters. His account follows one train west. Ilyas Chattha documents deadly violence at Lahore station that week. The fictional 8.40 departure and the freedom Kiran has to walk the platform give no measure of the safety or availability of travel.
+
 * [Reports of the Bengal and Punjab Boundary Commissions, Government of India reprint, 1958](https://archive.org/details/dli.csl.1040). See the end of the Punjab report and its schedule.
 * [Indian Independence Act 1947, as enacted, sections 1–4](https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted). The Act fixes 15 August as the appointed day.
+* [Ali Ahmed Ismail Vohra, autobiography excerpt published by Saarah Ahmed-Feroze, *Remembering Partition*](https://www.partitionmemorial.co.uk/blogs/an-engineers-journey-on-the-last-safe-train-1947)
+* [Ilyas Chattha, *Countdown to Chaos*, discussion of 12–13 August](https://pu.edu.pk/images/journal/HistoryPStudies/PDF-FILES/8-v29_2_16.pdf#page=9)
 
 ### Two directions
 
@@ -33,7 +38,19 @@ In an oral history described by the Partition Museum, Ijaz Khan tells of his fat
 * [The Partition Museum, *Oral Histories*, entry for Ijaz Khan](https://www.partitionmuseum.org/oral-history)
 * [National Army Museum, *Independence and Partition, 1947*](https://www.nam.ac.uk/explore/independence-and-partition-1947)
 
+### A key in a bundle
+
+Some families expected to return. What they did with their keys varied. V. N. Luthra remembered his father leaving keys with a Muslim family in the hope of coming back. Aanchal Malhotra recounts a different memory from Gurcharan Das, whose grandmother locked up even the drawers. His recollection of fifty-one keys belongs to that household alone. Kiran can decide what goes in her cloth. Her father has his own key.
+
+* [V. N. Luthra, *Memories of 1947 between Rawalpindi and Delhi*, SOAS Library](https://devblog.soas.ac.uk/decolonising-soas-library/blog/v-n-luthra-and-his-experience-of-partition/)
+* [Aanchal Malhotra interviewed by Peter Moore, *Travels Through Time*, discussion of family belongings](https://www.tttpodcast.com/season-1/aanchal-malhotra-1947/)
+
 ### From a yard to a station
+
+Near the radio in Kiran’s yard there is a board and a pen. Mahen Das recalls writing at school in Lahore with a reed pen on a *takhti*, a wooden board coated with clay. He describes washing it for the next lesson. Joginder Anand recalls a handle on the board he used in Campbellpore. These are memories of two schools. The board by the family radio is an artist’s interpretation.
+
+* [Mahen Das, *My memories: Lahore 1937–1945*](https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945)
+* [Joginder Anand, *Memories of 1940s Campbellpore*](https://indiaofthepast.org/joginder-anand/life-back-then/memories-1940s-campbellpore)
 
 A. Macfarquhar's account of Amritsar district, with a preface dated July 1947, describes village yards and access to roofs. It also lists the stations on the line from Lahore. The book is a colonial district survey. It gives us a comparison for the objects in this story and leaves the particular arrangements of an urban home in Lahore open to question.
 

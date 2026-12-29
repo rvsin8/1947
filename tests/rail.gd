@@ -105,6 +105,7 @@ static func watch(c: RefCounted) -> void:
 	if not await r.until(func() -> bool: return m.watching and s.hud.prompt_text.contains("look away"),15.,"the middle wheel"):
 		return
 	t.check("engine" in m._said_once and not "engine_quiet" in m._said_once,"the driver explains the link")
+	t.check(c.main.touch.is_lit("use"),"Use lights up to look away while the camera is locked")
 	var start: float = m.clock.minute
 	await r.rest(1.2)
 	await r.tap(KEY_E)

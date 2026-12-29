@@ -33,7 +33,10 @@ func _process(_delta: float) -> void:
 		_pictures = 0
 		_slow = 0.0
 		return
-	_pictures += 1
+	# The browser still polls input while its previous GPU fence is pending.
+	# Those updates never reach the screen.
+	if RenderingServer.render_loop_enabled:
+		_pictures += 1
 	var seconds := (now - _since) / 1e6
 	if seconds < 1.0:
 		return

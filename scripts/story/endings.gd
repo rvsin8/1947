@@ -517,6 +517,7 @@ func journal(j: Journey) -> void:
 	if j.route in Text.ENDINGS:
 		open_pages.after = Aftermath.lines(j.route,story.doings,story.knots,story.grandfather_settled())
 	else:
+		open_pages.after.append_array(Aftermath.unpack(story.doings))
 		open_pages.after.append_array(Aftermath.shops(story.doings))
 		for id: String in j.train_notes:
 			if id != "lost_time":

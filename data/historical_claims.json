@@ -28,13 +28,14 @@
     },
     {
       "id": "caption_punjab",
-      "claim": "Punjab will be divided. The final boundary has yet to be published.",
-      "date": "1947",
+      "claim": "23 June. Assembly votes settle the division of Punjab. The boundary is still undecided.",
+      "date": "1947-06-23",
       "used_in": [
-        "scripts/intro/intro_director.gd"
+        "scripts/intro/intro_director.gd",
+        "scripts/ui/story_notes.gd"
       ],
-      "to_check": "Review scope and wording.",
-      "source": "Partition Museum, The Partition of India, Punjab section, https://www.partitionmuseum.org/partition-of-india/#punjab",
+      "to_check": "The eastern section supported partition and the western opposed it. Distinguish the sectional votes from the separate question about the constituent assembly. Review the compressed caption with the map.",
+      "source": "Provincial Assembly of the Punjab, The Punjab Parliamentarians 1897–2013, pp. 101–102, citing Assembly proceedings of 23 June 1947, pp. 3–5, https://www.pap.gov.pk/uploads/downloads/punjab_parlimentarian.pdf#page=148. Mohammad Waseem, Partition, Migration and Assimilation, p. 23, https://giss.org/pdf/4_1_Punjab_F.pdf#page=29. For the procedure see assembly_parts.",
       "status": "SOURCED",
       "needs_review": true
     },
@@ -225,8 +226,8 @@
         "scripts/core/asset_factory.gd",
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm the objects and the custom of sprinkling the ground. The checked cloth follows photographs of refugee families, not of Lahore homes. The names are tracked in data/language_review.md.",
-      "source": "",
+      "to_check": "Das recalls sprinkling the yard, moving bedsteads outside for summer, a cotton khes and brass utensils. The full combination remains conjectural. The checked cloth follows photographs of refugee families. The names are tracked in data/language_review.md.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -356,6 +357,18 @@
       ],
       "to_check": "The 13 August train, its time, stopping places, passengers and conditions are invented. The museum example names no train or precise date. A character's idea of one train ride cannot guarantee a through service.",
       "source": "The Partition Museum, Archival Material, https://www.partitionmuseum.org/museum/archival-material, Migration Footage. The Partition Museum, Refugee Artefacts, https://www.partitionmuseum.org/museum/refugee-artefacts, Phulkari Coat.",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "station_in_august",
+      "claim": "Ali Ahmed Ismail Vohra recalled Muslim travellers boarding near Amritsar, shuttered carriages and reaching Lahore on 13 August. A separate study describes killings at Lahore station that week.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/ui/story_notes.gd"
+      ],
+      "to_check": "Vohra travelled west. His account cannot establish conditions on an eastbound train or the number of casualties. The window illustration and Kiran's departure are invented.",
+      "source": "A. A. I. Vohra, autobiography excerpt published by Saarah Ahmed-Feroze at Remembering Partition, https://www.partitionmemorial.co.uk/blogs/an-engineers-journey-on-the-last-safe-train-1947. Ilyas Chattha, Countdown to Chaos, https://pu.edu.pk/images/journal/HistoryPStudies/PDF-FILES/8-v29_2_16.pdf#page=9.",
       "status": "SOURCED",
       "needs_review": true
     },
@@ -627,16 +640,18 @@
     },
     {
       "id": "story_house_key",
-      "claim": "Families who left in 1947 took the keys of their houses with them and kept them.",
+      "claim": "Key stories differ. V. N. Luthra recalled his father entrusting keys to another family. Aanchal Malhotra relates Gurcharan Das’s memory of his grandmother’s ring of keys.",
       "date": "1947",
       "used_in": [
+        "scripts/ui/story_notes.gd",
         "scripts/story/script_text.gd",
         "scripts/story/packing.gd",
+        "scripts/story/morning_text.gd",
         "scripts/core/keepsake_shapes.gd"
       ],
-      "to_check": "Often told of those who left. Find a source for Punjab, and check the look of the key and whether such a door had a lock.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Keep these as two recollections. Kiran's choices and the appearance of this particular lock and key remain fictional.",
+      "source": "V. N. Luthra, Memories of 1947 between Rawalpindi and Delhi, SOAS Library, https://devblog.soas.ac.uk/decolonising-soas-library/blog/v-n-luthra-and-his-experience-of-partition/. Aanchal Malhotra interviewed by Peter Moore, Travels Through Time, https://www.tttpodcast.com/season-1/aanchal-malhotra-1947/.",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -770,8 +785,8 @@
         "scripts/world/detail/furnish.gd",
         "scripts/world/detail/things.gd"
       ],
-      "to_check": "Confirm that a household like the neighbour's could own one.",
-      "source": "",
+      "to_check": "Das recalls his sister teaching him to ride a full-size bicycle in Lahore. Brake type and prevalence remain unverified.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1403,7 +1418,7 @@
       "used_in": [
         "scripts/ui/story_notes.gd"
       ],
-      "to_check": "Check the summary against the announcement. It describes the proposed procedure and does not give vote totals or a voting date.",
+      "to_check": "The announcement describes the proposed procedure. See caption_punjab for the later vote.",
       "source": "UK House of Commons, India (Transfer of Power), 3 June 1947, Hansard, cols. 36–38, https://api.parliament.uk/historic-hansard/commons/1947/jun/03/india-transfer-of-power",
       "status": "SOURCED",
       "needs_review": true
@@ -1597,14 +1612,14 @@
     },
     {
       "id": "prop_ink_and_pen",
-      "claim": "Reed pens and small inkpots went with the writing board.",
-      "date": "1947",
+      "claim": "Mahen Das recalls a reed pen and a small bottle of black ink for writing on a takhti at school in Lahore before Partition.",
+      "date": "",
       "used_in": [
         "assets/meshes/props/ink_and_pen.glb"
       ],
-      "to_check": "The shape of a cheap clay inkpot. Brass ones are recorded in collections.",
-      "source": "https://artsandculture.google.com/asset/artefacts-for-use-in-writing/_wFK8GV49tN5nQ; https://thepenpk.com/?p=41108",
-      "status": "UNVERIFIED",
+      "to_check": "The clay, shape and price of the in-game inkpot remain uncertain. Earlier comparisons include brass vessels.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945. Comparisons https://artsandculture.google.com/asset/artefacts-for-use-in-writing/_wFK8GV49tN5nQ and https://thepenpk.com/?p=41108",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -1621,14 +1636,14 @@
     },
     {
       "id": "prop_rolled_dhurrie",
-      "claim": "Striped flat-woven cotton rugs were household goods in Punjab.",
-      "date": "1947",
+      "claim": "Mahen Das describes a woven cotton durri as a layer of bedding at home in pre-Partition Lahore.",
+      "date": "",
       "used_in": [
         "assets/meshes/props/rolled_dhurrie.glb"
       ],
-      "to_check": "No source has been looked up yet for a rug of this kind. The stripes and the stepped triangles are an original pattern.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The weave and use as a floor rug remain open. The stripes and stepped triangles are an original pattern.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -1657,14 +1672,14 @@
     },
     {
       "id": "prop_writing_board",
-      "claim": "Children in Punjab practised writing on a wooden board coated with pale clay, with a reed pen.",
-      "date": "1947",
+      "claim": "Separate recollections of schooling in Lahore and Campbellpore describe writing on a wooden takhti coated with clay. The Campbellpore account mentions a handle.",
+      "date": "",
       "used_in": [
         "assets/meshes/props/writing_board.glb"
       ],
-      "to_check": "Date and region: the accounts found describe schools of the 1950s and later. Ask whether a Lahore schoolchild in 1947 still used one, and whether the tab on top is right. The marks on it are smears, not letters.",
-      "source": "https://collections.penn.museum/collections/object/177812; https://thenews.com.pk/tns/detail/852049-a-drip-or-a-sprinkle-keetay-doaba-keetay-thoaba",
-      "status": "UNVERIFIED",
+      "to_check": "Check the tab, colour and dimensions against a surviving board. These personal accounts do not specify the practice at Kiran’s fictional school. The marks are smears.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945. Joginder Anand, Memories of 1940s Campbellpore, https://indiaofthepast.org/joginder-anand/life-back-then/memories-1940s-campbellpore. Comparisons https://collections.penn.museum/collections/object/177812 and https://thenews.com.pk/tns/detail/852049-a-drip-or-a-sprinkle-keetay-doaba-keetay-thoaba",
+      "status": "SOURCED",
       "needs_review": true
     },
     {

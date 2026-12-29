@@ -145,7 +145,7 @@ const SCENES := {
 		["father", "There is nobody in the shelter. Now I have been running after half a thing myself."],
 	],
 	"gives_key": [
-		["father", "Here is the key. The water jar is to be filled, even if nobody drinks from it."],
+		["father", "Here is my key. The water jar is to be filled, even if nobody drinks from it."],
 		["neighbour", "And when do I give it back to you?"],
 		["father", "When it is over."],
 		["neighbour", "I did not ask what for. I asked when."],

@@ -138,7 +138,8 @@ static func apply(window: Window) -> void:
 	var wanted := Window.MODE_FULLSCREEN if full_screen else Window.MODE_WINDOWED
 	if (window.mode == Window.MODE_FULLSCREEN) != full_screen:
 		window.mode = wanted
-	window.use_occlusion_culling = not Controls.in_browser
+	if not Controls.in_browser:
+		window.use_occlusion_culling = true
 	window.msaa_3d = [Viewport.MSAA_4X, Viewport.MSAA_2X, Viewport.MSAA_DISABLED][picture]
 	# OpenGL knows neither of these two finer tools.
 	window.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if picture == 2 and not on_opengl() else Viewport.SCREEN_SPACE_AA_DISABLED
@@ -161,12 +162,20 @@ static func apply(window: Window) -> void:
 		fit_shadows(light as Light3D)
 
 
+## Preserve the first-frame budget on phones. Choosing a finer picture
+## should sharpen the world too, even on a high-density display.
+static func web_scale(size: Vector2i, share: float) -> float:
+	var budget := 640.0
+	if picture_chosen:
+		budget = [1280.0, 960.0, 640.0][picture]
+	return minf(share, budget / maxi(maxi(size.x, size.y), 1))
+
+
 ## The interface stays at display resolution. Recalculate the 3D budget after rotation.
 static func apply_render_scale(window: Window) -> void:
 	var scale_3d := SHARES[_share()]
 	if Controls.in_browser:
-		var longest_side := maxi(window.size.x, window.size.y)
-		scale_3d = minf(scale_3d, 640.0 / maxi(longest_side, 1))
+		scale_3d = web_scale(window.size, scale_3d)
 	window.scaling_3d_scale = scale_3d
 
 

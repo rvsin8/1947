@@ -44,6 +44,7 @@ var _mouse_missing := 0.0
 var _hint_before := ""
 var _corner_seen := 0.0
 var _closing := false
+var _intro_held_for_rotation := false
 var world_ready := false
 var _web_frames: JavaScriptObject
 
@@ -64,6 +65,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		if Controls.in_browser:
 			Settings.apply_render_scale(get_window())
+			_check_phone_cover()
 		Lettering.fit_to(get_window())
 		_watch_corner())
 	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
@@ -120,6 +122,29 @@ func _show_cover() -> void:
 	cover.continued.connect(_go_on)
 	cover.quitted.connect(_close_game)
 	_cover_layer.add_child(cover)
+
+
+## The HTML portrait cover hides the whole game. Read its actual visibility so
+## the phone rule lives in one place even when Safari changes its toolbars.
+func _check_phone_cover() -> void:
+	var covered = JavaScriptBridge.eval("(() => { const el = document.getElementById('turn'); return !!el && getComputedStyle(el).display !== 'none'; })()")
+	_set_phone_cover(covered == true)
+
+
+func _set_phone_cover(covered: bool) -> void:
+	if covered:
+		if touch != null:
+			touch.let_go()
+		if at == PLAY:
+			# Checkpoint exactly like Pause. Only the player can choose Go on.
+			_pause()
+		elif at == INTRO and not get_tree().paused:
+			_intro_held_for_rotation = true
+			get_tree().paused = true
+	elif _intro_held_for_rotation:
+		_intro_held_for_rotation = false
+		if at == INTRO and not _closing:
+			get_tree().paused = false
 
 
 func _watch_corner() -> void:
@@ -224,6 +249,8 @@ func _begin() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	frame_watch.set_process(true)
 	intro.start()
+	if Controls.in_browser:
+		_check_phone_cover()
 
 
 ## The morning of the train can be played by itself, as often as somebody likes.
@@ -263,6 +290,9 @@ func _play(from: String) -> void:
 	Controls.hold_mouse(true)
 	frame_watch.set_process(true)
 	story.play(from)
+	# Continue and The morning train can finish fading after a rotation.
+	if Controls.in_browser:
+		_check_phone_cover()
 
 
 ## Back to the cover: from the pause, or after the last page.
@@ -304,7 +334,9 @@ func touch_prompt() -> bool:
 		return true
 	if story.beat=="crossing" and is_instance_valid(story.crossing):
 		return story.journey.paper.phase=="place"
-	return story.beat=="train" and is_instance_valid(story.morning) and story.morning.printers and story.morning.printers.phase=="place"
+	if story.beat=="train" and is_instance_valid(story.morning):
+		return story.morning.watching or (story.morning.printers and story.morning.printers.phase=="place")
+	return false
 
 
 # ---------------------------------------------------------------- pausing and the F keys

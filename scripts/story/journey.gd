@@ -269,6 +269,14 @@ func from_save(value: Variant) -> bool:
 	if pt is Array and pt.size()==4 and pt.all(_number):
 		var old: bool = absf(pt[0])<17 and pt[1]>=-32 and pt[1]<=11
 		var south := not reached("home") and Footbridge.contains(Vector2(pt[0],pt[1]))
+		# Both arches close during the September watch. In October the
+		# third door is locked, too. A stale station or lane position
+		# strands Kiran outside. Drop only her position, preserving the
+		# clock and choices, so Crossing._place uses the yard.
+		if step == "watch":
+			old = old and pt[1] < -8.0 and absf(pt[0]) < 12.2
+		if reached("tap"):
+			old = old and absf(pt[0] - 6.0) < 4.0 and pt[1] < -22.0
 		if old or south:
 			position = pt.duplicate()
 	paper = Rubbing.new()

@@ -7,6 +7,7 @@ const Controls := preload("res://scripts/core/controls.gd")
 const Eyelids := preload("res://scripts/core/eyelids.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const RunningStitch := preload("res://scripts/ui/running_stitch.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
@@ -38,11 +39,12 @@ var _hint: PanelContainer
 var _hint_label: Label
 var _prompt: PanelContainer
 var _prompt_label: Label
-var _bar: ColorRect
+var _bar: RunningStitch
+var _seam: RunningStitch
 var _dot: Panel
 var _heard: VBoxContainer
 var _plate_home: Control
-var _plate: PanelContainer
+var _plate: Control
 var _spoken_left := 0.0
 var _spoken_for := 0.0
 var _aim_fresh := 0.0
@@ -88,17 +90,22 @@ func _ready() -> void:
 	_aim_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_aim_box.add_theme_stylebox_override("panel", Lettering.box(20))
 	_aim_box.position = Vector2(16, 14)
-	_aim = Lettering.label("", Lettering.sans(500), 20, Lettering.GOLD)
-	_aim_box.add_child(_aim)
+	_aim_box.position = Vector2(26, 20)
+	var thought := VBoxContainer.new()
+	thought.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	thought.add_theme_constant_override("separation", 1)
+	_aim = Lettering.label("", Lettering.serif(540, 0), 24, Lettering.CREAM)
+	_seam = RunningStitch.new(Lettering.MADDER.lightened(0.12))
+	thought.add_child(_aim)
+	thought.add_child(_seam)
+	_aim_box.add_child(thought)
 	_screen.add_child(_aim_box)
 
 	_hint = _note(19)
 	_hint_label = _hint.get_child(0)
 	_prompt = _note(22)
 	_prompt_label = _prompt.get_child(0)
-	_bar = ColorRect.new()
-	_bar.color = Lettering.GOLD
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar = RunningStitch.new()
 	_screen.add_child(_bar)
 
 	_heard = VBoxContainer.new()
@@ -256,7 +263,7 @@ func plate(text: String) -> void:
 	for old in _plate_home.get_children():
 		old.queue_free()
 	_plate = Lettering.plate(text)
-	_plate.position = Vector2(0, 62.0 * Lettering.grow)
+	_plate.position = Vector2(32.0, 78.0 * Lettering.grow)
 	_plate.modulate.a = 0.0
 	_plate_home.add_child(_plate)
 	_plate_age = 0.0
@@ -280,8 +287,10 @@ func _process(delta: float) -> void:
 	if _spoken_left <= 0.0:
 		spoken = ""
 
+	# A new thought is sewn under once, and then lies there quietly.
 	_aim_fresh = maxf(_aim_fresh - delta, 0.0)
-	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.86, minf(delta * 3.0, 1.0))
+	_seam.sewn = 1.0 if Settings.steady_view else smoothstep(0.0, 1.3, 7.0 - _aim_fresh)
+	_aim.modulate.a = lerpf(_aim.modulate.a, 1.0 if _aim_fresh > 0.0 else 0.88, minf(delta * 3.0, 1.0))
 
 	if _pad != Controls.pad:
 		_pad = Controls.pad
@@ -299,8 +308,9 @@ func _process(delta: float) -> void:
 	_aim_box.visible = aim_text!="" and not hands_busy
 	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
-	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
-	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)
+	_bar.size = Vector2(maxf(_prompt.size.x - 16.0, 0.0), 4.0)
+	_bar.sewn = clampf(_hold, 0.0, 1.0)
+	_bar.position = _prompt.position + Vector2(8.0, _prompt.size.y - 1.0)
 
 	_heard_left = maxf(_heard_left - delta, 0.0)
 	_heard.visible = _heard_left > 0.0
@@ -312,7 +322,7 @@ func _process(delta: float) -> void:
 		_plate_age += delta
 		var out := smoothstep(0.0, 0.8, _plate_age) * (1.0 - smoothstep(6.0, 6.8, _plate_age))
 		_plate.modulate.a = out
-		_plate.position.y = maxf(62.0 * Lettering.grow, _aim_box.position.y + _aim_box.size.y + 8.0 if _aim_box.visible else 0.0)
+		_plate.position.y = maxf(78.0 * Lettering.grow, _aim_box.position.y + _aim_box.size.y + 16.0 if _aim_box.visible else 0.0)
 		if _plate_age > 7.0:
 			_plate_age = -1.0
 			_plate.queue_free()

@@ -1,6 +1,7 @@
 extends RefCounted
 ## The game's lettering in one place, after the project's reference pictures: a serif for titles, a
-## narrow sans for captions and key hints, and gold-edged plates for dates and places.
+## narrow sans for captions and key hints. What the child thinks to herself, and the heads of days and places, are in the
+## serif; what others say, and what a key does, in the sans. The only ornament is a running stitch, hers.
 
 const Controls := preload("res://scripts/core/controls.gd")
 const Serif: FontFile = preload("res://assets/fonts/CrimsonPro.ttf")
@@ -12,7 +13,13 @@ const CREAM := Color(0.95, 0.91, 0.82)
 const GOLD := Color(0.89, 0.81, 0.64)
 const PLATE := Color(0.205, 0.160, 0.122, 0.95)
 const PLATE_EDGE := Color(0.70, 0.59, 0.42)
-const BOX := Color("18232de0")
+## Lamp-black with a little madder in it, and how far its edge runs out.
+const BOX := Color(0.085, 0.058, 0.050, 0.88)
+const SHADE := Color(0.085, 0.058, 0.050, 0.68)
+const SOFT := 30
+## The threads of the handkerchief.
+const MADDER := Color(0.72, 0.20, 0.13)
+const TURMERIC := Color(0.93, 0.70, 0.27)
 
 ## How much larger small lettering is set on the small screen of a telephone.
 static var grow := 1.0
@@ -124,15 +131,18 @@ static func set_aside(l: Label) -> void:
 	l.offset_left = l.offset_right
 
 
-## The dark rounded box behind captions and the cover's notes.
-static func box(size: int) -> StyleBoxFlat:
+## The dark behind captions and hints: no box, but a shade without an edge, as if the picture itself were a little
+## deeper there. On a white wall at noon it still leaves cream letters with six times the light of what is behind them.
+static func box(size: int) -> StyleBox:
 	return box_for(grown(size))
 
 
-static func box_for(size: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = BOX
-	style.set_corner_radius_all(2)
+static func box_for(size: int) -> StyleBox:
+	var style := StyleBoxTexture.new()
+	style.texture = _shade()
+	style.set_texture_margin_all(SOFT)
+	style.set_expand_margin_all(SOFT * 0.62)
+	style.modulate_color = SHADE
 	style.content_margin_left = size * 0.50
 	style.content_margin_right = size * 0.50
 	style.content_margin_top = size * 0.14
@@ -140,21 +150,49 @@ static func box_for(size: int) -> StyleBoxFlat:
 	return style
 
 
-## A plate for a date and place, meant to stand against the left edge of what it is added to.
-static func plate(text: String) -> PanelContainer:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("24282bf0")
-	box.border_color = PLATE_EDGE
-	box.border_width_bottom = 1
-	box.border_width_left = 3
-	box.corner_radius_top_right = 2
-	box.corner_radius_bottom_right = 2
-	box.content_margin_left = 18.0
-	box.content_margin_right = 11.0
-	box.content_margin_top = 3.0
-	box.content_margin_bottom = 4.0
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", box)
-	p.add_child(label(text, sans(600), 17, GOLD))
-	return p
+static var _soft: ImageTexture
+
+## A square that is full in the middle and goes to nothing over SOFT pixels, quickly at first.
+static func _shade() -> ImageTexture:
+	if _soft == null:
+		var side := SOFT * 2 + 4
+		var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
+		for y in side:
+			for x in side:
+				var d := Vector2(maxf(SOFT - x - 0.5, maxf(x + 0.5 - side + SOFT, 0.0)), maxf(SOFT - y - 0.5, maxf(y + 0.5 - side + SOFT, 0.0))).length() / SOFT
+				image.set_pixel(x, y, Color(1, 1, 1, (1.0 - smoothstep(0.0, 1.0, d))))
+		_soft = ImageTexture.create_from_image(image)
+	return _soft
+
+
+## Date and place, set like the head of a letter: the day small, the place large under it. `text` is "PLACE · DAY".
+static func plate(text: String) -> VBoxContainer:
+	var parts := text.split("·")
+	var day := _as_written(parts[-1].strip_edges())
+	var place := _as_written("·".join(parts.slice(0, -1)).strip_edges())
+	var head := VBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", -6)
+	var under := box_for(22) as StyleBoxTexture
+	under.modulate_color = Color(SHADE, 0.42)
+	head.draw.connect(func() -> void: head.draw_style_box(under, Rect2(Vector2(-10, 0), head.size + Vector2(20, 0))))
+	head.add_child(_shadowed(label(day, serif(480, 0), 24, CREAM)))
+	if place != "":
+		head.add_child(_shadowed(label(place, serif(420, 0), 50, CREAM)))
+	return head
+
+
+static func _shadowed(l: Label) -> Label:
+	l.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.03, 0.50))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	l.add_theme_constant_override("shadow_outline_size", 3)
+	return l
+
+
+## The script has places and days in capitals. AM and PM stay so.
+static func _as_written(words: String) -> String:
+	var out := PackedStringArray()
+	for word in words.split(" "):
+		out.append(word if word in ["AM", "PM", "–", "-"] or word == "" or not word.left(1).to_upper() == word.left(1) or word != word.to_upper() else word.left(1) + word.substr(1).to_lower())
+	return " ".join(out)

@@ -138,7 +138,10 @@ func play(s: Node) -> void:
 		await s.until(func() -> bool: return _served != "")
 		s.drop_spot("shop_game")
 		s.drop_spot("mill")
+		# Shop is played on the ground. From there her sister's face is level with hers, and the grown-ups stand over both.
+		s.player.seat_eye = 0.94
 		await s.say(OPEN)
+		s.player.seat_eye = 0.0
 		s.look_ahead()
 	while d.tea.size() < 3:
 		var customers := []

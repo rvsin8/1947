@@ -386,7 +386,7 @@ func _process(delta: float) -> void:
 		if _mouse_tip_shown and hud.hint_text == Text.HINTS["click"]:
 			hud.drop_hint()
 		_mouse_tip_shown = false
-	elif _mouse_missing > 0.6 and not _mouse_tip_shown and hud.hint_text.is_empty():
+	elif _mouse_missing > 0.6 and not _mouse_tip_shown and hud.hint_text.is_empty() and not story.speaking:
 		# Keep the line free for the family. A keyboard player never has to click.
 		_mouse_tip_shown = true
 		hud.hint(Text.HINTS["click"], 4.0)

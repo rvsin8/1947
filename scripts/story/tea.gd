@@ -144,6 +144,7 @@ func play(s: Node) -> void:
 		await s.until(func() -> bool: return _served != "")
 		s.drop_spot("shop_game")
 		s.drop_spot("mill")
+		s.hud.at_the_counter()
 		await s.say(OPEN)
 		s.look_ahead()
 	while d.tea.size() < 3:
@@ -164,6 +165,7 @@ func play(s: Node) -> void:
 		await s.until(func() -> bool: return _served != "")
 		for who: String in CUSTOMERS:
 			s.drop_spot("serve_" + who)
+		s.hud.aim("")
 		await _give(cup, _served)
 		d.tea.append(_served)
 		s._keep()

@@ -230,6 +230,16 @@ func drop_hint() -> void:
 	_hint_left = minf(_hint_left, FADE)
 
 
+## Once the child has found her sister, make room for the exchange.
+## Retain warnings, and fade the location from its present opacity.
+func at_the_counter() -> void:
+	aim("")
+	if hint_text in [Text.HINTS["walk"], Text.HINTS["click"]]:
+		drop_hint()
+	if _plate_age >= 0.0 and is_instance_valid(_plate):
+		_plate_age = maxf(_plate_age, 6.0 + maxf(0.0, 0.8 - _plate_age))
+
+
 ## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
 func prompt(text: String, hold := -1.0) -> void:
 	_hold = hold

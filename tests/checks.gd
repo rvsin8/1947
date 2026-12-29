@@ -1159,7 +1159,11 @@ func _first_customer() -> void:
 	await jump("radio")
 	var family: Story = main.story
 	main.player.place(Vector3(2.0, 0.0, 1.1), 0.0)
+	t.same(main.hud.hint_text, Text.HINTS.walk, "help on the approach")
 	await robot.use("shop_game")
+	await robot.rest(1.1)
+	t.check(main.hud.hint_text == "" and main.hud.aim_text == "" and main.hud._plate_age < 0.0,
+			"room for the shopkeeper as soon as we sit with her")
 	await robot.until(func() -> bool: return main.hud.aim_text.contains("Who pays"), 30.0, "the first cup is ready")
 	# A step beyond Mother's reach, with Grandfather much nearer and still in view.
 	main.player.place(Vector3(2.51, 0.0, 0.14), -45.9, 5.6)
@@ -1178,6 +1182,13 @@ func _first_customer() -> void:
 	await robot.use("serve_mother")
 	await robot.until(func() -> bool: return family.doings.tea.size() == 1, 2.0, "Mother takes the cup")
 	t.same(family.doings.tea, ["mother"], "only the intended promise is recorded")
+	t.same(main.hud.aim_text, "", "a served customer is free to answer")
+	main._leave()
+	await robot.rest(0.3)
+	main._go_on()
+	await robot.rest(0.4)
+	t.check(main.hud.hint_text == "" and main.hud._plate_age < 0.0, "the tutorial stays off on Continue")
+	t.same(main.story.doings.tea, ["mother"], "the served cup survives the reload")
 
 
 func talk() -> void:

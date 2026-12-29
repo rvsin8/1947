@@ -964,8 +964,10 @@ func _free() -> void:
 
 func _radio() -> String:
 	_free()
-	hud.plate(Text.PLATES["july"])
-	hint_once("walk", 12.0)
+	# A continued game may open directly on a question from the shopkeeper.
+	if doings.tea.is_empty() and doings.tap == "":
+		hud.plate(Text.PLATES["july"])
+		hint_once("walk", 12.0)
 	var tea := Tea.new()
 	add_child(tea)
 	if doings.tap == "":

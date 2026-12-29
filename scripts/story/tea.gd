@@ -208,6 +208,6 @@ static func taps(s: Node, code: String, on_tap := Callable()) -> void:
 	for i in n:
 		if on_tap.is_valid():
 			on_tap.call()
-		s.sounds.play("cup")
+		s.sounds.play("cup", null, -3.0)
 		await s.wait(0.17 if n == 3 else 0.32)
 	await s.wait(0.8)

@@ -87,6 +87,12 @@ sample pack or voice was supplied. Encoded to Vorbis from the original WAV. Reta
 generation record and check the account’s applicable terms before external distribution.
 No public-domain or exclusive-rights claim is made.
 
+“On the Parapet” (`air/parapet.ogg`) is a 31.68-second stereo loop of birds,
+air and distant activity, edited from a 42-second ambience generated with
+OpenAI Sound for this project on 29 December 2026. No external samples supplied.
+The sound is an interpretation, not a location or archival recording. Preserve
+the generation record and review the same account terms before distribution.
+
 ## Engine
 
 Made with [Godot Engine](https://godotengine.org/license/), version 4.8.

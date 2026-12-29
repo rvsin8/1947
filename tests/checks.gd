@@ -216,6 +216,24 @@ func _nearest_reach(q: Vector2, line: PackedVector2Array) -> float:
 ## Fast movement and a focused listener should never build up a
 ## backlog of footfalls or steal a bell or the two quiet knocks.
 func mixing() -> void:
+	var air := preload("res://scripts/audio/procedural_audio.gd").new()
+	t.root.add_child(air)
+	var bed := air._court.stream as AudioStreamOggVorbis
+	t.check(bed.loop and bed.get_length() > 30.0, "the courtyard can last through all three cups")
+	air.courtyard = 1.0
+	air._process(1.0)
+	var open: float = air._court.volume_linear
+	t.check(open > 0.1 and air._court.playing, "hear the courtyard")
+	air.muffle = 1.0
+	air.duck = 1.0
+	air._process(1.0)
+	t.check(air._court.volume_linear < open * 0.05, "a hush when the eyes close")
+	air.courtyard = 0.0
+	air._process(1.0)
+	t.check(not air._court.playing, "leave the courtyard behind")
+	air.quiet()
+	air.queue_free()
+	await t.process_frame
 	var sounds := preload("res://scripts/audio/spot_sounds.gd").new()
 	t.root.add_child(sounds)
 	# The bank is made on a low-priority thread. Headless fixed-fps runs
@@ -1109,6 +1127,13 @@ func radio() -> void:
 	await start_game()
 	await jump("radio")
 	var story: Story = main.story
+	await robot.rest(0.1)
+	var radio_at_start: float = main.audio.radio
+	main.player.place(Vector3(3.5, 0.0, -0.62), -90.0)
+	await robot.rest(0.1)
+	t.check(main.audio.radio > radio_at_start and main.audio.courtyard == 1.0, "the dial grows clearer as we approach")
+	await jump("radio")
+	story = main.story
 	await plays.first_tea()
 	await robot.until(func() -> bool: return main.hud.hint_text.contains("Ctrl"), 90.0, "the sister invites the child to hide")
 	var sister := story.person("sister")

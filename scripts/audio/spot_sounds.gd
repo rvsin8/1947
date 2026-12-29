@@ -15,7 +15,7 @@ const VOICES := {
 	"shanti":["high",.895], "farida":["high",1.02],
 	"leela":["high",0.92], "sakina":["high",1.08], "baldev":["low",0.89], "runner":["low",1.21], "aunty":["high",0.94],
 	"grandfather": ["low", 0.80], "father": ["low", 1.0], "keeper": ["low", 0.92], "lampman": ["low", 1.08],
-	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.45],
+	"carter": ["low", 0.96], "reader": ["low", 1.04], "mother": ["high", 1.0], "neighbour": ["high", 0.90], "sister": ["high", 1.17],
 	"woman": ["high", 0.94], "teaman": ["low", 1.14], "driver": ["low", 0.86], "porter": ["low", 1.02],
 }
 
@@ -156,7 +156,8 @@ func speak(role: String, who: Node3D, seconds: float, clearness: float) -> void:
 	p.pitch_scale = float(voice[1]) * _rng.randf_range(0.97, 1.03)
 	p.unit_size = 2.2
 	p.max_distance = 16.0
-	p.volume_db = lerpf(-20.0, -11.0, clearness)
+	# Give a direction without competing with the captions or the taps.
+	p.volume_db = lerpf(-24.0, -20.0, clearness)
 	if who.has_meta("earpiece"):
 		# Listen at the mouth of the tin, even while looking away.
 		var receiver: Node3D = who.get_meta("earpiece")
@@ -214,7 +215,7 @@ func _make_all() -> void:
 	_made["bar"] = _join([_scrape(rng, 0.7, 0.30), _knock_on_wood(rng, 120.0, 0.6)])
 	_made["shutter"] = _join([_knock_on_wood(rng, 170.0, 0.5), _scrape(rng, 0.35, 0.25), _knock_on_wood(rng, 150.0, 0.6), _knock_on_wood(rng, 185.0, 0.4)])
 	_made["coins"] = _coins(rng)
-	_made["cup"] = _bell(rng, 0.74, [[781.0, 0.42, 8.4], [1683.0, 0.48, 6.7], [2781.0, 0.28, 10.8], [4103.0, 0.2, 15.1]], 0.49)
+	_made["cup"] = _bell(rng, 0.74, [[781.0, 0.42, 8.4], [1683.0, 0.48, 6.7], [2781.0, 0.28, 10.8], [4103.0, 0.15, 15.1]], 0.35)
 	_made["pump"] = _pour(rng)
 	_made["cloth"] = _scrape(rng, 0.42, 0.10, 0.55)
 	_made["puff"] = _scrape(rng, 0.26, 0.22, 0.35)
@@ -398,10 +399,10 @@ func _tea(rng: RandomNumberGenerator) -> PackedFloat32Array:
 		wobble += (rng.randf_range(-1.0,1.0)-wobble)*0.015
 		var fill := smoothstep(0.03,1.13,t)
 		phase += TAU*(350.0+441.0*fill+118.0*wobble)/RATE
-		var breath := sin(phase)*0.068 + sin(phase*2.08)*0.023
-		pour[i] = pour[i]*0.41 + breath*(0.52+1.8*wobble)*sin(t*PI/1.28)
-	var lip := _bell(rng,0.57,[[785.0,0.35,9.0],[1686.0,0.43,7.0],[2790.0,0.24,10.4]],0.21)
-	return _join([pour,lip])
+		var breath := sin(phase)*0.008 + sin(phase*2.08)*0.003
+		pour[i] = pour[i]*0.38 + breath*(0.35+1.8*wobble)*sin(t*PI/1.28)
+	# The glass makes contact only once, when tea.set_down() lands.
+	return pour
 
 
 func _join(pieces: Array) -> PackedFloat32Array:
@@ -606,7 +607,7 @@ func _murmur(rng: RandomNumberGenerator, seconds: float, pitch: float, tones: Ar
 	for i in n:
 		left -= 1.0 / RATE
 		if left <= 0.0:
-			span = rng.randf_range(0.11, 0.27)
+			span = rng.randf_range(0.14, 0.31)
 			left = span
 			loud = 0.0 if rng.randf() < 0.16 else rng.randf_range(0.5, 1.0)
 			bend = rng.randf_range(0.90, 1.14)
@@ -614,8 +615,9 @@ func _murmur(rng: RandomNumberGenerator, seconds: float, pitch: float, tones: Ar
 		var u := 1.0 - left / span
 		var t := float(i) / RATE
 		phase = fposmod(phase + pitch * bend * (1.0 - 0.05 * u) * (1.0 + 0.012 * sin(t * 34.0)) / RATE, 1.0)
-		var throat := (1.0 - phase * 2.4) if phase < 0.42 else 0.0
-		throat += (rng.randf() * 2.0 - 1.0) * 0.05
+		# More air than pitch, especially when a line runs to several seconds.
+		var throat := (0.066 - phase * 0.157) if phase < 0.42 else 0.0
+		throat += (rng.randf() * 2.0 - 1.0) * 0.14
 		var v := 0.0
 		for k in 3:
 			var w := TAU * float(tones[k]) * shape / RATE

@@ -450,9 +450,11 @@ func _air(b: String) -> void:
 	ambience.heartbeat = 0.0
 	ambience.steam = 0.0
 	ambience.brush = 0.0
-	ambience.breeze = 0.5
-	ambience.city_hum = 0.45
-	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
+	ambience.courtyard = 0.0
+	var at_home := b in ["radio", "whisper", "handkerchief"]
+	ambience.breeze = 0.13 if at_home else 0.36
+	ambience.city_hum = 0.18 if at_home else 0.34
+	ambience.radio = 0.10 if at_home else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
 	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
 	ambience.unrest = 0.30 if b == "august" else 0.0
 	ambience.birds = 0.5 if b in ["bundle", "train", "line"] else 0.0
@@ -495,7 +497,11 @@ func _physics_process(delta: float) -> void:
 	player.attention = move_toward(player.attention, closest, delta * 2.6)
 	hud.attend(player.attention)
 	if ambience != null:
-		ambience.duck = player.attention
+		ambience.duck = maxf(player.attention, 0.34 if speaking else 0.0)
+		if beat in ["radio", "whisper", "handkerchief"]:
+			ambience.courtyard = 1.0
+			var distance := stage.radio_pos.distance_to(player.eyes())
+			ambience.radio = lerpf(0.28, 0.053, smoothstep(0.85, 5.0, distance))
 	if family != null:
 		family.advance(player.global_position, delta)
 	_offer(delta)
@@ -1073,6 +1079,7 @@ func _let_neighbour_in() -> void:
 
 
 func _errand_out() -> String:
+	_air("errand_out")
 	_free()
 	_bring(Places.LANE_IN_JULY)
 	hud.aim(Text.AIMS["errand_out"])
@@ -1222,6 +1229,7 @@ func _borrow(deliver: Spot) -> void:
 
 
 func _tell() -> String:
+	_air("tell")
 	_free()
 	hud.aim(Text.AIMS["tell"])
 	hud.hint(Text.HINTS["show"], 20.0)

@@ -974,8 +974,11 @@ func _at_home(later: bool) -> void:
 		east.train.visible = false
 	if story.ambience != null:
 		story.ambience.steam = 0.0
-		story.ambience.city_hum = 0.35
-		story.ambience.birds = 0.62
+		# Across the border, the same air and the same game of shop.
+		story.ambience.courtyard = 0.48
+		story.ambience.city_hum = 0.20
+		story.ambience.breeze = 0.22
+		story.ambience.birds = 0.10
 		story.ambience.crickets = 0.0
 
 
@@ -1257,6 +1260,8 @@ func _keep_entry(value: String) -> void:
 
 
 func _close() -> void:
+	if story.ambience != null:
+		story.ambience.master = 0.55
 	story.hud.aim("Pour the first cup.")
 	_spot("pour","pour tea for my sister",story.person("sister"),2.88,0.83)
 	_spot("kettle","pick up the kettle",east.service.kettle,2.02,0.83)
@@ -1309,6 +1314,8 @@ func _listen_at_the_counter(who: String, words: String, _duration: float) -> voi
 	if who != "child" or words != Words.SEND.back()[1] or _last_cup:
 		return
 	story.player.can_look = false
+	if story.ambience != null:
+		story.ambience.master = 0.15
 	story.hud.beside_cup(true)
 	_last_cup = Camera3D.new()
 	_last_cup.name = "AcrossTheCounter"

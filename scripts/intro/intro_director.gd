@@ -470,11 +470,13 @@ func _apply_audio(t: float) -> void:
 	var brush_active := brushing >= 0.0 and brushing <= (map as MapPainting).brush_duration()
 	var a := audio
 	a.master = _seg(t, 0.0, 3.0)
-	a.breeze = 0.22 + 0.5 * _seg(t, 34.5, 40.0) - 0.15 * _seg(t, 71.0, 77.0)
-	a.city_hum = 0.65 * _seg(t, 34.5, 40.0)
-	a.birds = 0.45 * _seg(t, 27.0, 32.0) * (1.0 - _seg(t, 66.0, 74.0))
+	# The courtyard is audible a little before the map gives way to Lahore.
+	a.courtyard = _seg(t, 32.5, 40.0)
+	a.breeze = 0.14 + 0.10 * _seg(t, 34.5, 40.0) - 0.11 * _seg(t, 71.0, 77.0)
+	a.city_hum = 0.24 * _seg(t, 34.5, 40.0)
+	a.birds = 0.28 * _seg(t, 27.0, 32.0) * (1.0 - _seg(t, 34.0, 44.0))
 	a.brush = 0.7 if brush_active else 0.0
-	a.radio = 0.62 * _seg(t, 46.1, 47.2) * (1.0 - _seg(t, 50.4, 53.1)) + 0.9 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
+	a.radio = 0.48 * _seg(t, 46.1, 47.2) * (1.0 - _seg(t, 50.4, 53.1)) + 0.36 * _seg(t, 67.0, 73.0) * (1.0 - 0.7 * _seg(t, 83.5, TOTAL))
 	a.heartbeat = 0.8 * _seg(t, 73.9, 76.7) * (1.0 - _seg(t, 78.6, 85.5))
 	var closed := lid_closure(t)
 	a.muffle = clampf(closed, 0.0, 1.0)

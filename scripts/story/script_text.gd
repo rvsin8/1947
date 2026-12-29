@@ -1120,7 +1120,7 @@ const CREDITS: Array[String] = [
 	"The figures use MakeHuman meshes, shapes and skeleton (CC0). The clothing, hair and fabrics were made for this game.",
 	"The map uses Natural Earth data and Terrain Tiles with ETOPO1, GMTED2010 and SRTM (NOAA and U.S. Geological Survey).",
 	"Set in Crimson Pro, Archivo Narrow, Source Sans 3, Noto Sans Gurmukhi and Noto Naskh Arabic (SIL Open Font License).",
-	"“Four Knots” made with OpenAI Sound. Procedural soundscape. Built with Godot Engine.",
+	"“Four Knots” and “On the Parapet” made with OpenAI Sound. Built with Godot Engine.",
 ]
 
 ## Hints about the controls, shown when they are first needed.

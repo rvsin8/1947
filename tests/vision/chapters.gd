@@ -67,7 +67,8 @@ func _run() -> void:
 			await robot.rest(v[1])
 			await _shot(args[0].path_join("%02d-%s-%s.png" % [VIEWS.keys().find(part) + 1, part, v[0]]), part + " " + str(v[0]))
 			print("  at ", game.player.global_position.snapped(Vector3.ONE * 0.01), " turned ", snappedf(game.player.rotation_degrees.y, 0.1))
-		root.disable_3d = true
+		if part == wanted.back():
+			break  # Nothing comes after it, and going back to the cover would draw the whole city again.
 		await checks.end_game()
 		complaints.take()
 	print("done")

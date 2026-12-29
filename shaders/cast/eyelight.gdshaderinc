@@ -20,5 +20,8 @@ float from_the_child(vec3 at, vec3 n) {
 
 float in_the_eye(vec3 at, vec3 n) {
 	vec3 bounced = reflect(normalize(at), n);
-	return pow(max(dot(bounced, normalize(vec3(-0.34, 0.52, 0.78))), 0.0), 140.0) * (1.0 - smoothstep(2.5, 7.0, length(at)));
+	// Not a high power: of an eye seen from the side that came out as no number at all on one driver, and the skin's soft light
+	// made a black square of half a face.
+	float off = clamp(1.0 - dot(bounced, normalize(vec3(-0.34, 0.52, 0.78))), 0.0, 2.0);
+	return exp(-min(140.0 * off, 60.0)) * (1.0 - smoothstep(2.5, 7.0, length(at)));
 }

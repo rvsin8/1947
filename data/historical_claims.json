@@ -1853,7 +1853,7 @@
       "claim": "The shopkeeper, the lampman, the carter, Noor, the people on the road and at the board in Amritsar, and the travellers on the platforms have faces, builds and clothes of their own.",
       "date": "1947",
       "used_in": [
-        "assets/cast/light",
+        "scripts/cast/looks.gd",
         "tools/cast/people.py",
         "scripts/cast/figure.gd",
         "scripts/world/rail/crowd.gd"

@@ -56,6 +56,7 @@ var _shade := -1.0
 var _laid: Dictionary = {}
 var _pad := ""
 var at_counter := false
+var _doll := false
 
 
 func _init() -> void:
@@ -152,7 +153,8 @@ func _note(font_size: int) -> PanelContainer:
 func _make_room() -> void:
 	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
 	captions.offset_left = taken.x
-	captions.offset_right = 0.0 if at_counter else -taken.y
+	captions.offset_right = 0.0 if at_counter or _doll else -taken.y
+	captions.anchor_right = 0.59 if at_counter else (0.63 if _doll else 1.0)
 	captions.room = 0.98 if Controls.touching() else 0.86
 	_write_prompt()
 	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
@@ -162,7 +164,12 @@ func _make_room() -> void:
 ## for both the line and the sound caption, even if a gamepad takes over.
 func beside_cup(on: bool) -> void:
 	at_counter = on
-	captions.anchor_right = 0.59 if on else 1.0
+	_make_room()
+
+
+## Keep the thumb controls active while carrying her sister’s doll.
+func beside_doll(on: bool) -> void:
+	_doll = on
 	_make_room()
 
 

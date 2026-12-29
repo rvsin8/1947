@@ -1154,6 +1154,7 @@ func radio() -> void:
 	sister._process(0.5)
 	t.check(sister._expression == Vector3.ZERO, "skip clears expression")
 	await _behind_the_washing()
+	await _coins_in_the_corner()
 	await _first_customer()
 
 
@@ -1185,6 +1186,35 @@ func _behind_the_washing() -> void:
 	robot.release(KEY_E)
 	await jump("handkerchief")
 	t.check(not is_instance_valid(shadow) and sheet.material_override == ordinary, "a chapter change cannot leave figures behind")
+
+
+func _coins_in_the_corner() -> void:
+	await jump("handkerchief")
+	await robot.go([Vector2(-2.63, 2.94)])
+	if not await robot.until(func() -> bool: return main.story.speaking, 4.0, "Mother has her errand"):
+		return
+	await robot.rest(1.93)
+	var piece := main.story.get_node_or_null("TheHeavyCorner") as Story.CoinCorner
+	if not t.check(is_instance_valid(piece) and piece.visible, "Kiran feels the knot as Mother names it"):
+		return
+	var eye: Camera3D = main.player.camera
+	var seen := eye.to_local(piece.global_position)
+	t.check(seen.x < -0.02 and seen.z < -0.17 and seen.z > -0.5, "a child's reach, clear of Mother's face")
+	t.same(main.hud.aim_text, "", "Kiran is already with Mother")
+	await robot.tap(KEY_ESCAPE)
+	var when := piece._clock
+	await robot.rest(0.4)
+	t.check(t.paused and piece._clock == when, "the hand waits for the child to return")
+	await robot.tap(KEY_ESCAPE)
+	for i in 3:
+		await robot.rest(0.5)
+		await robot.tap(KEY_E)
+	await robot.rest(0.2)
+	t.check(not is_instance_valid(piece) and main.player.can_move, "moving on quickly clears the cloth and gives back control")
+	t.same(main.story.knots.corners.count(Handkerchief.COINS), 1, "even a hurried handover gives one knot")
+	await robot.tap(KEY_TAB)
+	t.check(main.story.kerchief != null, "opening the cloth after the last word still works")
+	await robot.tap(KEY_TAB)
 
 
 func _first_customer() -> void:

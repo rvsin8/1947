@@ -18,6 +18,7 @@ const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const BehindTheSheet := preload("res://scripts/world/detail/behind_the_sheet.gd")
+const CoinCorner := preload("res://scripts/world/family/coin_corner.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const ShopHour := preload("res://scripts/story/shop_hour.gd")
@@ -1086,14 +1087,25 @@ func _handkerchief() -> String:
 		neighbour.walk(Places.NEIGHBOUR_HOME, 1.2)
 		_let_neighbour_in()
 	mother.turn_to(Vector3(0, 0, 2.2))
+	var light := CoinCorner.reflected_light(self)
 	hud.aim(Text.AIMS["handkerchief"])
 	var given := [false]
 	add_spot("give", "talk to Mother", mother, func() -> void: given[0] = true).reaching(2.3)
 	# Not through the washing: the child has to come round it.
 	await until(func() -> bool: return given[0] or (player.global_position.z > 2.3 and player.global_position.distance_to(mother.global_position) < 1.35))
 	drop_spot("give")
+	hud.aim("")
 	player.can_move = false
-	await say(Text.SCENES["give"], true)
+	var corner := CoinCorner.new(player.camera)
+	add_child(corner)
+	await say(Text.SCENES["give"], true, func(_who: String, words: String, seconds: float) -> void:
+		corner.next_line(seconds)
+		if words == Text.SCENES.give[0][1]:
+			var hands := player.eyes().lerp(mother.eyes(), 0.21) + Vector3.DOWN * 0.25
+			mother.performance.cue(hands, seconds * 0.67, 0.11, player))
+	corner.visible = false
+	corner.queue_free()
+	mother.performance.release()
 	sounds.play("coins")
 	knots.put_coins(0)
 	player.can_move = true
@@ -1107,6 +1119,7 @@ func _handkerchief() -> String:
 	await until(func() -> bool: return used[0], 60.0)
 	happened.disconnect(watch)
 	hud.drop_hint()
+	CoinCorner.let_go(light)
 	var aside: Array[Vector3] = [Vector3(-3.05, 0.0, 3.72)]
 	mother.walk(aside, 1.0)
 	await say(Text.SCENES["give_after"])

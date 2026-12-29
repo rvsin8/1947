@@ -49,13 +49,31 @@ func under_blanket() -> Transform3D:
 			Vector3(-side * 0.24, -0.39, 0.89), Vector3(side * 0.05, 0.91, 0.42))
 
 
-func on_page() -> Transform3D:
-	# The two sides of the sheet bow by different amounts.
+## The paper bows more at the reader's right hand. As it folds, follow
+## each edge on a shallow arc. Keep the knuckles on the printed side.
+func on_page(fold: float) -> Transform3D:
+	var opened: Transform3D
+	var folded: Transform3D
+	var bow: Vector3
 	if side < 0:
-		return frame(Vector3(-0.230, 0.153, 0.103),
-				Vector3(0.49, 0.60, 0.63), Vector3(0.83, -0.12, -0.54))
-	return frame(Vector3(0.240, 0.160, 0.080),
-			Vector3(-0.33, 0.57, 0.75), Vector3(-0.94, -0.08, -0.35))
+		opened = frame(Vector3(-0.2340, 0.1532, 0.1124),
+				Vector3(0.518, 0.566, 0.641), Vector3(0.822, -0.124, -0.555))
+		if fold == 0.0:
+			return opened
+		folded = frame(Vector3(-0.1174, 0.1255, 0.0603),
+				Vector3(0.512, 0.426, 0.746), Vector3(0.831, -0.023, -0.556))
+		bow = Vector3(-0.0004, 0.001, -0.0040)
+	else:
+		opened = frame(Vector3(0.2443, 0.1603, 0.0867),
+				Vector3(-0.346, 0.516, 0.784), Vector3(-0.930, -0.076, -0.361))
+		if fold == 0.0:
+			return opened
+		folded = frame(Vector3(0.1252, 0.1312, 0.0536),
+				Vector3(-0.388, 0.422, 0.819), Vector3(-0.908, -0.022, -0.419))
+		bow = Vector3(0, 0, -0.0021)
+	var grip := opened.interpolate_with(folded, fold)
+	grip.origin += bow * (4.0 * fold * (1.0 - fold))
+	return grip
 
 
 ## Discard the inverse figure scale after positioning the knuckle, so the hand itself

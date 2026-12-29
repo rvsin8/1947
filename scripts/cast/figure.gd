@@ -111,7 +111,9 @@ func _fit() -> void:
 	for movement in LOOPS:
 		if player.has_animation(movement):
 			player.get_animation(movement).loop_mode = Animation.LOOP_LINEAR
-	player.play(&"idle")
+	# A figure restored mid-journey already has its fingers around the load.
+	# Only a pickup during play should blend from idle into the holding pose.
+	player.play(&"hold" if _carrying() and player.has_animation(&"hold") else &"idle")
 	# Nobody in a family breathes in step.
 	player.seek(fposmod(hash(who) * 0.001, player.current_animation_length), true)
 	bearing = Bearing.new()

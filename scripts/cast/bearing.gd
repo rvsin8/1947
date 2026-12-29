@@ -228,9 +228,17 @@ func _holding(s: Skeleton3D, delta: float) -> bool:
 	_contact = want if _contact < 0.0 else move_toward(_contact, want, delta / 0.46)
 	if _contact <= 0.0:
 		return false
+	var fold := 0.0
+	var crease := Vector3.UP
 	if want > 0.0:
 		var thing: Node3D = things[held]
 		var here := s.global_transform.affine_inverse() * thing.global_transform
+		# In the fifth house the sheet folds to half its width. Follow its
+		# position and tilt without scaling the hands along with the paper.
+		if held == "newspaper":
+			fold = clampf(2.0 * (1.0 - thing.scale.x), 0.0, 1.0)
+			here.basis = here.basis.scaled_local(thing.scale.inverse())
+			crease = here.basis.y.normalized()
 		var radius := 0.24
 		if held == "bundle" and thing.has_meta("made_of"):
 			var made: Array = thing.get_meta("made_of")
@@ -243,11 +251,17 @@ func _holding(s: Skeleton3D, delta: float) -> bool:
 				"folded_blanket":
 					grip = palm.under_blanket()
 				"newspaper":
-					grip = palm.on_page()
+					grip = palm.on_page(fold)
 			palm.last = palm.target(here * grip)
+	var amount := smoothstep(0.0, 1.0, _contact)
 	for palm in _palms:
 		var pole := Vector3(0.65 * palm.side, -0.55, -0.72)
-		_place_hand(s, palm, palm.last, pole, smoothstep(0.0, 1.0, _contact))
+		_place_hand(s, palm, palm.last, pole, amount)
+	if held == "newspaper":
+		# Keep each thumb behind the curved page and close the grip as it flattens.
+		var opening := 0.105 * (1.0 - fold) * amount
+		_turn(s, "f11.R", Basis(crease, opening))
+		_turn(s, "f11.L", Basis(crease, -opening))
 	return true
 
 

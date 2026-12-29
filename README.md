@@ -59,10 +59,11 @@ python3 tools/check_landmarks.py
 
 Omit `--` and the group names on the first line for the full suite. It plays through multiple routes and can take hours on a shared machine. The groups are listed in [tests/checks.gd](tests/checks.gd). The tests use separate save files. The landmark checks start fresh processes. The reading check compares dialogue occurrences to the three written forms. It cannot judge idiom or delivery.
 
-The family tests check where hands meet the bundles, blanket and newspaper, then play the sisters’ evening scene at home and behind the neighbour’s door. The second test covers an interrupted hold, a completed one and letting the moment pass. Run these against the full checkout, which includes both sets of figures.
+The grip tests check where the family’s hands meet the bundles and the blanket. The newspaper test resumes the July errand and checks both sides of the sheet as the reader folds it and tucks it behind the rail. The sisters’ evening scenes cover an interrupted hold, a completed one and letting the moment pass, both at home and behind the neighbour’s door. Run these against the full checkout, which includes both sets of figures.
 
 ```sh
 godot --headless --fixed-fps 60 --script res://tests/cast/grips.gd
+godot --headless --fixed-fps 60 --script res://tests/cast/newsprint.gd
 godot --headless --fixed-fps 60 --script res://tests/character/handclasp.gd
 godot --headless --fixed-fps 60 --rendering-method gl_compatibility --script res://tests/character/handclasp.gd
 ```

@@ -28,7 +28,8 @@ godot --headless --fixed-fps 60 --script res://tools/sunday_reports.gd
 python3 tools/reading_list.py --strict
 godot --headless --script res://tools/web_copy.gd -- ../web-copy
 godot --headless --path ../web-copy --import
-godot --headless --path ../web-copy --export-pack Web "$PWD/../index.pck"
+godot --headless --path ../web-copy --export-pack Web "$PWD/../index.pck" > ../export.log 2>&1
+python3 tools/check_web_pack.py ../index.pck ../export.log --out ../contents.json
 python3 tools/pack_tests.py ../index.pck menus story_notes recent_lines touch train_resume --renderer gl_compatibility
 python3 tools/pack_tests.py ../index.pck july train_last_call --renderer gl_compatibility
 python3 tools/pack_tests.py ../index.pck silent east_reload --renderer gl_compatibility

@@ -414,7 +414,7 @@ static func on_peg(kit: Craft, color: Color, wide: float, drop: float, kind := "
 
 
 ## Keep the stitch count across the folds, even where they close up
-## around the peg. The design used under the cups appears again in blue.
+## around the peg. The design used under the cups appears again here.
 static func _folded_end(kit: Craft, rows: Array, color: Color, wide: float, drop: float) -> void:
 	var bag := kit._bag("folded_end")
 	var start := bag.uvs.size()

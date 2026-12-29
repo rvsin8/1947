@@ -208,6 +208,7 @@ func _show() -> void:
 	_sun.rotation_degrees = Vector3(-at.x, at.y, 0.0)
 	_sun.light_color = _now["light"]
 	_sun.light_energy = _now["strength"]
+	RenderingServer.global_shader_parameter_set("daylight", smoothstep(0.46, 1.30, _sun.light_energy))
 	if Settings.on_opengl():
 		var real := _for_opengl(_now["light"], _now["strength"], _now["level"], _now["shade"])
 		_sun.light_energy = maxf(real.r, maxf(real.g, real.b))

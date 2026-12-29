@@ -1,7 +1,7 @@
 extends Node3D
 ## Dust where the sun comes in between the houses. It asks the stage's own sun where it stands and how
 ## strong it is, a few times a second, so it follows the clock of the morning, the walk home in July and
-## every other hour without being told. OpenGL, the lightest picture and the night do without.
+## every other hour without being told. OpenGL uses two thin bands per opening and no depth copy.
 
 const Settings := preload("res://scripts/core/settings.gd")
 const Shaft: Shader = preload("res://shaders/old_city/sun_shaft.gdshader")
@@ -26,6 +26,9 @@ var _stage: Node3D
 var _beams: Array[MeshInstance3D] = []
 var _wait := 0.0
 var _seen: Array = []
+var _wash: ShaderMaterial
+var _streaks: MeshInstance3D
+var _drift := 0.0
 
 
 func hang_in(parent: Node3D, stage: Node3D) -> void:
@@ -33,7 +36,7 @@ func hang_in(parent: Node3D, stage: Node3D) -> void:
 	_stage = stage
 	parent.add_child(self)
 	if Settings.on_opengl():
-		set_process(false)
+		_thin_sun()
 		return
 	for g: Array in GAPS:
 		var beam := MeshInstance3D.new()
@@ -80,6 +83,9 @@ static func _sheets(wide: float, long: float) -> ArrayMesh:
 
 
 func _process(delta: float) -> void:
+	if _streaks and _streaks.visible and not Settings.steady_view:
+		_drift += delta
+		_wash.set_shader_parameter("drift", _drift)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = 0.25
@@ -93,6 +99,12 @@ func follow_sun() -> void:
 	if now == _seen:
 		return
 	_seen = now
+	if _streaks:
+		_streaks.visible = not sun.get_meta("moon", false) and way.y > .12
+		_wash.set_shader_parameter("sun_direction", way)
+		var tint := sun.light_color
+		_wash.set_shader_parameter("beam_colour", Vector3(tint.r,tint.g*.81,tint.b*.56))
+		return
 	var flat := Vector2(way.x, way.z)
 	for i in _beams.size():
 		var g: Array = GAPS[i]
@@ -110,3 +122,52 @@ func follow_sun() -> void:
 		var m := beam.material_override as ShaderMaterial
 		m.set_shader_parameter("light", Vector3(c.r, c.g, c.b))
 		m.set_shader_parameter("strength", 0.105 * strong * float(g[4]))
+
+
+## One batch, following the sun at the change of hour.
+## The shader collapses each pair to zero area when the sun is on the wrong side.
+func _thin_sun() -> void:
+	var points := PackedVector3Array()
+	var faces := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var ink := PackedColorArray()
+	var indices := PackedInt32Array()
+	var volume := AABB()
+	for gap: Array in GAPS:
+		var origin: Vector3 = gap[0]
+		var open: Vector2 = gap[1]
+		var side := Vector3(-open.y, 0.0, open.x)
+		var wide: float = gap[2]
+		var reach: float = gap[3]
+		var power: float = gap[4]
+		for ribbon in 2:
+			var first := points.size()
+			var mid := origin + side * wide * (-.14 if ribbon == 0 else .27)
+			var breadth := wide * (.34 if ribbon == 0 else .116)
+			for v in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)]:
+				var start: Vector3 = mid + side * (2.0 * v.x - 1.0) * breadth
+				points.append(start)
+				uv.append(v)
+				faces.append(open)
+				ink.append(Color(power, reach * .10, .1 * ribbon))
+				volume = volume.expand(start)
+			indices.append_array([first,first+1,first+2,first,first+2,first+3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = faces
+	arrays[Mesh.ARRAY_COLOR] = ink
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.custom_aabb = volume.grow(9.0)
+	_streaks = MeshInstance3D.new()
+	_streaks.mesh = mesh
+	_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wash = ShaderMaterial.new()
+	_wash.shader = preload("res://shaders/old_city/sun_dust.gdshader")
+	_wash.set_shader_parameter("fibre", preload("res://assets/textures/materials/noise.png"))
+	_streaks.material_override = _wash
+	_streaks.visible = false
+	add_child(_streaks)

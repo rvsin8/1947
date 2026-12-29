@@ -13,6 +13,7 @@ const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
+const TerraceVine := preload("res://scripts/world/detail/terrace_vine.gd")
 const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
 const OldCity := preload("res://scripts/world/old_city/old_city.gd")
@@ -67,6 +68,7 @@ const STREETS: Array = [
 var mill: HandMill
 var sun: DirectionalLight3D
 var environment: Environment
+var _branches: ShaderMaterial
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
@@ -142,6 +144,7 @@ func _finish() -> void:
 	if Gather.wanted():
 		_join_what_stands_still()
 		_index_court()
+	_branches = TerraceVine.new(1369).plant(self)
 
 
 ## Doors, bars, lamps and the like stay as they are: the stage and the lane keep them at hand.
@@ -212,6 +215,8 @@ func _process(delta: float) -> void:
 	if not _hidden_from_court.is_empty():
 		_court_view(get_viewport().get_camera_3d())
 	_flicker_t += delta
+	if _branches and not Settings.steady_view:
+		_branches.set_shader_parameter("breeze", _flicker_t)
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"

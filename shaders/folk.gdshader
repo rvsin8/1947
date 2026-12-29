@@ -37,6 +37,7 @@ uniform mat3 face_basis = mat3(1.0);
 uniform vec3 eye_mid;
 uniform vec2 features;
 uniform int anatomy = 0;
+global uniform float daylight;
 uniform int weave = 0;
 uniform bool seam = false;
 instance uniform vec4 thread = vec4(0.0,0.0,0.0,1.0);
@@ -398,10 +399,14 @@ void fragment() {
 		ALBEDO *= proportions.z * mix(vec3(1.0),vec3(1.055,0.966,0.965),light * cheek) * (1.0 - light * brow * 0.55);
 		float lash = (1.0 - smoothstep(0.49,0.79,abs(e))) * (1.0 - smoothstep(0.002,0.009,abs(local_face.y - 0.0045 + 0.0078 * e * e)));
 		ALBEDO *= 1.0 - 0.62 * light * lash;
-		EMISSION = ALBEDO * (light * 0.10);
+		// Soft, warm light from the ground reaches the lower planes of a face
+		// in the shade. Keep the brows, hair and the moonlit scenes intact.
+		vec3 world_normal = mat3(INV_VIEW_MATRIX) * NORMAL;
+		float bounce = (0.72 - 0.27 * world_normal.y) * daylight * light;
+		EMISSION = ALBEDO * (vec3(light * 0.10) + vec3(.15, .094, .057) * bounce);
 	} else if (anatomy == 2) {
 		vec2 s = local_face.xy - vec2(sign(local_face.x) * features.x,0.0);
-		float catchlight = 1.0 - smoothstep(0.00052,0.00180,length(s - vec2(-0.0026,0.0023)));
+		float catchlight = 1.0 - smoothstep(0.00052,0.00180 + 0.0009 * daylight,length(s - vec2(-0.0026,0.0023)));
 		EMISSION = vec3(0.82,0.75,0.59) * catchlight * (1.0 - expression.x);
 	}
 	AO = drape == 5 ? 0.87 : COLOR.g;

@@ -40,6 +40,9 @@ out = ["# The cast: where everything comes from", "",
        "python3 fabric.py PICTURES && python3 -c \"import head; head.pictures('PICTURES')\"", "python3 assemble.py WEAR PICTURES OUT mother father grandfather sister neighbour reader grandfather_sat sister_sat",
        "python3 publish.py PICTURES OUT   # then import in Godot, and run it once more", "```", "",
        "The cloth solver is not exactly repeatable between machines: folds will differ in detail.", "",
+       "The seated sister’s exported tunic needed a correction at the left cuff. Starting from `7204fe8`, run",
+       "`python3 tools/seated_sleeve.py` from the project root after publishing. This rebinds five vertices where the",
+       "sleeve touched the skirt. The editable Blender file retains the original fit.", "",
        "## Files made", "", "| File | SHA-256 |", "|---|---|"]
 for p in sorted((home / "assets/cast").rglob("*")):
     if p.suffix in (".glb", ".blend", ".webp"):

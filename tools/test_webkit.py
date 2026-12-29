@@ -343,7 +343,9 @@ def main():
             resize(844, 390)
         snapshot("cover")
         tap(557, 131) if phone else press("Return")
-        spin(4)
+        # A cold browser can still be fading the cover when a fixed delay
+        # ends. The opening only submits 3D frames once the lane is on screen.
+        frames(2)
         snapshot("intro")
         log("skip")
         tap(810, 375) if phone else press("space")

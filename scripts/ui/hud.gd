@@ -50,6 +50,7 @@ var _hint_left := 0.0
 var _heard_left := 0.0
 var _plate_age := -1.0
 var _hold := 0.0
+var _below_hands := false
 var _attention := 0.0
 var _shade := -1.0
 var _laid: Dictionary = {}
@@ -214,8 +215,9 @@ func drop_hint() -> void:
 
 
 ## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
-func prompt(text: String, hold := -1.0) -> void:
+func prompt(text: String, hold := -1.0, below_hands := false) -> void:
 	_hold = hold
+	_below_hands = below_hands
 	if text != prompt_text:
 		prompt_text = text
 		_write_prompt()
@@ -297,7 +299,7 @@ func _process(delta: float) -> void:
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible and not hands_busy
 	_aim_box.visible = aim_text!="" and not hands_busy
-	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65), captions.free_height() - 10.0)
+	_centre(_prompt, _screen.size.y * (.845 if hands_busy or _below_hands else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)

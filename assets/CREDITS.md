@@ -27,13 +27,24 @@ The figures are fictional. The production notes describe script-built clothing,
 shawls, turbans and hair, with generated skin and textile materials. Seven
 owner-supplied photographs informed clothing. The actual photographs are
 absent from this project. Their provenance and the exact ancestry of each
-mesh still need owner confirmation. The four meshes with working arms are
+mesh still need owner confirmation. The first four meshes with working arms are
 derived from the existing project meshes at `bd54807578cc6ae6432385486b4eb76fe51f65db`.
 The scripts `tools/reader_sleeves.py`, `tools/child_sleeves.py` and
 `tools/printer_sleeves.py` assign weights in the vertex colour channels.
-Rebuilding from that revision reproduced `reader`, `girl_up`, `mother` and
-`aunt` byte for byte. This verifies the edit and leaves the underlying
+Rebuilding those weights from that revision reproduced the versions of
+`reader`, `girl_up`, `mother` and `aunt` in `7204fe8` byte for byte. This verifies the edit and leaves the underlying
 source permissions open for the owner to review.
+
+The seated sister can also offer her hand. From revision `7204fe8`,
+`tools/seated_sleeve.py` assigns weights in the spare blue and alpha channels
+of `assets/meshes/girl.glb` and corrects five vertices on the skinned tunic
+in `assets/cast/sister_sat.glb`. The same approach in `tools/father_sleeves.py`
+separates Father’s crossed arms on the lighter model. Run those two scripts
+in the project root before `tools/close_palms.py`. The last step adds skin
+triangles at openings exposed when the three figures unfold their arms.
+It retains all original vertices, normals, texture coordinates and faces.
+Kiran’s hand and sleeve are built in the game from the same materials as
+the hand that holds the tumbler.
 
 The figures of Mother, Father, Grandfather, the little sister, the neighbour across the lane and the man with the
 newspaper that are now seen in the game (`assets/cast`) were made anew by Claude (Anthropic) from MakeHuman's CC0 bodies,

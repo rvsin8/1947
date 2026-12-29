@@ -144,7 +144,8 @@ const IN_ROOM := {
 const SITTING_IN_ROOM := {
 	"grandfather": ["elder", Vector3(-11.20, 0.02, 5.683), 180.0],
 	"mother": ["mother", Vector3(-10.20, 0.02, 5.72), 168.0],
-	"sister": ["girl", Vector3(-10.62, 0.02, 4.72), 150.0],
+	# Leave a reach between the girls, clear of the way back to the door.
+	"sister": ["girl", Vector3(-10.355, 0.02, 3.275), -113.0],
 	"father": ["father", Vector3(-9.10, 0.02, 5.62), 160.0],
 	"neighbour": ["aunt", Vector3(-8.78, 0.02, 3.52), -38.0],
 }
@@ -185,7 +186,7 @@ const CHILD_SEAT_AT_HOME := Vector3(2.05, 0.0, -0.35)
 const SITTING_STILL := {
 	"grandfather": ["elder", Vector3(2.737, 0.0, -1.307), 55.0],
 	"mother": ["mother", Vector3(3.55, 0.0, -0.35), -100.0],
-	"sister": ["girl", Vector3(3.0, 0.0, 0.10), -110.0],
+	"sister": ["girl", Vector3(1.465, 0.0, 0.135), 130.0],
 }
 ## Somebody who knocks: behind the neighbour's door, then inside, beside it.
 const READER_KNOCKS: Array = ["reader", Vector3(-7.45, 0.0, 4.40), -90.0]

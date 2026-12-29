@@ -36,6 +36,10 @@ python3 publish.py PICTURES OUT   # then import in Godot, and run it once more
 
 The cloth solver is not exactly repeatable between machines: folds will differ in detail.
 
+The seated sister’s exported tunic needed a correction at the left cuff. Starting from `7204fe8`, run
+`python3 tools/seated_sleeve.py` from the project root after publishing. This rebinds five vertices where the
+sleeve touched the skirt. The editable Blender file retains the original fit.
+
 ## Files made
 
 | File | SHA-256 |
@@ -47,7 +51,7 @@ The cloth solver is not exactly repeatable between machines: folds will differ i
 | `assets/cast/neighbour.glb` | `f36395b88741a6b1bd584001703bfb3ffb22310d3fe961958208a8b72096531c` |
 | `assets/cast/reader.glb` | `66e21ec4d5c405335432919f544233694a6a126d9d53691f1394d52842770cae` |
 | `assets/cast/sister.glb` | `446ba3828f373d2147fe2ba2797f04276464832773f07d613c4b3130793a9c53` |
-| `assets/cast/sister_sat.glb` | `ac46b3e8a3f4e3a23c03404eabf051cc1638f1010925874bf69f8f932b5c8e8d` |
+| `assets/cast/sister_sat.glb` | `4f71486c939778c22f0eba97dbaf31b88f27564d2ddc618ca6166c4b9d4ebab1` |
 | `assets/cast/source/father.blend` | `2f039492afb3f90fcf4b5a18ad4be3855b0d08370daaaf5ec6ce25a056e0e6bf` |
 | `assets/cast/source/grandfather.blend` | `b6058f2a3a6daeabb3fe640ae5b2b50b426270039c2146c2e95b3e28b36d4ba5` |
 | `assets/cast/source/grandfather_sat.blend` | `ce1311e7bbf0153c4f224b7bb5236824aee796fb1f138acfe016b706730047de` |

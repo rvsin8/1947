@@ -56,6 +56,14 @@ func _run() -> void:
 		stage._court_view(camera)
 		for piece in parts:
 			_check(not piece.visible and Stage.behind_house(piece.global_transform * piece.get_aabb()), "inside: %s" % piece.name)
+		camera.look_at(Vector3(3.1, 0.95, 0.3))
+		stage._court_view(camera)
+		_check(stage._skyline.size() >= 10 and stage._skyline.all(func(batch: Node3D) -> bool: return not batch.visible), "far town beyond the east wall")
+		_check(stage._roadside.size() == 4 and stage._roadside.all(func(batch: Node3D) -> bool: return not batch.visible), "lane below the walls")
+		camera.look_at(Vector3(-4.6, 1.25, 3.0))
+		stage._court_view(camera)
+		_check(stage._roadside.all(func(batch: Node3D) -> bool: return batch.visible) and
+				stage._skyline.all(func(batch: Node3D) -> bool: return batch.visible), "a turn towards the street restores both")
 		camera.position = Vector3(-4.3,1.4,3)
 		stage._court_view(camera)
 		for piece in parts:

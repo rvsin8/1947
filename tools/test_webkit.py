@@ -8,11 +8,14 @@ unobscured, with working WebGL 2. Phone means an iPhone user agent, CSS viewport
 and synthetic GDK contacts. It cannot emulate iOS Safari, hardware or notch
 geometry. Use --interrupt-transfer with a split export to withhold the
 second part until the loader offers a retry, then recover and continue.
+Use --interrupt-session to terminate the isolated test view's WebKit process
+during gameplay and verify Continue again in a fresh process.
 Inspect the snapshots alongside events.jsonl and the console log.
 """
 import argparse
 import ctypes as c
 import functools
+import hashlib
 import http.server
 import json
 import os
@@ -28,6 +31,7 @@ def main():
     parser.add_argument("--mode", choices=("desktop", "phone"), required=True)
     parser.add_argument("--captures", type=Path, required=True)
     parser.add_argument("--interrupt-transfer", action="store_true")
+    parser.add_argument("--interrupt-session", action="store_true")
     args = parser.parse_args()
     phone = args.mode == "phone"
     out = args.captures
@@ -39,6 +43,13 @@ def main():
     if (out / "events.jsonl").exists():
         parser.error("Use a fresh capture directory")
 
+    def files():
+        return {
+            p.relative_to(args.directory).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(args.directory.rglob("*")) if p.is_file() and not p.is_relative_to(out)
+        }
+
+    release = files()
     # Use a clean browser profile. Same origin, same browser on page reload.
     profile = tempfile.TemporaryDirectory()
     for kind in ("CACHE", "DATA", "CONFIG"):
@@ -126,7 +137,16 @@ def main():
     window.set_default_size(*(phone_size if phone else (1280, 720)))
     web = api("webkit_web_view_new")()
     view = _gi.pygobject_new_full(web, False)
-    view.connect("web-process-terminated", lambda _, reason: failures.append(str(reason)))
+    expected_exit = False
+    terminations = []
+
+    def terminated(_, reason):
+        if expected_exit and int(reason) == 2 and not terminations:  # TERMINATED_BY_API
+            terminations.append(int(reason))
+        else:
+            failures.append("Unexpected WebKit termination: " + str(reason))
+
+    view.connect("web-process-terminated", terminated)
     # WebKit can keep the old DOM alive while it prepares a navigation.
     # Wait for the next WEBKIT_LOAD_FINISHED signal before reading the loader.
     loads = []
@@ -290,8 +310,10 @@ def main():
 
 
     def run(url):
+        nonlocal expected_exit
         version = [api(f"webkit_get_{part}_version", I)() for part in ("major", "minor", "micro")]
-        log("start", mode=args.mode, webkit=version, software_gl=os.getenv("LIBGL_ALWAYS_SOFTWARE"))
+        log("start", mode=args.mode, webkit=version, software_gl=os.getenv("LIBGL_ALWAYS_SOFTWARE"),
+            files=release, interrupt_session=args.interrupt_session, interrupt_transfer=args.interrupt_transfer)
         count = len(loads)
         api("webkit_web_view_load_uri", None, P, S)(web, url.encode())
         until(lambda: len(loads) > count)
@@ -375,7 +397,15 @@ def main():
             # Effective content viewport for 47-pixel sides and 21 pixels at bottom.
             resize(750, 369)
             frames(2)
-            snapshot("reduced-viewport")
+            reduced = snapshot("reduced-viewport")
+            tap(270, 120)
+            frames(3)
+            active = snapshot("reduced-playing")
+            require(brightness(active) > brightness(reduced) * 1.2, "Cannot resume in the narrower viewport")
+            tap(715, 32)
+            frames(3)
+            reduced_again = snapshot("reduced-paused")
+            require(brightness(reduced_again) < brightness(active) * 0.8, "Cannot pause in the narrower viewport")
             resize(844, 390)
             frames(2)
             snapshot("restored-viewport")
@@ -392,7 +422,27 @@ def main():
         continued = snapshot("continued")
         difference = sum(abs(a - b) for a, b in zip(start_image[::19], continued[::19]))
         require(difference / len(start_image[::19]) < 24, "Continue missed the courtyard checkpoint")
-        log("complete")
+        if args.interrupt_session:
+            # No onpagehide, blur, graceful quit or additional pause/save.
+            # Only this temporary test profile is terminated.
+            expected_exit = True
+            api("webkit_web_view_terminate_web_process", None, P)(web)
+            until(lambda: terminations)
+            expected_exit = False
+            log("terminated-during-play", reason=terminations[0])
+            count = len(loads)
+            api("webkit_web_view_load_uri", None, P, S)(web, url.encode())
+            until(lambda: len(loads) > count)
+            cover()
+            snapshot("reopened")
+            tap(557, 111) if phone else press("Return")
+            frames(5)
+            fresh = snapshot("recovered")
+            change = sum(abs(a - b) for a, b in zip(start_image[::19], fresh[::19]))
+            require(change / len(start_image[::19]) < 24, "Wrong chapter after WebKit termination")
+        require(not failures, failures)
+        require(files() == release, "The browser export changed during the run")
+        log("complete", unchanged=True)
 
 
     interrupted = threading.Event()

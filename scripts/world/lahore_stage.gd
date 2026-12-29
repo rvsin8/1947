@@ -141,6 +141,7 @@ func _finish() -> void:
 	set_month(false)
 	if Gather.wanted():
 		_join_what_stands_still()
+		_index_court()
 
 
 ## Doors, bars, lamps and the like stay as they are: the stage and the lane keep them at hand.
@@ -208,6 +209,8 @@ func set_month(is_august: bool, solid := true) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _hidden_from_court.is_empty():
+		_court_view(get_viewport().get_camera_3d())
 	_flicker_t += delta
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
@@ -472,3 +475,45 @@ func _build_far_town(town: Node3D) -> void:
 		groves[i % FAR_TREES.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(turn) * far, -0.12, sin(turn) * far)))
 	for k in FAR_TREES.size():
 		town.add_child(AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null)))
+
+
+## The court has a single way out, on the west. Below the eaves and
+## entirely beyond the *back* of the northern house there is no sight
+## line from inside it. Do not touch the west lane, actors, flies,
+## triggers, doors or any of the independently switched story props.
+## The browser shadow map ends at eighteen metres.
+var _hidden_from_court: Array[MeshInstance3D] = []
+var _inside := false
+
+
+static func behind_house(bounds: AABB) -> bool:
+	return bounds.end.z < -10.15 and bounds.position.x > -4.4 and bounds.end.y < 2.45
+
+
+static func under_eaves(eye: Vector3) -> bool:
+	return eye.y > 0.2 and eye.y < 2.25 and absf(eye.x) < 4.15 and absf(eye.z) < 4.15
+
+
+func _index_court() -> void:
+	var parts := find_children("Joined*", "MeshInstance3D", false, false)
+	parts.append_array(lane.july.find_children("Joined*", "MeshInstance3D", false, false))
+	parts.append_array(lane.august.find_children("Joined*", "MeshInstance3D", false, false))
+	for group: String in ["ShopGoods", "DyersThings", "Belongings"]:
+		var rack := get_node_or_null("Detail/" + group)
+		if rack != null:
+			parts.append_array(rack.find_children("*", "MeshInstance3D", true, false))
+			if rack is MeshInstance3D:
+				parts.append(rack)
+	for kind: String in ["Bullock*", "Goat*", "Hen*"]:
+		parts.append_array(get_node("Animals").find_children(kind, "MeshInstance3D", false, false))
+	for part: MeshInstance3D in parts:
+		if part.visible and part.mesh and behind_house(part.global_transform * part.get_aabb()):
+			_hidden_from_court.append(part)
+
+
+func _court_view(camera: Camera3D) -> void:
+	var inside := camera != null and Settings.picture == Settings.LIGHTEST and under_eaves(camera.global_position)
+	if inside != _inside:
+		_inside = inside
+		for part in _hidden_from_court:
+			part.visible = not inside

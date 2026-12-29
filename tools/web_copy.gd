@@ -9,8 +9,8 @@ const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 
 const LEFT_OUT: Array[String] = [".git", ".godot", ".github", ".vscode", "build", "docs", "tests", "tools", "archive", "festival", "chapters"]
-## The browser's renderer has no use for the light in the lanes (shaders/lane_light.gdshaderinc), and keeps the
-## older figures (see _build_world() in main.gd).
+## Replace the full set of light volumes with just the scalar sky field below.
+## The browser uses the lighter figures (see _build_world() in main.gd).
 const NOT_FOR_BROWSERS: Array[String] = ["res://assets/light", "res://assets/cast", "res://scripts/cast", "res://shaders/cast", "res://scenes/cast_preview.tscn"]
 ## Not pictures but numbers (depth, movement, chance): the smallest change would tear what they shape.
 const EXACT: Array[String] = ["*/depth*.png", "*/motion.png", "*_map.png", "*_drift.png", "*/noise.png"]
@@ -50,6 +50,11 @@ func _initialize() -> void:
 	var beside := _target.get_base_dir()
 	if beside.begins_with(ProjectSettings.globalize_path("res://")) and beside.path_join("") != ProjectSettings.globalize_path("res://"):
 		_write(beside.path_join(".gdignore"), PackedByteArray())
+	var Sky := preload("res://scripts/world/lane_light.gd")
+	if not Sky.save_sky(_target.path_join("assets/light")):
+		printerr("Could not prepare the quarter's sky field")
+		quit(1)
+		return
 	_make_sounds()
 	print("Copied to %s: %d pictures made lighter, %d sounds made." % [_target, _pictures, ProceduralAudio.PARTS.size() + SpotSounds.IDS.size()])
 	quit()

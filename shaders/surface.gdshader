@@ -29,7 +29,9 @@ void vertex() {
 	// COLOR.a = 0 marks finely fitted pieces, which move as a whole. Where pieces have been joined
 	// (scripts/world/gather.gd), CUSTOM0 still knows where each of them stands.
 	vec3 stands = MODEL_MATRIX[3].xyz + CUSTOM0.xyz;
-	VERTEX += wander(mix(stands, VERTEX, COLOR.a)) * (1.0 - steady);
+	if (steady < 1.0) {
+		VERTEX += wander(mix(stands, VERTEX, COLOR.a)) * (1.0 - steady);
+	}
 	if (sway > 0.0) {
 		float hang = clamp((hung_at - VERTEX.y) / 1.5, 0.0, 1.2);
 		float when = TIME * 1.15 + dot(stands.xz, vec2(0.7, 1.3));

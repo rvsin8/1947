@@ -109,7 +109,8 @@ def run(name, out):
     print(name, flush=True)
 
 
-def report(out):
+def evaluate(out):
+    """Validate the raw logs, independent of any earlier summary."""
     observations, checks, failed = {}, {}, []
     coverage = {}
     for name in CASES:
@@ -177,6 +178,12 @@ def report(out):
                "checks": sum(checks.values()), "failed_or_incomplete": failed, "unobserved": missing}
     result = dict(summary, required=REQUIRED, counts=checks, observed={k: sorted(v) for k, v in coverage.items()},
                   by_group=observations)
+    return result
+
+
+def report(out):
+    result = evaluate(out)
+    summary = {key: result[key] for key in ("passed", "groups", "expected", "checks", "failed_or_incomplete", "unobserved")}
     (out / "campaign.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(json.dumps(summary, indent=2))
     return 0 if summary["passed"] else 1

@@ -19,7 +19,9 @@ varying float facing_up;
 #include "seen.gdshaderinc"
 
 void vertex() {
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
+	if (steady < 1.0) {
+		VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
+	}
 	at = VERTEX;
 	facing_up = NORMAL.y;
 }

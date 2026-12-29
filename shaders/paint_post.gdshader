@@ -48,7 +48,7 @@ void fragment() {
 	float g = hash12(floor(SCREEN_UV * res * 0.5)) - 0.5;
 	c += g * grain;
 	vec2 q = SCREEN_UV - 0.5;
-	float v = smoothstep(0.85, 0.2, length(q) * 1.15);
+	float v = 1.0 - smoothstep(0.2, 0.85, length(q) * 1.15);
 	c *= mix(1.0 - vignette, 1.0, v);
 	COLOR = vec4(c, 1.0);
 }

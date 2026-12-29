@@ -66,6 +66,8 @@ var _face := Face.new()
 var _following := 0.0
 var _rest := Vector2.ZERO
 var _look := Vector2.ZERO
+var _neck := Vector3.ZERO
+var _iris := Vector2.ZERO
 var _path: Array[Vector3] = []
 var _speed := 1.1
 var _stride := 0.0
@@ -113,7 +115,9 @@ func wear(asset: String) -> void:
 		_parts.append(part)
 		_face.dress(part, role)
 	var neck := _holder.find_child("Neck", true, false) as Node3D
-	var height := neck.position.y if neck != null else 1.4
+	_neck = neck.position if neck != null else Vector3(0, 1.4, 0)
+	_iris = Vector2.ZERO
+	var height := _neck.y
 	_steps.fit(asset,height)
 	eye = (height + 0.12) * _size
 	seated = asset in ["elder", "girl", "carter"]
@@ -216,6 +220,7 @@ func support(at: Vector3, weight: float) -> void:
 
 func stand(at: Vector3, turn_deg: float) -> void:
 	performance.reset()
+	_iris = Vector2.ZERO
 	walking = false
 	_led = false
 	_aside = 0.0
@@ -422,7 +427,7 @@ func _process(delta: float) -> void:
 	_face.advance(delta)
 	if _arms!=null and paper_reader:
 		_arms.pose(held("newspaper"),_size,delta,_stride,_gait)
-	_show_pose()
+	_show_pose(delta, at if following > 0.0 else null)
 
 
 func _walk_on(delta: float) -> void:
@@ -464,16 +469,50 @@ func _keep_up(delta: float) -> void:
 	_stride += step * PI / (_size*_steps.span)
 
 
-func _show_pose() -> void:
+## The painted mesh turns around its neck, several centimetres behind
+## the eyes. Resolve the remaining angle in the moving face's own axes.
+## This also lets the eyes arrive before the head on a change of speaker.
+func _fixation(point: Vector3, bearing: Vector4) -> Vector2:
+	var marks: Array = Face.LANDMARKS[figure]
+	var right: Vector3 = marks[1]
+	var front: Vector3 = marks[2]
+	var local := _holder.to_local(point)
+	var waist := Vector3.UP * _neck.y * 0.58
+	# Undo the rotations in folk.gdshader, starting at the shoulders.
+	local = waist + (local - waist).rotated(Vector3.RIGHT, -bearing.w).rotated(Vector3.UP, -bearing.z)
+	var hip := Vector3.UP * _neck.y * 0.62
+	local = hip + (local - hip).rotated(Vector3.RIGHT, -_face.gesture.y)
+	var way := (local - _neck).rotated(Vector3.RIGHT, -bearing.y).rotated(Vector3.UP, -bearing.x)
+	way = _neck + way.rotated(Vector3.BACK, -_face.gesture.x) - (marks[0] as Vector3)
+	way = Vector3(way.dot(right), way.dot(front.cross(right)), way.dot(front))
+	if way.z <= 0.01:
+		return Vector2.ZERO
+	return Vector2(atan2(way.x, way.z), -atan2(way.y, Vector2(way.x, way.z).length()))
+
+
+func _show_pose(delta := 0.0, at: Variant = null) -> void:
 	if _holder == null:
 		return
 	_holder.rotation.y = performance.seat_turn
 	# A sight test still uses the unmodified head turn in facing().
-	var turn := performance.head - _rest * _following
+	var turn := performance.head - _rest * _following + _face.inclination
 	var pose := performance.posture(figure, _gait)
 	var bearing := Vector4(turn.x, clampf(turn.y, -0.63, 0.52), pose.x, pose.y)
 	var step := Vector4(_gait, _stride, smoothstep(0.75, 0.93, _expression.x), FamilyPerformance.holds(figure))
 	var feeling := _feeling()
+	var gesture := _face.gesture
+	if delta > 0.0 and _holder.visible:
+		if performance.attending:
+			at = performance.focus
+		var aim := Vector2(gesture.z, gesture.w)
+		if at is Vector3 and Face.LANDMARKS.has(figure):
+			aim = _fixation(at, bearing) + aim * 0.32
+		aim += _face.glance
+		# The painted sockets are shallower than those of the skeletal rig.
+		aim = aim.clamp(Vector2(-0.33, -0.24), Vector2(0.33, 0.24))
+		_iris = _iris.lerp(aim, 1.0 - exp(-delta * 23.0))
+	gesture.z = _iris.x
+	gesture.w = _iris.y
 	if _gait > 0.001:
 		_steps.pose(_stride)
 	for part in _parts:
@@ -487,7 +526,7 @@ func _show_pose() -> void:
 			_arms.apply(part)
 		part.set_instance_shader_parameter(&"look", bearing)
 		part.set_instance_shader_parameter(&"expression", feeling)
-		part.set_instance_shader_parameter(&"gesture", _face.gesture)
+		part.set_instance_shader_parameter(&"gesture", gesture)
 		part.set_instance_shader_parameter(&"gait", step)
 	for thing: Node3D in _carried.values():
 		# The shader moves their shoulders and the mesh gives the child

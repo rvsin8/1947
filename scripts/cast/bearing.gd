@@ -20,20 +20,16 @@ var glancing := 0.0
 var _bones := {}
 var _arm_bones: PackedInt32Array = []
 var _eyes := Vector2.ZERO
-var _dart := Vector2.ZERO
-var _dart_in := 0.7
 var _glance_turn := Vector2.ZERO
 var _swing := 0.0
 var _seated := false
 var _stick_top := Vector3.ZERO
 var _stick_foot := Vector3.ZERO
 var _stick_wrist := Vector3.ZERO
-var _rng := RandomNumberGenerator.new()
 
 
 func prepare(skeleton: Skeleton3D, who: String, seated := false) -> void:
 	_seated = seated
-	_rng.seed = hash(who)
 	_swing = {"father": 0.30, "reader": 0.26, "sister": 0.40, "neighbour": 0.12, "mother": 0.14, "grandfather": 0.16}.get(who, 0.2)
 	for i in skeleton.get_bone_count():
 		var called := skeleton.get_bone_name(i)
@@ -62,8 +58,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	if gait > 0.001:
 		_step(s, steps, gait)
 	_lean(s, posture, gesture, gait)
-	_head(s, look, gesture, delta)
-	_look_at(s, acts, gesture, face.expression.x, delta)
+	_head(s, look + face.inclination, gesture, delta)
+	_look_at(s, acts, face, delta)
 	var arms: Variant = person.get("_arms")
 	if arms != null:
 		_reach_for(s, arms)
@@ -113,10 +109,12 @@ func _head(s: Skeleton3D, look: Vector2, gesture: Vector4, delta: float) -> void
 
 
 ## What the eyes are on. They get there first, stay a little, and slip off for a moment as eyes do.
-func _look_at(s: Skeleton3D, acts: Variant, gesture: Vector4, lid: float, delta: float) -> void:
+func _look_at(s: Skeleton3D, acts: Variant, face: Object, delta: float) -> void:
+	var gesture: Vector4 = face.gesture
+	var lid: float = face.expression.x
 	var at: Variant = glance
 	if at == null and acts != null and acts.attending:
-		at = acts._point(acts._target)
+		at = acts.focus
 	if at == null:
 		at = person.get("gaze")
 	if at is Node3D and is_instance_valid(at):
@@ -129,12 +127,12 @@ func _look_at(s: Skeleton3D, acts: Variant, gesture: Vector4, lid: float, delta:
 		var way: Vector3 = turned.inverse() * (s.global_transform.affine_inverse() * (at as Vector3) - from)
 		var side := atan2(way.x, way.z)
 		if absf(side) < 1.25:
-			want = Vector2(clampf(side, -EYE_WIDE, EYE_WIDE), clampf(-atan2(way.y, Vector2(way.x, way.z).length()), -EYE_HIGH, EYE_HIGH)) + Vector2(gesture.z, gesture.w) * 0.12
-	_dart_in -= delta
-	if _dart_in <= 0.0:
-		_dart_in = _rng.randf_range(0.5, 2.6)
-		_dart = Vector2(_rng.randfn(0.0, 0.022), _rng.randfn(0.0, 0.012))
-	_eyes = _eyes.lerp(want + _dart, 1.0 - exp(-delta * 22.0))
+			want = Vector2(side, -atan2(way.y, Vector2(way.x, way.z).length())) + Vector2(gesture.z, gesture.w) * 0.32
+	# Keep authored glances (for instance, towards the station) in charge.
+	if glance == null:
+		want += face.glance
+	var limit := Vector2(EYE_WIDE, EYE_HIGH)
+	_eyes = _eyes.lerp(want.clamp(-limit, limit), 1.0 - exp(-delta * 22.0))
 	for eye: String in ["eye.L", "eye.R"]:
 		var i: int = _bones[eye]
 		var pose := s.get_bone_global_pose(i)

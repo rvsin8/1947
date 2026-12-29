@@ -159,6 +159,8 @@ func _init(sun: DirectionalLight3D, environment: Environment, dome: ShaderMateri
 	_wall.omni_attenuation = 0.9
 	_wall.visible = false
 	sun.get_parent().add_child(_wall)
+	if Settings.on_opengl():
+		LaneLight.bind_sky()
 	if LaneLight.wanted():
 		lanes = LaneLight.new()
 	change("july")

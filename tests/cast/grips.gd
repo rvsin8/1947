@@ -61,6 +61,8 @@ func _distance(thing: Node3D, point: Vector3) -> float:
 
 func _take(role: String, item: String, at: Vector3, params: Dictionary, turn := Vector3.ZERO) -> void:
 	var label := "%s %s %s" % [role, item, params.get("size", "")]
+	if role != "reader":
+		await _painted(role, item, at, params, label)
 	var p := Person.new(ROLES[role])
 	p.paper_reader = role == "reader"
 	p.wear(role)
@@ -118,3 +120,69 @@ func _take(role: String, item: String, at: Vector3, params: Dictionary, turn := 
 		_check(record.lift > 0.025, label + " the authored lift still moves the load")
 	p.free()
 	await process_frame
+
+
+## Run a second copy with the lightweight mesh. Reconstruct finger positions
+## from the exported vertex colours and the actual instance parameters.
+func _painted(role: String, item: String, at: Vector3, params: Dictionary, label: String) -> void:
+	var p := Person.new(ROLES[role], role)
+	root.add_child(p)
+	p.stand(Vector3(1.37, .1, -6.3), 70.)
+	p.be(true)
+	for i in 7:
+		await process_frame
+	var thing := p.carry(item, at, params)
+	for i in 10:
+		await process_frame
+	_check(p._carrier._bearing > 0.0 and p._carrier._bearing < 1.0, label + " gradual pickup")
+	for i in 35:
+		await process_frame
+	var cloth := TriangleMesh.new()
+	var faces := PackedVector3Array()
+	for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+		faces.append_array(thing.global_transform.affine_inverse() * part.global_transform * part.mesh.get_faces())
+	cloth.create_from_faces(faces)
+	for sign_x in [-1, 1]:
+		var touches := _touches(p, sign_x, thing, cloth)
+		print("  ", label, " side ", sign_x, " close vertices ", touches)
+		_check(touches > 8, label + " contact on each hand")
+	p.put_down(item)
+	for i in 42:
+		await process_frame
+	for axis: String in ["arm_l", "arm_r", "wrist_l", "wrist_r"]:
+		var q: Vector4 = p._parts[0].get_instance_shader_parameter(axis)
+		_check(q == Vector4(0, 0, 0, 1), label + " releases " + axis)
+	p.free()
+	await process_frame
+
+
+func _touches(p: Person, sign_x: int, thing: Node3D, cloth: TriangleMesh) -> int:
+	var right := sign_x > 0
+	var arm := p._carrier.right if right else p._carrier.left
+	var count := 0
+	var centre := Vector3(0.0, .078, .0)
+	for part: MeshInstance3D in p._parts:
+		for surface in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(surface).resource_name != "skin":
+				continue
+			var up: Vector4 = part.get_instance_shader_parameter(&"arm_r" if right else &"arm_l")
+			var wrist: Vector4 = part.get_instance_shader_parameter(&"wrist_r" if right else &"wrist_l")
+			var elbow := arm.shoulder + Quaternion(up.x, up.y, up.z, up.w) * (arm.joint - arm.shoulder)
+			var turn := Quaternion(wrist.x, wrist.y, wrist.z, wrist.w)
+			var mesh := part.mesh.surface_get_arrays(surface)
+			var skin: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
+			var weights: PackedColorArray = mesh[Mesh.ARRAY_COLOR]
+			for i in skin.size():
+				# The printing rig packs the inverted alpha channel.
+				var side := weights[i].a if p.figure == "father" else 1.0 - weights[i].a
+				if weights[i].b > .01 or (side >= .5) != right:
+					continue
+				var extent := skin[i] - arm.joint
+				if extent.length() < arm.b * .70:
+					continue
+				var point := thing.to_local(part.to_global(elbow + turn * extent))
+				var along := point.direction_to(centre)
+				var hit := cloth.intersect_segment(point - along * .022, point + along * .022)
+				if not hit.is_empty() and point.distance_to(hit.position) < .010:
+					count += 1
+	return count

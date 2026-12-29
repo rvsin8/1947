@@ -3,6 +3,9 @@ extends RefCounted
 ## never the Person, its collision body, its gaze or its idea of where the child is.
 ## Where the feet come down is Stride's business, lids and lips are Face's.
 
+const CRADLE_OFFSET := Vector3(0.037, 0.0, -0.025)
+const CRADLE_ROLL := -0.12
+
 ## A seated sister holds out her left hand. The contact is the middle knuckle in
 ## her own coordinates, with Y towards the open palm and Z towards the fingers.
 var offered := Transform3D.IDENTITY
@@ -115,5 +118,5 @@ static func holds(figure: String) -> float:
 
 ## The knot rides in the crook of Mother's arm, not in front of her.
 static func cradle(thing: Node3D, gait: float, stride: float) -> void:
-	thing.position += Vector3(0.037, 0.0, -0.025)
-	thing.rotation.z = -0.12 - 0.032 * gait * cos(stride)
+	thing.position += CRADLE_OFFSET
+	thing.rotation.z = CRADLE_ROLL - 0.032 * gait * cos(stride)

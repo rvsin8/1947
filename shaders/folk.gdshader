@@ -47,7 +47,7 @@ instance uniform vec4 expression = vec4(0.0); // Blink, open, corners, brows.
 instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
-uniform bool child_arms = false;
+uniform int crossed_arms = 0; // 1 for the standing girl, 2 for Father.
 uniform bool seated_child = false;
 uniform int printer = 0;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
@@ -86,15 +86,26 @@ void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
 	float w = anatomy==1 ? 1.0 : sleeve.x;
 	float joint_plane = p.z - hinge.z - .71*(p.y-hinge.y);
 	float take = anatomy==1 ? smoothstep(-.045,.078,joint_plane) : sleeve.y;
-	if (child_arms) {
+	if (crossed_arms != 0) {
 		// Both hands cross the midline in the original resting pose.
 		// The high bit identifies the sleeve attached to each hand.
 		float data = round(255.*(1.-sleeve.y));
 		r = step(128.,data);
 		w = sleeve.x;
 		take = (data - 128.*r)/127.;
-		shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
-		hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+		if (crossed_arms == 1) {
+			shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
+			hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+		} else {
+			shoulder = mix(vec3(-.177,1.396,.062),vec3(.166,1.379,.060),r);
+			hinge = mix(vec3(-.175,1.139,.155),vec3(.172,1.112,.130),r);
+			if (anatomy == 1) {
+				// Tuck the cut end of the forearm inside the open cuff.
+				vec3 axis = normalize(mix(vec3(.348,.046,.065),vec3(-.334,.026,.041),r));
+				float along = dot(axis, p - hinge);
+				p = mix(hinge + axis * along,p,smoothstep(.035,.133,along));
+			}
+		}
 	}
 	if (printer!=0) {
 		// The taller woman can hold a bundle and reach for the
@@ -341,7 +352,12 @@ void vertex() {
 		offered(VERTEX, NORMAL, TANGENT, 1. - COLOR.ba);
 		COLOR.g = mix(COLOR.g, max(.74, COLOR.g), (1. - COLOR.b) * smoothstep(.0, .35, length(arm_r.xyz)));
 	}
-	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((child_arms || working) && COLOR.b<.999)) {
+	bool lifting = crossed_arms == 2 && (abs(wrist_l.w) < .999999 || abs(wrist_r.w) < .999999);
+	if (lifting && COLOR.b < .999) {
+		float light = smoothstep(.01,.26,length(wrist_l.xyz));
+		COLOR.g = mix(COLOR.g, max(.74, COLOR.g), (1. - COLOR.b) * light);
+	}
+	if ((reading && abs(VERTEX.x)>.117 && VERTEX.y>.95 && VERTEX.y<1.418) || ((crossed_arms == 1 || lifting || working) && COLOR.b<.999)) {
 		hold(VERTEX,NORMAL,TANGENT,1.-COLOR.ba);
 	}
 	vec3 rest = VERTEX;

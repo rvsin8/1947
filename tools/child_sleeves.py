@@ -83,7 +83,7 @@ def read_arrays(data):
     def array(index):
         entry = info["accessors"][index]
         view = info["bufferViews"][entry["bufferView"]]
-        width = {"VEC3": 3, "VEC4": 4, "SCALAR": 1}[entry["type"]]
+        width = {"VEC2": 2, "VEC3": 3, "VEC4": 4, "SCALAR": 1}[entry["type"]]
         dtype = np.dtype({5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[entry["componentType"]])
         return np.ndarray((entry["count"], width), dtype=dtype,
                           buffer=buf, offset=view.get("byteOffset", 0) + entry.get("byteOffset", 0),

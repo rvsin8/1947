@@ -4,6 +4,7 @@ extends Node3D
 
 const Arms := preload("res://scripts/world/arms.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
+const Carrier := preload("res://scripts/world/family/carrier.gd")
 const Face := preload("res://scripts/core/face.gd")
 const FamilyPerformance := preload("res://scripts/world/family/performance.gd")
 const Shoes := preload("res://scripts/world/shoes.gd")
@@ -33,6 +34,7 @@ var performance := FamilyPerformance.new()
 
 var paper_reader := false
 var _arms: Arms
+var _carrier: Carrier
 var _holder: Node3D
 var _size := 1.0
 # Mouth corners, inner brow lift and brow tension, keyed before translation.
@@ -99,6 +101,8 @@ func wear(asset: String) -> void:
 	performance.reset()
 	figure = asset
 	_arms = Arms.new() if paper_reader and figure=="reader" else null
+	var parent := (role == "Father" and figure == "father") or (role == "Mother" and figure == "mother")
+	_carrier = Carrier.new(figure == "father") if parent else null
 	_rest = Face.resting(asset)
 	if _holder != null:
 		_holder.queue_free()
@@ -515,6 +519,9 @@ func _show_pose(delta := 0.0, at: Variant = null) -> void:
 	gesture.w = _iris.y
 	if _gait > 0.001:
 		_steps.pose(_stride)
+	var lifting := false
+	if _carrier != null and _holder.visible and _arms == null and delta > 0.0:
+		lifting = _carrier.lift(_carried, _size, delta)
 	for part in _parts:
 		if _gait > 0.001:
 			part.set_instance_shader_parameter(&"plant_l",_steps.left)
@@ -524,6 +531,8 @@ func _show_pose(delta := 0.0, at: Variant = null) -> void:
 				part.set_instance_shader_parameter(&"staff",_steps.staff)
 		if _arms!=null:
 			_arms.apply(part)
+		elif lifting:
+			_carrier.apply(part)
 		part.set_instance_shader_parameter(&"look", bearing)
 		part.set_instance_shader_parameter(&"expression", feeling)
 		part.set_instance_shader_parameter(&"gesture", gesture)

@@ -2,20 +2,45 @@ extends Node3D
 ## One of the new figures, standing in for the old one of a Person. It is added as a child, hides the old surfaces and
 ## follows the Person's own state. Collider, path, sight, gaze, eye height, timing and captions stay with person.gd.
 ## Taking this node away brings the old figure back.
+##
+## Everybody was made twice. The full figure is for a graphics card and a face at arm's length; the compact one, with a
+## fifth of the triangles, is what a browser, a telephone and the lightest picture draw, and what strangers wear anywhere.
 
 const Bearing := preload("res://scripts/cast/bearing.gd")
 const Looks := preload("res://scripts/cast/looks.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 const DIR := "res://assets/cast/"
-## Name and figure of a Person to one of the cast. Nobody else is changed.
+const COMPACT := "res://assets/cast/light/"
+## Name and figure of a Person to one of the cast.
 const WHO := {
 	"Mother/mother": "mother", "Father/father": "father", "Grandfather/elder_up": "grandfather", "Grandfather/elder": "grandfather_sat",
 	"Little sister/girl_up": "sister", "Little sister/girl": "sister_sat", "Neighbour/aunt": "neighbour", "Man with the newspaper/reader": "reader",
+	"Shopkeeper/keeper": "keeper", "Lampman/lampman": "lampman", "Carter/carter": "carter_sat", "Noor/girl_up": "noor",
+	"Naseem/aunt": "naseem", "Leela/aunt": "leela", "Sakina/mother": "sakina", "Bashir/reader": "dyer", "Baldev/keeper": "baldev", "Runner/lampman": "runner",
+	"Shanti/mother": "shanti", "Farida/aunt": "farida", "Devki/aunt": "devki", "Bimla/mother": "bimla", "Masi/aunt": "masi",
 }
+## Somebody without a name wears one person's clothes, in another dye, and another's face: nobody on the road may be taken
+## for a neighbour. By figure: [clothes, face, what the dye adds], taken in turn.
+const STRANGERS := {
+	"reader": [["dyer", "reader", Color(0.10, 0.02, -0.10)], ["dyer", "father", Color(-0.16, -0.08, 0.02)]],
+	"mother": [["bimla", "leela", Color(-0.06, 0.02, 0.10)], ["shanti", "naseem", Color(0.10, -0.06, -0.12)]],
+	"girl_up": [["noor", "sister", Color(0.14, -0.10, -0.14)], ["noor", "noor", Color(-0.12, 0.02, 0.12)]],
+	"keeper": [["keeper", "carter", Color(-0.10, -0.06, 0.06)], ["baldev", "baldev", Color(0.08, 0.02, -0.08)]],
+	"aunt": [["devki", "bimla", Color(0.06, -0.10, -0.16)], ["leela", "farida", Color(-0.16, -0.02, 0.12)], ["naseem", "devki", Color(0.12, 0.04, -0.10)]],
+	"lampman": [["runner", "lampman", Color(0.08, 0.02, -0.12)], ["lampman", "runner", Color(-0.10, -0.02, 0.06)]],
+	"elder_up": [["dyer", "carter", Color(0.04, 0.04, 0.02)]],
+	"father": [["keeper", "dyer", Color(-0.06, 0.04, 0.08)]],
+}
+const NAMELESS: Array[String] = ["Traveller", "Waiting", "Returning"]
 const LOOPS: Array[StringName] = [&"idle", &"hold", &"fold"]
 ## What a face does when nothing is asked of it: [worry, frown, low lids, pressed lips, smile].
 const REST := {
 	"mother": [0.16, 0.0, 0.12, 0.05, 0.0], "father": [0.06, 0.20, 0.10, 0.14, 0.0], "grandfather": [0.12, 0.0, 0.16, 0.0, 0.10],
 	"sister": [0.10, 0.0, 0.0, 0.0, 0.05], "neighbour": [0.0, 0.10, 0.10, 0.12, 0.0], "reader": [0.10, 0.12, 0.16, 0.0, 0.0],
+	"keeper": [0.0, 0.10, 0.18, 0.08, 0.06], "lampman": [0.06, 0.04, 0.06, 0.0, 0.05], "carter": [0.08, 0.14, 0.26, 0.10, 0.0], "noor": [0.0, 0.0, 0.0, 0.0, 0.16],
+	"naseem": [0.14, 0.0, 0.14, 0.06, 0.04], "leela": [0.12, 0.05, 0.04, 0.12, 0.0], "sakina": [0.20, 0.0, 0.06, 0.05, 0.0], "dyer": [0.05, 0.08, 0.18, 0.0, 0.08],
+	"baldev": [0.10, 0.12, 0.10, 0.06, 0.0], "runner": [0.12, 0.0, 0.0, 0.0, 0.0], "shanti": [0.04, 0.0, 0.05, 0.0, 0.10], "farida": [0.02, 0.04, 0.05, 0.0, 0.08],
+	"devki": [0.10, 0.0, 0.22, 0.0, 0.12], "bimla": [0.18, 0.0, 0.10, 0.06, 0.0], "masi": [0.06, 0.0, 0.10, 0.0, 0.14],
 }
 ## Beyond this many metres a figure moves at every second frame only, and its face not at all.
 const NEAR := 12.0
@@ -38,6 +63,10 @@ var _last := Vector3.ZERO
 var _sway := Vector2.ZERO
 var _seen: VisibleOnScreenNotifier3D
 var _skipped := 0.0
+var _compact := false
+var _stranger := false
+## What the sister's two hands do behind the counter (world/detail/shopkeeper.gd), while she keeps shop.
+var _counter: Node3D
 
 
 func _ready() -> void:
@@ -68,6 +97,19 @@ func performing() -> StringName:
 	return _asked
 
 
+## A browser, a telephone and the lightest picture draw the compact cast. So does everybody whose name nobody knows.
+static func compact(stranger := false) -> bool:
+	return stranger or Settings.on_opengl() or Settings.picture == Settings.LIGHTEST
+
+
+static func _file(called: String, small: bool) -> String:
+	var path := (COMPACT if small else DIR) + called + ".glb"
+	if ResourceLoader.exists(path):
+		return path
+	path = (DIR if small else COMPACT) + called + ".glb"
+	return path if ResourceLoader.exists(path) else ""
+
+
 func give_back() -> void:
 	if is_instance_valid(_new):
 		_new.queue_free()
@@ -81,17 +123,40 @@ func _fit() -> void:
 	_old = person.get("_holder")
 	who = WHO.get("%s/%s" % [person.get("role"), person.get("figure")], "")
 	_asked = &""
-	if who == "" or not ResourceLoader.exists(DIR + who + ".glb"):
+	_counter = null
+	var face := ""
+	var dye := Color(0, 0, 0)
+	var wears: Variant = person.get("clothes")
+	if wears is Array and wears.size() == 3:
+		who = wears[0]
+		face = wears[1]
+		dye = wears[2]
+	elif who == "" and person.get("role") in NAMELESS and STRANGERS.has(person.get("figure")):
+		var all: Array = STRANGERS[person.get("figure")]
+		var one: Array = all[person.get_index() % all.size()]
+		who = one[0]
+		face = one[1]
+		dye = one[2]
+	_stranger = face != ""
+	_compact = compact(_stranger)
+	var path := "" if who == "" else _file(who, _compact)
+	if path == "":
 		return
-	_new = (load(DIR + who + ".glb") as PackedScene).instantiate()
+	_new = (load(path) as PackedScene).instantiate()
 	_new.name = "Cast"
 	add_child(_new)
 	_skeleton = _new.find_children("*", "Skeleton3D", true, false)[0]
 	player = _new.find_children("*", "AnimationPlayer", true, false)[0]
 	_faces.clear()
 	_shapes.clear()
+	_shoes = null
+	_garment = null
 	for part: MeshInstance3D in _new.find_children("*", "MeshInstance3D", true, false):
-		Looks.dress(part.mesh, who.trim_suffix("_sat"))
+		if Looks.is_light(part.mesh):
+			Looks.dress_light(part, who.trim_suffix("_sat"), face)
+			part.set_instance_shader_parameter(&"dyed", Vector3(dye.r, dye.g, dye.b))
+		else:
+			Looks.dress(part.mesh, who.trim_suffix("_sat"))
 		match str(part.name):
 			"Face", "Lashes":
 				_faces.append(part)
@@ -133,7 +198,7 @@ func _carrying() -> bool:
 func _process(delta: float) -> void:
 	if not is_instance_valid(person):
 		return
-	if person.get("_holder") != _old:
+	if person.get("_holder") != _old or (wearing() and _compact != compact(_stranger)):
 		_fit()
 	if not wearing():
 		return
@@ -156,6 +221,9 @@ func _process(delta: float) -> void:
 			_skipped = 0.0
 	elif player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE:
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if _counter == null and who == "sister" and _old.has_node(^"AtTheCounter"):
+		_counter = _old.get_node(^"AtTheCounter")
+	bearing.counter = _counter
 	_choose(delta)
 	_drape(delta)
 	_things()

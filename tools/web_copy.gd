@@ -9,9 +9,12 @@ const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const SpotSounds := preload("res://scripts/audio/spot_sounds.gd")
 
 const LEFT_OUT: Array[String] = [".git", ".godot", ".github", ".vscode", "build", "docs", "tests", "tools", "archive", "festival", "chapters"]
-## Replace the full set of light volumes with just the scalar sky field below.
-## The browser uses the lighter figures (see _build_world() in main.gd).
-const NOT_FOR_BROWSERS: Array[String] = ["res://assets/light", "res://assets/cast", "res://scripts/cast", "res://shaders/cast", "res://scenes/cast_preview.tscn"]
+## Replace the full set of light volumes with just the two numbers a point that save_sky() writes below. Of the cast a
+## browser gets the compact figures only (scripts/cast/figure.gd), with a head's colours and the prints: not the full
+## ones, their .blend files, their pores, or the weaves that nobody sees on a telephone.
+const NOT_FOR_BROWSERS: Array[String] = ["res://assets/light", "res://assets/cast/source", "res://scenes/cast_preview.tscn", "res://scripts/cast/preview.gd"]
+const FULL_CAST: Array[String] = ["res://assets/cast/textures/*_normal.*", "res://assets/cast/textures/*_orm.*", "res://assets/cast/textures/comb.*",
+		"res://assets/cast/textures/khaddar.*", "res://assets/cast/textures/mulmul.*", "res://assets/cast/textures/lash.*"]
 ## Not pictures but numbers (depth, movement, chance): the smallest change would tear what they shape.
 const EXACT: Array[String] = ["*/depth*.png", "*/motion.png", "*_map.png", "*_drift.png", "*/noise.png"]
 ## The longest side a picture may have, and how closely it keeps to the original (0..1). The first line
@@ -21,8 +24,12 @@ const PICTURES: Array = [
 	["assets/cover/*", 2048, 0.86],
 	["assets/handkerchief/*", 900, 0.88],
 	["assets/textures/map/*", 2048, 0.84],
-	["assets/textures/people/*_normal.*", 512, 0.88],
-	["assets/textures/people/*", 512, 0.86],
+	["assets/cast/textures/*", 512, 0.86],
+	# Of the figures from before the cast only sizes and places are still used. Nobody sees their skin or cloth, but for the two
+	# pictures that world/detail/looks.gd borrows.
+	["assets/textures/people/dots.*", 512, 0.86],
+	["assets/textures/people/cotton_normal.*", 512, 0.88],
+	["assets/textures/people/*", 32, 0.80],
 	["assets/textures/materials/*_normal.*", 512, 0.88],
 	["assets/textures/materials/*", 1024, 0.84],
 	["assets/textures/detail/*_normal.*", 512, 0.90],
@@ -63,7 +70,7 @@ func _initialize() -> void:
 func _copy(from: String, to: String) -> void:
 	DirAccess.make_dir_recursive_absolute(to)
 	for file in DirAccess.get_files_at(from):
-		if from.path_join(file) in NOT_FOR_BROWSERS:
+		if _stays_here(from, file):
 			continue
 		var bytes := FileAccess.get_file_as_bytes(from.path_join(file))
 		if file.ends_with(".import"):
@@ -72,6 +79,11 @@ func _copy(from: String, to: String) -> void:
 	for folder in DirAccess.get_directories_at(from):
 		if not (from == "res://" and folder in LEFT_OUT) and not from.path_join(folder) in NOT_FOR_BROWSERS:
 			_copy(from.path_join(folder), to.path_join(folder))
+
+
+func _stays_here(from: String, file: String) -> bool:
+	var path := from.path_join(file)
+	return path in NOT_FOR_BROWSERS or (from == "res://assets/cast" and file.contains(".glb")) or FULL_CAST.any(func(kind: String) -> bool: return path.match(kind))
 
 
 func _write(path: String, bytes: PackedByteArray) -> void:

@@ -74,9 +74,9 @@ class Walk:
 			if phase!=WALK:
 				here = path.front() if phase==HOME else path.back()
 				return
-			actor = Crowd.gather(station,"OnTheSteps",[[style,Vector3.ZERO,.0,colour]],75.,false,true)
 			feet.fit(style,Crowd.height(style))
 			scale = Person.ADULT/float(Person.MODELLED.get(style,Person.ADULT))
+			actor = Crowd.walker(station,"OnTheSteps",style,colour,scale,feet)
 		if phase!=WALK:
 			return
 		var along := clampf((minute-first)*Train.SECONDS*speed,.0,total)
@@ -96,6 +96,9 @@ class Walk:
 		actor.position = here-Vector3.BACK*(moving*side*avoidance*.42)
 		var stride := along*PI/(feet.span*scale)
 		feet.pose(stride)
+		if actor.has_method("go"):
+			actor.call("go",moving,stride)
+			return
 		for part: MultiMeshInstance3D in actor.get_children():
 			part.set_instance_shader_parameter(&"plant_l",feet.left)
 			part.set_instance_shader_parameter(&"plant_r",feet.right)

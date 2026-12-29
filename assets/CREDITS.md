@@ -35,16 +35,17 @@ Rebuilding from that revision reproduced `reader`, `girl_up`, `mother` and
 `aunt` byte for byte. This verifies the edit and leaves the underlying
 source permissions open for the owner to review.
 
-The figures of Mother, Father, Grandfather, the little sister, the neighbour across the lane and the man with the
-newspaper that are now seen in the game (`assets/cast`) were made anew by Claude (Anthropic) from MakeHuman's CC0 bodies,
+All the people who are now seen in the game (`assets/cast`: 21 with a name, and the travellers put together from them) were made anew by Claude (Anthropic) from MakeHuman's CC0 bodies,
 face shapes and skeleton. No photograph, scan or likeness was used, the owner's photographs included. Every file that was
-read or made is listed with its SHA-256 in `docs/cast/PROVENANCE.md`. The older figures remain for everybody else.
+read or made is listed with its SHA-256 in `docs/cast/PROVENANCE.md`. The older figures still measure eye heights, colliders and steps, and are
+no longer drawn.
 
 ## The old city, the small things and the light
 
 The brick, lime and timber houses (`scripts/world/old_city`, `shaders/old_city`), thirteen props (`assets/meshes/props`,
 with a record for each in `manifest.json`) and the light in the lanes (`assets/light`) were written, modelled or reckoned
-for this game by Claude at the owner's request. No downloaded, scanned or generated meshes and no photographs are in them.
+for this game by Claude at the owner's request, and so were the square, the gatehouse and the lane in Amritsar
+(`scripts/world/old_city/katra.gd`). No downloaded, scanned or generated meshes and no photographs are in them.
 The light was computed from the game's own geometry by `tools/light`. The reading behind the houses is in
 `docs/map-dec28/REFERENCES.md`; nothing was copied from a picture.
 

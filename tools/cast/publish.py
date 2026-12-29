@@ -1,4 +1,7 @@
-"""Turns the painted pictures into the game's .webp files and drops the figures in place."""
+"""Turns the painted pictures into the game's .webp files and drops the figures in place.
+
+python3 publish.py PICTURES OUT [LIGHT]     LIGHT holds what lighten.py wrote; it goes to assets/cast/light.
+"""
 import shutil
 import sys
 from pathlib import Path
@@ -30,8 +33,15 @@ if not grain.exists():
     Image.fromarray((normal(h, 0.9) * 255).astype(np.uint8)).save(grain, quality=92)
 for f in sorted(figures.glob("*.glb")):
     shutil.copy(f, home / f.name)
-for f in sorted((figures / "source").glob("*.blend")):
-    shutil.copy(f, home / "source" / f.name)
+if len(sys.argv) > 3:
+    (home / "light").mkdir(exist_ok=True)
+    for f in sorted(Path(sys.argv[3]).glob("*.glb")):
+        shutil.copy(f, home / "light" / f.name)
+# The people of the family's quarter keep their .blend for work by hand. The others would add sixty megabytes to every
+# clone, and assemble.py makes them again.
+for f in sorted((home / "source").glob("*.blend")):
+    if (figures / "source" / f.name).exists():
+        shutil.copy(figures / "source" / f.name, f)
 print("published", len(list((home / "textures").glob("*.webp"))), "pictures", len(list(home.glob("*.glb"))), "figures")
 
 # Pictures are read with mipmaps, like the project's own; Godot leaves them out by default. Runs after the first import.
@@ -41,8 +51,18 @@ for f in sorted((home / "textures").glob("*.webp.import")):
     new = words.replace("mipmaps/generate=false", "mipmaps/generate=true").replace("detect_3d/compress_to=1", "detect_3d/compress_to=0")
     if f.name.startswith(("hair", "lash")):
         new = new.replace("mipmaps/preserve_alpha_test_coverage=false", "mipmaps/preserve_alpha_test_coverage=true")
+    if "_skin_normal" in f.name:
+        # Two channels in blocks: a quarter of the memory of a plain picture, and pores do not show it.
+        new = new.replace("compress/mode=0", "compress/mode=2").replace("compress/normal_map=0", "compress/normal_map=1")
     if "_orm" in f.name:
         new = new.replace("process/size_limit=0", "process/size_limit=512")
+    if new != words:
+        f.write_text(new)
+        changed += 1
+# The compact figures have no relief, and one surface less to load is worth more to a browser than a quicker shadow.
+for f in sorted((home / "light").glob("*.glb.import")):
+    words = f.read_text()
+    new = words.replace("meshes/ensure_tangents=true", "meshes/ensure_tangents=false").replace("meshes/create_shadow_meshes=true", "meshes/create_shadow_meshes=false")
     if new != words:
         f.write_text(new)
         changed += 1

@@ -19,6 +19,20 @@ a textile specialist or a native speaker yet. Everything below is `needs_review`
 | Little sister | two plaits with a red ribbon | none | Invented | UNVERIFIED |
 | All | leather slip-ons with a closed toe | `shoes_of_the_road` in `data/historical_claims.json` | See there | needs review |
 
+### The others, added on 29 December
+
+Everything in the table above holds for them as well, and is as open. Beyond it:
+
+| On whom | What was made | What it rests on | How far that reaches | Status |
+|---|---|---|---|---|
+| Shopkeeper, Baldev | plain or ribbed cotton kurta over a wrapped tehmat, pagri | as Father | as there | UNVERIFIED |
+| Lampman, runner | short hair without a pagri, kurta, narrow trousers | the figures in the game before | Whether a man who works in the street in August 1947 went bareheaded has not been checked | UNVERIFIED |
+| Carter | kurta, tehmat, a brick-red pagri | the figure in the game before | The red is a choice of colour and means nothing | UNVERIFIED |
+| Bashir, the dyer | indigo-grey kurta | invented | Nothing is claimed about what a dyer wore | FICTION |
+| Women on the road, at the board and in the lanes | salwar, kameez and dupatta with a narrow woven border, plain or in one of three small invented prints | as Mother | Age, work and town would all have shown in cloth and colour. Nothing here is meant to say more than that these are different people | UNVERIFIED |
+| Devki, sixty-three | undyed cotton | invented | White or undyed cotton on an older woman may be read as mourning. Ask whether that is wanted here | needs review |
+| Noor | kurta in a trailing-stem print, two plaits, blue ribbons | invented | as the little sister | UNVERIFIED |
+
 ### Decisions made because of the project's own rules
 - **Nobody's faith is to be read from what they wear** (`data/language_review.md`). The pagri is wound so that it gives no
   hint: level round the brow, then crossing, with the end tucked in. Nobody has a steel bangle, a sacred thread, a cap

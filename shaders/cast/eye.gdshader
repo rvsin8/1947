@@ -6,6 +6,7 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform float age : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://shaders/lane_light.gdshaderinc"
+#include "res://shaders/cast/eyelight.gdshaderinc"
 
 void fragment() {
 	vec2 q = UV - vec2(0.5);
@@ -21,9 +22,12 @@ void fragment() {
 	c = mix(c, c * vec3(0.93, 0.84, 0.70), age * smoothstep(0.44, 0.50, r));
 	float shade = smoothstep(0.05, 0.75, COLOR.g);
 	ALBEDO = c * mix(vec3(0.26, 0.17, 0.14), vec3(0.92), shade);
-	AO = mix(0.35, 1.0, shade);
+	AO = mix(0.50, 1.0, shade);
 	AO_LIGHT_AFFECT = 0.55;
 	ROUGHNESS = mix(0.09, 0.22, smoothstep(0.44, 0.60, r));
 	SPECULAR = 0.55 * mix(0.45, 1.0, shade);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	EMISSION = (ALBEDO * from_the_child(VERTEX, NORMAL) * 0.75 + vec3(0.92, 0.96, 1.0) * in_the_eye(VERTEX, NORMAL) * 1.5 * shade) * shade_now();
+#endif
 	LANE_LIGHT;
 }

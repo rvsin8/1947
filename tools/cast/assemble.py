@@ -20,6 +20,7 @@ import rig as R
 import skin as S
 from body import BASE, normals
 from fabric import REPEAT
+from people import FITS, kind as kind_of
 from head import Part, join
 import moves
 
@@ -33,10 +34,35 @@ CLOTH = {
     "grandfather": {"tunic": ("khaddar", (0.83, 0.79, 0.70)), "wrap": ("khaddar", (0.70, 0.655, 0.56)), "over": ("khaddar", (0.66, 0.55, 0.42)), "border": (0.36, 0.22, 0.17), "turban": ("mulmul", (0.83, 0.80, 0.72))},
     "sister": {"tunic": ("dots", (1, 1, 1)), "legs": ("khaddar", (0.63, 0.635, 0.62)), "ribbon": (0.60, 0.16, 0.13)},
     "neighbour": {"tunic": ("khaddar", (0.42, 0.46, 0.52)), "legs": ("khaddar", (0.72, 0.70, 0.64)), "over": ("mulmul", (0.62, 0.66, 0.44)), "border": (0.13, 0.30, 0.22)},
-    "reader": {"tunic": ("stripe", (1, 1, 1)), "legs": ("khaddar", (0.84, 0.82, 0.76)), "turban": ("mulmul", (0.84, 0.82, 0.76))},
+    "reader": {"tunic": ("stripe", (1, 1, 1)), "legs": ("khaddar", (0.84, 0.82, 0.76)), "turban": ("mulmul", (0.58, 0.60, 0.60))},
+    "keeper": {"tunic": ("khaddar", (0.88, 0.86, 0.80)), "wrap": ("khaddar", (0.76, 0.71, 0.62)), "turban": ("mulmul", (0.80, 0.60, 0.34))},
+    "baldev": {"tunic": ("rib", (0.60, 0.52, 0.40)), "wrap": ("khaddar", (0.42, 0.44, 0.46)), "turban": ("mulmul", (0.42, 0.24, 0.20))},
+    "carter": {"tunic": ("khaddar", (0.62, 0.56, 0.45)), "wrap": ("khaddar", (0.38, 0.33, 0.28)), "turban": ("mulmul", (0.66, 0.36, 0.26))},
+    "lampman": {"tunic": ("khaddar", (0.42, 0.40, 0.36)), "legs": ("khaddar", (0.62, 0.58, 0.50))},
+    "runner": {"tunic": ("rib", (0.94, 0.93, 0.90)), "legs": ("khaddar", (0.56, 0.52, 0.46))},
+    "dyer": {"tunic": ("khaddar", (0.36, 0.40, 0.46)), "legs": ("khaddar", (0.62, 0.62, 0.60)), "turban": ("mulmul", (0.74, 0.72, 0.66))},
+    "sakina": {"tunic": ("bud", (1, 1, 1)), "legs": ("khaddar", (0.70, 0.68, 0.62)), "over": ("mulmul", (0.80, 0.66, 0.46)), "border": (0.18, 0.22, 0.36)},
+    "shanti": {"tunic": ("vine", (1, 1, 1)), "legs": ("khaddar", (0.46, 0.28, 0.24)), "over": ("mulmul", (0.62, 0.34, 0.28)), "border": (0.70, 0.52, 0.26)},
+    "bimla": {"tunic": ("khaddar", (0.58, 0.50, 0.40)), "legs": ("khaddar", (0.72, 0.70, 0.64)), "over": ("mulmul", (0.42, 0.52, 0.46)), "border": (0.44, 0.17, 0.12)},
+    "naseem": {"tunic": ("rib", (0.46, 0.40, 0.50)), "legs": ("khaddar", (0.66, 0.63, 0.57)), "over": ("mulmul", (0.86, 0.84, 0.78)), "border": (0.36, 0.33, 0.30)},
+    "leela": {"tunic": ("khaddar", (0.70, 0.55, 0.30)), "legs": ("khaddar", (0.74, 0.72, 0.66)), "over": ("mulmul", (0.88, 0.86, 0.80)), "border": (0.58, 0.40, 0.16)},
+    "devki": {"tunic": ("khaddar", (0.80, 0.78, 0.72)), "legs": ("khaddar", (0.74, 0.72, 0.66)), "over": ("mulmul", (0.88, 0.87, 0.83)), "border": (0.62, 0.60, 0.56)},
+    "masi": {"tunic": ("khaddar", (0.52, 0.27, 0.22)), "legs": ("khaddar", (0.78, 0.75, 0.68)), "over": ("mulmul", (0.84, 0.66, 0.36)), "border": (0.50, 0.16, 0.10)},
+    "farida": {"tunic": ("vine", (0.52, 0.64, 0.62)), "legs": ("khaddar", (0.56, 0.60, 0.56)), "over": ("mulmul", (0.80, 0.83, 0.78)), "border": (0.14, 0.32, 0.34)},
+    "noor": {"tunic": ("vine", (0.98, 1.0, 0.98)), "legs": ("khaddar", (0.34, 0.44, 0.44)), "ribbon": (0.20, 0.34, 0.40)},
 }
 HAIR = {"mother": (0.105, 0.078, 0.062), "father": (0.110, 0.082, 0.066), "grandfather": (0.80, 0.775, 0.73), "sister": (0.120, 0.082, 0.060),
-        "neighbour": (0.36, 0.34, 0.33), "reader": (0.30, 0.28, 0.27)}
+        "neighbour": (0.36, 0.34, 0.33), "reader": (0.30, 0.28, 0.27),
+        "keeper": (0.150, 0.118, 0.100), "baldev": (0.50, 0.475, 0.450), "carter": (0.70, 0.675, 0.640), "lampman": (0.098, 0.074, 0.062), "runner": (0.100, 0.074, 0.060), "dyer": (0.44, 0.415, 0.395),
+        "sakina": (0.112, 0.080, 0.062), "shanti": (0.095, 0.070, 0.058), "bimla": (0.170, 0.138, 0.120), "naseem": (0.40, 0.375, 0.355), "leela": (0.092, 0.068, 0.056), "devki": (0.82, 0.80, 0.775), "masi": (0.130, 0.098, 0.080), "farida": (0.088, 0.064, 0.054), "noor": (0.118, 0.082, 0.062)}
+LEATHER = {"mother": (0.40, 0.21, 0.15), "sister": (0.42, 0.20, 0.16), "father": (0.33, 0.19, 0.12), "grandfather": (0.42, 0.27, 0.17), "reader": (0.20, 0.13, 0.10), "neighbour": (0.31, 0.17, 0.12),
+           "keeper": (0.42, 0.25, 0.15), "baldev": (0.28, 0.18, 0.13), "carter": (0.36, 0.25, 0.17), "lampman": (0.24, 0.16, 0.12), "runner": (0.30, 0.18, 0.12), "dyer": (0.27, 0.19, 0.16),
+           "sakina": (0.44, 0.24, 0.15), "shanti": (0.38, 0.18, 0.13), "bimla": (0.30, 0.20, 0.14), "naseem": (0.33, 0.22, 0.16), "leela": (0.45, 0.29, 0.18), "devki": (0.29, 0.21, 0.17), "masi": (0.41, 0.22, 0.15), "farida": (0.35, 0.22, 0.14), "noor": (0.36, 0.20, 0.13)}
+# A moustache: [hairs, length, how far it droops]. A beard: [hairs, longest, shortest].
+MOUSTACHE = {"father": (430, 0.80, 0.72), "reader": (400, 0.55, 0.85), "grandfather": (260, 1.55, 0.95), "keeper": (760, 1.40, 0.42), "baldev": (420, 0.95, 1.20), "dyer": (380, 0.50, 1.15), "carter": (460, 1.10, 1.35)}
+BEARD = {"grandfather": (1050, 0.098, 0.019), "baldev": (820, 0.030, 0.011)}
+# A pagri: [lengths, fullness, how steeply they cross].
+PAGRI = {"father": (6, 0.86, 1.0), "grandfather": (6, 1.0, 0.8), "reader": (4, 0.60, 0.7), "keeper": (7, 1.16, 1.25), "baldev": (5, 0.80, 1.45), "dyer": (4, 0.62, 1.2), "carter": (5, 0.92, 1.7)}
 
 UNITS = "expression/units/caucasian/"
 FACES = {
@@ -81,11 +107,13 @@ def smooth_weights(w, f, rounds, hold=None):
 class Person:
     def __init__(self, stance, wear):
         self.name = name = stance.removesuffix("_sat")
+        # Whose cut and habits: "father" for every man in a shirt over a tehmat, and so on.
+        self.kind = kind_of(name)
         self.stance, self.seated = stance, stance.endswith("_sat")
         self.b = B.Body(name, stance)
         self.rig = self.b.rig
         self.h = H.Head(self.b)
-        self.wear = dict(np.load(Path(wear) / (stance + ".npz")))
+        self.wear = dict(np.load(Path(wear) / (FITS.get(name, name) + stance.removeprefix(name) + ".npz")))
         self.bones = list(R.ORDER)
         self.at = {n: (self.b.heads[n], self.b.tails[n], R.PARENT[n]) for n in R.ORDER}
         self.parts = []
@@ -120,8 +148,30 @@ class Person:
 
     # ------------------------------------------------------------------ skin
 
+    def under_cloth(self, margin=0.016):
+        """Which vertices of the body lie well under the shirt, away from its openings."""
+        hidden = np.zeros(len(self.b.v), bool)
+        if "tunic_v" not in self.wear:
+            return hidden
+        v, f = self.wear["tunic_v"], self.wear["tunic_f"]
+        tree = BVHTree.FromPolygons([Vector(x) for x in v], [list(map(int, q)) for q in f])
+        rim = np.unique([i for a in edges_of([list(map(int, q)) for q in f]).items() if len(a[1]) == 1 for i in a[0]])
+        near_rim = cKDTree(v[rim])
+        n = normals(self.b.v, SKIN)
+        for i in np.unique(SKIN):
+            p = self.b.v[i]
+            hit = tree.ray_cast(Vector(p), Vector(n[i]), 0.12)
+            if hit[0] is None:
+                # Or the skin has already come through it here.
+                hit = tree.ray_cast(Vector(p), Vector(-n[i]), 0.045)
+            if hit[0] is not None and near_rim.query(p)[0] > margin + hit[3]:
+                hidden[i] = True
+        return hidden
+
     def skin(self):
         f = S.head_faces(self.rig.w, self.rig.index)
+        self.hidden = self.under_cloth()
+        f = f[~self.hidden[f].all(1)]
         c = S.corners(f)
         used = np.unique(f)
         new = -np.ones(len(self.b.v), int)
@@ -133,7 +183,7 @@ class Person:
         inside = np.zeros(len(self.b.v))
         i, w = mh.target(UNITS + "mouth-open")
         far = np.hypot(S.V0[:, 0], S.V0[:, 2] - S.MID[2] + 0.085)
-        deep = (np.abs(S.V0[:, 0]) < 0.026) & (np.abs(S.V0[:, 1] - S.MID[1] + 0.066) < 0.022) & (S.V0[:, 2] - S.MID[2] < 0.0085)
+        deep = (np.abs(S.V0[:, 0]) < 0.026) & (np.abs(S.V0[:, 1] - S.MID[1] + 0.066) < 0.022) & (np.abs(S.V0[:, 2] - S.MID[2] + 0.018) < 0.0265)  # and not the nape behind it
         inside[deep] = 1
         colour[:, 0] = 1 - 0.80 * inside[used]
         p.colour = colour
@@ -225,9 +275,20 @@ class Person:
             v = v.copy()
             if kind == "tunic":
                 v = self.ironed(v, f, part)
-                if self.name in ("father", "grandfather", "reader", "sister"):
+                if self.kind in ("father", "grandfather", "reader", "sister"):
                     v = self.collar(v, f, part)
-            if kind == "over" and self.name in ("mother", "neighbour"):
+                    # What the solver pushed up inside the neckline, or stood on end along it, is cut away.
+                    angles, ring = self.neckline
+                    axis = np.array([0.0, self.b.heads["neck"][2] + 0.010])
+                    c3 = v[f].mean(1)
+                    a3 = np.arctan2(c3[:, 0] - axis[0], c3[:, 2] - axis[1]) % (2 * np.pi)
+                    lay = lambda k: np.interp(a3, np.append(angles, 2 * np.pi), np.append(ring[:, k], ring[0, k]))
+                    far = np.hypot(lay(0) - axis[0], lay(2) - axis[1])
+                    own = np.hypot(c3[:, 0] - axis[0], c3[:, 2] - axis[1])
+                    k3 = self.b.scale
+                    stray = (np.abs(c3[:, 1] - lay(1)) < 0.05 * k3) & (((own < far - 0.0015 * k3) & (c3[:, 1] > lay(1) - 0.014 * k3)) | ((own < far + 0.022 * k3) & (c3[:, 1] > lay(1) + 0.0045 * k3)))
+                    f, uv = f[~stray], uv[~stray]
+            if kind == "over" and self.kind in ("mother", "neighbour"):
                 v = self.hang_end(v, self.wear["over_start"], uv)
             if kind == "over":
                 v, f, uv, part = self.finer(v, f, uv)
@@ -239,7 +300,7 @@ class Person:
                 got = smooth_weights(got, [list(map(int, q)) for q in f], 14)
             elif kind == "over":
                 # A chadar lies on the arms and goes with them; a dupatta hangs from head, shoulders and back.
-                got = self.body_weights(v, (arm < (0.45 if self.name == "grandfather" else 0.05)) & (hand < 0.1) & (legs < 0.3), k=16, power=1.6)
+                got = self.body_weights(v, (arm < (0.45 if self.kind == "grandfather" else 0.05)) & (hand < 0.1) & (legs < 0.3), k=16, power=1.6)
                 got = smooth_weights(got, [list(map(int, q)) for q in f], 24)
             else:
                 got = self.body_weights(v, (arm < 0.05) & (hand < 0.05))
@@ -253,7 +314,7 @@ class Person:
                 own[:, idx["thigh.L"]] = x * ease
                 own[:, idx["thigh.R"]] = (1 - x) * ease
                 own[:, idx["hips"]] = 1 - ease
-                if kind == "tunic" and self.name not in ("mother", "neighbour", "sister"):
+                if kind == "tunic" and self.kind not in ("mother", "neighbour", "sister"):
                     # A finger's breadth between shirt and tehmat, for the stride.
                     out = v - np.array([0, 0, self.b.heads["hips"][2]])
                     out[:, 1] = 0
@@ -263,7 +324,7 @@ class Person:
             keep = np.ones(len(f), bool)
             if kind in ("legs", "wrap") and not self.seated:
                 hem = np.percentile(self.wear["tunic_v"][self.wear["tunic_part"] == 0][:, 1], 3)
-                keep = v[f][:, :, 1].min(1) < hem + 0.16 * self.b.scale
+                keep = v[f][:, :, 1].min(1) < hem + (0.075 if self.kind == "sister" else 0.16) * self.b.scale
             f, uv = f[keep], uv[keep]
             used = np.unique(f)
             new = -np.ones(len(v), int)
@@ -287,9 +348,57 @@ class Person:
             p.colour[:, 3] = loose
             p, got, near = self.thin_out(p, got, {"legs": 0.42 if self.stance != "sister_sat" else 0.80, "wrap": 0.40, "over": 0.16, "tunic": 0.50}[kind])
             if kind == "tunic":
+                # Drawing in the collar and thinning out the cloth can lay it under the skin again.
+                import tailor as T
+                piece = T.Piece(np.asarray(p.v, float).copy(), np.array([(list(q) + [q[-1]])[:4] for q in p.f]), np.zeros((len(p.v), 2)))
+                # Against the trunk alone: a forearm held before the breast is no reason to push the shirt out to it.
+                trunk = SKIN[(arm + hand)[SKIN].max(1) < 0.30]
+                T.around(piece, self.b.v, faces=trunk, room=0.0075, rounds=8)
+                high = S.smooth(self.b.heads["chest"][1] - 0.02, self.b.heads["chest"][1] + 0.05, piece.v[:, 1])[:, None]
+                high = high * (np.linalg.norm(piece.v - np.asarray(p.v), axis=1, keepdims=True) < 0.040 * self.b.scale) * (part_ids[near] == 0)[:, None]
+                p.v = np.asarray(p.v) * (1 - high) + piece.v * high
+                if self.kind in ("father", "grandfather", "reader", "sister"):
+                    # No corner of the seam stands up beside the neck.
+                    angles, ring = self.neckline
+                    mid = np.array([0.0, self.b.heads["neck"][2] + 0.010])
+                    a = np.arctan2(p.v[:, 0] - mid[0], p.v[:, 2] - mid[1]) % (2 * np.pi)
+                    lay = [np.interp(a, np.append(angles, 2 * np.pi), np.append(ring[:, c], ring[0, c])) for c in range(3)]
+                    away = np.hypot(p.v[:, 0] - mid[0], p.v[:, 2] - mid[1]) - np.hypot(lay[0] - mid[0], lay[2] - mid[1])
+                    top = lay[1] + (0.0035 - 0.10 * np.maximum(away, 0)) * self.b.scale
+                    close = away < 0.042 * self.b.scale
+                    p.v[:, 1] = np.where(close, np.minimum(p.v[:, 1], np.maximum(top, lay[1] - 0.004)), p.v[:, 1])
                 p, got = self.finish_tunic(p, got, part_ids[near])
             p, got = self.hem(p, got)
             self.add(p, got)
+        if self.kind in ("mother", "neighbour") and not self.seated:
+            self.under_the_shawl(arm + hand)
+
+    def under_the_shawl(self, arms):
+        """Folded arms push a crease of the shirt through the dupatta that lies over it. It is laid back under."""
+        shirt = next(p for p in self.parts if getattr(p, "place", "") == "tunic")
+        over = next(p for p in self.parts if getattr(p, "place", "") == "over")
+        tri = lambda p: [t for q in p.f for t in ([q[0], q[1], q[2]], [q[0], q[2], q[-1]]) if len(set(t)) == 3]
+        cloth = BVHTree.FromPolygons([Vector(x) for x in over.v], [list(map(int, t)) for t in tri(over)])
+        trunk = SKIN[arms[SKIN].max(1) < 0.30]
+        skin = BVHTree.FromPolygons([Vector(x) for x in self.b.v], [list(map(int, q)) for q in trunk])
+        idx = self.rig.index
+        sleeve = sum(shirt.w[:, i] for n, i in idx.items() if n.startswith(("upperarm", "forearm", "twist", "hand")))
+        v = np.array(shirt.v, float)
+        low, high, z = self.b.heads["hips"][1] + 0.10, self.b.heads["neck"][1], self.b.heads["chest"][2]
+        for i in np.nonzero((v[:, 1] > low) & (v[:, 1] < high) & (sleeve < 0.55))[0]:
+            c = np.array([0.0, v[i, 1], z])
+            d = v[i] - c
+            far = np.linalg.norm(d)
+            if far < 0.02:
+                continue
+            d /= far
+            hit = cloth.ray_cast(Vector(c), Vector(d), 0.40)
+            if hit[0] is None or far < hit[3] - 0.004 or far - hit[3] > 0.09:
+                continue
+            body = skin.ray_cast(Vector(c + d * 0.40), Vector(-d), 0.40)
+            least = 0.40 - body[3] + 0.0025 if body[0] is not None else 0.0
+            v[i] = c + d * max(hit[3] - 0.004, min(least, far))
+        shirt.v = v
 
     def hang_end(self, v, laid, uv):
         """The end thrown over the shoulder hangs down the back as it was laid. The solver, which has it lie on another
@@ -579,10 +688,14 @@ class Person:
             n = out * 0.35 + np.array([0, 0.94, 0])
             away = out * 0.94 - np.array([0, 0.35, 0])
             loop = list(range(len(angles)))
-        men = self.name in ("father", "grandfather", "reader")
-        wide = 0.017 * self.b.scale
+        men = self.kind in ("father", "grandfather", "reader")
+        wide = (0.023 if men else 0.018) * self.b.scale
         rows = [smooth_line - away * 0.0015 + n * 0, *[np.array([on(q + away[i] * wide * t, 0.0024, i) for i, q in enumerate(smooth_line)]) for t in (0.02, 0.5, 1.0)],
                 np.array([on(q + away[i] * wide * 1.04, -0.0015, i) for i, q in enumerate(smooth_line)])]
+        for n_row in range(1, len(rows)):
+            # Where the seam of the shoulder lets the band down on one side and not on the other it would be torn.
+            for _ in range(5):
+                rows[n_row] = rows[n_row] * 0.5 + 0.25 * (np.roll(rows[n_row], 1, 0) + np.roll(rows[n_row], -1, 0))
         if men:
             rise = np.array([0, 0.013 * self.b.scale, 0])
             rows = [smooth_line + rise - away * 0.003, smooth_line + rise * 0.9 - away * 0.001] + rows[1:]
@@ -598,7 +711,7 @@ class Person:
         front = max(range(len(loop)), key=lambda i: smooth_line[i][2] - 6 * abs(smooth_line[i][0]))
         x0, y0 = 0.0, smooth_line[front][1]
         pieces = [band]
-        long = {"mother": 0.10, "neighbour": 0.12, "sister": 0.07}.get(self.name, 0.19) * self.b.scale
+        long = {"mother": 0.10, "neighbour": 0.12, "sister": 0.07}.get(self.kind, 0.19) * self.b.scale
         half = 0.0135 * self.b.scale
         strip = np.zeros((5, 15, 3))
         suv = np.zeros((5, 15, 2))
@@ -606,13 +719,19 @@ class Person:
 
         def hit(x, y, lift):
             a = tree.ray_cast(Vector((x, y, front_z)), Vector((0, 0, -1)))
-            return (np.array(a[0]) + np.array([0, 0.0, lift])) if a[0] is not None else np.array([x, y, front_z - 0.05])
+            return (np.array(a[0]) + np.array([0, 0.0, lift])) if a[0] is not None else None
 
         for i, x in enumerate((-1.04, -1, 0, 1, 1.04)):
             for j in range(15):
                 y = y0 + 0.002 - long * j / 14
-                strip[i, j] = hit(x0 + x * half, y, -0.0015 if abs(x) > 1.01 else 0.0024)
+                on_it = hit(x0 + x * half, y, -0.0015 if abs(x) > 1.01 else 0.0024)
+                strip[i, j] = np.nan if on_it is None else on_it
                 suv[i, j] = (x * half / rep, y / rep)
+            # Above the edge there is no cloth to lie on: the band begins where the shirt does.
+            for j in range(13, -1, -1):
+                if np.isnan(strip[i, j]).any():
+                    strip[i, j] = strip[i, j + 1]
+            strip[i] = np.where(np.isnan(strip[i]), np.nanmin(strip[i], axis=0), strip[i])
         c = np.ones((5, 15, 4))
         c[..., 0] = 0.95
         c[2, :, 0] = 0.62
@@ -634,9 +753,11 @@ class Person:
         p.colour = np.concatenate([p.colour, plain.colour])
         w = np.concatenate([w, extra_w])
         buttons = []
-        for k in range(3 if self.name != "sister" else 2):
+        for k in range(3 if self.kind != "sister" else 2):
             y = y0 - long * (0.12 + 0.34 * k)
             m = hit(0.0022, y, 0.0034)
+            if m is None:
+                continue
             r = 0.0047 * self.b.scale
             t = np.linspace(0, 2 * np.pi, 11)
             pts = np.stack([np.stack([m + np.array([np.cos(a) * r * q, np.sin(a) * r * q, dz]) for q, dz in ((1.0, -0.002), (1.0, 0.0008), (0.72, 0.0012), (0.55, 0.0004), (0.0, 0.0004))]) for a in t])
@@ -648,29 +769,52 @@ class Person:
 
     # ------------------------------------------------------------------ head
 
+    def under_the_veil(self, v):
+        """Hair that the solver let through a dupatta is laid flat again."""
+        over = [p for p in self.parts if getattr(p, "place", "") == "over"]
+        if not over:
+            return v
+        p = over[0]
+        faces = [t for q in p.f for t in ([q[0], q[1], q[2]], [q[0], q[2], q[-1]]) if len(set(t)) == 3]
+        tree = BVHTree.FromPolygons([Vector(x) for x in p.v], [list(map(int, t)) for t in faces])
+        c = self.b.heads["head"] + np.array([0.0, 0.085, 0.012]) * self.b.scale
+        v = np.array(v, float)
+        for i, x in enumerate(v):
+            d = x - c
+            far = np.linalg.norm(d)
+            hit = tree.ray_cast(Vector(c), Vector(d / far), 0.25)
+            if hit[0] is not None and far > hit[3] - 0.0065:
+                v[i] = c + d / far * max(hit[3] - 0.0065, far * 0.80)
+        return v
+
     def on_head(self, part, bone="head", kind="rest"):
         part.v = self.up(part.v)
+        if part.stuff in ("comb", "hair"):
+            part.v = self.under_the_veil(part.v)
         if part.normal is not None:
             part.normal = part.normal @ self.turned.T
         self.add(part, self.rigid(len(part.v), bone), kind)
 
     def hair(self):
-        h, n = self.h, self.name
+        h, n, like = self.h, self.name, self.kind
         for e in H.eyes(h):
             self.on_head(e, e.bone, "eye")
-        if n in ("mother", "sister", "neighbour"):
-            tone = {"mother": 1.0, "sister": 1.0, "neighbour": 1.0}[n]
-            for p in H.combed(h, tone, end_az=168 if n != "sister" else 138, end_el=(-6, -30) if n != "sister" else (-14, -34)):
+        if like in ("mother", "sister", "neighbour"):
+            for p in H.combed(h, 1.0, end_az=168 if like != "sister" else 138, end_el=(-6, -30) if like != "sister" else (-14, -34)):
                 self.on_head(p)
-        if n == "sister":
+        elif "turban" not in CLOTH[n]:
+            for p in H.cropped(h, 1.0, *{"lampman": (1.0, 0.026), "runner": (1.35, -0.030)}.get(n, (1.0, 0.026))):
+                self.on_head(p)
+        if like == "sister":
             self.plaits()
         if n == "grandfather":
             self.on_head(H.brows(h, 40, 0.95, 1.15, 0.40, 0.8), kind="brow")
-        if n in ("father", "reader"):
-            self.on_head(H.moustache(h, 520 if n == "father" else 380, 1.0, 0.80 if n == "father" else 0.60, 1.15))
-        if n == "grandfather":
-            self.on_head(H.moustache(h, 260, 1.0, 1.55, 0.95))
-            p = H.beard(h, 1050, 1.0, 0.098, 0.019)
+        if n in MOUSTACHE:
+            many, long, droop = MOUSTACHE[n]
+            self.on_head(H.moustache(h, many, 1.0, long, droop))
+        if n in BEARD:
+            many, long, short = BEARD[n]
+            p = H.beard(h, many, 1.0, long, short)
             self.on_head(p)
             # Its end lies on the breast and lags behind the head.
             free = S.smooth(-0.135, -0.24, (p.v[:, 1] - np.concatenate(self.b.eyes())[:, 1].mean()) / self.b.scale)
@@ -679,7 +823,8 @@ class Person:
             w[:, self.column("ribs")] = 0.55 * free
         if "turban" in CLOTH[n]:
             stuff, tint = CLOTH[n]["turban"]
-            p = H.pagri(h, wraps=6 if n != "reader" else 5, full={"father": 0.95, "grandfather": 1.0, "reader": 0.75}[n], seed=sum(map(ord, n)), tilt={"father": 1.0, "grandfather": 0.8, "reader": 1.1}[n])
+            wraps, full, tilt = PAGRI[n]
+            p = H.pagri(h, wraps=wraps, full=full, seed=sum(map(ord, n)), tilt=tilt)
             rep = REPEAT[stuff]
             p.uv = [tuple((a / rep, b / rep) for a, b in c) for c in p.uv]
             p.stuff, p.tint, p.place = stuff, tint, "turban"
@@ -687,7 +832,7 @@ class Person:
             self.on_head(p)
         if n == "reader":
             self.on_head(H.glasses(h))
-        if n in ("mother", "neighbour"):
+        if like in ("mother", "neighbour") and n != "devki":
             self.bangles()
 
     def bangles(self):
@@ -728,6 +873,21 @@ class Person:
                 way = np.array([0, 0.3, 1.0]) if zz > 0.06 else np.array([0, 1.0, 0.35])
                 hit = shirt.ray_cast(Vector(q + way * 0.12), Vector(-way))
                 pts.append(np.array(hit[0]) + way / np.linalg.norm(way) * 0.0095 if hit[0] is not None else q)
+            # Between those places a plait lies over the shoulder, not through it.
+            from scipy.interpolate import CubicSpline
+            pts = np.array(pts)
+            t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+            pts = CubicSpline(t / t[-1], pts)(np.linspace(0, 1, 22))
+            for _ in range(12):
+                for i in range(2, len(pts)):
+                    p, m, _, d = shirt.find_nearest(Vector(pts[i]))
+                    p, m = np.array(p), np.array(m)
+                    away = p - self.b.v[self.skin_tree.query(p)[1]]
+                    m = m if m @ away >= 0 else -m
+                    short = 0.0110 - (pts[i] - p) @ m
+                    if short > 0 and np.linalg.norm(pts[i] - p) < 0.06:
+                        pts[i] = pts[i] + m * short * 0.8
+                pts[2:-1] = pts[2:-1] * 0.6 + 0.2 * (pts[1:-2] + pts[3:])
             strands, line = H.plait(h, pts, 1.0, r=0.0088)
             n1, n2 = "plait1." + side, "plait2." + side
             self.bone(n1, line(0.10), line(0.55), "head")
@@ -1027,7 +1187,7 @@ def shoes(person):
                 p = heel + way * at + side * (mid + half * 1.05 * q)
                 p[1] = lift
                 sole[i, j] = p
-        leather = np.array({"mother": (0.40, 0.21, 0.15), "sister": (0.42, 0.20, 0.16), "father": (0.33, 0.19, 0.12), "grandfather": (0.42, 0.27, 0.17), "reader": (0.20, 0.13, 0.10), "neighbour": (0.31, 0.17, 0.12)}[person.name])
+        leather = np.array(LEATHER[person.name])
         # Faces over the opening are left out.
         ts = (np.array([a0 + (a1 - a0) * (0.5 - 0.5 * np.cos(np.pi * i / (rows - 1))) for i in range(rows)]) - a0) / (a1 - a0)
         uv = np.stack(np.meshgrid(np.arange(rows) * 0.05, np.arange(ring) * 0.05, indexing="ij"), 2)
@@ -1054,6 +1214,9 @@ def shoes(person):
     n = normals(p.v, np.array([(q + (q[-1],))[:4] for q in p.f]))
     p.n = n
     p.open = np.clip(0.55 + 6 * p.v[:, 1], 0.4, 1)
+    # Leather carries its own colour, as hands do. Without this its green was overwritten with how open it lies to the
+    # sky, and everybody who put shoes on for the road walked it in bright green ones.
+    p.tone = p.colour[:, :3].copy()
     return p
 
 

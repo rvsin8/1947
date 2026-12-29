@@ -151,7 +151,44 @@ LOOK = {
     "sister": {"tone": (0.655, 0.448, 0.315), "lip": (0.560, 0.300, 0.258), "red": 0.95, "eye_dark": 0.30, "age": 0.0, "pores": 0.22, "beard": 0.0, "spots": 2, "brow": 0.75},
     "neighbour": {"tone": (0.612, 0.420, 0.300), "lip": (0.470, 0.255, 0.222), "red": 0.85, "eye_dark": 0.85, "age": 0.80, "pores": 0.8, "beard": 0.0, "spots": 16, "brow": 0.6},
     "reader": {"tone": (0.632, 0.436, 0.312), "lip": (0.455, 0.262, 0.222), "red": 0.80, "eye_dark": 0.70, "age": 0.66, "pores": 0.9, "beard": 0.35, "spots": 9, "brow": 0.85},
+    "keeper": {"tone": (0.605, 0.412, 0.288), "lip": (0.470, 0.262, 0.216), "red": 1.0, "eye_dark": 0.70, "age": 0.50, "pores": 1.0, "beard": 0.55, "spots": 8, "brow": 0.9},
+    "lampman": {"tone": (0.520, 0.338, 0.226), "lip": (0.410, 0.232, 0.188), "red": 0.70, "eye_dark": 0.55, "age": 0.16, "pores": 0.8, "beard": 0.60, "spots": 4, "brow": 0.9},
+    "baldev": {"tone": (0.595, 0.398, 0.276), "lip": (0.440, 0.255, 0.212), "red": 0.90, "eye_dark": 0.80, "age": 0.72, "pores": 1.0, "beard": 0.30, "spots": 14, "brow": 0.8},
+    "runner": {"tone": (0.628, 0.426, 0.298), "lip": (0.500, 0.280, 0.232), "red": 0.85, "eye_dark": 0.42, "age": 0.05, "pores": 0.7, "beard": 0.14, "spots": 5, "brow": 1.0},
+    "dyer": {"tone": (0.548, 0.362, 0.252), "lip": (0.420, 0.245, 0.206), "red": 0.75, "eye_dark": 0.85, "age": 0.68, "pores": 0.95, "beard": 0.40, "spots": 12, "brow": 0.8},
+    "carter": {"tone": (0.482, 0.304, 0.204), "lip": (0.380, 0.220, 0.184), "red": 0.85, "eye_dark": 0.80, "age": 0.88, "pores": 1.0, "beard": 0.55, "spots": 20, "brow": 0.6},
+    "sakina": {"tone": (0.662, 0.458, 0.322), "lip": (0.520, 0.278, 0.236), "red": 0.75, "eye_dark": 0.62, "age": 0.18, "pores": 0.55, "beard": 0.0, "spots": 4, "brow": 0.85},
+    "shanti": {"tone": (0.575, 0.382, 0.262), "lip": (0.470, 0.252, 0.208), "red": 0.70, "eye_dark": 0.45, "age": 0.06, "pores": 0.5, "beard": 0.0, "spots": 3, "brow": 0.95},
+    "bimla": {"tone": (0.635, 0.438, 0.312), "lip": (0.480, 0.268, 0.230), "red": 0.90, "eye_dark": 0.85, "age": 0.46, "pores": 0.75, "beard": 0.0, "spots": 9, "brow": 0.8},
+    "naseem": {"tone": (0.590, 0.396, 0.278), "lip": (0.455, 0.256, 0.216), "red": 0.85, "eye_dark": 0.80, "age": 0.66, "pores": 0.8, "beard": 0.0, "spots": 14, "brow": 0.65},
+    "leela": {"tone": (0.535, 0.348, 0.236), "lip": (0.455, 0.240, 0.196), "red": 0.65, "eye_dark": 0.40, "age": 0.03, "pores": 0.45, "beard": 0.0, "spots": 4, "brow": 0.95},
+    "devki": {"tone": (0.570, 0.384, 0.274), "lip": (0.430, 0.256, 0.220), "red": 0.90, "eye_dark": 0.90, "age": 0.96, "pores": 0.85, "beard": 0.0, "spots": 24, "brow": 0.45},
+    "masi": {"tone": (0.612, 0.412, 0.288), "lip": (0.500, 0.272, 0.224), "red": 0.90, "eye_dark": 0.55, "age": 0.28, "pores": 0.55, "beard": 0.0, "spots": 9, "brow": 0.9},
+    "farida": {"tone": (0.655, 0.452, 0.322), "lip": (0.520, 0.278, 0.232), "red": 0.85, "eye_dark": 0.40, "age": 0.05, "pores": 0.45, "beard": 0.0, "spots": 7, "brow": 0.9},
+    "noor": {"tone": (0.645, 0.440, 0.308), "lip": (0.540, 0.292, 0.246), "red": 0.90, "eye_dark": 0.28, "age": 0.0, "pores": 0.25, "beard": 0.0, "spots": 6, "brow": 0.8},
 }
+
+# The hair that grows on a face, single hairs drawn on the skin: its colour, and how the brows lie.
+# Brows: [hairs, thickness, their length, how unruly, how dark, height in metres, how much the inner end is lifted, arch, reach outward].
+BROWS = {
+    "mother": (460, 0.76, 0.82, 0.0, 0.58, 0.0012, 0.0004, 1.0, 1.00), "father": (470, 1.18, 1.02, 0.05, 0.72, 0.0000, 0.0004, 0.7, 1.04),
+    "grandfather": (230, 1.15, 1.10, 0.30, 0.62, 0.0008, 0.0022, 0.8, 1.00), "sister": (420, 0.62, 0.66, 0.0, 0.42, 0.0020, 0.0008, 1.0, 0.94),
+    "neighbour": (240, 0.70, 0.84, 0.08, 0.50, 0.0018, 0.0014, 1.3, 0.96), "reader": (330, 0.92, 0.96, 0.12, 0.58, 0.0012, 0.0024, 0.9, 1.00),
+    "keeper": (460, 1.25, 1.05, 0.15, 0.68, 0.0012, 0.0012, 1.1, 1.04), "lampman": (420, 1.00, 0.95, 0.05, 0.74, 0.0002, 0.0008, 0.5, 1.02),
+    "baldev": (380, 1.25, 1.12, 0.22, 0.60, 0.0004, 0.0014, 0.6, 1.02), "runner": (480, 1.05, 0.92, 0.05, 0.74, 0.0004, 0.0004, 0.5, 1.02),
+    "dyer": (300, 0.95, 1.00, 0.15, 0.56, 0.0008, 0.0026, 0.7, 1.00), "carter": (270, 1.10, 1.10, 0.28, 0.56, 0.0000, 0.0012, 0.6, 1.00),
+    "sakina": (340, 0.80, 0.86, 0.0, 0.62, 0.0018, 0.0020, 0.9, 0.98), "shanti": (380, 0.72, 0.82, 0.0, 0.72, 0.0014, 0.0004, 1.3, 1.02),
+    "bimla": (330, 0.80, 0.90, 0.04, 0.60, 0.0014, 0.0020, 1.0, 0.98), "naseem": (260, 0.76, 0.90, 0.08, 0.50, 0.0016, 0.0024, 0.8, 0.96),
+    "leela": (420, 0.86, 0.86, 0.0, 0.74, 0.0008, 0.0002, 0.7, 1.04), "devki": (170, 0.66, 0.90, 0.20, 0.42, 0.0020, 0.0024, 1.0, 0.92),
+    "masi": (430, 0.80, 0.84, 0.0, 0.58, 0.0014, 0.0012, 1.0, 1.00), "farida": (420, 0.78, 0.84, 0.0, 0.62, 0.0010, 0.0010, 0.9, 1.00),
+    "noor": (340, 0.66, 0.74, 0.0, 0.56, 0.0018, 0.0012, 0.9, 0.96),
+}
+ON_FACE = {"mother": (0.052, 0.036, 0.030), "father": (0.055, 0.040, 0.034), "grandfather": (0.66, 0.63, 0.59), "sister": (0.075, 0.048, 0.036), "neighbour": (0.17, 0.145, 0.13), "reader": (0.16, 0.14, 0.13),
+           "keeper": (0.075, 0.056, 0.048), "lampman": (0.045, 0.032, 0.027), "baldev": (0.34, 0.31, 0.29), "runner": (0.050, 0.035, 0.029), "dyer": (0.27, 0.25, 0.23), "carter": (0.52, 0.49, 0.46),
+           "sakina": (0.060, 0.041, 0.033), "shanti": (0.044, 0.031, 0.026), "bimla": (0.085, 0.063, 0.053), "naseem": (0.21, 0.185, 0.165), "leela": (0.042, 0.030, 0.025), "devki": (0.60, 0.58, 0.55), "masi": (0.062, 0.043, 0.036), "farida": (0.046, 0.032, 0.027), "noor": (0.062, 0.041, 0.031)}
+
+# What a man lets grow. A name that is not here combs the hair back from the brow.
+GROWS = {"father": "moustache", "grandfather": "beard", "reader": "moustache", "keeper": "moustache", "lampman": "stubble", "baldev": "moustache beard", "runner": "stubble", "dyer": "moustache", "carter": "moustache stubble"}
 
 MASKS = {
     "lips": ["mouth/mouth-lowerlip-volume-incr", "mouth/mouth-upperlip-volume-incr"],
@@ -288,14 +325,28 @@ def paint(name, body, folder):
     h_ = H.Head(body, seed=sum(map(ord, name)))
     way_down = lambda q: (0.0, -1.0, -0.15)
     way_out = lambda q: (np.sign(q[0]) * (0.45 + 26 * abs(q[0])), -0.6 - 9 * abs(q[0]), 0)
-    hair = {"mother": (0.052, 0.036, 0.030), "father": (0.055, 0.040, 0.034), "grandfather": (0.66, 0.63, 0.59), "sister": (0.075, 0.048, 0.036), "neighbour": (0.17, 0.145, 0.13), "reader": (0.16, 0.14, 0.13)}[name]
-    sets = {"mother": lambda: H.brow_hairs(h_, 150, 0.80, 1.0, 0.0, 0.85) + H.baby_hairs(h_, 700, 0.8),
-            "sister": lambda: H.brow_hairs(h_, 105, 0.68, 0.85, 0.05, 0.62) + H.baby_hairs(h_, 800, 0.7),
-            "neighbour": lambda: H.brow_hairs(h_, 105, 0.85, 0.95, 0.15, 0.62) + H.baby_hairs(h_, 600, 0.55),
-            "father": lambda: H.brow_hairs(h_, 210, 1.25, 1.12, 0.10, 0.90) + H.region_hairs(h_, "sides", 420, way_down, 0.008, 0.75) + H.region_hairs(h_, "moustache", 520, way_out, 0.009, 0.8, 0.12),
-            "reader": lambda: H.brow_hairs(h_, 170, 1.10, 1.10, 0.25, 0.78) + H.region_hairs(h_, "sides", 380, way_down, 0.008, 0.65) + H.region_hairs(h_, "moustache", 460, way_out, 0.007, 0.7, 0.12),
-            "grandfather": lambda: H.brow_hairs(h_, 120, 1.25, 1.2, 0.5, 0.75) + H.region_hairs(h_, "sides", 420, way_down, 0.009, 0.7) + H.region_hairs(h_, "beard", 1500, way_down, 0.010, 0.7)}[name]()
+    hair = ON_FACE[name]
+    count, thick, long, wild, dark, high, lift, arch, reach = BROWS[name]
+    sets = H.brow_hairs(h_, count, thick, long, wild, dark, high, lift, arch, reach)
+    grows = GROWS.get(name, "")
+    if grows == "":
+        sets += H.baby_hairs(h_, 750, 0.55 if age > 0.5 else 0.75)
+    else:
+        sets += H.region_hairs(h_, "sides", 700, way_down, 0.0055, 0.34, 0.14)
+    if name in ("lampman", "runner"):
+        steps = np.array(H.CROP_AZ[:8]) / H.CROP_AZ[7]
+        sets += H.baby_hairs(h_, 700, 0.6, (steps, H.CROP_AZ[:8], H.CROP_EL[:8]))
+    if "moustache" in grows:
+        sets += H.region_hairs(h_, "moustache", 640, way_out, 0.008, 0.62, 0.12)
+    if "beard" in grows:
+        sets += H.region_hairs(h_, "beard", 1500, way_down, 0.010, 0.7)
     drawn = H.strokes(h_, sets, SIZE)
+    # Under the hairs of a brow the skin itself is darker, and that is what is left of it across a courtyard.
+    bx = (x - ex + 0.0225) / (0.0485 * reach)
+    line = H.brow_line(x - ex, high, lift, arch)
+    half = 0.0027 * thick * np.interp(bx, [0, 0.12, 0.55, 1.0], [0.75, 1.0, 0.85, 0.25])
+    bed = np.exp(-((y - line) / np.maximum(half, 1e-4)) ** 2) * smooth(-0.10, 0.14, bx) * smooth(1.04, 0.72, bx) * front
+    c = c * (1 - (0.42 * dark * bed)[..., None]) + np.array(hair) * (0.42 * dark * bed)[..., None]
     soft = ndimage.gaussian_filter(drawn, 1.6)
     c = c * (1 - 0.30 * soft[..., None])
     c = c * (1 - drawn[..., None]) + np.array(hair) * drawn[..., None]

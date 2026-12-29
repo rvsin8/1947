@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const ArrivalWindows := preload("res://scripts/world/detail/arrival_windows.gd")
 const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
 const Approach := preload("res://scripts/world/landmarks/rail_approach.gd")
 const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
@@ -108,6 +109,7 @@ func _words(words: String, at: Vector3, tall: float, color := CHALK, script := -
 
 func _rim() -> void:
 	var k := Craft.new(419)
+	var east_roof := 0.0
 	k.box("earth", Vector3(0,-1.44,0), Vector3(260,0.24,240))
 	var texture := func(p: Vector2) -> Array:
 		var rain := 0.85*exp(-pow(p.distance_to(Vector2(5.42,0.07))/1.35,2))
@@ -133,6 +135,8 @@ func _rim() -> void:
 		for j in 5:
 			var z := 10.0-j*10.0
 			var high := k.rng.randf_range(3.5,7.8)
+			if side == 1 and j == 1:
+				east_roof = high
 			if j != 0:
 				# The west corner ends short of the verge. It can be
 				# approached on foot before the city takes over.
@@ -153,6 +157,7 @@ func _rim() -> void:
 		if side>0:
 			trees = trees.filter(func(t: Transform3D) -> bool: return absf(t.origin.x-Footbridge.CROSS)>8.)
 		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
+	ArrivalWindows.finish(k,east_roof)
 	k.hang(self, "OtherStreets")
 
 

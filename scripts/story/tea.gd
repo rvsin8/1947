@@ -241,9 +241,12 @@ static func tumbler(parent: Node3D, i: int) -> Node3D:
 static func taps(s: Node, code: String, on_tap := Callable()) -> void:
 	var n: int = CODE.get(code, 2)
 	s.hud.say("", ["", "( One tap )", "( Two taps )", "( Three taps )"][n], 1.3)
+	# Only the last reply is made with both of her hands round a full cup.
+	var sound := "cup_full" if on_tap.is_valid() else ("cup_spoon" if n == 2 else "cup_nail")
 	for i in n:
 		if on_tap.is_valid():
 			on_tap.call()
-		s.sounds.play("cup", null, -3.0)
-		await s.wait(0.17 if n == 3 else 0.32)
+		s.sounds.play(sound, null, -3.0 if i == 0 else (-5.0 if i == 1 else -2.5))
+		# A quick pair and then the third. Keep the entire signal the same length.
+		await s.wait([0.14, 0.20, 0.17][i] if n == 3 else 0.32)
 	await s.wait(0.8)

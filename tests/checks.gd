@@ -242,6 +242,8 @@ func mixing() -> void:
 	while not sounds.is_ready() and Time.get_ticks_msec() < deadline:
 		await t.process_frame
 	t.check(sounds.is_ready(),"the soundbank is ready")
+	for signal_id in ["cup_nail", "cup_spoon", "cup_full"]:
+		t.same(sounds.group_for(signal_id, true), "signal", "keep the sisters’ reply clear of other household sounds")
 	for id in sounds.IDS:
 		if not t.check(sounds.streams.has(id),"the bank has "+id):
 			continue
@@ -1217,6 +1219,7 @@ func _counter_saves(first: Dictionary) -> void:
 	await _continue(kept_signal)
 	await robot.until(func() -> bool: return "even if it's dark" in main.hud.spoken, 10.0, "the sister hears the saved signal")
 	t.check(main.story.doings.tap == "three" and not main.story.choosing(), "never ask twice")
+	t.same(main.sounds.played.count("cup_nail"), 3, "the saved signal has three distinct contacts on the empty cup")
 	var previous := first.duplicate(true)
 	previous.erase("counter")
 	await _continue(previous)
@@ -3431,6 +3434,7 @@ func ledger() -> void:
 			t.check(absf(centre.distance_to(knuckle)-0.043)<0.004,"the fingers meet the rim on side %d" % i)
 	await plays.until_reading()
 	t.check("tea" in main.sounds.played and main.story.journey.entry=="name","the pour completes this choice")
+	t.same(main.sounds.played.count("cup_full"), 3, "her full cup answers the original knock, even when the second answer differed")
 	t.check(main.story._ending.open_pages.words.text.contains("Billo"),"the last pages agree")
 	await plays.last_pages()
 

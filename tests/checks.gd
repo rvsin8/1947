@@ -4288,6 +4288,20 @@ func footing() -> void:
 	for i in 130:
 		father._process(1.0/60.0)
 	t.check(father._holder.position.length()<0.003 and bag.position.distance_to(grip)<0.004,"both return to rest together")
+	var shade := Story.Morning.PlatformShade.new({"father": father, "mother": null, "sister": null, "grandfather": null})
+	t.root.add_child(shade)
+	father.stand(Vector3(-16, Story.Morning.Station.FLOOR, 48), 15)
+	father.be(true)
+	shade._process(0)
+	t.same(shade._next, 3, "one patch of shade and one print per shoe")
+	father.visible = false
+	shade._process(0)
+	t.same(shade._next, 0, "no trace of a hidden family member")
+	father.visible = true
+	father.position.y += 0.14
+	shade._process(0)
+	t.same(shade._next, 0, "no print on the platform from the carriage")
+	shade.free()
 	father.free()
 
 ## Grandfather has just boarded, but nobody else is in the train

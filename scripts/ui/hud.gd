@@ -152,7 +152,7 @@ func _note(font_size: int) -> PanelContainer:
 ## The thumbs lie on the lower corners of the screen, and a button in the upper right one.
 func _make_room() -> void:
 	var taken := TouchControls.taken() if Controls.touching() else Vector2.ZERO
-	captions.offset_left = taken.x
+	captions.offset_left = 0.0 if at_counter else taken.x
 	captions.offset_right = 0.0 if at_counter or _doll else -taken.y
 	captions.anchor_right = 0.59 if at_counter else (0.63 if _doll else 1.0)
 	captions.room = 0.98 if Controls.touching() else 0.86
@@ -160,10 +160,11 @@ func _make_room() -> void:
 	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
 
 
-## In the last shot the hands occupy the lower right. Reserve that space
-## for both the line and the sound caption, even if a gamepad takes over.
+## The last close-up leaves a patch of wall above the keepsakes, to the
+## left of the sister. The thumb controls are hidden during this shot.
 func beside_cup(on: bool) -> void:
 	at_counter = on
+	captions.gap = 0.51 if on else CaptionDisplay.DEFAULT_GAP
 	_make_room()
 
 

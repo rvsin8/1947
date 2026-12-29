@@ -3346,6 +3346,7 @@ func book() -> void:
 ## touches paper. The runner's list cannot acquire that answer.
 func ledger() -> void:
 	var kept := arrival("four")
+	kept.doings.carried = ["doll", "pot", "seeds"]
 	kept.journey.merge({"step":"book", "elapsed":149.0, "board":"first", "copied":"full",
 			"claim":"aunt", "opened_at":75.0, "answer":"two","address":false},true)
 	await _continue(kept)
@@ -3378,6 +3379,13 @@ func ledger() -> void:
 	if not await plays.offer("pour"):
 		return
 	var east: Node = main.story.crossing.east
+	var unpacked := east.get_node_or_null(^"Unpacked")
+	if t.check(unpacked != null, "Continue unpacks the bundle before the first pour"):
+		t.check(unpacked.get_child_count() == 3 and unpacked.has_node(^"doll/PlaceAtTheShop")
+				and unpacked.has_node(^"pot") and unpacked.has_node(^"seeds/OneSeed"), "only what she carried is at Masi's")
+		var doll: Node3D = unpacked.get_node(^"doll")
+		t.check(doll.position.distance_to(Story.Crossing.East.COUNTER + Vector3.UP * 0.72) < 0.90,
+				"the doll is on the counter, close to her sister")
 	t.check(east.written.visible and not east.ledger.visible and main.story.reply==null, "the table remembers the open ledger")
 	t.check(east.written.find_children("*","Label3D",true,false).any(func(l: Label3D)->bool: return l.text=="Billo"),"the chosen name is in the room")
 	t.check(main.story.journey.entry=="name" and not main.story.person("grandfather").visible,"a missing person is still missing")
@@ -3444,6 +3452,7 @@ func service() -> void:
 		await t.process_frame
 	Settings.steady_view = steady
 	var kept := arrival("five")
+	kept.doings.carried = ["key", "blanket", "papers"]
 	kept.journey.merge({"step":"tap","elapsed":159.0,"copied":"first","claim":"quiet"},true)
 	await _continue(kept)
 	if not await plays.offer("secret") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("secret"):
@@ -3456,6 +3465,10 @@ func service() -> void:
 	if not await plays.offer("book",101.0):
 		return
 	t.check(main.story.journey.answer=="one" and main.story.doings.tap=="three","the two rhythms remain distinct")
+	var bundle: Node = main.story.crossing.east.get_node_or_null(^"Unpacked")
+	if t.check(bundle != null, "her things are in the room when she answers her sister"):
+		t.check(bundle.get_child_count() == 3 and bundle.has_node(^"key") and bundle.has_node(^"blanket")
+				and bundle.has_node(^"papers") and not bundle.has_node(^"doll"), "the missing doll stays in Lahore")
 
 
 ## A loose thread can be put down without being unpicked. The four

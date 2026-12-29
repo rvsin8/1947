@@ -26,6 +26,7 @@ python3 tools/qa_release.py --collect --campaign ../campaign --out ../decisions
 godot --headless --fixed-fps 60 --script res://tools/coin_return.gd
 godot --headless --fixed-fps 60 --script res://tools/sunday_reports.gd
 python3 tools/reading_list.py --strict
+godot --headless --verbose --fixed-fps 60 --script res://tools/lighting_soak.gd
 godot --headless --script res://tools/web_copy.gd -- ../web-copy
 godot --headless --path ../web-copy --import
 godot --headless --path ../web-copy --export-pack Web "$PWD/../index.pck" > ../export.log 2>&1
@@ -54,3 +55,7 @@ For matched views use `MATCHED_PICTURE=2 MATCHED_BENCH=12` with `tools/matched_f
 The compact sky field contains 302,400 measurements from the original volume. It uses one scalar per cell to tint sheltered materials. The directional lighting in the native high-detail renderer has more information. The extra web bytes pay for a visible change in lighting. Shadow, face and floor images need inspection alongside the numerical checks.
 
 The test harness records observed branches and state combinations. It cannot enumerate every possible continuous input sequence, certify the aesthetic quality of the story or predict festival selection. Character motion tests establish timing and target acquisition. A frame-locked film shows simulation time. Frame times come from the separate performance runs.
+
+## Audio retirement during the lighting check
+
+The original stand-alone light comparison can exit before the audio mixer has retired its stream. This can produce an intermittent shutdown warning for an AudioStreamGenerator and its playback. For release checks run the lighting soak above. It executes the same comparisons four times without restarting the engine, lets the mixer and deferred deletions run after each teardown, and checks for orphan node and resource growth. Inspect its final verbose log for leaked objects as well as failed assertions.

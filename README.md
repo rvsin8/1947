@@ -59,6 +59,14 @@ python3 tools/check_landmarks.py
 
 Omit `--` and the group names on the first line for the full suite. It plays through multiple routes and can take hours on a shared machine. The groups are listed in [tests/checks.gd](tests/checks.gd). The tests use separate save files. The landmark checks start fresh processes. The reading check compares dialogue occurrences to the three written forms. It cannot judge idiom or delivery.
 
+The family tests check where hands meet the bundles, blanket and newspaper, then play the sisters’ evening scene at home and behind the neighbour’s door. The second test covers an interrupted hold, a completed one and letting the moment pass. Run these against the full checkout, which includes both sets of figures.
+
+```sh
+godot --headless --fixed-fps 60 --script res://tests/cast/grips.gd
+godot --headless --fixed-fps 60 --script res://tests/character/handclasp.gd
+godot --headless --fixed-fps 60 --rendering-method gl_compatibility --script res://tests/character/handclasp.gd
+```
+
 Install the Godot 4.8 stable export templates for desktop builds. The editor’s export presets write into `build/`.
 
 ```sh

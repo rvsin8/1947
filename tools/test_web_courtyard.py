@@ -65,10 +65,12 @@ def main():
         page.locator("#turn").wait_for(state="hidden")
         # These coordinates are the displayed controls at the fixed landscape viewport.
         page.touchscreen.tap(557, 144)  # Begin
-        page.wait_for_timeout(3000)
+        # Wait for the lane in the opening. Earlier taps can hit the cover.
+        page.wait_for_function("window.testWorldFrames >= 2")
         capture("intro")
         page.touchscreen.tap(815, 378)  # Skip
-        page.wait_for_function("window.testWorldFrames >= 4")
+        after_skip = page.evaluate("window.testWorldFrames")
+        page.wait_for_function("n => window.testWorldFrames >= n + 6", arg=after_skip)
         capture("courtyard")
         drag(160, 292, 0, -50)
         drag(555, 186, 65, 0)

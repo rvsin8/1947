@@ -170,6 +170,18 @@ if (navigator.maxTouchPoints > 0 || /iPhone|iPod|Android/i.test(navigator.userAg
 // Keep at most one 3D frame outstanding. A slow WebGL driver can otherwise
 // accumulate whole frames while compiling the courtyard's materials.
 window.courtyardFrames = (() => {
+	// Canvas resize notifications and CSS orientation updates need not arrive
+	// in the same frame. Remember even a brief turn until the engine sees it.
+	const turn = document.getElementById('turn');
+	let covered = false;
+	let pendingTurn = false;
+	function measureTurn() {
+		covered = turn.offsetHeight > 0;
+		pendingTurn ||= covered;
+	}
+	window.addEventListener('resize', measureTurn);
+	new ResizeObserver(measureTurn).observe(turn);
+	measureTurn();
 	let gl = null;
 	let fence = null;
 	function clear() {
@@ -177,6 +189,11 @@ window.courtyardFrames = (() => {
 		fence = null;
 	}
 	return {
+		phoneCover() {
+			const result = covered || pendingTurn;
+			pendingTurn = false;
+			return result;
+		},
 		submitted() {
 			gl ||= document.getElementById('canvas').getContext('webgl2');
 			if (!gl || gl.isContextLost() || fence) return;

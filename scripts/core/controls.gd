@@ -102,7 +102,11 @@ static func touching() -> bool:
 
 
 ## Takes the mouse for looking about, or gives it back. A finger has none.
-static func hold_mouse(on: bool) -> void:
+static func hold_mouse(on: bool, mouse_press := false) -> void:
+	# A fade, resumed timer or answer callback can finish after the browser
+	# has cleared user activation. The next mouse press can request capture.
+	if on and in_browser and not mouse_press:
+		return
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and not touching() and not hand_held() else Input.MOUSE_MODE_VISIBLE
 

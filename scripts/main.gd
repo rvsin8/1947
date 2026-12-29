@@ -45,6 +45,7 @@ var _hint_before := ""
 var _corner_seen := 0.0
 var _closing := false
 var _intro_held_for_rotation := false
+var _turn_seen := false
 var world_ready := false
 var _web_frames: JavaScriptObject
 
@@ -65,7 +66,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(func() -> void:
 		if Controls.in_browser:
 			Settings.apply_render_scale(get_window())
-			_check_phone_cover()
+			_check_phone_cover.call_deferred()
 		Lettering.fit_to(get_window())
 		_watch_corner())
 	if (Controls.in_browser and JavaScriptBridge.eval("location.hash === '#landmark-test'")) or "--landmark-test" in OS.get_cmdline_user_args():
@@ -127,8 +128,10 @@ func _show_cover() -> void:
 ## The HTML portrait cover hides the whole game. Read its actual visibility so
 ## the phone rule lives in one place even when Safari changes its toolbars.
 func _check_phone_cover() -> void:
-	var covered = JavaScriptBridge.eval("(() => { const el = document.getElementById('turn'); return !!el && getComputedStyle(el).display !== 'none'; })()")
-	_set_phone_cover(covered == true)
+	if _web_frames == null:
+		return
+	_turn_seen = _web_frames.phoneCover()
+	_set_phone_cover(_turn_seen)
 
 
 func _set_phone_cover(covered: bool) -> void:
@@ -355,6 +358,11 @@ func _frame_submitted() -> void:
 
 func _process(delta: float) -> void:
 	if _web_frames != null:
+		# Observe the DOM cover independently of GPU fences and window signals.
+		var covered: bool = _web_frames.phoneCover()
+		if covered != _turn_seen:
+			_turn_seen = covered
+			_set_phone_cover(covered)
 		RenderingServer.render_loop_enabled = _web_frames.ready()
 	if Controls.in_browser:
 		_corner_seen += delta
@@ -449,7 +457,7 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	Controls.notice(event)
 	if Controls.in_browser and event is InputEventMouseButton and event.pressed and not Controls.touching() and _wants_mouse():
-		Controls.hold_mouse(true)
+		Controls.hold_mouse(true, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

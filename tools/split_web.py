@@ -13,6 +13,16 @@ def split(origin, out):
     for path in origin.iterdir():
         if path.is_file() and path.name not in ("index.pck.gz", "index.html"):
             shutil.copyfile(path, out / path.name)
+    # In the pinned 4.8 template a failed reader rejects a detached promise.
+    # Return that promise to ReadableStream so the engine retries and the
+    # page can offer Reload. Do not silently edit an unfamiliar runtime.
+    loader = out / "index.js"
+    original = loader.read_text()
+    needle = "onloadprogress(reader, controller).then(function () {"
+    if original.count(needle) != 1:
+        raise ValueError("Review the progress reader in this Godot runtime")
+    if "return " + needle not in original:
+        loader.write_text(original.replace(needle, "return " + needle))
     chunks = []
     with (origin / "index.pck.gz").open("rb") as pack:
         while data := pack.read(8 * 1024 * 1024):

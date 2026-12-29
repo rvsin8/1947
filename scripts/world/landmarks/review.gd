@@ -258,7 +258,7 @@ func touch_cloth() -> bool:
 func _input(event: InputEvent) -> void:
 	Controls.notice(event)
 	if not menu.visible and event is InputEventMouseButton and event.pressed:
-		Controls.hold_mouse(true)
+		Controls.hold_mouse(true, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

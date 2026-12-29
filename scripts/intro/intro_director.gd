@@ -84,6 +84,9 @@ var map: Control
 var captions: CaptionDisplay
 var audio: ProceduralAudio
 
+# The map lasts longer than the music. Let the paper fall quiet before Kiran speaks.
+const FOUR_KNOTS: AudioStream = preload("res://assets/music/four_knots.ogg")
+var _score: AudioStreamPlayer
 var _map_layer: CanvasLayer
 var _post_layer: CanvasLayer
 var _ui_layer: CanvasLayer
@@ -116,6 +119,13 @@ func start() -> void:
 	prepare()
 	_skip_hint.text = Controls.words("Space / Enter / Esc: skip")
 	_started = true
+	if autoplay and DisplayServer.get_name() != "headless":
+		_score = AudioStreamPlayer.new()
+		_score.stream = FOUR_KNOTS
+		_score.volume_db = 3.0
+		add_child(_score)
+		_score.finished.connect(_score.queue_free)
+		_score.play()
 	set_process(autoplay)
 
 
@@ -229,6 +239,10 @@ func skip() -> void:
 
 func _finish() -> void:
 	is_finished = true
+	if is_instance_valid(_score) and _score.playing:
+		var fade := _score.create_tween()
+		fade.tween_property(_score, "volume_linear", 0.0, 0.32)
+		fade.tween_callback(_score.queue_free)
 	set_process(false)
 	_black.color.a = 0.0
 	_skip_hint.visible = false

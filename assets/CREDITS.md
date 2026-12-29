@@ -81,6 +81,12 @@ Engine noise, footsteps, household sounds, bells, ambience and nonlexical
 vocal sound are synthesized by the project. Words are conveyed through
 captions. There are no licensed songs, archival recordings or impersonations.
 
+“Four Knots” (`music/four_knots.ogg`) is an original 22-second instrumental cue
+generated with OpenAI Sound for this project on 26 December 2026. No reference audio,
+sample pack or voice was supplied. Encoded to Vorbis from the original WAV. Retain the
+generation record and check the account’s applicable terms before external distribution.
+No public-domain or exclusive-rights claim is made.
+
 ## Engine
 
 Made with [Godot Engine](https://godotengine.org/license/), version 4.8.

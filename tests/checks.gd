@@ -869,6 +869,21 @@ func world() -> void:
 	await robot.tap(KEY_C)
 	await robot.rest(1.2)
 	t.near(child.eyes().y - child.global_position.y, 1.40, 0.01, "eyes standing again")
+	var view := Vector2(child.yaw, child.pitch)
+	await robot.tap(KEY_I)
+	await robot.tap(KEY_J)
+	var lift := child.pitch - view.y
+	t.check(lift > 0.0 and lift < 0.08 and angle_difference(view.x, child.yaw) > 0.0, "a small correction up and left with I and J")
+	await robot.tap(KEY_K)
+	await robot.tap(KEY_L)
+	await robot.rest(0.15)
+	t.near(child.pitch, view.y, 0.001, "K cancels the same tap up")
+	t.near(angle_difference(view.x, child.yaw), 0.0, 0.001, "L cancels the same tap left with no drift")
+	robot.press(KEY_L)
+	await robot.rest(0.65)
+	robot.release(KEY_L)
+	t.check(angle_difference(view.x, child.yaw) < -0.80, "a sustained turn is faster")
+	child.yaw = view.x
 	t.near(await _speed([KEY_W]), 2.4, 0.06, "walking")
 	t.near(await _speed([KEY_W, KEY_SHIFT]), 3.6, 0.08, "hurrying")
 	t.near(await _speed([KEY_W, KEY_D], -7.7), 2.4, 0.06, "walking aslant")
@@ -1222,6 +1237,25 @@ func menus() -> void:
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story after the intro is skipped")
 	t.same(main.story.beat, "radio", "the first part")
 	t.check(main.player.can_move and main.hud.visible, "the child can walk")
+	# Browser help shares a line with listening and other story hints.
+	var web := Controls.in_browser
+	var pad_name := Controls.pad
+	Controls.in_browser = true
+	Controls.pad = ""
+	main.hud.hint(Text.HINTS["listen"], 1.0)
+	main._process(0.65)
+	t.same(main.hud.hint_text, Text.HINTS["listen"], "mouse advice never displaces a gameplay hint")
+	main.hud._process(1.1)
+	main._process(0.1)
+	t.same(main.hud.hint_text, Text.HINTS["click"], "point out how to turn when the hint line is free")
+	main.hud._process(7.0)
+	main._process(0.1)
+	t.same(main.hud.hint_text, "", "the click hint expires for a keyboard-only player")
+	main.hud.hint(Text.HINTS["listen"], 1.0)
+	main._process(0.1)
+	t.same(main.hud.hint_text, Text.HINTS["listen"], "a later gameplay hint also has priority")
+	Controls.in_browser = web
+	Controls.pad = pad_name
 	# Pause.
 	await robot.rest(1.0)
 	await robot.tap(KEY_ESCAPE)
@@ -1279,6 +1313,13 @@ func menus() -> void:
 
 ## A gamepad does what the keys do, and what is written names its buttons.
 func pad() -> void:
+	t.same(Controls._look_curve(Vector2(0.1, -0.12)), Vector2.ZERO, "stay still with a resting stick")
+	t.near(Controls._look_curve(Vector2(0.181, 0.0)).x, 0.0, 0.001, "begin a fine turn gently")
+	t.near(Controls._look_curve(Vector2(0.5, 0.0)).x, 0.24, 0.03, "half travel leaves room to aim")
+	t.same(Controls._look_curve(Vector2.UP), Vector2.UP, "a full turn")
+	var corner := Controls._look_curve(Vector2(-1.0, 1.0))
+	t.near(corner.length(), 1.0, 0.001, "diagonal input stays at the full turn rate")
+	t.near(corner.dot(Vector2(-1.0, 1.0).normalized()), corner.length(), 0.001, "keep the stick angle")
 	await start_game()
 	await robot.rest(2.0)
 	await robot.button(JOY_BUTTON_DPAD_DOWN)

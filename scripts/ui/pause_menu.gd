@@ -12,7 +12,7 @@ signal left
 signal settings_changed
 
 const HANDS := [
-	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
+	["W A S D", "walk"], ["Shift", "hurry"], ["Mouse or I J K L", "look"], ["Ctrl, or C", "go down low"], ["E", "talk, do"],
 	["hold E", "listen"], ["Tab", "handkerchief"], ["R", "tie or untie a knot"], ["F8", "ink outline"],
 ]
 ## Without keys: the last two are done otherwise.

@@ -1140,6 +1140,6 @@ const HINTS := {
 	"hour": "Nobody waits for you today. Listen for the station clock, look at it, or ask people.",
 	"tie_in": "Tab: tie what you must not forget into the handkerchief",
 	"sit": "E: sit down and wait. The time goes by faster than you think.",
-	"click": "Click into the picture to look about",
+	"click": "Look around with I J K L or click to use the mouse",
 	"lighter": "The picture is simpler now, so that it moves more smoothly. (Esc, Settings: Picture)",
 }

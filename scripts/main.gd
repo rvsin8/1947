@@ -41,7 +41,7 @@ var touch: TouchControls
 var _cover_layer: CanvasLayer
 var _mouse_held := false
 var _mouse_missing := 0.0
-var _hint_before := ""
+var _mouse_tip_shown := false
 var _corner_seen := 0.0
 var _closing := false
 var _intro_held_for_rotation := false
@@ -371,6 +371,7 @@ func _process(delta: float) -> void:
 	if not Controls.in_browser or Controls.pad != "" or Controls.hand_held() or not _wants_mouse():
 		_mouse_held = false
 		_mouse_missing = 0.0
+		_mouse_tip_shown = false
 		return
 	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _mouse_held and not held:
@@ -379,13 +380,14 @@ func _process(delta: float) -> void:
 		return
 	_mouse_held = held
 	_mouse_missing = 0.0 if held else _mouse_missing + delta
-	if _mouse_missing > 0.6:
-		if hud.hint_text != Text.HINTS["click"]:
-			_hint_before = hud.hint_text
-		hud.hint(Text.HINTS["click"], 0.8)
-	elif held and _hint_before != "":
-		hud.hint(_hint_before)
-		_hint_before = ""
+	if held:
+		if _mouse_tip_shown and hud.hint_text == Text.HINTS["click"]:
+			hud.drop_hint()
+		_mouse_tip_shown = false
+	elif _mouse_missing > 0.6 and not _mouse_tip_shown and hud.hint_text.is_empty():
+		# Keep the line free for the family. A keyboard player never has to click.
+		_mouse_tip_shown = true
+		hud.hint(Text.HINTS["click"], 4.0)
 
 
 func _pause() -> void:

@@ -665,10 +665,15 @@ func _set_out(role: String, what: String) -> void:
 			_little_one(w.speed, to, what)
 		"father sets_out", "mother sets_out":
 			_takes(role)
-			w.go([Ways.at("platform_middle") + (Vector3.ZERO if role == "father" else Vector3(1.1, 0, -0.5))], WALK, 0.0)
+			# Separate the three silhouettes against the empty tracks. The youngest
+			# turns back to her mother while the parents look for the train.
+			var middle := Ways.at("platform_middle")
+			var rest := Vector3(-0.44, 0, 0.14) if role == "father" else Vector3(0.69, 0, -0.22)
+			w.go([middle + rest], WALK, 0.0 if role == "father" else -44.0)
 			if role == "mother":
 				w.behind = 1.6
-				_little_one(WALK, Ways.at("platform_middle") + Vector3(1.8, 0, -0.1), what)
+				_little_one(WALK, middle + Vector3(1.47, 0, -0.69), what)
+				(walkers["sister"] as Walker).facing = -63.0
 		"sister goes", "sister sets_out":
 			pass
 		"grandfather rises":

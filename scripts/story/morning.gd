@@ -45,7 +45,7 @@ const BELL := 260.0
 const WATCH_LOSES := 12.0
 ## The dyer's vat that one can look into, and the benches on which one can wait.
 const VAT := Vector3(3.6, 0.45, -24.05)
-const BENCHES: Array = [[Vector3(-19.6, 0.78, 47.10), 180.0], [Vector3(-15.0, 0.78, 47.10), 180.0], [Vector3(6.4, 0.78, 47.10), 180.0], [Vector3(16.8, 0.78, 47.75), 180.0]]
+const BENCHES: Array = [[Vector3(-19.6, 0.78, 47.10), 180.0], [Vector3(-15.0, 0.78, 47.10), -136.0], [Vector3(6.4, 0.78, 47.10), 180.0], [Vector3(16.8, 0.78, 47.75), 180.0]]
 const OWN_BED := [Vector3(-1.72, 0.0, 0.80), -90.0]
 const BEFORE_BED := Vector3(-1.02, 0.0, 0.84)
 ## Father walks back along the line and comes up the ramp at about this minute.
@@ -892,7 +892,9 @@ func _look_at_engine() -> void:
 func _notice_train() -> void:
 	if not "two_times" in _said_once and not home.knows() and story.knots.knows("train_late", W) and story.knots.knows("train_lamp", W) and not story.speaking:
 		_note_time("two_times")
-	if train.standing and not "train_in" in _said_once and story.player.global_position.z > 44.0 and _is_seen(Vector3(-13.2, 1.5, 53.0)):
+	# Don't start reading “standing there” in the last seconds before the whistle.
+	if train.standing and not "train_in" in _said_once and clock.minute < LEAVES - 0.75 \
+			and story.player.global_position.z > 44.0 and _is_seen(Vector3(-13.2, 1.5, 53.0)):
 		_said_once.append("train_in")
 		story.think(Words.THOUGHTS["train_in"])
 	if home.child_aboard():
@@ -978,6 +980,10 @@ func _sit(at: Vector3, turn: float) -> void:
 	player.can_move = false
 	player.position = at
 	player.seat_eye = 1.02
+	# The look that chose the seat is aimed at the floor. Lift it once on
+	# sitting down. The child can still turn freely and watch the family arrive.
+	if player.pitch < -0.35:
+		player.pitch = -0.04
 	if absf(wrapf(rad_to_deg(player.yaw) - turn, -180.0, 180.0)) > 70.0:
 		player.yaw = deg_to_rad(turn)
 	clock.rush = 5.0
@@ -1027,6 +1033,9 @@ func _leave() -> void:
 	elif player.position.z > 52.3 and absf(player.position.x - Train.door(Train.OURS, 1).x) < 7.0:
 		# With one foot on the step: back it goes.
 		player.position.z = 52.2
+	# Waiting, listening or reading can leave a thought queued for minutes.
+	story._thoughts.erase(Words.THOUGHTS["train_in"])
+	story.hud.aim("")
 	_hear("leaves")
 	cause = _why()
 	departed.emit(how)
@@ -1252,7 +1261,7 @@ func _wait_under_clock() -> void:
 ## Nobody got away. They come to an empty platform, or hear of it at home.
 func _missed() -> void:
 	var here := func(role: String) -> bool: return home.near(role, 7.5) and home.sees(role, 10.0, 180.0)
-	story.hud.aim(Words.AIMS["gone"])
+	story.hud.aim("")
 	if not home.knows() and not home.near("father", 60.0):
 		pass
 	elif not home.knows() and home.near("father", 9.0):
@@ -1262,15 +1271,26 @@ func _missed() -> void:
 			and home.doing["mother"] in ["sets_out", "stands", "goes"] and (home.walkers["mother"] as Object).there()
 	while clock.minute < 9 * 60 + 4 and not (stands.call() and (here.call("father") or here.call("mother"))):
 		await story.ticked
+		# Let the carriages pass without a second verdict over “It is leaving.”
+		# Sitting is optional and advances the clock. Walking remains in real time.
+		if _sits:
+			story.hud.aim("")
+		elif clock.minute > LEAVES + 0.6 and story.hud.aim_text != Words.AIMS["go_along"]:
+			var nearby: bool = story.player.global_position.z > 44.0
+			story.hud.aim(Words.AIMS["wait_nearby" if nearby else "find_family"])
 		if clock.minute > LEAVES + 14.0:
 			_hurry_clock()
+	clock.rush = 1.0
+	story.hud.aim("")
 	if stands.call() and (here.call("father") or here.call("mother")):
 		await story.wait(0.6)
 		if home.knows():
 			await _scene("missed_late")
 		else:
+			story.person("father").turn_to(_marks["porter"].global_position)
 			await _scene("missed")
 			if cause != "nobody":
+				story.person("mother").turn_to(story.player.global_position)
 				await _scene("missed_" + cause)
 		await story.wait(0.6)
 		await _shut_eyes(2.0)

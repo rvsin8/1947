@@ -2200,8 +2200,13 @@ func _miss_train(read_board := false) -> void:
 	await robot.until(func() -> bool: return story.morning.clock.minute > 432, 90.0, "seven twelve")
 	await robot.use("sit_1")
 	t.check(story.morning._sits, "the child sits on the platform")
+	t.check(absf(main.player.pitch) < 0.25, "sitting lifts the view off the floor")
+	t.check(main.player.forward().dot((Ways.at("platform_middle") - main.player.position).normalized()) > 0.93,
+		"the family will be in sight from the middle bench")
 	await robot.until(func() -> bool: return story.morning.how != "", 180.0, "departure")
 	t.same(story.morning.how, "missed", "the train leaves without the family")
+	t.same(main.hud.aim_text, "", "no boarding order over the moving train")
+	t.check(MorningText.THOUGHTS.train_in not in story._thoughts, "a delayed thought cannot announce a standing train after departure")
 	await plays.beat("august", 240.0)
 	t.same(story.doings.missed, "knew" if read_board else "nobody", "what the child knew")
 	t.same(SaveGame.read().get("mornings"), ["missed"], "the morning is kept")
@@ -3088,6 +3093,22 @@ func train_resume() -> void:
 	t.same(main.story.talks.size(), 1, "a conversation is not duplicated by a restore")
 	await _wait_for_train(m, 466.0)
 	t.check(m.home.doing.lampman == "rests", "the lampman crossed to the shelter")
+	# Visit each bench via ordinary actions from a point just in front of it.
+	var before_benches: Array = main.player.snapshot()
+	for i in Story.Morning.BENCHES.size():
+		var start: Vector3 = Story.Morning.BENCHES[i][0] + Vector3(0, 0, 0.86)
+		main.player.place(start, 0.0)
+		await robot.rest(0.3)
+		if not await robot.use("sit_%d" % i, 2.0):
+			return
+		await robot.rest(0.7)
+		t.check(m._sits and m.clock.rush > 1.0 and absf(main.player.pitch) < 0.25,
+			"bench %d advances time with a view across the platform" % i)
+		await robot.tap(KEY_E)
+		await robot.rest(0.15)
+		t.check(not m._sits and main.player.can_move and m.clock.rush == 1.0
+			and start.distance_to(main.player.position) < 0.2, "bench %d gives back control" % i)
+	main.player.return_to(before_benches)
 	await _wait_for_train(m, 510.0)
 	t.check(m.train.standing, "the morning train has arrived")
 	await _wait_for_train(m, 520.1)
@@ -3098,6 +3119,9 @@ func train_resume() -> void:
 	t.same(m.how, "missed", "no second chance to board on restore")
 	t.check(main.hud._plate.get_child(0).text.ends_with("8:40 AM"), "the date on Continue agrees with departure")
 	t.check(m.clock.minute >= 520.0, "the station clock has not gone back")
+	t.same(main.hud.aim_text, "", "Continue retires the old boarding order too")
+	await robot.rest(6.0)
+	t.same(main.hud.aim_text, MorningText.AIMS.find_family, "after the departure, the child can look for family at home")
 	await plays.beat("august", 170.0)
 	t.same(main.story.doings.missed, "nobody", "this family never learned the new time")
 

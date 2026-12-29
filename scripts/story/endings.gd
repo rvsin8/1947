@@ -105,7 +105,7 @@ func _offer_hand() -> void:
 	add_child(_clasp)
 	_clasp.tree_exited.connect(_hands_down, CONNECT_ONE_SHOT)
 	_clasp.sit(story.person("sister"), story.player)
-	_hand = story.add_spot("hand", "hold my little sister's hand", story.person("sister"), func() -> void:
+	_hand = story.add_spot("hand", "take her hand", story.person("sister"), func() -> void:
 		story.doings.held_hand = true
 		story.drop_spot("hand")
 		story.hud.aim("")

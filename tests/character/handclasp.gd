@@ -48,7 +48,11 @@ func _sisters(c: RefCounted, accept: bool) -> void:
 	same(Vector2(player.yaw, player.pitch), direction, "no camera pull")
 	check(not player.can_move and player.can_look, "free to look around while seated")
 	check(c.main.hud.prompt_text.contains(s._ending._hand.words), "hold from the seated view")
-	check(c.main.hud._below_hands, "leave both hands clear")
+	var camera: Camera3D = player.camera
+	var prompt: Rect2 = c.main.hud._prompt.get_global_rect()
+	for point: Vector3 in [clasp.sister.eyes(), clasp.to_global(acts.offered.origin)]:
+		check(camera.is_position_in_frustum(point), "her face and hand start in view")
+		check(not prompt.grow(12).has_point(camera.unproject_position(point)), "the prompt leaves them clear")
 	near(acts.reaching, 1.0, .001, "the sleeve is raised")
 	check(not clasp.hand.visible and not s.doings.held_hand, "the invitation waits for the player")
 	await _contact(clasp, false)

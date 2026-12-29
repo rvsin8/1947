@@ -42,6 +42,7 @@ const LAMPMAN_REACHES_SHELTER := 7 * HOUR + 31
 const LAMPMAN_GOES_HOME := 8 * HOUR + 4
 
 ## What each of them carries, and how: where the hands are, and what it is.
+const BLANKET_AT := Vector3(0.0, 1.156, 0.318)
 const LUGGAGE := {
 	"father": [Vector3(0.0, 1.10, 0.27), {"size": 0.19, "cloth": "madder"}],
 	"mother": [Vector3(0.0, 1.02, 0.25), {"size": 0.15, "cloth": "khes"}],
@@ -651,7 +652,7 @@ func _set_out(role: String, what: String) -> void:
 		"mother strips":
 			w.go([], WALK, -72.0, [BY_BED])
 		"mother carries":
-			p.carry("folded_blanket", Vector3(0.0, 0.98, 0.25))
+			p.carry("folded_blanket", BLANKET_AT)
 			w.go([], WALK, HOME["mother"][1], [HOME["mother"][0]])
 		"mother looks", "mother calls":
 			w.go([AT_LANE_DOOR], WALK, -90.0)
@@ -809,7 +810,7 @@ func from_save(data: Variant) -> bool:
 		if doing.mother in ["goes", "enters", "aboard", "stands", "sets_out"]:
 			_takes("mother")
 		elif doing.mother == "carries":
-			people.mother.carry("folded_blanket", Vector3(0.0, 0.98, 0.25))
+			people.mother.carry("folded_blanket", BLANKET_AT)
 		return true
 	# Older saves lack individual paths.
 	for role in ROLES:

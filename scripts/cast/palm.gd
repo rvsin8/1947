@@ -1,0 +1,77 @@
+extends RefCounted
+## Fit a contact to a skinned hand. The origin is the middle knuckle, Y points from wrist
+## to knuckle, Z faces out of the palm. Left and right rest poses have different rolls.
+
+var upper: int
+var forearm: int
+var twist: int
+var wrist: int
+var side: float
+var last: Transform3D
+var _knuckle_to_wrist: Transform3D
+
+
+func _init(s: Skeleton3D, suffix: String) -> void:
+	side = 1.0 if suffix == ".L" else -1.0
+	upper = s.find_bone("upperarm" + suffix)
+	forearm = s.find_bone("forearm" + suffix)
+	twist = s.find_bone("twist" + suffix)
+	wrist = s.find_bone("hand" + suffix)
+	var base := s.get_bone_global_rest(wrist)
+	var index := s.get_bone_global_rest(s.find_bone("f21" + suffix)).origin
+	var middle := s.get_bone_global_rest(s.find_bone("f31" + suffix)).origin
+	var little := s.get_bone_global_rest(s.find_bone("f51" + suffix)).origin
+	var way := middle - base.origin
+	var palm := frame(middle, way, way.cross(index - little) * side)
+	_knuckle_to_wrist = palm.affine_inverse() * base
+
+
+static func frame(at: Vector3, along: Vector3, normal: Vector3) -> Transform3D:
+	var y := along.normalized()
+	var x := y.cross(normal).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), at)
+
+
+## All measurements are in metres from the prop's own origin. The poses leave the
+## fingers in their authored curl, including the opposed thumbs on the page.
+func on_bundle(radius: float) -> Transform3D:
+	# Right arm wraps round the higher side. The other hand supports the underside.
+	if side < 0:
+		return frame(Vector3(-0.80 * radius, 0.48 * radius - 0.046, 0.76 * radius + 0.012),
+				Vector3(0.46, -0.30, 0.84), Vector3(0.83, 0.49, -0.28))
+	return frame(Vector3(0.30 * radius + 0.015, 0.010, 0.54 * radius + 0.066),
+			Vector3(-0.66, -0.216, 0.72), Vector3(-0.55, 0.79, -0.265))
+
+
+func under_blanket() -> Transform3D:
+	# The bottom fold is flat. Rest it on the heels of both hands.
+	return frame(Vector3(side * 0.104, -0.063, 0.104),
+			Vector3(-side * 0.24, -0.39, 0.89), Vector3(side * 0.05, 0.91, 0.42))
+
+
+func on_page() -> Transform3D:
+	# The two sides of the sheet bow by different amounts.
+	if side < 0:
+		return frame(Vector3(-0.230, 0.153, 0.103),
+				Vector3(0.49, 0.60, 0.63), Vector3(0.83, -0.12, -0.54))
+	return frame(Vector3(0.240, 0.160, 0.080),
+			Vector3(-0.33, 0.57, 0.75), Vector3(-0.94, -0.08, -0.35))
+
+
+## Discard the inverse figure scale after positioning the knuckle, so the hand itself
+## keeps its size. Mother's figure and the reader's are both scaled up by Person.
+func target(contact: Transform3D) -> Transform3D:
+	return contact.orthonormalized() * _knuckle_to_wrist
+
+
+## Let the forearm take part of the roll, without changing the wrist's solved position.
+func turn(s: Skeleton3D, aim: Basis) -> void:
+	var hand := s.get_bone_global_pose(wrist)
+	var lower := s.get_bone_global_pose(twist)
+	var axis := (hand.origin - lower.origin).normalized()
+	var q := (aim * hand.basis.inverse()).get_rotation_quaternion()
+	var angle := wrapf(2.0 * atan2(axis.dot(Vector3(q.x, q.y, q.z)), q.w), -PI, PI)
+	lower.basis = Basis(axis, angle * 0.62) * lower.basis
+	s.set_bone_global_pose(twist, lower)
+	hand.basis = aim
+	s.set_bone_global_pose(wrist, hand)

@@ -2,6 +2,7 @@ extends SkeletonModifier3D
 ## Lays what the game decides over the authored movement: where somebody looks, how they lean, where their feet and a
 ## stick come down, what their hands have to reach. It only reads the Person. Everything is in the figure's own metres.
 
+const Palm := preload("res://scripts/cast/palm.gd")
 const YAW := Vector3.UP
 const PITCH := Vector3.RIGHT
 const ROLL := Vector3.BACK
@@ -23,6 +24,8 @@ var _eyes := Vector2.ZERO
 var _glance_turn := Vector2.ZERO
 var _swing := 0.0
 var _seated := false
+var _palms: Array[Palm] = []
+var _contact := -1.0
 var _stick_top := Vector3.ZERO
 var _stick_foot := Vector3.ZERO
 var _stick_wrist := Vector3.ZERO
@@ -30,6 +33,8 @@ var _stick_wrist := Vector3.ZERO
 
 func prepare(skeleton: Skeleton3D, who: String, seated := false) -> void:
 	_seated = seated
+	if who in ["mother", "father", "reader"]:
+		_palms = [Palm.new(skeleton, ".R"), Palm.new(skeleton, ".L")]
 	_swing = {"father": 0.30, "reader": 0.26, "sister": 0.40, "neighbour": 0.12, "mother": 0.14, "grandfather": 0.16}.get(who, 0.2)
 	for i in skeleton.get_bone_count():
 		var called := skeleton.get_bone_name(i)
@@ -61,7 +66,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	_head(s, look + face.inclination, gesture, delta)
 	_look_at(s, acts, face, delta)
 	var arms: Variant = person.get("_arms")
-	if arms != null:
+	if not _palms.is_empty() and _holding(s, delta):
+		return
+	if arms != null and not person.get("paper_reader"):
 		_reach_for(s, arms)
 	elif _seated:
 		_keep_hands(s)
@@ -200,7 +207,63 @@ func _two_links(s: Skeleton3D, upper: int, lower: int, end: int, goal: Vector3, 
 	s.set_bone_global_pose(lower, m)
 
 
-## The game already works out where the hands hold the tin, the newspaper or a printing block (arms.gd). Take those places.
+## Work after the stride, the speaker's lean and the little hitch of a bundle.
+## Person owns the prop. Reading its final transform also accounts for stepping aside.
+func _holding(s: Skeleton3D, delta: float) -> bool:
+	var things: Dictionary = person.get("_carried")
+	var held := ""
+	if things.has("bundle"):
+		held = "bundle"
+	elif things.has("folded_blanket"):
+		held = "folded_blanket"
+	elif things.has("newspaper"):
+		held = "newspaper"
+	# At first sight (also when continuing a save) the load can already be in hand.
+	var want := 0.0 if held.is_empty() else 1.0
+	_contact = want if _contact < 0.0 else move_toward(_contact, want, delta / 0.46)
+	if _contact <= 0.0:
+		return false
+	if want > 0.0:
+		var thing: Node3D = things[held]
+		var here := s.global_transform.affine_inverse() * thing.global_transform
+		var radius := 0.24
+		if held == "bundle" and thing.has_meta("made_of"):
+			var made: Array = thing.get_meta("made_of")
+			radius = made[1].get("size", radius)
+		for palm in _palms:
+			var grip: Transform3D
+			match held:
+				"bundle":
+					grip = palm.on_bundle(radius)
+				"folded_blanket":
+					grip = palm.under_blanket()
+				"newspaper":
+					grip = palm.on_page()
+			palm.last = palm.target(here * grip)
+	for palm in _palms:
+		var pole := Vector3(0.65 * palm.side, -0.55, -0.72)
+		_place_hand(s, palm, palm.last, pole, smoothstep(0.0, 1.0, _contact))
+	return true
+
+
+## Blend in joint space to keep the bones at full length during pickup and release.
+func _place_hand(s: Skeleton3D, palm: Palm, goal: Transform3D, pole: Vector3, amount: float) -> void:
+	if amount >= 1.0:
+		_two_links(s, palm.upper, palm.forearm, palm.wrist, goal.origin, pole)
+		palm.turn(s, goal.basis)
+		return
+	var joints := [palm.upper, palm.forearm, palm.twist, palm.wrist]
+	var before: Array[Quaternion] = []
+	for joint: int in joints:
+		before.append(s.get_bone_pose_rotation(joint))
+	_two_links(s, palm.upper, palm.forearm, palm.wrist, goal.origin, pole)
+	palm.turn(s, goal.basis)
+	for i in joints.size():
+		var joint: int = joints[i]
+		s.set_bone_pose_rotation(joint, before[i].slerp(s.get_bone_pose_rotation(joint), amount))
+
+
+## The game already works out where the hands hold the tin or a printing block (arms.gd).
 func _reach_for(s: Skeleton3D, arms: Object) -> void:
 	for one: Array in [["R", arms.left], ["L", arms.right]]:
 		var arm: Object = one[1]

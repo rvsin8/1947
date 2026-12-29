@@ -2,6 +2,7 @@ extends Node3D
 ## A remembered stretch of Majha. The same field shelter, well, canal
 ## and orchard are visible from the railway and the road.
 const Fields := preload("res://scripts/world/detail/fields.gd")
+const Egrets := preload("res://scripts/world/detail/egrets.gd")
 const Road := preload("res://scripts/story/passage_time.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
@@ -43,6 +44,7 @@ var wheel_axle: Node3D
 var water_bullock: Node3D
 var arm: Node3D
 var birds: Array[Node3D] = []
+var _egrets: Egrets
 var travellers: Array[Person] = []
 var _animals := Animals.new()
 var _wheels: Array[Node3D] = []
@@ -366,6 +368,9 @@ static func scrap(parent: Node3D) -> Node3D:
 
 
 func _others() -> void:
+	if not _rail:
+		_egrets = Egrets.new()
+		add_child(_egrets)
 	for i in JOURNEYS.size():
 		var p := Person.new("Traveller",JOURNEYS[i][0])
 		add_child(p)
@@ -399,6 +404,8 @@ static func walk_to(p: Person, at: Vector3, delta: float) -> void:
 
 
 func move(time: float, delta: float, eye: Vector3) -> void:
+	if _egrets and (_egrets.visible or time < Egrets.LAST_PASS):
+		_egrets.pass_over(time)
 	wheel.rotation.z = -time*0.512
 	wheel_axle.rotation.y = time*0.342
 	water_bullock.set_instance_shader_parameter("gait",Vector2(time*4.25,1))

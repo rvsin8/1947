@@ -3900,6 +3900,23 @@ func _cross_fields(route: String, answer: String) -> void:
 	var data := arrival(route)
 	data.beat = "passage"
 	await _continue(data)
+	if not await robot.until(func() -> bool: return main.story.passage.live,48.0,"the road opens"):
+		return
+	var flock: MultiMeshInstance3D = main.story.passage.land._egrets
+	if route == "gate":
+		if not t.check(flock != null and not flock.visible,"the rice is quiet before Kiran steps out"):
+			return
+		flock.pass_over(5.0)
+		t.check(flock.visible and flock.multimesh.visible_instance_count == 4,"one bird waits behind")
+		flock.pass_over(6.1)
+		t.same(flock.multimesh.visible_instance_count,5,"the last egret catches up")
+		flock.pass_over(44.0)
+		t.check(not flock.visible,"no second flight from a late save")
+		flock.pass_over(5.0)
+		t.check(flock.visible and flock.multimesh.visible_instance_count == 4,"restore the same flight on the cart clock")
+		flock.pass_over(main.story.journey.road.time)
+	else:
+		t.check(flock == null,"no roadside flock on the train")
 	if not t.check(await plays.travel(answer),"the actual route reaches the eastern platform"):
 		return
 	var j: Journey = main.story.journey

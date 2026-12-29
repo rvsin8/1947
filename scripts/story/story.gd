@@ -111,6 +111,7 @@ var _use_now := false
 var _held := 0.0
 var _held_on: Spot
 var _chats: Dictionary = {}
+const KNOCK_WINDOW := 5.0
 var _knocks := 0
 var _since_knock := 99.0
 var _hinted: Array[String] = []
@@ -634,9 +635,12 @@ func _offer(delta: float) -> void:
 		_held = 0.0
 		_held_on = null
 	if best.low and not player.crouching:
-		hud.prompt(best.words + " (go down low first)")
+		hud.prompt("Ctrl or C: go low to " + best.words)
 		return
-	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + best.words, clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0)
+	var action := best.words
+	if best.id == "knock":
+		action = "knock once more" if _knocks == 1 and _since_knock < KNOCK_WINDOW else "knock twice"
+	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + action, clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0)
 	if best.hold <= 0.0:
 		if _use_now:
 			best.act.call()
@@ -1661,7 +1665,7 @@ func _open_home_door() -> void:
 ## Low, and twice.
 func _knock() -> void:
 	sounds.play("knock_low", Lane.NEIGHBOUR_DOOR + Vector3(0.1, 0.6, 0))
-	_knocks = _knocks + 1 if _since_knock < 5.0 else 1
+	_knocks = _knocks + 1 if _since_knock < KNOCK_WINDOW else 1
 	_since_knock = 0.0
 	if _knocks >= 2:
 		_knocks = 0

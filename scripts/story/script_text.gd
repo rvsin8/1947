@@ -1132,7 +1132,7 @@ const HINTS := {
 	"open": "Tab: open the handkerchief",
 	"counter": "Low down, close under the counter, nobody inside can see you.",
 	"show": "Tab: open the handkerchief      E: show the knot",
-	"knock": "Go down low (Ctrl or C), then E: knock",
+	"knock": "Go down low (Ctrl or C), then E: knock twice",
 	"wait": "Stay still.",
 	"pack": "E: take something, then lay it in the cloth on the bed",
 	"passing_on": "You can tell each of them one thing that you have heard. They will ask how you know.",

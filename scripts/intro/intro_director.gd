@@ -5,6 +5,7 @@ extends Node
 
 signal finished
 
+const ShortLens := preload("res://scripts/ui/short_lens.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Controls := preload("res://scripts/core/controls.gd")
@@ -90,6 +91,7 @@ var audio: ProceduralAudio
 const FOUR_KNOTS: AudioStream = preload("res://assets/music/four_knots.ogg")
 var _score: AudioStreamPlayer
 var _still_life: Tea
+var _lens: ShortLens
 var sister: Person
 var _glanced := false
 var _listening := false
@@ -150,6 +152,9 @@ func _build() -> void:
 	camera.far = 300.0
 	add_child(camera)
 	camera.current = true
+	_lens = ShortLens.new(0.44)
+	_lens.visible = false
+	camera.add_child(_lens)
 
 	_map_layer = CanvasLayer.new()
 	_map_layer.layer = 1
@@ -349,6 +354,9 @@ func _apply_rooftops(t: float) -> void:
 
 
 func _apply_camera(t: float) -> void:
+	_lens.visible = t >= 69.35 and t < LID_KEYS[1][0]
+	if _lens.visible:
+		_lens.focus(0.83 if t >= 72.15 else 0.44)
 	if t >= ROOFS_START and t < TOTAL and not _still_life:
 		_still_life = Tea.new()
 		_still_life.name = "BeforeTheFirstCustomer"
@@ -361,10 +369,12 @@ func _apply_camera(t: float) -> void:
 			if not _listening:
 				_previous_gaze = sister.gaze
 				_listening = true
-			sister.gaze = stage.radio_pos.lerp(Vector3(3.56, .36, .61), _seg(t, 73.32, 74.18))
+			var towards_cup := stage.radio_pos.lerp(Vector3(3.56, .36, .61), _seg(t, 73.26, 74.10))
+			# Share the joke just as Kiran starts to blink.
+			sister.gaze = towards_cup.lerp(Vector3(3.89, .712, .47), _seg(t, 74.44, 75.06))
 			if t >= 73.52 and not _glanced:
 				_glanced = true
-				sister.react(Vector3(.68, .18, 0), 2.2, .1)
+				sister.react(Vector3(.77, .20, 0), 2.85, .96)
 		elif _listening:
 			sister.gaze = _previous_gaze
 			sister.react(Vector3.ZERO, 0.0)
@@ -389,8 +399,8 @@ func _apply_camera(t: float) -> void:
 	# the lids close and Kiran's own view takes over.
 	if t >= 72.15:
 		var hold := 0.5 if Settings.steady_view else _seg(t, 72.15, 77.2)
-		camera.position = Vector3(3.86, .50, -.13).lerp(Vector3(3.87, .529, .05), hold)
-		camera.look_at(Vector3(3.12, .506, .306))
+		camera.position = Vector3(3.98, .77, .30).lerp(Vector3(3.86, .703, .495), hold)
+		camera.look_at(Vector3(3.09, .486, .25))
 		camera.fov = 27.0
 		return
 	if t >= 69.35:

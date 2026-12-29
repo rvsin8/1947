@@ -24,6 +24,7 @@ const Sewing := preload("res://scripts/ui/sewing.gd")
 const Book := preload("res://scripts/ui/shop_book.gd")
 const Tea := preload("res://scripts/story/tea.gd")
 const Shopkeeper := preload("res://scripts/world/detail/shopkeeper.gd")
+const ShortLens := preload("res://scripts/ui/short_lens.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Offer := preload("res://scripts/world/detail/offer.gd")
 const Settings := preload("res://scripts/core/settings.gd")
@@ -1321,6 +1322,7 @@ func _listen_at_the_counter(who: String, words: String, _duration: float) -> voi
 	_last_cup.name = "AcrossTheCounter"
 	_last_cup.fov = 34.0
 	add_child(_last_cup)
+	_last_cup.add_child(ShortLens.new(0.98))
 	_frame_answer(0.0)
 	_last_cup.make_current()
 

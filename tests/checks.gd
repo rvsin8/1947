@@ -3349,8 +3349,15 @@ func ledger() -> void:
 	kept.doings.carried = ["doll", "pot", "seeds"]
 	kept.journey.merge({"step":"book", "elapsed":149.0, "board":"first", "copied":"full",
 			"claim":"aunt", "opened_at":75.0, "answer":"two","address":false},true)
+	# An old game could stop in the middle of Masi's trunk.
+	kept.journey.position = [9.25, -29.33, 34.0, -21.5]
 	await _continue(kept)
-	if not await plays.offer("book") or not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
+	if not await plays.offer("book"):
+		return
+	var resumed: Vector3 = main.player.position - Story.Crossing.East.ORIGIN
+	t.check(Vector2(resumed.x, resumed.z).distance_to(Vector2(8.51, -28.61)) < 0.03, "Continue puts the child on the near side of the trunk")
+	t.check(absf(rad_to_deg(main.player.pitch) + 21.5) < 0.1 and absf(rad_to_deg(main.player.yaw) - 34.0) < 0.1, "keep the direction she was looking")
+	if not await plays.east_walk([Vector2(5.84,-26.94)]) or not await robot.use("book"):
 		return
 	if not await robot.until(func() -> bool: return main.story.reply is ShopBook, 55.0, "the sisters' book is open"):
 		return
@@ -3386,6 +3393,15 @@ func ledger() -> void:
 		var doll: Node3D = unpacked.get_node(^"doll")
 		t.check(doll.position.distance_to(Story.Crossing.East.COUNTER + Vector3.UP * 0.72) < 0.90,
 				"the doll is on the counter, close to her sister")
+	# Check at ankle height. A ray to the floor below the prop would always hit.
+	for object: Vector3 in [Story.Crossing.East.STOVE, Story.Crossing.East.BICYCLE, Story.Crossing.East.WHEEL,
+			Story.Crossing.East.TRUNK, Story.Crossing.East.Unpacked.PLACES.pot[0]]:
+		var blocked := Vector2(object.x, object.z)
+		var spare: Vector2 = east.safe_footing(blocked)
+		t.check(spare != blocked and east.safe_footing(spare) == spare, "Continue has clear ground next to %s" % object)
+		var base := Story.Crossing.East.ORIGIN + object
+		t.check(not _ray(base + Vector3.UP * 1.15, base + Vector3.UP * 0.08).is_empty(),
+				"the solid in the yard stops Kiran's feet at %s" % object)
 	t.check(east.written.visible and not east.ledger.visible and main.story.reply==null, "the table remembers the open ledger")
 	t.check(east.written.find_children("*","Label3D",true,false).any(func(l: Label3D)->bool: return l.text=="Billo"),"the chosen name is in the room")
 	t.check(main.story.journey.entry=="name" and not main.story.person("grandfather").visible,"a missing person is still missing")
@@ -3469,6 +3485,10 @@ func service() -> void:
 	if t.check(bundle != null, "her things are in the room when she answers her sister"):
 		t.check(bundle.get_child_count() == 3 and bundle.has_node(^"key") and bundle.has_node(^"blanket")
 				and bundle.has_node(^"papers") and not bundle.has_node(^"doll"), "the missing doll stays in Lahore")
+		var pot: Vector3 = Story.Crossing.East.ORIGIN + Story.Crossing.East.Unpacked.PLACES.pot[0]
+		t.check(_ray(pot + Vector3.UP * 1.15, pot + Vector3.UP * 0.08).is_empty(), "no invisible pot beside the stove")
+		var flat := Vector2(pot.x, pot.z) - Vector2(Story.Crossing.East.ORIGIN.x, Story.Crossing.East.ORIGIN.z)
+		t.same(main.story.crossing.east.safe_footing(flat), flat, "a pot left behind cannot move the player on Continue")
 
 
 ## A loose thread can be put down without being unpicked. The four

@@ -5,7 +5,6 @@ const Mill := preload("res://scripts/story/mill.gd")
 const Returned := preload("res://scripts/ui/returned_card.gd")
 const Bridges := preload("res://scripts/story/which_bridge.gd")
 const Slip := preload("res://scripts/world/detail/in_the_fold.gd")
-const Unpacked := preload("res://scripts/world/detail/unpacked.gd")
 const Tin := preload("res://scripts/world/detail/tea_tin.gd")
 const Reverse := preload("res://scripts/story/card_back.gd")
 const September := preload("res://scripts/story/september.gd")
@@ -295,7 +294,7 @@ func _place() -> void:
 		yaw = 0.0
 		pitch = -4.0
 	if not j.position.is_empty():
-		var flat := Vector2(j.position[0],j.position[1])
+		var flat := east.safe_footing(Vector2(j.position[0], j.position[1]))
 		pos = Vector3(flat.x,.018+East.Footbridge.ground_at(flat),flat.y)
 		east.south.approach(pos)
 		yaw = wrapf(j.position[2],-180,180)
@@ -963,7 +962,7 @@ func _at_home(later: bool) -> void:
 	story.person("mother").gaze = p
 	story.person("father").gaze = East.ORIGIN+Vector3(2.53,0.91,-25.66)
 	story.person("sister").gaze = story.player
-	Unpacked.lay_out(east, story.doings.carried)
+	east.unpack(story.doings.carried)
 	if not story.doings.card.is_empty() and _tin==null:
 		_tin = Tin.on_table(east,East.COUNTER+Vector3(0.812,0.72,0.194))
 	_keeper = Shopkeeper.new()

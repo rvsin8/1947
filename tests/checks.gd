@@ -848,6 +848,28 @@ func _lighter() -> void:
 		Settings.picture_chosen = false
 	Settings.picture = 0
 	t.same(Settings.web_scale(Vector2i(480,320), 0.8), 0.8, "small canvas is never upscaled")
+	var large := Vector2i(1920,1080)
+	watch.free()
+	watch = FrameWatch.new()
+	var run := func(fps: int, seconds: int) -> int:
+		for i in seconds:
+			if not watch.fit_canvas(1.0, fps, large):
+				watch.weigh(1.0, fps)
+		return roundi(Settings.web_scale(large, 1.0) * large.x)
+	t.same(run.call(60, 5), 640, "wait for a steady stream of real frames")
+	t.same(run.call(60, 1), 960, "use the first increase on a fast desktop")
+	t.same(run.call(60, 4), 1280, "try the full frame after settling")
+	t.same(run.call(18, 2), 1280, "a brief hitch after a change is harmless")
+	t.same(run.call(18, 1), 960, "stop if it costs too much")
+	t.same(run.call(60, 30), 960, "do not oscillate")
+	t.same(run.call(19, 2), 640, "fall all the way back if necessary")
+	Settings.extra = 1
+	t.same(run.call(60, 10), 528, "a genuinely smaller safety step at 1080p")
+	Settings.extra = 0
+	Settings.picture_chosen = true
+	Settings.picture = 0
+	t.same(run.call(5, 20), 1280, "manual quality wins")
+	Settings.picture_chosen = false
 	watch.free()
 
 

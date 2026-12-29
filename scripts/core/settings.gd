@@ -30,10 +30,15 @@ static var picture_chosen := false
 ## How many steps the game has gone beyond the lightest picture by itself: the world is then drawn
 ## with still fewer points.
 static var extra := 0
+## A temporary allowance measured from completed desktop browser frames.
+## Re-test each session. Do not write a fast computer's result into a save.
+static var web_detail := 0
+const CANVAS_WIDTHS: Array[float] = [640.0, 960.0, 1280.0]
 static var path := PATH
 
 
 static func load_all() -> void:
+	web_detail = 0
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		picture = _fitting_picture()
@@ -165,9 +170,12 @@ static func apply(window: Window) -> void:
 ## Preserve the first-frame budget on phones. Choosing a finer picture
 ## should sharpen the world too, even on a high-density display.
 static func web_scale(size: Vector2i, share: float) -> float:
-	var budget := 640.0
+	var budget := CANVAS_WIDTHS[web_detail]
 	if picture_chosen:
-		budget = [1280.0, 960.0, 640.0][picture]
+		budget = CANVAS_WIDTHS[LIGHTEST - picture]
+	elif extra > 0:
+		# Even on a large display the safety step must actually reduce pixels.
+		budget = maxf(416.0, 640.0 - 112.0 * extra)
 	return minf(share, budget / maxi(maxi(size.x, size.y), 1))
 
 
@@ -175,6 +183,8 @@ static func web_scale(size: Vector2i, share: float) -> float:
 static func apply_render_scale(window: Window) -> void:
 	var scale_3d := SHARES[_share()]
 	if Controls.in_browser:
+		if web_detail > 0 and not picture_chosen and extra == 0:
+			scale_3d = 1.0
 		scale_3d = web_scale(window.size, scale_3d)
 	window.scaling_3d_scale = scale_3d
 

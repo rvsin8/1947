@@ -1,7 +1,7 @@
 # The visual pass of 29 December 2026
 
 What was changed in the light, the streets, the people, their movement and the lettering, how it was checked, and what
-was not. Begun from `7204fe8`; merged twice with the work that reached `main` in the meantime (`3904a75`, `3d2dde3`).
+was not. Begun from `7204fe8`; merged with the work that reached `main` in the meantime (`3904a75`, `3d2dde3`, `25fa2e1`, `6957a3e`).
 The story, its choices, its endings and the time table were not touched. No score is claimed here.
 
 ## What changed
@@ -41,7 +41,24 @@ reckoned with a function that has no such case, and ten views round the same fac
 
 ## What was run
 
-@@TESTS@@
+The game's files on this branch have the SHA-256 `fabeae4e…91da44`, as `tools/qa_release.py` reckons it. Everything below ran on exactly those files.
+
+| Check | Result |
+|---|---|
+| Whole campaign, 122 groups, both full walks among them | **150,543 passed, 0 failed** (the base had 150,286 in 122) |
+| Its ten companions (saves, replies, station choices, letters, visibility …) | 2,889 passed, 0 failed |
+| Figures, grips, newspaper | 338, 121 and 972 passed |
+| The sisters' hands, Forward+ and OpenGL | 47 and 47 passed |
+| Light against rays through the collision | 21 passed |
+| Landmarks | 13 of 13 |
+| Register of claims, Lantern companion, reading list | pass; 142 claims; 1,315 readings present, native review outstanding |
+| Exported browser pack | contents check passes; both full walks 57, menus, touch, notes and Continue 498 passed |
+| WebKitGTK 2.52, telephone screen with touch | complete: lost download, turning the screen, pause, reload, Continue, killed process |
+| WebKitGTK 2.52, desktop | complete: pointer lock, pause, reload, Continue, killed process |
+
+The first full run found one fault, a register entry that named a folder instead of a file. It was mended and everything was run again.
+The WebKit check still expected Continue to go back to the first view of the yard. Since the pass on `main` the game keeps where the child stood,
+so the check now compares with that place (6.5 of 255 apart; the first view is 33 apart).
 
 ## What it costs
 
@@ -74,7 +91,7 @@ download is 60.5 MB.
 
 * **No graphics card, telephone, tablet or iPhone has run this.** All pictures and times come from software renderers (llvmpipe) on two
   processor cores. They compare one version with another; they are no frame rate.
-* Browser checks ran in Linux WebKitGTK and headless Chromium. They are not Safari on a device.
+* Browser checks ran in WebKitGTK on Linux, with synthetic touch. That is not Safari on a device.
 * The history of dress, joinery and house fronts, and the Punjabi, still need the reviewers named in `data/historical_claims.json`
   and `docs/cast/HISTORY.md`. 54 of 142 entries are `UNVERIFIED` and 33 are fiction, and they say so.
 * Godot 4.8 can wait for itself for ever while it prepares these shaders under Vulkan with only two worker threads. It was met

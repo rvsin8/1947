@@ -45,5 +45,5 @@ hides the old surfaces and reads, never writes: `_holder`, `_gait`, `_stride`, `
 Feet go where `Stride` puts them. While `_arms` are at work (newspaper, tin, printing block) the new hands take the same places.
 
 ## Checked
-`tests/cast/checks.gd`: 335 passed. Eyes, collider and feet of every figure, a planted foot that moves less than 12 mm, both sizes, strangers, the changeover with the picture setting.
+`tests/cast/checks.gd`: 338 passed. Eyes, collider and feet of every figure, a planted foot that moves less than 12 mm, both sizes, strangers, the changeover with the picture setting.
 The rest is in `docs/crossing-visual/REPORT.md`.

@@ -43,6 +43,10 @@ python3 publish.py PICTURES OUT LIGHT   # then import in Godot, and run it once 
 Whoever is not named for `wardrobe.py` wears what was draped on somebody of the same build (`FITS` in `people.py`), in other cloth and dyes.
 The cloth solver is not exactly repeatable between machines: folds will differ in detail.
 
+The seated sister’s exported tunic needed a correction at the left cuff. After publishing, run
+`python3 tools/seated_sleeve.py` from the project root. This rebinds nine vertices where the
+sleeve touched the skirt (five on the tunic of `7204fe8`). The editable Blender file retains the original fit.
+
 ## Files made
 
 | File | SHA-256 |
@@ -59,29 +63,29 @@ The cloth solver is not exactly repeatable between machines: folds will differ i
 | `assets/cast/keeper.glb` | `76624b3d562345e8ce9d239cea7468272982fe288acb065e57610594d1642827` |
 | `assets/cast/lampman.glb` | `bb8b0959f35f971761cbbc64ecd63e83cd321ecc84f4d36313f37730d8f25f98` |
 | `assets/cast/leela.glb` | `c0d2fbb3d6659c92e7bda10eb7a45ca07b3e38771f9b4206626649a02b3e236b` |
-| `assets/cast/light/baldev.glb` | `34850088fb88de0134cca62a98ad046dc7dd433d57a155995109c00a6f34fa64` |
-| `assets/cast/light/bimla.glb` | `a3f3d9c6372729450f66aaa7acff3bb85bc5ad45725f42a443da635502296300` |
-| `assets/cast/light/carter_sat.glb` | `25516f8a0ba12f7c61d41eb17f7cc0c2984b9365285fe9c3e12a934bc7d00e84` |
-| `assets/cast/light/devki.glb` | `70ffc825e6be7635baabd58082e68cc19d87d35fef5632c4b3c11649bf148637` |
-| `assets/cast/light/dyer.glb` | `6a6bdd8db395b846dd29d83e2daaa195e5cda55223165329d68bac0025791b8b` |
-| `assets/cast/light/farida.glb` | `30764fa5ef1200f0d091102be122cd5175c80f8e16f0ed61940306ce614b65e1` |
-| `assets/cast/light/father.glb` | `ed124989949d97deab81532087ca7087672ba46cdb1ba3920ed091ec727408eb` |
-| `assets/cast/light/grandfather.glb` | `9b87528b5ddf8c4418fcfb8cee080cc53056565bd16541f5577448b7927b6c79` |
-| `assets/cast/light/grandfather_sat.glb` | `0f299ca00ade596b672f360115c4a48fcc735f645d5678a8924f13a7f717db6f` |
-| `assets/cast/light/keeper.glb` | `8e09dadea8d1787c719dbe7f00e5292822a32eee0bf6c28d0eaa37acff447480` |
-| `assets/cast/light/lampman.glb` | `cc2de82e3d99276e4ce640e563eeaec4d46852ec8f07ffbd4d53d3f173c3545e` |
-| `assets/cast/light/leela.glb` | `bfcd31ce211e060f08600aa7a82650f5ba87447ae14801015200b5da17d55223` |
-| `assets/cast/light/masi.glb` | `7ad692e4f8ec025015ea80bcfe60db9599eebb6377b35790fb3642248be752f5` |
-| `assets/cast/light/mother.glb` | `1dba0df22c007cc2ab002a3c83cbafac9d1c21ec652016581c62c33cd56fd990` |
-| `assets/cast/light/naseem.glb` | `151e3c20e444a672b2aa82d769012993c5f3ba8eeac8c23d71d8602fe54d18ac` |
-| `assets/cast/light/neighbour.glb` | `a3216f8b3f784a24a5dcbfe597852ca72c0efa289c2b709b66e9a13a7d71c9f3` |
-| `assets/cast/light/noor.glb` | `aa86b228d18f4fdbc99c8f8038cd4688a85941f9c4cc4e261c423f2bedd78c7f` |
-| `assets/cast/light/reader.glb` | `2784d8381403169abb4f30d112651922c0bf86373e75d2e928e88a61bc348b1f` |
-| `assets/cast/light/runner.glb` | `e991afd65095a355c4161841f1fdf73cb6f4d3acd5af047ef3029f341cda97b0` |
-| `assets/cast/light/sakina.glb` | `bbe0cb5b89914dc7c5a181e77273d98d19b541e488af9fee287898136d226867` |
-| `assets/cast/light/shanti.glb` | `b1940930e4f4afa120ce22716bd3eb4262566ed803aa3c25ff60c49b23e38655` |
-| `assets/cast/light/sister.glb` | `eaa41c2519d14e03bc49cb10e380e4ec3ba619d3cd5136ba0c5d3546de697a91` |
-| `assets/cast/light/sister_sat.glb` | `81655159bae111d60c12f011ee52b3fac885d5754dbc09c86efad32a96341df2` |
+| `assets/cast/light/baldev.glb` | `feede436a49bb2b79ab9299a8806c37eda0aa8789d3e7a3f6930700ce616ca87` |
+| `assets/cast/light/bimla.glb` | `5ead72109d82dfc1f79c888972226daa094a3a1716a2d8f1518158db5e02cfe0` |
+| `assets/cast/light/carter_sat.glb` | `8cf14a8cdcf849647679c2dbb87173ff27d78fbb0cd60a814ca7a50c8ff664b5` |
+| `assets/cast/light/devki.glb` | `b5b5818f2f3f788b329d79f4c98759af799a3942498730a2e1ee4858d87d8f47` |
+| `assets/cast/light/dyer.glb` | `469adf958085c970051af0362ac9f33b4589aed03def4966f306d51f24220734` |
+| `assets/cast/light/farida.glb` | `870e2fb9f531182fe2831f85990da1c84afd7b62211cf3fdd742644c7a9a6ebc` |
+| `assets/cast/light/father.glb` | `2087c0090b74b696f262f18646e2c77226b68a918dfd5ce881f15dca32f89caf` |
+| `assets/cast/light/grandfather.glb` | `c3aacfe941c9ea585200a23fc77272648fc960099745539ab6f55496789b65a4` |
+| `assets/cast/light/grandfather_sat.glb` | `a103a996502fdc48e2aa7fcff2bfbe2deaf7caba9bf81b29d64dad3ba899a381` |
+| `assets/cast/light/keeper.glb` | `4ca4353be1692be70309ea21071f0fbf50f969256135a5368420ef703041e010` |
+| `assets/cast/light/lampman.glb` | `2285f335533cd4c42458280a29f40e34e906d2c6d8c42d4572b861fabaf49996` |
+| `assets/cast/light/leela.glb` | `50caea261d6055489199971c2b0ce659eab2c897e33425c8af134f800961a9a1` |
+| `assets/cast/light/masi.glb` | `e1a9201de6dc82f331ebb5059a1b0f6ea7bbf3934535ce129bdab0f710a42661` |
+| `assets/cast/light/mother.glb` | `885c8fea3f5630698e5e1e6ee7fbad672dee979c4e7241d819e6b751b2364d23` |
+| `assets/cast/light/naseem.glb` | `5dc93de0576d1809deab4d6dd6d9ff003c6c0e82c2f4fa408be0357b387fd6c4` |
+| `assets/cast/light/neighbour.glb` | `77d539595e1577c80990550675db3a8aea907e08f03596ad3a858b55520de811` |
+| `assets/cast/light/noor.glb` | `af762cdc4379ef09047f5e2fb1cf06aebaf572dd50c792d1a3c1397bbc358e62` |
+| `assets/cast/light/reader.glb` | `ee172cb4c5d8e65529e65871be5874adadf99262523b83e55a8078795245e837` |
+| `assets/cast/light/runner.glb` | `25d877cb5512f419a91d9e2547ed9e663fa24f3d36d207b49ee0dd593da62c3c` |
+| `assets/cast/light/sakina.glb` | `88881aeb1535bd077ad0350d672f7fc7eea73ea8e95544c9cb3eea9e26d7bb68` |
+| `assets/cast/light/shanti.glb` | `12a374eb7c5dd27e4495113e999daf909c5761547a93b5343b49046398033a19` |
+| `assets/cast/light/sister.glb` | `25d898b2b9fd7da98983fa0d35e7f9a6ccfe956ac6c04965ff0551c02c583067` |
+| `assets/cast/light/sister_sat.glb` | `ed4fca0c112cb419e695195985e406161609d5d0d3a27e1765455ea256461401` |
 | `assets/cast/masi.glb` | `9391ec280a0e832ffa854b82357f3327dd0080b332b07ee5c32dd050662a0c3a` |
 | `assets/cast/mother.glb` | `d68b0c4fb8d89ab12ef27172008b8ebd696052b6115b1df06492c8c9a847d420` |
 | `assets/cast/naseem.glb` | `89db7a7cb8e9e27dd2eb55540c6aebdb1af1e586a54001d578f3eae84459a284` |
@@ -92,7 +96,7 @@ The cloth solver is not exactly repeatable between machines: folds will differ i
 | `assets/cast/sakina.glb` | `02105308e742ad1d35a958a326656aab6c4a3725c86e88a15b0b306c7479d8ce` |
 | `assets/cast/shanti.glb` | `bded48f13e3a542bbd2404db16130ab268792c501e594beea647d81ece355850` |
 | `assets/cast/sister.glb` | `0eab47a1981b7868bee43d6c9f8c80f34590295e2a2f0812e95c48c5f12e3d04` |
-| `assets/cast/sister_sat.glb` | `dfd2fc09f0df782a3e59441f5c0b03feca8ee39bca264e4c8fa8edb5977c3e27` |
+| `assets/cast/sister_sat.glb` | `59e48565495305aa267bf28232cd538297c4d67f23f2d3227e16ce08e0861f45` |
 | `assets/cast/source/father.blend` | `020e6c26a9fc0710685815657c43c47cdc1a870bb43dac5b4eb4768564e4af88` |
 | `assets/cast/source/grandfather.blend` | `9474ca527fe9d7bf315b0e1f4dd1f1b71c90b5f3f57a17e3e17680d29131be09` |
 | `assets/cast/source/grandfather_sat.blend` | `449db6975521d697ca99e71a3626dca0d5aed0c54a4268aa68d19e9447d2ce71` |

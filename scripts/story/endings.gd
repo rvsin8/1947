@@ -3,6 +3,8 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const Handclasp := preload("res://scripts/world/family/handclasp.gd")
+const Spot := preload("res://scripts/story/spot.gd")
 const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
@@ -27,6 +29,9 @@ var open_pages: EndingPages
 
 ## Things from the bundle that have already had their moment.
 var _spoken_of: Array[String] = []
+var _clasp: Handclasp
+var _hand: Spot
+var _reflected: OmniLight3D
 var _noise_from := 0.3
 var _noise_to := 0.3
 var _noise_time := 0.0
@@ -59,6 +64,8 @@ func _noise(level: float, seconds: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_noise_time += delta
+	if is_instance_valid(_clasp):
+		_clasp.advance(delta, story.hold_progress(_hand), story.doings.held_hand)
 	if story.ambience != null:
 		story.ambience.unrest = lerpf(_noise_from, _noise_to, smoothstep(0.0, 1.0, _noise_time / _noise_for))
 
@@ -94,17 +101,29 @@ func _sister_asks() -> void:
 func _offer_hand() -> void:
 	story.doings.held_hand = false
 	story.hud.aim(Text.AIMS["path_hand"])
-	story.add_spot("hand", "hold my little sister's hand", story.person("sister"), func() -> void:
+	_clasp = Handclasp.new()
+	add_child(_clasp)
+	_clasp.tree_exited.connect(_hands_down, CONNECT_ONE_SHOT)
+	_clasp.sit(story.person("sister"), story.player)
+	_hand = story.add_spot("hand", "take her hand", story.person("sister"), func() -> void:
 		story.doings.held_hand = true
 		story.drop_spot("hand")
 		story.hud.aim("")
 		story.person("sister").gaze = story.player
 		if story.ambience != null:
 			story.ambience.heartbeat *= 0.4).reaching(2.6).holding(1.5)
+	_hand.below_hands = true
+
+
+func _hands_down() -> void:
+	_clasp = null
+	_hand = null
 
 
 ## And afterwards she says what she makes of it all.
 func _hand_let_go() -> void:
+	if is_instance_valid(_clasp):
+		_clasp.let_go()
 	story.drop_spot("hand")
 	story.hud.aim("")
 	await story.say(Text.SISTER["held" if story.doings.held_hand else "not_held"] + _sister_says())
@@ -119,9 +138,22 @@ func _sister_says() -> Array:
 	return lines
 
 
-func _sit(at: Vector3, towards: Vector3) -> void:
+func _sit(at: Vector3, towards: Vector3, again := false) -> void:
 	var way := towards - at
-	story.player.place(at, rad_to_deg(atan2(-way.x, -way.z)), 2.0)
+	# During the blink, frame both her face and the outstretched hand.
+	# When the door opens a second time, look up at the reader as before.
+	story.player.place(at, rad_to_deg(atan2(-way.x, -way.z)), 2.0 if again else -19.0)
+	if at == Places.CHILD_SEAT_IN_ROOM and not again:
+		# The flame is behind the girls. A little light comes back off
+		# the whitewashed wall behind Kiran, without a second shadow.
+		_reflected = OmniLight3D.new()
+		add_child(_reflected)
+		_reflected.global_position = at + Vector3(0.02, 1.04, -0.4)
+		_reflected.light_color = Color(1.0, 0.80, 0.59)
+		_reflected.light_energy = 0.44
+		_reflected.light_specular = 0.22
+		_reflected.omni_range = 1.85
+		_reflected.omni_attenuation = 1.0
 	story.player.seat_eye = 0.66
 	story.player.can_move = false
 	story.player.can_look = true
@@ -217,7 +249,7 @@ func _somebody_knocks() -> void:
 	await _blink(func() -> void:
 		lane.neighbour_door.swing(false, 0.0)
 		story._bring({"reader": Places.READER_INSIDE})
-		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
+		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9), true)
 		story.look_ahead())
 	await story.say(lines.slice(2))
 
@@ -483,6 +515,8 @@ func _close_eyes() -> void:
 	if story.ambience != null:
 		story.ambience.muffle = 0.8
 	await story.wait(3.6)
+	if _reflected != null:
+		_reflected.queue_free()
 
 
 # ---------------------------------------------------------------- the last pages

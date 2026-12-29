@@ -265,13 +265,13 @@ def light(source, out, who):
     t0 = time.time()
     bpy.ops.wm.open_mainfile(filepath=str(Path(source) / (who + ".blend")))
     arm = bpy.data.objects["Skeleton"]
-    # A finger is a pixel wide there. Hands keep the shape they rest in, and half of the bones go; f31 stays, because
-    # bearing.gd measures a palm by it.
+    # A finger is a pixel wide there. Hands keep the shape they rest in, and half of the bones go; three knuckles stay, because
+    # bearing.gd and palm.gd measure a hand by them.
     folded = {b.name: "hand." + b.name[-1] for b in arm.data.bones if len(b.name) == 5 and b.name[0] == "f" and b.name[1:3].isdigit()}
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     for b in list(arm.data.edit_bones):
-        if b.name in folded and not b.name.startswith("f31"):
+        if b.name in folded and not b.name.startswith(("f21", "f31", "f51")):
             arm.data.edit_bones.remove(b)
     bpy.ops.object.mode_set(mode="OBJECT")
     for action in bpy.data.actions:

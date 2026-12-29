@@ -551,6 +551,13 @@ func knots_given() -> bool:
 	return BEATS.find(beat) > BEATS.find("handkerchief") or (beat == "handkerchief" and Handkerchief.COINS in knots.corners)
 
 
+## The action and the progress bar follow the same uninterrupted hold.
+func hold_progress(spot: Spot) -> float:
+	if spot.hold <= 0.0:
+		return -1.0
+	return clampf(_held / spot.hold, 0.0, 1.0) if spot == _held_on else 0.0
+
+
 ## Finds what E would do here, says so, and does it.
 func _offer(delta: float) -> void:
 	if beat=="crossing" and is_instance_valid(crossing) and journey.paper.phase!="" and crossing._live:
@@ -591,7 +598,7 @@ func _offer(delta: float) -> void:
 	if best.low and not player.crouching:
 		hud.prompt(best.words + " (go down low first)")
 		return
-	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + best.words, clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0)
+	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + best.words, hold_progress(best), best.below_hands)
 	if best.hold <= 0.0:
 		if _use_now:
 			touched.emit(best)

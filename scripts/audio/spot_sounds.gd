@@ -23,7 +23,6 @@ const VOICES := {
 # whistle and the last train wheel can all be sounding at the same time.
 const VOICE_LIMIT := {"step": 3, "train": 6, "signal": 5, "near": 8, "lane": 8}
 var _live := {}
-var _last_frame := 0
 var streams: Dictionary = {}
 ## For tests: what has been played, newest last.
 var played: Array[String] = []
@@ -35,9 +34,12 @@ var _mouths: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-func _ready() -> void:
+func _enter_tree() -> void:
 	if not OS.has_feature("web") and not OS.has_feature("movie"):
-		get_tree().process_frame.connect(_before_frame)
+		get_tree().process_frame.connect(_sync_mixer)
+
+
+func _ready() -> void:
 	_rng.seed = 1947
 	if ResourceLoader.exists(READY_MADE % "low"):
 		for id in IDS:
@@ -48,20 +50,20 @@ func _ready() -> void:
 	_maker.start(_make_all, Thread.PRIORITY_LOW)
 
 
-## The mixer works in wall time, even during accelerated runs. At
-## hundreds of frames a second, avoid advancing several rounds of
-## playback cleanup during a single in-flight mix. No work inside the lock.
-func _before_frame() -> void:
-	var now := Time.get_ticks_usec()
-	if now - _last_frame < 4250:
-		AudioServer.lock()
-		AudioServer.unlock()
-	_last_frame = now
+## Godot 4.8 retires old spatial bus details after one more frame.
+## Even a slow frame can overtake a preempted mixer. Let an in-flight
+## mix finish before each cleanup, including while paused. Keep the
+## lock empty and release it before doing any work on the scene tree.
+func _sync_mixer() -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 func _exit_tree() -> void:
-	if get_tree().process_frame.is_connected(_before_frame):
-		get_tree().process_frame.disconnect(_before_frame)
+	if get_tree().process_frame.is_connected(_sync_mixer):
+		get_tree().process_frame.disconnect(_sync_mixer)
+		# The child players have left the tree. No further frame is guaranteed.
+		_sync_mixer()
 	if _maker != null:
 		_maker.wait_to_finish()
 		_maker = null

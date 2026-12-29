@@ -14,6 +14,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var words := OS.get_cmdline_user_args()
+	if words.size() < 2:
+		print("Say where the pictures go and whom to show.")
+		quit(2)
+		return
 	DirAccess.make_dir_recursive_absolute(words[0])
 	var air := WorldEnvironment.new()
 	air.environment = Environment.new()
@@ -46,7 +50,7 @@ func _show(folder: String, role: String, asset: String) -> void:
 	camera.look_at_from_position(Vector3(1.15, 1.30, 2.55), Vector3(0, 0.92, 0.1))
 	await _frames(70)
 	await _take(folder, role, "0-rest")
-	figure.bearing.offer(child + Vector3(0, -0.50, -0.30), 1.6)
+	figure.bearing.give_hand(child + Vector3(0, -0.50, -0.30), 1.6)
 	await _frames(20)
 	await _take(folder, role, "1-reaching")
 	await _frames(35)

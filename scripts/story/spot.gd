@@ -8,6 +8,8 @@ var at: Variant = Vector3.ZERO
 var reach := 1.9
 ## Seconds that E must be held; 0 for a press.
 var hold := 0.0
+## Let the child see her hands above the prompt during close work.
+var below_hands := false
 ## The child must be low down.
 var low := false
 ## Called when it is done.

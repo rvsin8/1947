@@ -46,6 +46,9 @@ out = ["# The cast: where everything comes from", "",
        "python3 publish.py PICTURES OUT LIGHT   # then import in Godot, and run it once more", "```", "",
        "Whoever is not named for `wardrobe.py` wears what was draped on somebody of the same build (`FITS` in `people.py`), in other cloth and dyes.",
        "The cloth solver is not exactly repeatable between machines: folds will differ in detail.", "",
+       "The seated sister’s exported tunic needed a correction at the left cuff. After publishing, run",
+       "`python3 tools/seated_sleeve.py` from the project root. This rebinds nine vertices where the",
+       "sleeve touched the skirt (five on the tunic of `7204fe8`). The editable Blender file retains the original fit.", "",
        "## Files made", "", "| File | SHA-256 |", "|---|---|"]
 for p in sorted((home / "assets/cast").rglob("*")):
     if p.suffix in (".glb", ".blend", ".webp"):

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-REPEAT = {"khaddar": 0.052, "mulmul": 0.036, "sprig": 0.092, "check": 0.150, "dots": 0.090, "stripe": 0.090}
+REPEAT = {"khaddar": 0.052, "mulmul": 0.036, "sprig": 0.092, "check": 0.150, "dots": 0.090, "stripe": 0.090, "bud": 0.074, "vine": 0.118, "rib": 0.060}
 
 
 def _threads(n, count, rng, uneven):
@@ -110,6 +110,14 @@ def pictures(folder):
     green, dot = np.array([0.140, 0.300, 0.225]), np.array([0.800, 0.770, 0.640])
     save((green * (1 - d[..., None] * 0.9) + dot * d[..., None] * 0.9) * (fine[..., None] / 0.9), folder / "dots.png")
     # A thin blue stripe for the man with the newspaper.
+    # For the women outside the family: a pale bud on indigo, a madder one on undyed cloth. The same hand cut both blocks.
+    p2 = buti(n, 9)[..., None]
+    save((np.array([0.130, 0.165, 0.300]) * (1 - p2 * 0.84) + np.array([0.760, 0.740, 0.660]) * p2 * 0.84) * (fine[..., None] / 0.9), folder / "bud.png")
+    p3 = np.roll(buti(n, 23), 90, 1)[:, ::-1][..., None]
+    save((np.array([0.770, 0.700, 0.560]) * (1 - p3 * 0.88) + np.array([0.480, 0.150, 0.110]) * p3 * 0.88) * (fine[..., None] / 0.9), folder / "vine.png")
+    # A woven rib in two undyed yarns, to be tinted.
+    r2 = (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * xx * 9)))[..., None]
+    save((np.array([0.86, 0.85, 0.83]) * r2 + np.array([0.70, 0.68, 0.65]) * (1 - r2)) * (fine2[..., None] / 0.9), folder / "rib.png")
     s = 0.55 * band((xx * 6) % 1, 0.0, 0.16)[..., None]
     save((np.array([0.470, 0.560, 0.640]) * (1 - s) + np.array([0.820, 0.810, 0.770]) * s) * (fine2[..., None] / 0.9), folder / "stripe.png")
 

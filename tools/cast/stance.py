@@ -1,12 +1,15 @@
 """How each of them stands (metres, the game's axes: X to their left, Y up, Z ahead) and how tall."""
 
-SEATED = {"grandfather_sat": "bed", "sister_sat": "ground"}
+from people import FITS
+
+SEATED = {"grandfather_sat": "bed", "sister_sat": "ground", "carter_sat": "bed"}
 BED = 0.388  # what Grandfather sits on, measured on the old figure
 
 # Height of the point between the eyes above the ground, taken over from face.gd, so that sight, gaze,
 # captions and the child's own view meet the same eyes as before.
 EYES = {"mother": 1.4512, "father": 1.5355, "grandfather": 1.4633, "sister": 1.0373, "neighbour": 1.3719, "reader": 1.4884,
-        "grandfather_sat": 1.1160, "sister_sat": 0.5507}
+        "grandfather_sat": 1.1160, "sister_sat": 0.5507,
+        "keeper": 1.5339, "lampman": 1.5962, "carter": 1.5355, "carter_sat": 1.0894, "noor": 1.0373}
 
 REST_FINGERS = {1: (8, 14, 12), 2: (14, 22, 14), 3: (18, 28, 16), 4: (22, 32, 18), 5: (26, 34, 20)}
 
@@ -73,4 +76,38 @@ STANCE = {
         "wrist.R": (-0.070, 0.155, 0.200), "elbow.R": (-0.9, -0.2, -0.5), "palm.R": ((0.80, -0.20, 0.45), (0.10, -0.90, -0.30)),
         "ankle.L": (-0.070, 0.050, 0.165), "ankle.R": (0.070, 0.045, 0.225), "knee.L": (1.0, 0.30, 0.45), "knee.R": (-1.0, 0.30, 0.45),
         "sole.L": ((-0.62, -0.05, 0.75), (0.75, 0.10, 0.62)), "sole.R": ((0.62, -0.05, 0.75), (-0.75, 0.10, 0.62))}),
+    # Weight well back on the heels, the belly leading, both hands ready on what is in front of him.
+    "keeper": standing(**{
+        "hips": (-3, 2, 0.8), "spine": (-4, 1, -0.4), "chest": (4, 0, 0), "ribs": (5, 0, 0), "neck": (8, 0, 0), "head": (-9, 0, 1.0),
+        "clavicle.L": (0, 0, 1), "clavicle.R": (0, 0, -1),
+        "wrist.L": (0.262, 0.905, 0.205), "elbow.L": (0.65, 0, -0.9), "palm.L": ((-0.22, -0.72, 0.66), (-0.90, -0.10, -0.34)),
+        "wrist.R": (-0.262, 0.905, 0.205), "elbow.R": (-0.65, 0, -0.9), "palm.R": ((0.22, -0.72, 0.66), (0.90, -0.10, -0.34)),
+        "ankle.L": (0.128, 0.082, 0.045), "toe_out.L": 17, "ankle.R": (-0.128, 0.082, -0.002), "toe_out.R": -17}),
+    # Tall and not sure where to put it: one hip dropped, the shoulders rounded over the length of him.
+    "lampman": standing(**{
+        "hips": (1, 4, 2.4), "spine": (2, -2, -2.0), "chest": (6, -2, -0.8), "ribs": (6, 0, 0), "neck": (9, 0, 0.6), "head": (-15, 1, 1.4),
+        "clavicle.L": (0, 5, -2), "clavicle.R": (0, -5, 4),
+        "wrist.L": (0.236, 0.872, 0.112), "elbow.L": (0.40, 0, -1), "palm.L": ((-0.05, -0.94, 0.32), (-0.93, 0.0, -0.36)),
+        "wrist.R": (-0.244, 0.862, 0.122), "elbow.R": (-0.40, 0, -1), "palm.R": ((0.05, -0.94, 0.32), (0.93, 0.0, -0.36)),
+        "ankle.L": (0.092, 0.082, 0.018), "toe_out.L": 10, "ankle.R": (-0.112, 0.082, 0.060), "toe_out.R": -20}),
+    "carter": standing(**{
+        "hips": (0, 0, 1.6), "spine": (3, 0, -1.4), "chest": (6, 0, -0.8), "ribs": (6, 0, 0), "neck": (9, 0, 0), "head": (-15, 0, 0.8),
+        "clavicle.L": (0, 2, -6), "clavicle.R": (0, -2, 0),
+        "wrist.L": (0.262, 0.835, 0.115), "elbow.L": (0.40, 0, -1), "palm.L": ((-0.05, -0.95, 0.28), (-0.93, 0.0, -0.36)),
+        "wrist.R": (-0.258, 0.830, 0.120), "elbow.R": (-0.40, 0, -1), "palm.R": ((0.05, -0.95, 0.28), (0.93, 0.0, -0.36)),
+        "ankle.L": (0.110, 0.082, 0.030), "toe_out.L": 16, "ankle.R": (-0.110, 0.082, -0.010), "toe_out.R": -16}),
+    # On the edge of his cart, elbows on his knees, the hands hanging between them.
+    "carter_sat": standing(**{
+        "hips": (6, 0, 1.0), "spine": (13, -1, -0.6), "chest": (11, -1, -0.3), "ribs": (8, 0, 0), "neck": (8, 0, 0.5), "head": (-31, 2, 1.0),
+        "wrist.L": (0.075, 0.560, 0.545), "elbow.L": (0.9, -0.1, -0.4), "palm.L": ((-0.42, -0.70, 0.55), (-0.62, -0.10, -0.72)),
+        "wrist.R": (-0.090, 0.585, 0.530), "elbow.R": (-0.9, -0.1, -0.4), "palm.R": ((0.46, -0.68, 0.55), (0.62, -0.14, -0.72)),
+        "ankle.L": (0.205, 0.082, 0.470), "toe_out.L": 18, "ankle.R": (-0.210, 0.082, 0.425), "toe_out.R": -20, "knee.L": (0.42, 0.9, 0.5), "knee.R": (-0.44, 0.9, 0.5)}),
+    # Ten, on a sill or at a wall: already leaning toward whatever it is.
+    "noor": standing(**{
+        "hips": (2, 4, 1.6), "spine": (3, -2, -1.4), "chest": (4, -2, -0.6), "ribs": (3, 0, 0), "neck": (7, 0, 0.6), "head": (-13, 3, 2.6),
+        "wrist.L": (0.178, 0.560, 0.082), "elbow.L": (0.4, 0, -1), "palm.L": ((-0.06, -0.95, 0.24), (-0.95, 0.0, -0.2)),
+        "wrist.R": (-0.182, 0.556, 0.076), "elbow.R": (-0.4, 0, -1), "palm.R": ((0.06, -0.95, 0.24), (0.95, 0.0, -0.2)),
+        "ankle.L": (0.058, 0.052, 0.022), "toe_out.L": 5, "ankle.R": (-0.064, 0.052, 0.006), "toe_out.R": -7}),
 }
+for _n, _o in FITS.items():
+    EYES[_n], STANCE[_n] = EYES[_o], STANCE[_o]

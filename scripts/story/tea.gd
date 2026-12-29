@@ -177,7 +177,10 @@ func play(s: Node) -> void:
 		s.hud.at_the_counter()
 		_mark("greeting")
 	if s.counter_step == "greeting":
+		# Shop is played on the ground. From there her sister's face is level with hers, and the grown-ups stand over both.
+		s.player.seat_eye = 0.94
 		await s.say(OPEN)
+		s.player.seat_eye = 0.0
 		s.look_ahead()
 		_mark("serve")
 	if s.counter_step == "promise":

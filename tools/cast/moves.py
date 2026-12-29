@@ -101,8 +101,13 @@ def play(p, moments, length, loop=True, breath=1.0, unrest=1.0, seed=1):
 # ------------------------------------------------------------------ who does what
 
 def clips(p):
-    n = p.stance
+    n = p.stance if p.seated else p.kind
     out = {}
+    if n == "carter_sat":
+        # He rubs a thumb along the side of a finger, looks at the road, and lets his weight down again.
+        out["idle"] = dict(length=11.7, breath=1.15, unrest=0.35, moments=[
+            (0, {"fingers.L": SOFT, "fingers.R": SOFT}), (2.6, {"fingers.R": PINCH}), (3.6, {"fingers.R": SOFT}), (4.4, {"fingers.R": PINCH}), (5.2, {"fingers.R": SOFT}),
+            (6.4, {"+spine": (-4, 0, 0), "+ribs": (-2, 0, 0)}), (8.0, {"+spine": (0, 0, 0), "+ribs": (0.6, 0, 0)})])
     if n == "grandfather_sat":
         # Breath, and now and then a thumb over the back of the other hand.
         out["idle"] = dict(length=11.7, breath=1.3, unrest=0.25, moments=[
@@ -129,7 +134,7 @@ def clips(p):
                  "wrist.R": q(-0.130, 0.925, 0.215), "elbow.R": (-0.6, -0.4, -0.8), "palm.R": ((0.60, 0.05, 0.78), (0.60, 0.78, -0.15)), "fingers.R": CRADLE,
                  "+spine": (-2.5, 0, 0), "+ribs": (0, 2, 0)}),
             (4.6, {"+ribs": (0.6, -1.0, 0)}), (5.1, {"+ribs": (-0.6, -1.0, 0), "+clavicle.L": (0, 0, 2.5), "+clavicle.R": (0, 0, -2.5)}), (5.9, {"+ribs": (0.4, 0.5, 0), "+clavicle.L": (0, 0, 0), "+clavicle.R": (0, 0, 0)})])
-    if n == "mother":
+    if p.name == "mother":
         out["fold"] = folding(p)
     if n == "father":
         easy = {"fingers.L": SOFT, "fingers.R": SOFT}
@@ -162,7 +167,7 @@ def clips(p):
             (7.0, {"fingers.L": OPEN, "wrist.L": c + np.array([0.022, -0.080, 0.062])}),
             (8.9, {"wrist.L": p.b.pose["wrist.L"], "elbow.L": p.b.pose["elbow.L"], "palm.L": p.b.pose["palm.L"], "fingers.L": SOFT, "+ribs": (0, 0, 0), "+clavicle.L": (0, 0, 0)})])
     if n == "sister":
-        k = p.b.scale / 1.217
+        k = p.b.scale / 1.217 if p.name == "sister" else p.b.heads["hand.L"][1] / 0.56 * 0.985
         q = lambda x, y, zz: tuple(np.array([x, y, zz]) * k)
         # Both hands busy with the front of her shirt.
         rest = {"wrist.L": q(0.062, 0.640, 0.130), "elbow.L": (0.8, -0.2, -0.7), "palm.L": ((-0.72, -0.62, 0.22), (-0.25, 0.0, -0.96)), "fingers.L": PINCH,

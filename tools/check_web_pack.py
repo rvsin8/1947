@@ -44,7 +44,8 @@ func _initialize() -> void:
 			if resource is GDScript and not resource.can_instantiate() and not resource.is_abstract():
 				printerr("Invalid compiled script ", source)
 				failures += 1
-			if source == "res://assets/light/lahore.res" and resource.get("pictures").size() != 302400:
+			var points: int = {"res://assets/light/lahore.res": 302400, "res://assets/light/amritsar.res": 166400}.get(source, 0)
+			if points > 0 and resource.get("pictures").size() != 2 * points:
 				printerr("Unexpected sky texture")
 				failures += 1
 		if kind == "json" and JSON.parse_string(bytes.get_string_from_utf8()) == null:
@@ -60,7 +61,7 @@ func _initialize() -> void:
 
 def inspect(pack, log):
     paths = re.findall(r"Storing File: res://([^\n\r\x1b]+)", log.read_text(errors="replace"))
-    expected = {"project.binary", "scripts/main.gd.remap", "assets/light/lahore.res",
+    expected = {"project.binary", "scripts/main.gd.remap", "assets/light/lahore.res", "assets/light/amritsar.res",
                 "data/historical_claims.json", "scripts/story/story.gd.remap"}
     if len(paths) != len(set(paths)) or not expected.issubset(paths):
         raise ValueError("Missing or duplicate paths in the export log")

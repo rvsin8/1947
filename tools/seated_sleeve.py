@@ -83,7 +83,8 @@ def mend(data):
             assert np.linalg.norm(v[i] - v[j]) < .035
             joints[i], weights[i] = joints[j], weights[j]
             count += 1
-    assert count in (0, 5)
+    # Five on the tunic of 7204fe8, nine on the one that was draped again after it, none once this has run.
+    assert count in (0, 5, 9)
     print("Rebound tunic vertices", count)
     return data
 

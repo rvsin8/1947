@@ -115,7 +115,7 @@ func play() -> void:
 		_show_token()
 	if east.train != null:
 		east.train.puffed.connect(func(at: Vector3,_speed: float) -> void: story.sounds.play("chuff",at,-6.0,62.0))
-	story.stage.season.change("october" if j.reached("tap") else ("evening" if j.by_rail() else "forenoon"))
+	story.stage.season.change("october" if j.reached("tap") else ("katra" if j.by_rail() else "katra_forenoon"))
 	if j.step=="watch":
 		_night = September.new(self)
 		_night.prepare()

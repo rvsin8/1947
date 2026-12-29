@@ -12,6 +12,7 @@ uniform float relief : hint_range(0.0, 3.0) = 1.0;
 uniform float warmth : hint_range(0.0, 1.0) = 0.5;
 
 #include "res://shaders/lane_light.gdshaderinc"
+#include "res://shaders/cast/eyelight.gdshaderinc"
 
 void fragment() {
 	vec3 c;
@@ -30,7 +31,9 @@ void fragment() {
 	} else {
 		c = texture(albedo_tex, UV).rgb;
 		c = mix(vec3(0.045, 0.010, 0.008), c, smoothstep(0.15, 0.75, COLOR.r));
-		open = clamp(COLOR.g, 0.0, 1.0);
+		// Reckoned at noon under a veil, a forehead is nearly black. An eye that looks at a face opens for it, so half of the
+		// shade that cloth and turban throw is left, and all of what the face throws on itself.
+		open = clamp(mix(COLOR.g, smoothstep(0.0, 0.62, COLOR.g), 0.75), 0.0, 1.0);
 		vec3 orm = texture(rough_tex, UV).rgb;
 		ROUGHNESS = orm.g;
 		thin = orm.b;
@@ -39,10 +42,15 @@ void fragment() {
 	}
 	// Light that reaches into folds has been through skin or come off earth, so it is warm.
 	ALBEDO = c * mix(vec3(0.74, 0.50, 0.40), vec3(1.0), smoothstep(0.0, 0.85, open));
-	AO = open;
+	AO = limb ? open : mix(1.0, open, 0.55);
 	AO_LIGHT_AFFECT = 0.30;
 	SPECULAR = 0.40;
 	SSS_STRENGTH = 0.55 * warmth + 0.35 * thin;
 	BACKLIGHT = vec3(0.42, 0.10, 0.045) * (0.18 + 0.82 * thin) * warmth * open;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	if (!limb) {
+		EMISSION = ALBEDO * vec3(1.06, 1.0, 0.92) * from_the_child(VERTEX, NORMAL) * shade_now() * 0.80;
+	}
+#endif
 	LANE_LIGHT_ON_RELIEF;
 }

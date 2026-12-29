@@ -15,6 +15,9 @@ const STATION := Vector3(-14.0, 2.4, 48.0)
 const PAUSE := {&"shawl": Vector2(26.0, 55.0), &"glance": Vector2(21.0, 44.0)}
 ## Where she stands when there is something to fold: beside the trunk.
 const BY_TRUNK := Vector3(-0.82, 0.0, -1.95)
+## What the child does with somebody that a hand has a part in: coins, salt, a cup. Where the two sisters hold hands,
+## world/family/handclasp.gd leads both.
+const HANDS: Array[String] = ["give", "deliver", "buy", "drink", "grandfather", "in", "pour"]
 
 var figures: Array[Figure] = []
 var story: Node
@@ -47,9 +50,28 @@ func _find(from: Node) -> void:
 func _meet(node: Node) -> void:
 	if node is Story:
 		story = node
+		if not node.touched.is_connected(_touched):
+			node.touched.connect(_touched)
 	elif node is Person:
 		# Somebody may be gone again before their turn comes.
 		_dress.call_deferred(node.get_instance_id())
+
+
+## The other's hand comes to the child's, wherever she stands, and not to a mark on the floor.
+func _touched(spot: RefCounted) -> void:
+	if not (spot.id in HANDS or str(spot.id).begins_with("serve_")) or not spot.at is Person:
+		return
+	var player: Node3D = story.get("player")
+	for figure in figures:
+		if is_instance_valid(figure) and figure.person == spot.at and figure.wearing() and is_instance_valid(player):
+			figure.bearing.give_hand(hands_of(player), 1.6 if spot.hold <= 0.0 else 2.2)
+
+
+## Where the child holds her own hands: in front of her, at the height of her ribs.
+static func hands_of(player: Node3D) -> Vector3:
+	var ahead := -player.global_basis.z
+	ahead.y = 0.0
+	return player.global_position + ahead.normalized() * 0.30 + Vector3.UP * (0.62 * player.call("eyes").y - 0.62 * player.global_position.y)
 
 
 func _dress(id: int) -> void:
@@ -64,10 +86,17 @@ func _process(delta: float) -> void:
 	figures = figures.filter(func(f: Variant) -> bool: return is_instance_valid(f))
 	if not is_instance_valid(story):
 		return
+	var player: Variant = story.get("player")
 	var beat: String = story.get("beat")
 	for figure in figures:
 		if figure.wearing() and figure.person.visible:
 			_cue(figure, beat, delta)
+			# Whoever turns away before a thing has changed hands is not reached after.
+			if figure.bearing.hand_at != null and is_instance_valid(player):
+				if (player as Node3D).global_position.distance_to(figure.person.global_position) > 2.7:
+					figure.bearing.withdraw()
+				else:
+					figure.bearing.hand_at = hands_of(player)
 
 
 func _cue(figure: Figure, beat: String, delta: float) -> void:

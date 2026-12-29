@@ -68,7 +68,7 @@ const CAPTIONS: Array = [
 	[60.4, 66.0, "july", "Kiran", "By July we knew who had a radio in every street."],
 	[67.2, 73.9, "tea", "Kiran", "Mother said we should start charging for the tea."],
 ]
-const LAHORE_PLATE := "JULY 1947 — LAHORE"
+const LAHORE_PLATE := "LAHORE   ·   JULY 1947"
 
 # [t, closure 0..1]: eyelids close, stay shut, then open in two tries.
 const LID_KEYS: Array = [
@@ -105,7 +105,7 @@ var _post: ColorRect
 var _lids: Eyelids
 var _title: Label
 var _subtitle: Label
-var _lahore_plate: PanelContainer
+var _lahore_plate: Control
 var _skip_hint: Label
 var _built := false
 var _started := false
@@ -187,7 +187,10 @@ func _build() -> void:
 	_ui_layer.add_child(_lids)
 
 	_lahore_plate = Lettering.plate(LAHORE_PLATE)
-	_lahore_plate.position.y = 16.0
+	_lahore_plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_lahore_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_lahore_plate.offset_left = 44.0
+	_lahore_plate.offset_bottom = -34.0
 	_ui_layer.add_child(_lahore_plate)
 
 	captions = CaptionDisplay.new()
@@ -349,7 +352,7 @@ func _apply_map(now: float) -> void:
 func _apply_rooftops(t: float) -> void:
 	var out := _seg(t, ROOFS_START + 0.4, ROOFS_START + 1.4) * (1.0 - _seg(t, 64.0, 65.0))
 	_lahore_plate.visible = out > 0.0
-	_lahore_plate.position.x = (out - 1.0) * (_lahore_plate.size.x + 8.0)
+	_lahore_plate.modulate.a = out
 	stage.smoke_clock = maxf(t - STORY_START, 0.0)
 
 

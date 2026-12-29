@@ -129,5 +129,18 @@ def shape(base, p):
     return v
 
 
+def graft(base, own, body, weights):
+    """`own` above the neck, `body` below it, so that clothes cut for one fit another. The two rings meet at the collar."""
+    y = body[:, 1]
+    lo, hi = weights
+    m = np.clip((y - lo) / (hi - lo), 0, 1)
+    m = m * m * (3 - 2 * m)
+    # Arms and hands hang below, so height alone tells the head from the rest.
+    ring = np.unique(base.f[base.faces("body")])
+    ring = ring[(y[ring] > lo) & (y[ring] < hi) & (np.abs(body[ring, 0]) < 0.9)]
+    shift = (body[ring] - own[ring]).mean(0)
+    return body * (1 - m[:, None]) + (own + shift) * m[:, None]
+
+
 def rig():
     return json.loads(_read("rigs/default.mhskel")), json.loads(_read("rigs/default_weights.mhw"))["weights"]

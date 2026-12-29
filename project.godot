@@ -102,6 +102,14 @@ lane_gain={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
+lane_low={
+"type": "vec3",
+"value": Vector3(-16, -0.55, -28)
+}
+lane_wide={
+"type": "vec3",
+"value": Vector3(50, 9, 84)
+}
 lane_force={
 "type": "float",
 "value": 0.0

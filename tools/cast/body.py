@@ -3,7 +3,7 @@ import numpy as np
 
 import mh
 import rig as R
-from people import PEOPLE
+from people import FITS, PEOPLE
 from stance import EYES, SEATED, STANCE
 
 BASE = mh.Base()
@@ -13,6 +13,12 @@ class Body:
     def __init__(self, name, stance=None, soft_knees=0.993):
         stance = stance or name
         raw = mh.shape(BASE, PEOPLE[name]) / 10.0
+        cut_for = FITS.get(name)
+        if cut_for:
+            # Their own head and neck on the body the clothes were draped on.
+            other = mh.shape(BASE, PEOPLE[cut_for]) / 10.0
+            neck = other[np.array(mh.rig()[0]["joints"][mh.rig()[0]["bones"]["neck01"]["head"]])].mean(0)[1]
+            raw = mh.graft(BASE, raw, other, (neck - 0.010, neck + 0.045))
         soles = raw[BASE.verts("body"), 1].min()
         raw[:, 1] -= soles
         self.name = name
@@ -39,7 +45,9 @@ class Body:
             self.standing = up
             return
         scale = EYES[stance] / raw[BASE.verts("helper-l-eye"), 1].mean()
-        for _ in range(4):
+        if cut_for:
+            scale = Body(cut_for).scale
+        for _ in range(1 if cut_for else 4):
             v = raw * scale
             rig = R.Rig(v)
             pose = dict(STANCE[stance])
@@ -57,7 +65,8 @@ class Body:
             world = rig.solve(pose)
             now = rig.bend(world)
             eyes = now[np.r_[BASE.verts("helper-l-eye"), BASE.verts("helper-r-eye")], 1].mean()
-            scale *= EYES[stance] / eyes
+            if not cut_for:
+                scale *= EYES[stance] / eyes
         self.scale, self.rig, self.pose, self.world, self.v = scale, rig, pose, world, now
         self.flat = v
         self.heads, self.tails = rig.joints(world)

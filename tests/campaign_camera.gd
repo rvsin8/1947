@@ -2,7 +2,9 @@ extends "res://tests/run_tests.gd"
 ## Sample the actual robot playthrough. Never change placement, lighting, captions or input.
 ## CAPTURE_DIR=/abs/dir godot --fixed-fps 60 --script res://tests/campaign_camera.gd -- july
 ## Optional CLIP_BEAT=radio CLIP_FIRST=15 CLIP_COUNT=180 captures at 15 fps of game time.
+## Optional PICTURE=0 takes the finest picture, which a software renderer would not choose by itself.
 const Story := preload("res://scripts/story/story.gd")
+const Settings := preload("res://scripts/core/settings.gd")
 var folder := OS.get_environment("CAPTURE_DIR")
 var clip := OS.get_environment("CLIP_BEAT")
 var first := int(OS.get_environment("CLIP_FIRST"))
@@ -27,6 +29,10 @@ func _initialize() -> void:
 
 func _look(node: Node) -> void:
 	if node is Story:
+		if OS.get_environment("PICTURE") != "":
+			Settings.picture = clampi(int(OS.get_environment("PICTURE")), 0, Settings.LIGHTEST)
+			Settings.picture_chosen = true
+			Settings.apply(root)
 		node.beat_began.connect(_enter.bind(node))
 
 

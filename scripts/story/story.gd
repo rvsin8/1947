@@ -45,6 +45,8 @@ signal beat_began(beat: String)
 signal happened(what: String, which: String)
 ## One step of the story's own clock.
 signal ticked(delta: float)
+## The child has done something with E: which spot it was. Only looks and gestures listen to this.
+signal touched(spot: Spot)
 
 const BEATS: Array[String] = ["radio", "whisper", "handkerchief", "errand_out", "errand_back", "tell", "bundle", "train", "august", "line", "passage", "crossing", "after"]
 const ROLES := ["grandfather", "mother", "father", "sister", "neighbour", "keeper", "lampman", "carter", "reader"]
@@ -655,6 +657,7 @@ func _offer(delta: float) -> void:
 	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + action, hold_progress(best), best.below_hands, best.id == "knock")
 	if best.hold <= 0.0:
 		if _use_now:
+			touched.emit(best)
 			best.act.call()
 		return
 	if _use_now:
@@ -664,6 +667,7 @@ func _offer(delta: float) -> void:
 		if _held >= best.hold:
 			_held = 0.0
 			_held_on = null
+			touched.emit(best)
 			best.act.call()
 	else:
 		_held = 0.0

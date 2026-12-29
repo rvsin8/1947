@@ -8,6 +8,9 @@ const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
 const Doorstep := preload("res://scripts/world/detail/doorstep.gd")
 const LaneBar := preload("res://scripts/world/detail/lane_bar.gd")
 const Kucha := preload("res://scripts/world/detail/kucha.gd")
+const Katra := preload("res://scripts/world/old_city/katra.gd")
+const Mason := preload("res://scripts/world/old_city/mason.gd")
+const Fabric := preload("res://scripts/world/old_city/fabric.gd")
 const Workroom := preload("res://scripts/world/detail/workroom.gd")
 const Player := preload("res://scripts/world/player.gd")
 const Unpacked := preload("res://scripts/world/detail/unpacked.gd")
@@ -90,6 +93,7 @@ func build(rail: bool) -> void:
 	_passages()
 	_lane()
 	_yard()
+	Katra.reskin(self, [south.temple, train])
 	_people()
 
 
@@ -99,6 +103,11 @@ func _put(asset: String, at: Vector3, yaw := 0.0, params := {}) -> Node3D:
 	item.position = at
 	item.rotation_degrees.y = yaw
 	return item
+
+
+## A block of masonry `size` large with its middle at `at`, in one of Katra's walls.
+func _masonry(k: Mason, skin: Array, at: Vector3, size: Vector3) -> void:
+	k.soft_box(skin[0],Transform3D(Basis.IDENTITY,at),size,{"edge":0.0 if k.coarse else 0.018,"cell":0.72,"color":skin[1],"skip":[Mason.BOTTOM]})
 
 
 func _words(words: String, at: Vector3, tall: float, color := CHALK, script := -1, yaw := 0.0) -> Label3D:
@@ -116,7 +125,6 @@ func _words(words: String, at: Vector3, tall: float, color := CHALK, script := -
 
 func _rim() -> void:
 	var k := Craft.new(419)
-	var east_roof := 0.0
 	k.box("earth", Vector3(0,-1.44,0), Vector3(260,0.24,240))
 	var texture := func(p: Vector2) -> Array:
 		var rain := 0.85*exp(-pow(p.distance_to(Vector2(5.42,0.07))/1.35,2))
@@ -139,33 +147,15 @@ func _rim() -> void:
 			street_edge = Solid.box(self, Vector3(-16,1,0), Vector3(0.5,3,26), 0, Solid.Layer.EDGE)
 		else:
 			Solid.box(self, Vector3(16,1,-3.9), Vector3(0.5,3,18.2), 0, Solid.Layer.EDGE)
-		for j in 5:
-			var z := 10.0-j*10.0
-			var high := k.rng.randf_range(3.5,7.8)
-			if side == 1 and j == 1:
-				east_roof = high
-			if j != 0:
-				# The west corner ends short of the verge. It can be
-				# approached on foot before the city takes over.
-				var cut := 4.75 if side<0 and j==1 else 0.
-				z -= .5*cut
-				k.box("wall", Vector3(side*20.5,high*0.5,z), Vector3(9,high,10.4-cut), Color(0.90,0.87,0.79))
-				k.box("parapet", Vector3(side*20.5,high,z), Vector3(9.4,0.18,10.7-cut))
-		for x in 14:
-			var h := k.rng.randf_range(3.5, 8.4)
-			var at := Vector3((x-7)*7.6, h*0.5-1.35, 44*side+k.rng.randf_range(-4,4))
-			if side>0 and absf(at.x-Footbridge.CROSS)<12.:
-				continue
-			k.box("wall", at, Vector3(7.65,h,9.6), Color(0.92,0.84,0.75))
-			k.box("parapet", at+Vector3.UP*h*0.5, Vector3(7.84,0.17,9.9))
 		var trees: Array[Transform3D] = []
 		for j in 14:
 			trees.append(Craft.place((j-7)*7.0 + k.rng.randf_range(-3,3), -1.35, 32*side+k.rng.randf_range(-6,5), Vector3(0,j*35,0), k.rng.randf_range(0.73,1.25)))
 		if side>0:
 			trees = trees.filter(func(t: Transform3D) -> bool: return absf(t.origin.x-Footbridge.CROSS)>8.)
 		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
-	ArrivalWindows.finish(k,east_roof)
-	k.hang(self, "OtherStreets")
+	ArrivalWindows.finish(k, Katra.ANNEX)
+	k.hang(self, "Earthwork")
+	Katra.rim(self, Footbridge.CROSS)
 
 
 func _sidings(rail: bool) -> void:
@@ -302,10 +292,10 @@ func _fountain() -> void:
 
 
 func _passages() -> void:
-	var k := Craft.new(869)
+	var k := Mason.new(869)
 	k.set_at(Craft.place(0,0,-8),func() -> void:
-		Rail.arcade(k,-16,16,0,4.46,0.74,[[-10,1.1,2.1,0,0.82],[0,2.0,2.45,0,1.68]],"wall",false))
-	k.box("parapet",Vector3(0,4.47,-8.36),Vector3(32.5,0.23,1.22))
+		Rail.arcade(k,-16,16,0,4.46,0.74,[[-10,1.1,2.1,0,0.82],[0,2.0,2.45,0,1.68]],"lahori",false))
+	Katra.over_the_arches(k)
 	for measure: Array in [[-16,-11.1],[-8.9,-2],[2,16]]:
 		var mid: float = (measure[0]+measure[1])*0.5
 		var wide: float = measure[1]-measure[0]
@@ -357,12 +347,15 @@ func _barrier(at: Vector3, wide: float) -> LaneBar:
 
 
 func _lane() -> void:
-	var k := Craft.new(2207)
+	var k := Mason.new(2207)
 	for s: float in [-1,1]:
 		var h := 6.5 if s<0 else 4.37
-		k.box("wall",Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
+		_masonry(k,Katra.DARK_BRICK if s<0 else Katra.STRAW,Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
 		Solid.masonry(self,Vector3(s*15.7,h*0.5,-15.35),Vector3(7,h,13.6))
-		k.box("parapet",Vector3(s*15.7,h,-15.35),Vector3(7.5,0.16,13.8))
+		k.set_at(Mason.face(Vector3(s*12.2,0,-15.35),-90.0*s),func() -> void:
+			k.parapet(13.6,h,0.78,Katra.DARK_BRICK[0] if s<0 else Katra.STRAW[0],Katra.DARK_BRICK[1] if s<0 else Katra.STRAW[1])
+			for along: float in [-6.6,-2.15,2.15,6.6]:
+				k.pilaster(along,0.02,h-0.35,0.26,"lahori_kept",Katra.LIME,0.05))
 		for j in 3:
 			var z := -11.4-4.3*j
 			k.set_at(Craft.place(s*12.00,1.79,z,Vector3(0,-s*90,0)),func() -> void:
@@ -374,13 +367,13 @@ func _lane() -> void:
 		var shrink := 0.82 if i==2 else 0.0
 		for s: float in [-1,1]:
 			var mid := x+s*(1.5+shrink*0.5)
-			k.box("wall",Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68),[Color(0.84,0.81,0.70),Color(0.89,0.70,0.61),Color(0.77,0.91,0.95)][i])
+			_masonry(k,[Katra.BRICK,Katra.EARTH_RED,Katra.BLUE][i],Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68))
 			Solid.masonry(self,Vector3(mid,tall*0.5,-22.34),Vector3(3-shrink,tall,0.68))
 			k.set_at(Craft.place(x+s*2.1,1.8,-21.815),func() -> void: Fronts._window(k,Vector2(1.05,1.12),tint,"screen",[66,15]))
 			k.box("beam",Vector3(x+s*2.1,1.18,-21.82),Vector3(1.43,0.09,0.48))
-		k.box("parapet",Vector3(x,tall,-22.19),Vector3(6.0,0.16,1.54))
+		Katra.lane_front(k,i,x,tall,-22.0)
 		if i==2:
-			k.box("wall",Vector3(x,tall*0.5+1.2,-22.34),Vector3(1.655,tall-2.40,0.68))
+			_masonry(k,Katra.BLUE,Vector3(x,tall*0.5+1.2,-22.34),Vector3(1.655,tall-2.40,0.68))
 		k.box("band",Vector3(x,3.0,-21.94),Vector3(6.0,0.12,0.22))
 		if i<2:
 			k.set_at(Craft.place(x,0,-21.855),func() -> void: Fronts._panel_door(k,Vector2(1.46,2.22),tint,"arch"))
@@ -395,7 +388,10 @@ func _lane() -> void:
 		if i == 1:
 			k.set_at(Craft.place(x,4.55,-21.94),func() -> void: Fronts._bay(k,Vector2(2.80,1.95),Fronts.OCHRE))
 	for s: float in [-1,1]:
-		k.box("wall",Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
+		_masonry(k,Katra.WHITE,Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
+		k.set_at(Mason.place(s*11.4,0,-21.99),func() -> void:
+			k.cornice(4.8,4.62,true,0.04,Katra.LIME)
+			k.parapet(4.8,4.74,0.72,Katra.WHITE[0],Katra.WHITE[1]))
 		Solid.masonry(self,Vector3(s*11.4,2.36,-22.37),Vector3(4.8,4.72,0.75))
 		k.set_at(Craft.place(s*10,0,-21.2),func() -> void: Things.quern(k))
 	var tree := _put("tree",THIRD + Vector3(1.06,2.13,0.28),-38,{"tall":6.45,"seed":67})
@@ -414,19 +410,22 @@ func _lane() -> void:
 func _yard() -> void:
 	mill = HandMill.new(HandMill.AMRITSAR,28.,728)
 	add_child(mill)
-	var k := Craft.new(998)
+	var k := Mason.new(998)
 	for side: float in [-1,1]:
 		var x := 6+side*4.3
-		k.box("wall",Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
+		_masonry(k,["lahori_home",Katra.LIME*0.82],Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
 		Solid.masonry(self,Vector3(x,2.34,-27.5),Vector3(0.61,4.68,10.1))
-		k.box("parapet",Vector3(x,4.62,-27.5),Vector3(1,0.19,10.3))
+		k.set_at(Mason.face(Vector3(x-0.305*side,0,-27.5),-90.0*side),func() -> void:
+			k.cornice(10.1,4.40,true,0.02,Katra.LIME)
+			k.coping(-5.1,5.1,4.70,0.72,-0.30))
 		for i in 4:
 			k.box("timber",Vector3(x-0.28*side,3.15,-23.9-2.3*i),Vector3(1.2,0.17,0.16))
 		k.set_at(Craft.place(x-0.42*side,1.92,-26.7,Vector3(0,-90*side,0)),func() -> void: Fronts._window(k,Vector2(1.5,1.3),Fronts.GREEN,"blind",[42,99]))
-	k.box("limewash",Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
+	_masonry(k,["lahori_home",Katra.LIME*0.86],Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
 	Solid.masonry(self,Vector3(6,2.36,-32.48),Vector3(8.2,4.72,0.72))
-	k.box("parapet",Vector3(6,4.71,-32.48),Vector3(8.6,0.16,1.31))
-	k.box("band",Vector3(6,0.28,-32.08),Vector3(8.15,0.55,0.13))
+	k.set_at(Mason.place(6,0,-32.12),func() -> void:
+		k.cornice(8.2,4.62,true,0.04,Katra.LIME)
+		k.parapet(8.2,4.74,0.70,Katra.BRICK[0],Katra.BRICK[1]))
 	k.set_at(Craft.place(8.0,0,-31.95),func() -> void: Fronts._panel_door(k,Vector2(1.42,2.12),Fronts.TEAL,"arch"))
 	k.set_at(Craft.place(4.56,2.0,-31.95),func() -> void: Fronts._window(k,Vector2(1.82,1.46),Fronts.OCHRE,"curtain",[22,74]))
 	Doorstep.inside(k)

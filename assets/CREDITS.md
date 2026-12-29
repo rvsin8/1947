@@ -43,7 +43,7 @@ source permissions open for the owner to review.
 
 The seated sister can also offer her hand. From revision `7204fe8`,
 `tools/seated_sleeve.py` assigns weights in the spare blue and alpha channels
-of `assets/meshes/girl.glb` and corrects five vertices on the skinned tunic
+of `assets/meshes/girl.glb` and corrects a few vertices on the skinned tunic
 in `assets/cast/sister_sat.glb`. The same approach in `tools/father_sleeves.py`
 separates Father’s crossed arms on the lighter model. Run those two scripts
 in the project root before `tools/close_palms.py`. The last step adds skin
@@ -52,19 +52,19 @@ It retains all original vertices, normals, texture coordinates and faces.
 Kiran’s hand and sleeve are built in the game from the same materials as
 the hand that holds the tumbler.
 
-The browser and OpenGL editions use the older models described above for
-the whole cast. Their clothes and likenesses still need the provenance check.
-In other renderers the six principal roles use the separate models in
-`assets/cast`. The production notes credit Claude (Anthropic) and MakeHuman's
-CC0 bodies, face shapes and skeleton. The notes report no source photographs,
-scans or likenesses for those models. See `docs/cast/PROVENANCE.md` for the
-input and output hashes. The older models remain for the other roles.
+All the people who are now seen in the game (`assets/cast`: 21 with a name, and the travellers put together from them) were
+made anew by Claude (Anthropic) from MakeHuman's CC0 bodies, face shapes and skeleton. No photograph, scan or likeness was
+used, the owner's photographs included. Every file that was read or made is listed with its SHA-256 in
+`docs/cast/PROVENANCE.md`. The browser and OpenGL editions draw the compact files in `assets/cast/light`. The older figures
+described above stay in the project: the game measures eye heights, colliders and steps by them, and falls back on them if a
+new figure is missing. Their clothes and likenesses still need the provenance check.
 
 ## The old city, the small things and the light
 
 The brick, lime and timber houses (`scripts/world/old_city`, `shaders/old_city`), thirteen props (`assets/meshes/props`,
 with a record for each in `manifest.json`) and the light in the lanes (`assets/light`) were written, modelled or reckoned
-for this game by Claude at the owner's request. No downloaded, scanned or generated meshes and no photographs are in them.
+for this game by Claude at the owner's request, and so were the square, the gatehouse and the lane in Amritsar
+(`scripts/world/old_city/katra.gd`). No downloaded, scanned or generated meshes and no photographs are in them.
 The light was computed from the game's own geometry by `tools/light`. The reading behind the houses is in
 `docs/map-dec28/REFERENCES.md`; nothing was copied from a picture.
 

@@ -2,14 +2,22 @@ extends RefCounted
 ## Light in the shade of the lanes, by the hour and by where the child looks from. Season tells it the
 ## light it has chosen; it hands on to every shader (shaders/lane_light.gdshaderinc) what the walls make of it.
 ## The authored colours and their strength stay what they are: only where they fall is reckoned.
+##
+## Two places have walls that were followed: the family's quarter in Lahore and the square, lane and yard in Amritsar.
+## The road between is open country, for which the light in the shade was chosen in the first place. The pictures of one
+## place are let go when the other's are taken.
 
 const Data := preload("res://scripts/world/lane_light_data.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 
 const FILE := "res://assets/light/lahore.res"
+const PLACES: Array[String] = ["lahore", "amritsar"]
+## East of this the walls of Lahore are out of sight, and those of Amritsar not yet in it.
+const EASTWARD := 262.0
 ## Which followed sun stands nearest to that of a look. The moon has none, nor have the looks of late July, of
 ## evening and of 14 August: so low a sun leaves less than two hundredths of the shade's light on the walls.
 const SUN_OF := {"july": 0, "july_lane": 0, "sunday": 1, "first_sun": 2, "morning": 2, "departure": 3, "noon": 4, "dawn": 5}
+const SUN_OF_AMRITSAR := {"katra": 0, "katra_forenoon": 1, "october": 2}
 ## How much each colour of the authored sky (above, level, level below, below) counts for a face whose normal
 ## rises by y: even + up * y + curve * y * y. Fitted to Godot's ProceduralSkyMaterial; off by 0.011 at worst.
 const EVEN := [0.37359, 0.12641, 0.02038, 0.47962]
@@ -22,6 +30,7 @@ const WIDEST := 7.0  ## An eye opens no further.
 
 static var _data: Data
 static var _pictures := {}
+static var _place := -1
 
 ## 0 for the game as it was: the same light in every shade. The pairs of pictures are taken with it.
 var force := 1.0
@@ -31,6 +40,7 @@ var _mix := 0.0
 var _fill := Vector3.ONE
 var _sun := Vector3.ZERO
 var _from := Vector3.ZERO
+var _last: Array = []
 
 
 ## WebGL cannot apply the full directional model. Carry just one channel
@@ -47,16 +57,38 @@ static func sky_mean(data: Data) -> PackedByteArray:
 	return mean
 
 
+## The two numbers a browser gets for every point: sky_mean, and how far the light there comes from above.
+static func sky_and_height(data: Data) -> PackedByteArray:
+	var n := data.size.x * data.size.y * data.size.z
+	if data.pictures.size() == 2 * n:
+		return data.pictures
+	var both := PackedByteArray()
+	both.resize(2 * n)
+	for i in n:
+		both[2 * i] = data.pictures[4 * i + 1]
+		both[2 * i + 1] = data.pictures[4 * (n + i) + 1]
+	return both
+
+
+static func file(place: int) -> String:
+	return "res://assets/light/%s.res" % PLACES[place]
+
+
 static func save_sky(folder: String) -> bool:
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return false
-	var bake := load(FILE) as Data
-	if bake == null:
-		return false
-	var compact := Data.new()
-	compact.size = bake.size
-	compact.pictures = sky_mean(bake)
-	return ResourceSaver.save(compact, folder.path_join("lahore.res"), ResourceSaver.FLAG_COMPRESS) == OK
+	for place in PLACES.size():
+		var bake := load(file(place)) as Data
+		if bake == null:
+			return false
+		var compact := Data.new()
+		compact.low = bake.low
+		compact.wide = bake.wide
+		compact.size = bake.size
+		compact.pictures = sky_and_height(bake)
+		if ResourceSaver.save(compact, folder.path_join(PLACES[place] + ".res"), ResourceSaver.FLAG_COMPRESS) != OK:
+			return false
+	return true
 
 
 ## A single linear lookup for compatibility mode, at the original 50 cm
@@ -64,25 +96,39 @@ static func save_sky(folder: String) -> bool:
 static var _sky: ImageTexture3D
 
 
-static func bind_sky() -> void:
-	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(FILE):
+static func bind_sky(place := 0) -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(file(place)):
 		return
-	if _sky == null:
-		var bake := load(FILE) as Data
+	if _sky == null or _place != place:
+		var bake := load(file(place)) as Data
 		if bake == null:
 			return
 		var extent := bake.size
-		var values := sky_mean(bake)
-		var stride := extent.x * extent.y
+		var values := sky_and_height(bake)
+		var stride := extent.x * extent.y * 2
 		var planes: Array[Image] = []
 		for z in extent.z:
-			planes.append(Image.create_from_data(extent.x, extent.y, false, Image.FORMAT_R8, values.slice(z * stride, (z + 1) * stride)))
+			planes.append(Image.create_from_data(extent.x, extent.y, false, Image.FORMAT_RG8, values.slice(z * stride, (z + 1) * stride)))
 		var tex := ImageTexture3D.new()
-		if tex.create(Image.FORMAT_R8, extent.x, extent.y, extent.z, false, planes) != OK:
+		if tex.create(Image.FORMAT_RG8, extent.x, extent.y, extent.z, false, planes) != OK:
 			return
 		_sky = tex
+		_place = place
+		RenderingServer.global_shader_parameter_set("lane_low", bake.low)
+		RenderingServer.global_shader_parameter_set("lane_wide", bake.wide)
 	RenderingServer.global_shader_parameter_set("lane_sky_mean", _sky)
 	RenderingServer.global_shader_parameter_set("lane_force", 1.0)
+
+
+## Which of the two places somebody at `x` looks at.
+static func place_at(x: float) -> int:
+	return 1 if x > EASTWARD and ResourceLoader.exists(file(1)) else 0
+
+
+## A browser has nothing to reckon for the eye. It only changes the picture when the story crosses over.
+static func sky_from(x: float) -> void:
+	if _place != place_at(x) and _sky != null:
+		bind_sky(place_at(x))
 
 
 static func wanted() -> bool:
@@ -90,11 +136,25 @@ static func wanted() -> bool:
 
 
 func _init() -> void:
-	if _data == null:
-		_data = load(FILE)
+	go_to(0)
+
+
+## Takes the pictures of one of the PLACES. Its suns are asked for again by the next follow().
+func go_to(place: int) -> void:
+	if _data == null or _place != place:
+		_pictures.clear()
+		_data = load(file(place))
+		_place = place
+	RenderingServer.global_shader_parameter_set("lane_low", _data.low)
+	RenderingServer.global_shader_parameter_set("lane_wide", _data.wide)
 	RenderingServer.global_shader_parameter_set("lane_sky_mean", _picture(0, 0))
 	RenderingServer.global_shader_parameter_set("lane_sky_way", _picture(0, 1))
 	RenderingServer.global_shader_parameter_set("lane_force", force)
+	_keys = Vector2i(-2, -2)
+
+
+static func sun_of(look: String) -> int:
+	return (SUN_OF_AMRITSAR if _place == 1 else SUN_OF).get(look, -1)
 
 
 ## One volume as a texture: 0 for the sky, 1 + n for a sun; its mean, or its direction.
@@ -115,7 +175,8 @@ static func _picture(volume: int, half: int) -> ImageTexture3D:
 
 ## The light Season shows now, on the way from one look to another.
 func follow(now: Dictionary, a: String, b: String, u: float) -> void:
-	var keys := Vector2i(SUN_OF.get(a, -1), SUN_OF.get(b, -1))
+	_last = [now, a, b, u]
+	var keys := Vector2i(sun_of(a), sun_of(b))
 	if keys != _keys:
 		_keys = keys
 		for side in 2:
@@ -149,6 +210,10 @@ func follow(now: Dictionary, a: String, b: String, u: float) -> void:
 func look_from(place: Vector3) -> void:
 	if place.distance_squared_to(_from) > 0.0025:
 		_from = place
+		if place_at(place.x) != _place:
+			go_to(place_at(place.x))
+			if not _last.is_empty():
+				follow(_last[0], _last[1], _last[2], _last[3])
 		_open_the_eye()
 
 
@@ -173,7 +238,7 @@ func _open_the_eye() -> void:
 func _seen_from(place: Vector3) -> PackedFloat32Array:
 	var wide := 3 * (1 + _data.suns.size())
 	var many := _data.eyes_size
-	var p := Vector3((place.x + 16.0) / 2.0 - 0.5, clampf((place.y - 1.3) / 3.4, 0.0, 1.0), (place.z + 28.0) / 2.0 - 0.5)
+	var p := Vector3((place.x - _data.low.x) / 2.0 - 0.5, clampf((place.y - _data.low.y - 1.85) / 3.4, 0.0, 1.0), (place.z - _data.low.z) / 2.0 - 0.5)
 	p = p.clamp(Vector3.ZERO, Vector3(many.x - 1.001, 1.0, many.z - 1.001))
 	var sum := PackedFloat32Array()
 	sum.resize(wide)

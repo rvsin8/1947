@@ -423,8 +423,10 @@ def main():
         # Continue must reach 3D without another skip or any intro.
         frames(5)
         continued = snapshot("continued")
-        difference = sum(abs(a - b) for a, b in zip(start_image[::19], continued[::19]))
-        require(difference / len(start_image[::19]) < 24, "Continue missed the courtyard checkpoint")
+        # The courtyard keeps where the child stood, not only that she had begun (tests/checks.gd, story.gd _courtyard_place).
+        # People have moved a little in between. The first view of the yard differs by twice this much.
+        difference = sum(abs(a - b) for a, b in zip(moved[::19], continued[::19]))
+        require(difference / len(moved[::19]) < 16, "Continue missed the place in the courtyard")
         if args.interrupt_session:
             # No onpagehide, blur, graceful quit or additional pause/save.
             # Only this temporary test profile is terminated.
@@ -441,8 +443,8 @@ def main():
             tap(557, 111) if phone else press("Return")
             frames(5)
             fresh = snapshot("recovered")
-            change = sum(abs(a - b) for a, b in zip(start_image[::19], fresh[::19]))
-            require(change / len(start_image[::19]) < 24, "Wrong chapter after WebKit termination")
+            change = sum(abs(a - b) for a, b in zip(moved[::19], fresh[::19]))
+            require(change / len(moved[::19]) < 16, "Wrong place after WebKit termination")
         require(not failures, failures)
         require(files() == release, "The browser export changed during the run")
         log("complete", unchanged=True)

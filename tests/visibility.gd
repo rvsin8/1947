@@ -39,6 +39,11 @@ func _run() -> void:
 	compact.pictures = field
 	compact.size = original.size
 	_check(Light.sky_mean(compact) == field, "compact resource")
+	var both := Light.sky_and_height(original)
+	var kept := both.size() == 2 * field.size()
+	for i in range(0, field.size(), 7):
+		kept = kept and both[2 * i] == field[i] and both[2 * i + 1] == original.pictures[4 * (field.size() + i) + 1]
+	_check(kept, "a browser gets the sky's openness and how far it comes from above")
 	var stage := Stage.new()
 	root.add_child(stage)
 	stage.build()

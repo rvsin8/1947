@@ -108,10 +108,16 @@ WEARS = {
     "mother": {"legs": dict(wide=0.112, ankle=0.055), "tunic": dict(over_knee=0.015, ease=0.060, flare=0.10, sleeve=0.93, cuff=0.054, upper=0.092, slit=0.26, neck=(0.066, 0.075, 0.018))},
     "father": {"wrap": dict(turns=1.45, flare=0.16), "tunic": dict(over_knee=0.115, ease=0.085, flare=0.10, sleeve=1.02, cuff=0.064, upper=0.108, slit=0.24, neck=(0.055, 0.040, 0.010))},
     "grandfather": {"wrap": dict(turns=1.40, flare=0.14), "tunic": dict(over_knee=0.045, ease=0.10, flare=0.10, sleeve=1.02, cuff=0.068, upper=0.112, slit=0.24, neck=(0.055, 0.040, 0.010))},
-    "sister": {"legs": dict(wide=0.098, ankle=0.042, step=0.0105), "tunic": dict(over_knee=0.005, ease=0.055, flare=0.26, sleeve=0.86, cuff=0.046, upper=0.074, slit=0.0, neck=(0.052, 0.036, 0.012), step=0.0098)},
+    "sister": {"legs": dict(wide=0.092, ankle=0.042, step=0.0105), "tunic": dict(over_knee=0.005, ease=0.062, flare=0.23, sleeve=0.86, cuff=0.046, upper=0.074, slit=0.0, neck=(0.052, 0.036, 0.012), step=0.0098)},
     "neighbour": {"legs": dict(wide=0.120, ankle=0.058), "tunic": dict(over_knee=-0.03, ease=0.085, flare=0.16, sleeve=1.0, cuff=0.060, upper=0.100, slit=0.26, neck=(0.066, 0.060, 0.018))},
     "reader": {"legs": dict(wide=0.094, ankle=0.090), "tunic": dict(over_knee=0.02, ease=0.080, flare=0.08, sleeve=1.02, cuff=0.060, upper=0.104, slit=0.30, neck=(0.054, 0.040, 0.010))},
 }
+WEARS.update({
+    "keeper": {"wrap": dict(turns=1.40, flare=0.12), "tunic": dict(over_knee=0.02, ease=0.105, flare=0.12, sleeve=1.02, cuff=0.070, upper=0.120, slit=0.24, neck=(0.058, 0.042, 0.010))},
+    "carter": {"wrap": dict(turns=1.45, flare=0.16), "tunic": dict(over_knee=0.10, ease=0.085, flare=0.10, sleeve=0.90, cuff=0.066, upper=0.108, slit=0.24, neck=(0.055, 0.040, 0.010))},
+    "lampman": {"legs": dict(wide=0.090, ankle=0.074), "tunic": dict(over_knee=0.10, ease=0.075, flare=0.08, sleeve=0.98, cuff=0.058, upper=0.098, slit=0.28, neck=(0.052, 0.040, 0.010))},
+    "noor": {"legs": dict(wide=0.088, ankle=0.044, step=0.0105), "tunic": dict(over_knee=0.02, ease=0.060, flare=0.22, sleeve=0.90, cuff=0.044, upper=0.070, slit=0.0, neck=(0.050, 0.036, 0.012), step=0.0098)},
+})
 OVER = {"mother": dupatta, "neighbour": dupatta, "grandfather": shawl}
 
 

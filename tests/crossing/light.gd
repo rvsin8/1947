@@ -8,6 +8,7 @@ extends "res://tests/run_tests.gd"
 
 const Data := preload("res://scripts/world/lane_light_data.gd")
 const LaneLight := preload("res://scripts/world/lane_light.gd")
+const East := preload("res://scripts/world/east.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const Ways := preload("res://scripts/world/ways.gd")
@@ -22,6 +23,16 @@ func _run() -> void:
 	_data = load(LaneLight.FILE)
 	check(_data.size == Vector3i(100, 18, 168), "the volume has its size")
 	same(_data.pictures.size(), _data.size.x * _data.size.y * _data.size.z * 8 * (1 + _data.suns.size()), "every picture is there")
+	check(_data.low.is_equal_approx(LOW) and _data.wide.is_equal_approx(Vector3(_data.size) * 0.5), "the box is where the shader looks for it")
+	_under_things(_data, "Lahore")
+	var east: Data = load(LaneLight.file(1))
+	check(east.wide.is_equal_approx(Vector3(east.size) * 0.5) and AABB(east.low, east.wide).encloses(AABB(East.ORIGIN + Vector3(-13, 0, -32), Vector3(26, 7, 44))), "Amritsar's box holds the square, the lane and the yard")
+	same(east.pictures.size(), east.size.x * east.size.y * east.size.z * 8 * (1 + east.suns.size()), "every picture of Amritsar is there")
+	_under_things(east, "Amritsar")
+	for look: String in LaneLight.SUN_OF_AMRITSAR:
+		var at: Vector2 = Season.LOOKS[look]["sun"]
+		var way := Vector3(cos(deg_to_rad(at.x)) * sin(deg_to_rad(at.y)), sin(deg_to_rad(at.x)), cos(deg_to_rad(at.x)) * cos(deg_to_rad(at.y)))
+		check(rad_to_deg(way.angle_to(east.suns[LaneLight.SUN_OF_AMRITSAR[look]])) < 8.0, "the sun of “%s” is the one that was followed" % look)
 	same(_data.eyes.size(), _data.eyes_size.x * _data.eyes_size.y * _data.eyes_size.z * 3 * (1 + _data.suns.size()), "every place to look from is there")
 	for look: String in LaneLight.SUN_OF:
 		var at: Vector2 = Season.LOOKS[look]["sun"]
@@ -55,6 +66,19 @@ func _run() -> void:
 	await checks.end_game()
 	complaints.take()
 	_report()
+
+
+## The fit has bent the volume at faces that look down, and hardly ever to more light than the open curve would give them.
+func _under_things(data: Data, where: String) -> void:
+	var n := data.size.x * data.size.y * data.size.z
+	var bent := 0
+	var sum := 0.0
+	for i in range(0, n, 11):
+		var a := data.pictures[4 * i + 3]
+		if a != 128:
+			bent += 1
+			sum += a / 128.0
+	check(bent > n / 11 / 20 and sum / maxi(bent, 1) < 1.02, "%s: undersides were fitted at %d of %d points, to %.2f of the plain curve" % [where, bent, n / 11, sum / maxi(bent, 1)])
 
 
 func _open_at(p: Vector3) -> float:

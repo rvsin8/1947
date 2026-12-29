@@ -157,7 +157,9 @@ func play(s: Node) -> void:
 				continue
 			customers.append(FAMILY[who])
 			s.person(who).gaze = s.player
-			s.add_spot("serve_" + who, "pour tea for " + FAMILY[who], s.person(who), _serve.bind(who)).reaching(2.25).holding(0.5)
+			var counter: RefCounted = s.add_spot("serve_" + who, "pour tea for " + FAMILY[who], s.person(who), _serve.bind(who))
+			counter.reaching(2.25).holding(0.5)
+			counter.approach = "Step closer to " + FAMILY[who]
 		s.hud.aim("Who pays for the tea? Serve someone first." if d.tea.is_empty() else "Tea for " + " and ".join(customers) + ".")
 		await s.until(func() -> bool: return _served != "")
 		for who: String in CUSTOMERS:

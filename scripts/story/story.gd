@@ -589,6 +589,13 @@ func _offer(delta: float) -> void:
 		_offer_listening()
 		return
 	_listening_to = null
+	if best.approach != "":
+		var offset := best.place() - player.eyes()
+		if Vector2(offset.x, offset.z).length() > best.reach:
+			_held = 0.0
+			_held_on = null
+			hud.prompt(best.approach)
+			return
 	# Looking away or standing up lets go. Progress on one object
 	# never carries over to another, including a single-press action.
 	if best!=_held_on or (best.low and not player.crouching):
@@ -645,9 +652,16 @@ func _best_spot() -> Spot:
 			continue
 		var way := s.place() - from
 		var flat := Vector2(way.x, way.z).length()
-		if flat > s.reach or absf(way.y) > maxf(2.6,s.reach):
+		var outside := flat > s.reach
+		if outside and (s.approach.is_empty() or flat > s.reach + 1.6):
+			continue
+		if absf(way.y) > maxf(2.6,s.reach):
 			continue
 		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
+		# Aiming at Mother mustn't pour the first cup for Grandfather
+		# simply because he's closer. Only a deliberate look gets a hint.
+		if outside and off > 12.0:
+			continue
 		# Of somebody right beside the child, a shoulder in the corner of the eye is enough.
 		if off > (42.0 if flat > 0.55 else 75.0):
 			continue

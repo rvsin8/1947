@@ -1126,6 +1126,33 @@ func radio() -> void:
 	sister.phrase("", 0.0)
 	sister._process(0.5)
 	t.check(sister._expression == Vector3.ZERO, "skip clears expression")
+	await _first_customer()
+
+
+func _first_customer() -> void:
+	await start_game()
+	await jump("radio")
+	var family: Story = main.story
+	main.player.place(Vector3(2.0, 0.0, 1.1), 0.0)
+	await robot.use("shop_game")
+	await robot.until(func() -> bool: return main.hud.aim_text.contains("Who pays"), 30.0, "the first cup is ready")
+	# A step beyond Mother's reach, with Grandfather much nearer and still in view.
+	main.player.place(Vector3(2.51, 0.0, 0.14), -45.9, 5.6)
+	await robot.rest(0.2)
+	t.same(main.hud.prompt_text, "Step closer to Mother", "a near miss is not a different customer")
+	robot.press(KEY_E)
+	await robot.rest(0.75)
+	main.player.place(Vector3(2.50, 0.0, -0.22), -45.9, 5.6)
+	await robot.rest(0.75)
+	t.check(family.doings.tea.is_empty() and family._held_on == null, "walking into reach cannot spend an old hold")
+	robot.release(KEY_E)
+	for who: String in ["Grandfather", "Father", "Mother"]:
+		robot.face(family.person(who.to_lower()).eyes())
+		await robot.rest(0.2)
+		t.same(main.hud.prompt_text, "Hold E: pour tea for " + who, "offer the cup to " + who)
+	await robot.use("serve_mother")
+	await robot.until(func() -> bool: return family.doings.tea.size() == 1, 2.0, "Mother takes the cup")
+	t.same(family.doings.tea, ["mother"], "only the intended promise is recorded")
 
 
 func talk() -> void:

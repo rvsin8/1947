@@ -6,6 +6,8 @@ var words := ""
 ## Where it is: a Vector3 or a Node3D.
 var at: Variant = Vector3.ZERO
 var reach := 1.9
+## A precise look just beyond reach may ask for a step, never an action.
+var approach := ""
 ## Seconds that E must be held; 0 for a press.
 var hold := 0.0
 ## The child must be low down.

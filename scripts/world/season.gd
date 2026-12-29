@@ -89,6 +89,21 @@ const LOOKS := {
 		"air": Color(0.77, 0.58, 0.41), "from": 7.0, "to": 120.0, "through": 0.0, "thrown": 0.0,
 		"tint": Color(0.98, 0.83, 0.68), "veil": Color(0.79, 0.57, 0.38, 0.22), "glow": Color(1.0, 0.77, 0.47), "fire": Color(1.0, 0.45, 0.16, 0.05),
 	},
+	# Amritsar, when the train comes in: the clock over the arch says six. The square lies in the shade of its western
+	# houses, blue against the brick, and the sun has the gatehouse, the upper walls and the street that it comes in by.
+	"katra": {
+		"sun": Vector2(17.0, -80.0), "light": Color(1.0, 0.81, 0.56), "strength": 1.86,
+		"above": Color(0.62, 0.71, 0.96), "level": Color(0.79, 0.78, 0.92), "below": Color(0.82, 0.69, 0.63), "shade": 0.78,
+		"air": Color(0.82, 0.70, 0.60), "from": 10.0, "to": 150.0, "through": 0.10, "thrown": 0.0,
+		"tint": Color(1.0, 0.94, 0.90), "veil": Color(0.88, 0.72, 0.57, 0.13), "glow": Color(1.0, 0.83, 0.57), "fire": Color(1.0, 0.45, 0.16, 0.0),
+	},
+	# The same square before noon in September, for those who come by the cart road.
+	"katra_forenoon": {
+		"sun": Vector2(40.0, 82.0), "light": Color(1.0, 0.925, 0.80), "strength": 1.62,
+		"above": Color(0.72, 0.79, 0.98), "level": Color(0.86, 0.85, 0.94), "below": Color(0.90, 0.78, 0.71), "shade": 0.74,
+		"air": Color(0.82, 0.76, 0.69), "from": 11.0, "to": 165.0, "through": 0.06, "thrown": 0.0,
+		"tint": Color(1.0, 0.985, 0.98), "veil": Color(0.85, 0.79, 0.71, 0.09), "glow": Color(0.99, 0.90, 0.73), "fire": Color(1.0, 0.5, 0.2, 0.0),
+	},
 	# 14 August, dusk in ochre haze.
 	"august": {
 		"sun": Vector2(9.0, -72.0), "light": Color(1.0, 0.60, 0.27), "strength": 0.62,

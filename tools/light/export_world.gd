@@ -2,7 +2,7 @@ extends SceneTree
 ## Writes down what stands still in the family's quarter and on the station road, as the game itself puts it
 ## up: every triangle in world space and the share of light its surface gives back. tools/light/bake.c reads it.
 ##
-##   godot --path . --script res://tools/light/export_world.gd -- /ABSOLUTE/world.bin
+##   godot --path . --script res://tools/light/export_world.gd -- /ABSOLUTE/world.bin [amritsar]
 ##
 ## It needs a display, or xvfb-run. Without one Godot keeps no places for the many of a kind (MultiMesh): every far
 ## house would stand at the origin, which is the family's yard.
@@ -15,7 +15,9 @@ const Settings := preload("res://scripts/core/settings.gd")
 const Station := preload("res://scripts/world/rail/station.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 
-const LIMITS := AABB(Vector3(-75, -3, -75), Vector3(150, 40, 165))
+const East := preload("res://scripts/world/east.gd")
+
+var limits := AABB(Vector3(-75, -3, -75), Vector3(150, 40, 165))
 ## Mean linear albedo where a shader reckons its own colour; measured on the finished pictures' unlit pass or read off its constants.
 const OWN := {
 	"lahori_wall": Color(0.95, 0.95, 0.95), "brick_lane": Color(0.27, 0.19, 0.13), "trodden": Color(0.36, 0.27, 0.18),
@@ -44,15 +46,25 @@ func _run() -> void:
 	var file := OS.get_cmdline_user_args()[0]
 	Settings.picture = 0
 	Settings.picture_chosen = true
-	var stage := LahoreStage.new()
-	root.add_child(stage)
-	stage.build()
-	var station := Station.new()
-	await station.build(stage)
-	await process_frame
-	var out: Array[Node] = [stage.july, stage.august, stage.everyday, stage.lane.july, stage.lane.august, stage.blanket, stage.shoes, stage.top, station.train]
-	for n: Node in [stage, station]:
-		_walk(n, out)
+	if OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "amritsar":
+		limits = AABB(East.ORIGIN + Vector3(-70, -3, -85), Vector3(140, 40, 140))
+		var east := East.new()
+		root.add_child(east)
+		east.build(false)
+		await process_frame
+		_walk(east, [] as Array[Node])
+		var low := East.ORIGIN + Vector3(-20, -0.55, -34)
+		print("BOX=\"%s %s %s  40 10 52\"" % [low.x, low.y, low.z])
+	else:
+		var stage := LahoreStage.new()
+		root.add_child(stage)
+		stage.build()
+		var station := Station.new()
+		await station.build(stage)
+		await process_frame
+		var out: Array[Node] = [stage.july, stage.august, stage.everyday, stage.lane.july, stage.lane.august, stage.blanket, stage.shoes, stage.top, station.train]
+		for n: Node in [stage, station]:
+			_walk(n, out)
 	var count := _corners.size() / 13
 	var f := FileAccess.open(file, FileAccess.WRITE)
 	f.store_buffer("PJW1".to_ascii_buffer())
@@ -91,7 +103,7 @@ func _walk(n: Node, out: Array[Node]) -> void:
 
 
 func _mesh(mesh: Mesh, at: Transform3D, n: GeometryInstance3D) -> void:
-	if not LIMITS.intersects(at * mesh.get_aabb()) or mesh.get_aabb().size.length() > 400.0:
+	if not limits.intersects(at * mesh.get_aabb()) or mesh.get_aabb().size.length() > 400.0:
 		return
 	for s in mesh.get_surface_count():
 		var m: Material = n.material_override
@@ -115,7 +127,7 @@ func _mesh(mesh: Mesh, at: Transform3D, n: GeometryInstance3D) -> void:
 			var p := at * v[order[i]]
 			var q := at * v[order[i + 1]]
 			var r := at * v[order[i + 2]]
-			if not LIMITS.has_point(p) and not LIMITS.has_point(q) and not LIMITS.has_point(r):
+			if not limits.has_point(p) and not limits.has_point(q) and not limits.has_point(r):
 				continue
 			var c := base
 			if tinted:
@@ -148,7 +160,7 @@ func _albedo(m: Material) -> Color:
 	if m is ShaderMaterial:
 		var key := _name_of(m)
 		if key in ["haze_dome", "halo", "drift", "sun_shaft", "puff", "moths", "ink_outline", "birds", "thin_glass", "tin_flakes", "ash", "wake",
-				"folk", "beast", "print_cloth", "cotton_quilt"]:
+				"folk", "beast", "print_cloth", "cotton_quilt", "light", "hair"]:
 			c.a = 0.0
 		elif OWN.has(key):
 			c = OWN[key]

@@ -1,6 +1,7 @@
 # Light in the lanes
 
-What it is, how it is reckoned, how wrong it is, and how to make it again. 28 December 2026.
+What it is, how it is reckoned, how wrong it is, and how to make it again. 28 December 2026; the fit to the surfaces and
+Amritsar were added on 29 December.
 
 ## Why
 
@@ -43,6 +44,21 @@ It has the same mean, is never negative, and its first moment is that of the str
 (3(1+2k) / ((1+k)(3+2k)), from k = 0 to 1). The surface reads the volume 0.35 m off itself, along its normal, so that
 half-metre cells do not reach through a wall.
 
+## The fit
+
+A probe knows the light where it stands, and not on the wall beside it. High on a wall it looked over the parapet that the wall
+is shut off by, and under an eave it saw the ground that the eave's own board does not: walls over 3.2 m came out 0.058
+too light, and undersides were hardly better than one even light. So after the four rounds the light is reckoned once more on 1.08 million points of
+the surfaces themselves (64 rays each), and every probe is moved until what the card blends from eight of them is right *there*
+(`bake … fit`). For each probe and source three numbers are found, by gradient descent on the roots, which is how an eye compares:
+
+* a factor on the mean;
+* what a face turned **down** gets against the curve above, and what an **upright** one gets. Between them they are blended by
+  n_y² (below the horizon) and 1 − n_y².
+
+The last two lie in the alpha channels of the two pictures, which had stood empty. So this costs no memory and no further
+sample: two multiplications for each source.
+
 ## Keeping the colours that were chosen
 
 The authored light F(n) is not replaced. It is taken as what it was tuned to be, the shade of an open place, and
@@ -62,33 +78,40 @@ the walls decide how much of it arrives:
 
 ## How wrong it is
 
-Judged against path tracing (512 paths of up to seven legs, no volume) at 4,000 points that pictures from the seventeen
-camera marks really show. The error of "one even light" is what the best possible single value would leave.
-Everything is in `judge.txt` and `losses.txt`.
+Judged against path tracing (384 paths of up to seven legs, no volume) at 4,000 points that pictures from the seventeen
+camera marks really show. None of them was used for the fit, though the fit saw the same walls. The error of "one even light" is what the
+best possible single value would leave. Everything is in `judge.txt`; `losses.txt` is from 28 December, before the fit.
 
-| Skylight | rmse | explains |
+| Skylight in Lahore | rmse | explains | average error |
+|---|---|---|---|
+| One even light, at its best level | 0.178 | 0 % | |
+| Mean and direction, curved, as on 28 December | 0.070 | 84.5 % | +0.028 |
+| **The same, fitted (used)** | **0.048** | **92.7 %** | **+0.003** |
+
+Half of all points are within 0.013 of a mean of 0.264, 95 in 100 within 0.10.
+
+| Where | before the fit | | fitted | |
+|---|---|---|---|---|
+| Floors | 90 % | +0.002 | 91 % | −0.005 |
+| Walls below 1 m | 83 % | +0.022 | 92 % | +0.003 |
+| Walls above 1 m | 65 % | +0.040 | 86 % | +0.004 |
+| Walls above 3.2 m | 40 % | +0.058 | 76 % | +0.004 |
+| **Undersides** (beds, eaves) | 37 % | +0.022 | **64 %** | +0.014 |
+
+Undersides are still the worst of it, and still a little too light. On 28 December this table gave them 0 %; the walls have changed since,
+and the first column is that method on today's walls.
+
+| Sunlight off the walls | before the fit | fitted |
 |---|---|---|
-| One even light, at its best level | 0.176 | 0 % |
-| Mean and direction, straight | 0.078 | 80.5 % |
-| **Mean and direction, curved (used)** | **0.069** | **84.5 %** |
+| July, 5:45 | 81 % | 88 % |
+| Sunday morning | 47 % | 59 % |
+| 13 August, first sun | 59 % | 79 % |
+| 13 August, departure | 59 % | 67 % |
+| Noon | 62 % | 80 % |
+| Dawn | 56 % | 67 % |
 
-Half of all points are within 0.024 of a mean of 0.263, 95 in 100 within 0.141. A second set of points gave 85.4 %.
-
-| Where | explains | average error |
-|---|---|---|
-| Floors | 92 % | +0.007 |
-| Walls below 1 m | 84 % | +0.023 |
-| Walls above 1 m | 66 % | +0.043, too light |
-| **Undersides** (beds, eaves) | **0 %** | +0.028, too light |
-
-| Sunlight off the walls | mean | explains |
-|---|---|---|
-| July, 5:45 | 0.025 | 83 % |
-| Sunday morning | 0.037 | 56 % |
-| 13 August, first sun | 0.007 | 55 % |
-| 13 August, departure | 0.033 | 58 % |
-| Noon | 0.047 | 66 % |
-| Dawn | 0.007 | 56 % |
+**Amritsar** (3,000 points from ten marks in the square, the lane and the yard, `judge-amritsar.txt`): one even light 0.195, fitted 0.041, which
+explains 95.5 %. Walls over 3.2 m went from 45 to 83 %, undersides from 44 to 85 %.
 
 What the choices cost:
 
@@ -108,33 +131,45 @@ truth and volume shared the same wrong world. They were found by looking at the 
 2. The earth's vertex colours say how wet and worn it is. Taken for a tint, they made the ground give back green light.
 
 `export_world.gd` now refuses to run without a display, and prints what every material gives back. `tests/crossing/light.gd`
-lays the volume beside rays through the game's own collision (r = 0.84 on 98 places), which is a different world made by
+lays the volume beside rays through the game's own collision (r = 0.82 on 98 places), which is a different world made by
 different code. On the bake with the houses in the yard it finds the yard darker than the lane (0.004 against 0.209), and fails.
 
 ## Where it applies
 
-Forward+, in the family's quarter and on the station road. Outside that box, in Amritsar and on the
-journey the shade is as before. **OpenGL and browsers have none of it**: they add light in screen values, where
-these sums do not hold. The shader's part compiles to nothing there and the web copy leaves the file out.
+Forward+, in two boxes: the family's quarter with the station road (50 × 9 × 84 m), and the square, the quilt-makers' lane and Masi's yard in
+Amritsar (40 × 10 × 52 m). The shader reads the box from two global values, `lane_low` and `lane_wide`. East of x = 262 m, where the walls of
+one city are out of sight and those of the other not yet in it, `lane_light.gd` lets go of the first set of pictures and takes the second.
+On the journey between them the shade is as it was authored: that is open country, which is what the authored light was taken for.
 
-It costs 17 MB of memory, 12.4 MB in the download, and per lit point two to six reads of small volumes. **What that takes on
-a real graphics card has not been measured.**
+**OpenGL and browsers** add light in screen values, where these sums do not hold. They get two numbers for each point instead of six pictures, how open a
+place is and how much of its light comes from above, and darken what lies in the shade by them. Since 29 December a face there also takes
+a little by which way it looks, so that a soffit is darker than the step under it, and Amritsar has its own field.
+
+Lahore takes 17 MB of memory and 12.9 MB in the download, Amritsar 5.3 and 3.8 MB; only one is held on the card. Per lit point two to six reads of small volumes.
+**What that takes on a real graphics card has not been measured.**
 
 ## To make it again
 
-After moving a wall, a storey or a roof (`tests/crossing/light.gd` fails). About a quarter of an hour on two processor cores.
+After moving a wall, a storey or a roof (`tests/crossing/light.gd` fails). About twenty minutes on two processor cores for Lahore, five for Amritsar.
 
 ```sh
 gcc -O3 -march=native -ffast-math -fopenmp -o /tmp/bake tools/light/bake.c -lm
 godot --path . --script res://tools/light/export_world.gd -- /tmp/world.bin          # needs a display or xvfb-run
-RAYS=256 /tmp/bake /tmp/world.bin volume /tmp/full.bin 36,-53 15,-64 43,58 12.3,99.7 35.6,85.6 70,8 12,-84 9,-72 11,68 24,92.6 52.8,46.8
-/tmp/bake /tmp/world.bin judge /tmp/full.bin docs/lane-light/marks.txt 4000 512
-/tmp/bake /tmp/world.bin losses /tmp/full.bin docs/lane-light/marks.txt 3000 384 9
-/tmp/bake /tmp/world.bin pack /tmp/full.bin /tmp/lahore.game 134569
+RAYS=224 /tmp/bake /tmp/world.bin volume /tmp/full.vol 36,-53 43,58 12.3,99.7 35.6,85.6 70,8 11,68
+/tmp/bake /tmp/world.bin fit /tmp/full.vol /tmp/full.fit
+/tmp/bake /tmp/world.bin judge /tmp/full.fit docs/lane-light/marks.txt 4000 384
+/tmp/bake /tmp/world.bin pack /tmp/full.fit /tmp/lahore.game 123456
 godot --headless --path . --script res://tools/light/build_light.gd -- /tmp/lahore.game
+
+godot --path . --script res://tools/light/export_world.gd -- /tmp/east.bin amritsar   # prints the BOX for the next line
+BOX="400 -0.55 6.2 40 10 52" RAYS=224 /tmp/bake /tmp/east.bin volume /tmp/east.vol 17,-80 40,82 42,-38
+/tmp/bake /tmp/east.bin fit /tmp/east.vol /tmp/east.fit
+/tmp/bake /tmp/east.bin judge /tmp/east.fit docs/lane-light/marks-amritsar.txt 3000 384
+/tmp/bake /tmp/east.bin pack /tmp/east.fit /tmp/amritsar.game 123
+godot --headless --path . --script res://tools/light/build_light.gd -- /tmp/amritsar.game amritsar
 ```
 
-The numbers are the suns: height and compass turn, as in `season.gd`. The last two are only there to measure with.
+The numbers are the suns: height and compass turn, as in `season.gd`.
 To see it off and on: `tests/crossing/pairs.gd`.
 
 ## Whose ideas these are

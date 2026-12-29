@@ -279,9 +279,9 @@ func _tick(delta: float) -> void:
 			if t<0.57:
 				story.stage.season.between("morning","noon",smoothstep(0.06,0.57,t))
 			else:
-				story.stage.season.between("noon","evening",smoothstep(0.57,1.0,t))
+				story.stage.season.between("noon","katra",smoothstep(0.57,1.0,t))
 		else:
-			story.stage.season.between("morning","forenoon",smoothstep(0.0,206.0,road.time))
+			story.stage.season.between("morning","katra_forenoon",smoothstep(0.0,206.0,road.time))
 		_directions()
 	if _save > 4.0 or (not j.by_rail() and before < Road.CART_LEAVES and road.time>=Road.CART_LEAVES) or (j.by_rail() and before < Road.LEAVE_HALT and road.time>=Road.LEAVE_HALT):
 		checkpoint()

@@ -27,6 +27,8 @@ godot --headless --fixed-fps 60 --script res://tools/coin_return.gd
 godot --headless --fixed-fps 60 --script res://tools/sunday_reports.gd
 python3 tools/reading_list.py --strict
 godot --headless --verbose --fixed-fps 60 --script res://tools/lighting_soak.gd
+godot --headless --verbose --fixed-fps 60 --script res://tools/audio_handoff.gd
+godot --headless --verbose --max-fps 60 --script res://tools/audio_handoff.gd
 godot --headless --script res://tools/web_copy.gd -- ../web-copy
 godot --headless --path ../web-copy --import
 godot --headless --path ../web-copy --export-pack Web "$PWD/../index.pck" > ../export.log 2>&1
@@ -56,6 +58,10 @@ The compact sky field contains 302,400 measurements from the original volume. It
 
 The test harness records observed branches and state combinations. It cannot enumerate every possible continuous input sequence, certify the aesthetic quality of the story or predict festival selection. Character motion tests establish timing and target acquisition. A frame-locked film shows simulation time. Frame times come from the separate performance runs.
 
-## Audio retirement during the lighting check
+## Audio during play and scene changes
+
+Godot 4.8 can retire the previous volume and routing data for a moving sound after one more frame. A busy machine can interrupt the mixer for longer than that, even at ordinary frame rates. The native game briefly takes and releases the driver lock every frame and once when the sound players leave the scene. Keep that lock empty. Web and movie builds retain their own audio paths.
+
+Run the audio check at both speeds above. The listener moves past footsteps and a bell, pauses and resumes, then leaves while sounds are playing. The check counts mixer handoffs, measures signal on the master bus and tracks the lifetime of each active playback. It also detaches and reattaches the sound bank. These checks exercise the headless driver. Listening on the target device is a separate check.
 
 The original stand-alone light comparison can exit before the audio mixer has retired its stream. This can produce an intermittent shutdown warning for an AudioStreamGenerator and its playback. For release checks run the lighting soak above. It executes the same comparisons four times without restarting the engine, lets the mixer and deferred deletions run after each teardown, and checks for orphan node and resource growth. Inspect its final verbose log for leaked objects as well as failed assertions.

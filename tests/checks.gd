@@ -1153,7 +1153,38 @@ func radio() -> void:
 	sister.phrase("", 0.0)
 	sister._process(0.5)
 	t.check(sister._expression == Vector3.ZERO, "skip clears expression")
+	await _behind_the_washing()
 	await _first_customer()
+
+
+func _behind_the_washing() -> void:
+	await jump("whisper")
+	var stage: Story.LahoreStage = main.stage
+	var sheet := stage.door_sheet
+	var ordinary := sheet.material_override
+	await robot.go([Vector2(0.88, 1.70), Vector2(-3.0, 1.70)])
+	await robot.tap(KEY_C)
+	if not await robot.until(func() -> bool: return main.hud.prompt_text.contains("listen"), 40.0, "the whisper through cotton"):
+		return
+	var shadow: Story.BehindTheSheet = main.story._through_linen
+	t.check(sheet.material_override == ordinary and shadow.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+			"the extra camera is idle until the child listens")
+	robot.face(main.story.person("mother").eyes())
+	robot.press(KEY_E)
+	await robot.rest(1.3)
+	t.check(sheet.material_override != ordinary and shadow._strength > 0.95, "the two visitors appear in the weave")
+	t.check(main.hud._aim_box.self_modulate.a < 0.02, "the invitation fades when we have found them")
+	t.check(main.story.talks[0].times_hushed == 0 and main.story.talks[0].listening, "the sheet still hides the child")
+	robot.release(KEY_E)
+	await robot.rest(1.4)
+	t.check(sheet.material_override == ordinary and shadow.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+			"letting go restores the same sheet and retires the second view")
+	t.check(main.hud._aim_box.self_modulate.a == 1.0, "the invitation comes back")
+	robot.press(KEY_E)
+	await robot.rest(1.3)
+	robot.release(KEY_E)
+	await jump("handkerchief")
+	t.check(not is_instance_valid(shadow) and sheet.material_override == ordinary, "a chapter change cannot leave figures behind")
 
 
 func _first_customer() -> void:

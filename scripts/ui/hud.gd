@@ -300,6 +300,10 @@ func plate(text: String) -> void:
 ## 0..1: how closely the child is listening. The edges of the view darken.
 func attend(amount: float) -> void:
 	_attention = amount
+	# Once the child can hear them, let the instruction to approach recede.
+	var guide := 1.0 - smoothstep(0.04, 0.91, amount) if aim_text == Text.AIMS.whisper else 1.0
+	_aim_box.self_modulate.a = guide
+	_aim.self_modulate.a = guide
 
 
 func _process(delta: float) -> void:

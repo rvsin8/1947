@@ -17,6 +17,7 @@ const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
+const BehindTheSheet := preload("res://scripts/world/detail/behind_the_sheet.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const ShopHour := preload("res://scripts/story/shop_hour.gd")
@@ -105,6 +106,7 @@ var _answered: Array[String] = []
 var _shown_with: Dictionary = {}
 var _use_down := false
 var _listening_to: Conversation
+var _through_linen: BehindTheSheet
 var _use_fresh := false
 ## E went down in this step.
 var _use_now := false
@@ -523,6 +525,8 @@ func _physics_process(delta: float) -> void:
 			closest = 1.0
 	player.attention = move_toward(player.attention, closest, delta * 2.6)
 	hud.attend(player.attention)
+	if _through_linen != null:
+		_through_linen.listen(player.eyes(), player.attention, delta)
 	if ambience != null:
 		ambience.duck = maxf(player.attention, 0.34 if speaking else 0.0)
 		if beat in ["radio", "whisper", "handkerchief"]:
@@ -1048,6 +1052,18 @@ func _whisper() -> String:
 	await wait(1.4)
 	hud.aim(Text.AIMS["whisper"])
 	var talk := start_talk("whisper")
+	_through_linen = BehindTheSheet.new()
+	add_child(_through_linen)
+	var neighbour := person("neighbour")
+	_through_linen.watch(stage.door_sheet, mother, neighbour)
+	var low := Lane.HOME_DOOR + Vector3(0, 0.57, 0)
+	talk.said.connect(func(who: String, words: String, duration: float, _clear_words: bool) -> void:
+		# She shows Mother how low. When the hinge comes up again,
+		# Mother is the one to look down. Neither gives the child away.
+		if who == "neighbour" and words == Text.TALKS.whisper.lines[2][1]:
+			neighbour.performance.cue(low, minf(duration, 2.05), 0.13, mother)
+		elif who == "neighbour" and words == Text.TALKS.whisper.lines[4][1]:
+			mother.performance.cue(low, 1.4, 0.08, neighbour))
 	var rounds := [0]
 	talk.ended.connect(func() -> void: rounds[0] += 1)
 	var done := func() -> bool:
@@ -1057,6 +1073,8 @@ func _whisper() -> String:
 	await until(done, 170.0)
 	await wait(1.6)
 	stop_talk("whisper")
+	_through_linen.queue_free()
+	_through_linen = null
 	return "handkerchief"
 
 

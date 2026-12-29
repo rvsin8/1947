@@ -69,6 +69,7 @@ var mill: HandMill
 var sun: DirectionalLight3D
 var environment: Environment
 var _branches: ShaderMaterial
+var door_sheet: MeshInstance3D
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
@@ -168,6 +169,9 @@ func _sort_the_linen() -> void:
 			line.remove_child(cloth)
 			cloth.transform = line.transform * cloth.transform
 			everyday.add_child(cloth, true)
+			var sheet := cloth as MeshInstance3D
+			if sheet.mesh.get_aabb().get_center().x < 0.0:
+				door_sheet = sheet
 	blanket = Node3D.new()
 	blanket.name = "Blanket"
 	for bed: Node3D in july.get_parent().get_children():

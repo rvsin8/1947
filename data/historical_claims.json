@@ -1299,6 +1299,7 @@
       "date": "1947",
       "used_in": [
         "scripts/world/east.gd",
+        "scripts/world/old_city/katra.gd",
         "scripts/world/landmarks/footbridge.gd",
         "scripts/world/landmarks/rail_approach.gd",
         "scripts/world/landmarks/tank_rim.gd",
@@ -1805,6 +1806,60 @@
       ],
       "to_check": "How a character reads a garment can differ from the artist’s intention. Do not generalize about what could be inferred or the danger of being identified. Compare with dated portraits across communities. Check how this particular design might be read.",
       "source": "Original fictional staging for this story.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "katra_wood_fronts",
+      "claim": "K. C. Aryan described house fronts of old Amritsar with doorways, windows above them and overhanging balconies in wood, and doors set in carved frames.",
+      "date": "",
+      "used_in": [
+        "scripts/world/old_city/katra.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "Quoted at second hand from a visitors' booklet, which names Marg, 1976-77, as the place of publication. Read the article itself. It gives no date for the fronts it describes, and does not say how many of them stood in 1947 or on which streets.",
+      "source": "Punjab Heritage and Tourism Promotion Board, Heritage Walk booklet for Amritsar, undated, quoting K. C. Aryan, Folk Paintings, Metalware, Woodwork, Ivories, https://bhuvan-app1.nrsc.gov.in/tourism/documents/HeritageWalk_Booklet.pdf",
+      "status": "SOURCED",
+      "needs_review": true
+    },
+    {
+      "id": "katra_square",
+      "claim": "Round the square stand houses of bare and of limewashed brick with pierced parapets and rooms on the roofs. Over the two arches is a gatehouse with a wooden bay and two small domed kiosks. One house in the lane is blue.",
+      "date": "1947",
+      "used_in": [
+        "scripts/world/old_city/katra.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "The square, its gatehouse, the kiosks, the washes and the roofline are invented and copy no building. Ask a local architectural historian whether a gate of this kind could have stood near a railway approach, and whether bare brick or lime was the commoner face of such houses in 1947.",
+      "source": "Fictional staging. The brick courses follow old_city_brick, the parapets stage_rooftops, the joinery detail_carving and katra_wood_fronts, all with their own open questions.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "katra_hour",
+      "claim": "When the train comes in, the clock over the arch says six and the sun stands 17 degrees high in the west.",
+      "date": "1947-08-13",
+      "used_in": [
+        "scripts/world/season.gd",
+        "scripts/world/east.gd"
+      ],
+      "to_check": "Reckoned for 31.6 N, 74.9 E, the sun stood about 15 degrees high at six by Indian Standard Time and some eighteen degrees further north than here. It was moved so that the gatehouse is lit from the front. The arrival at that hour is invented.",
+      "source": "Fictional staging. The position is a calculation, not a record of the weather or of any train.",
+      "status": "FICTION",
+      "needs_review": true
+    },
+    {
+      "id": "cast_company",
+      "claim": "The shopkeeper, the lampman, the carter, Noor, the people on the road and at the board in Amritsar, and the travellers on the platforms have faces, builds and clothes of their own.",
+      "date": "1947",
+      "used_in": [
+        "assets/cast/light",
+        "tools/cast/people.py",
+        "scripts/cast/figure.gd",
+        "scripts/world/rail/crowd.gd"
+      ],
+      "to_check": "Every face is invented and likens nobody. Nothing in the dress is meant to say what faith somebody has: see data/language_review.md. Prints, dyes and pagris need the review that cast_prints and cast_pagri ask for.",
+      "source": "Fictional people, made for this project with the scripts in tools/cast; docs/cast/PROVENANCE.md",
       "status": "FICTION",
       "needs_review": true
     }

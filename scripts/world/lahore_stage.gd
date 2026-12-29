@@ -16,6 +16,7 @@ const Washing := preload("res://scripts/world/detail/washing.gd")
 const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
 const OldCity := preload("res://scripts/world/old_city/old_city.gd")
+const Katra := preload("res://scripts/world/old_city/katra.gd")
 const Gather := preload("res://scripts/world/gather.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 const DomeShader: Shader = preload("res://shaders/haze_dome.gdshader")
@@ -215,10 +216,12 @@ func _process(delta: float) -> void:
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"
-	if season.lanes != null:
-		var eyes := get_viewport().get_camera_3d()
-		if eyes != null:
+	var eyes := get_viewport().get_camera_3d()
+	if eyes != null:
+		if season.lanes != null:
 			season.lanes.look_from(eyes.global_position)
+		elif Settings.on_opengl():
+			Season.LaneLight.sky_from(eyes.global_position.x)
 	if radio_light != null:
 		radio_light.visible = everyday.is_visible_in_tree()
 		radio_light.light_energy = 0.20 + 0.03 * sin(_flicker_t * 9.0) + 0.02 * sin(_flicker_t * 23.0)
@@ -452,7 +455,10 @@ func _build_far_town(town: Node3D) -> void:
 			var turn := (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.08, 0.08)
 			spots[rng.randi() % 4].append(Transform3D(Basis(Vector3.UP, turn), at))
 	for k in FAR_HOUSES.size():
-		var pattern := AssetFactory.create("house", FAR_HOUSES[k])
+		# Seen from the roof, and when the story comes down over the town, these are the skyline. A browser keeps the
+		# plain ones: it has four hundred pieces to draw and no more.
+		var holder := Node3D.new()
+		var pattern: Node3D = AssetFactory.create("house", FAR_HOUSES[k]) if Gather.wanted() else Katra.pattern(k).hang(holder, "house")
 		for part: MeshInstance3D in pattern.get_children():
 			var many := MultiMesh.new()
 			many.transform_format = MultiMesh.TRANSFORM_3D
@@ -466,6 +472,7 @@ func _build_far_town(town: Node3D) -> void:
 			crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			town.add_child(crowd)
 		pattern.free()
+		holder.free()
 	var groves: Array[Array] = [[], []]
 	for i in 34:
 		var turn := rng.randf_range(-2.0, 2.0) - PI * 0.5

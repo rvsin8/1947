@@ -14,6 +14,7 @@ const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const Mason := preload("res://scripts/world/old_city/mason.gd")
 const Fabric := preload("res://scripts/world/old_city/fabric.gd")
 const Skins := preload("res://scripts/world/old_city/skins.gd")
+const Katra := preload("res://scripts/world/old_city/katra.gd")
 const Fronts := preload("res://scripts/world/detail/fronts.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 const LaneAir := preload("res://scripts/world/old_city/lane_air.gd")
@@ -558,6 +559,14 @@ func _beyond() -> void:
 			var size := Vector3(rng.randf_range(5.6, 7.4), 3.1 * rng.randi_range(1, 3) + rng.randf_range(-0.3, 0.3), rng.randf_range(5.4, 6.8))
 			var skin: Array = [["lahori", Fabric.BARE], ["lahori_lime", Fabric.LIME], ["lahori", Fabric.BURNT], ["lahori_lime", Fabric.CREAM], ["lahori_lime", Fabric.ROSE], ["lahori_lime", Fabric.SKY]][rng.randi() % 6]
 			var spot := Mason.face(at, rng.randf_range(-5, 5))
+			if not Gather.wanted():
+				# Storeys, bays and whatever people keep on a roof: from the family's own these are the horizon.
+				var floors: Array = []
+				for f in maxi(1, roundi(size.y / 3.1)):
+					floors.append(3.2 if f == 0 else 2.62 + 0.1 * (f % 2))
+				var turned := spot * Transform3D(Basis(Vector3.UP, [0.0, PI * 0.5][rng.randi() % 2]), Vector3.ZERO)
+				Katra._far_house(kit, turned * Mason.place(0, 0, size.z * 0.5), size.x, size.z, floors, skin, [Mason.BLUE, Mason.GREEN, Mason.TEAL, Mason.OXBLOOD, Mason.TEAK][rng.randi() % 5], rng, {"sides": true, "wood": Mason.TEAK})
+				continue
 			kit.soft_box(skin[0], spot * Mason.place(0, size.y * 0.5, 0), size, {"edge": 0.0, "color": skin[1], "skip": [Mason.TOP, Mason.BOTTOM]})
 			kit.soft_box("earth", spot * Mason.place(0, size.y - 0.05, 0), Vector3(size.x - 0.3, 0.1, size.z - 0.3), {"edge": 0.0, "skip": [Mason.BOTTOM]})
 			for side in 4:

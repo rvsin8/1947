@@ -49,6 +49,7 @@ instance uniform vec4 gesture = vec4(0.0); // Cant, inclination, glance.
 
 uniform bool reading = false;
 uniform bool child_arms = false;
+uniform bool sitting = false;
 uniform int printer = 0;
 instance uniform vec4 arm_l = vec4(0.,0.,0.,1.);
 instance uniform vec4 arm_r = vec4(0.,0.,0.,1.);
@@ -77,6 +78,13 @@ void hold(inout vec3 p, inout vec3 n, inout vec3 t, vec2 sleeve) {
 		take = (data - 128.*r)/127.;
 		shoulder = mix(vec3(-.114,.899,.019),vec3(.115,.898,.024),r);
 		hinge = mix(vec3(-.106,.714,.070),vec3(.108,.716,.078),r);
+		if (sitting) {
+			// Her right elbow rests beside her knee, well below the
+			// standing pivot. All the other arm's vertices stay still.
+			if (abs(arm_l.w) > .999999 && abs(wrist_l.w) > .999999) { return; }
+			shoulder = vec3(-.112,.400,.032);
+			hinge = vec3(-.158,.241,.093);
+		}
 	}
 	if (printer!=0) {
 		// The taller woman can hold a bundle and reach for the

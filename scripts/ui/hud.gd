@@ -338,9 +338,11 @@ func _process(delta: float) -> void:
 	_centre(_hint, 96.0)
 
 	_prompt.visible = prompt_text != ""
-	_dot.visible = _prompt.visible and not hands_busy
-	_aim_box.visible = aim_text != "" and not hands_busy and not (_knocking and aim_text == Text.AIMS.path_door)
-	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65), captions.free_height() - 10.0)
+	var by_hand := aim_text == Text.AIMS.path_hand and _prompt.visible
+	_dot.visible = _prompt.visible and not hands_busy and not by_hand
+	var replaced := by_hand or (_knocking and aim_text == Text.AIMS.path_door)
+	_aim_box.visible = aim_text != "" and not hands_busy and not replaced
+	_centre(_prompt, _screen.size.y * (.845 if hands_busy or by_hand else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)
 	_bar.position = _prompt.position + Vector2(6.0, _prompt.size.y - 4.0)

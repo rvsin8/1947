@@ -20,6 +20,16 @@ excluded from this build and reconciliation tree. The sky uses a shader.
 
 ## Human figures
 
+The offered hand on the seated figure uses the existing project mesh.
+`tools/seated_sleeve.py` uses NumPy and SciPy to bind one forearm in the
+spare blue and alpha vertex channels.
+
+The two hands in `assets/meshes/at_night.glb` are original subdivision models.
+Codex authored their shapes, closed poses and nail markings for this production.
+Run `python tools/two_hands.py` with NumPy to regenerate the model. The sleeves
+use the game's existing cloth and dotted cotton. The hand geometry uses no
+body scan, photograph or imported figure.
+
 The inherited production notes identify the base bodies, facial targets and
 eyes as MakeHuman assets under CC0 1.0. The MakeHuman project publishes its
 [asset licence](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md).

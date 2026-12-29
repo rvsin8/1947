@@ -65,6 +65,14 @@ func _process_modification_with_delta(delta: float) -> void:
 		_reach_for(s, arms)
 	elif _seated:
 		_keep_hands(s)
+		var offer: float = person.get("hand_offer")
+		if offer > 0.0:
+			var wrist: int = _bones["hand.R"]
+			var rest := s.get_bone_global_pose(wrist).origin
+			var towards := Vector3(-0.089,0.316,0.328)
+			var at := rest.lerp(towards, offer)
+			at.y += sin(offer*PI)*0.031
+			_two_links(s, _bones["upperarm.R"], _bones["forearm.R"], wrist, at, Vector3(-0.62,-1.0,-0.12))
 	elif _bones.has("stick"):
 		_stick(s, steps, gait)
 

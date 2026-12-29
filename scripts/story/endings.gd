@@ -5,6 +5,8 @@ extends Node
 
 const Journey := preload("res://scripts/story/journey.gd")
 const Aftermath := preload("res://scripts/story/aftermath.gd")
+const FirstLight := preload("res://scripts/world/family/first_light.gd")
+const LittleHands := preload("res://scripts/world/family/little_hands.gd")
 const MorningText := preload("res://scripts/story/morning_text.gd")
 const TownClock := preload("res://scripts/world/town_clock.gd")
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
@@ -27,6 +29,8 @@ var open_pages: EndingPages
 
 ## Things from the bundle that have already had their moment.
 var _spoken_of: Array[String] = []
+var _reach: Tween
+var _hands: LittleHands
 var _noise_from := 0.3
 var _noise_to := 0.3
 var _noise_time := 0.0
@@ -90,15 +94,34 @@ func _sister_asks() -> void:
 	story.look_ahead()
 
 
+## Build the cloth and cuffs while the child's eyes are shut. Leave
+## her view alone until one of the sisters decides to take a hand.
+func _prepare_hands(lamp: bool) -> void:
+	_hands = LittleHands.new(story.player.camera, lamp)
+	add_child(_hands)
+
+
+func _reach_out(give: bool) -> void:
+	var sister: Person = story.person("sister")
+	if _reach != null:
+		_reach.kill()
+	_reach = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_reach.tween_method(sister.offer_hand, sister.hand_offer, 1.0 if give else 0.0, 0.94 if give else 1.65)
+
+
 ## While it is loudest, the child can hold her hand.
 func _offer_hand() -> void:
 	story.doings.held_hand = false
+	story.person("sister").gaze = story.player
+	_reach_out(true)
 	story.hud.aim(Text.AIMS["path_hand"])
-	story.add_spot("hand", "hold my little sister's hand", story.person("sister"), func() -> void:
+	story.add_spot("hand", "take my sister's hand", story.person("sister"), func() -> void:
 		story.doings.held_hand = true
 		story.drop_spot("hand")
 		story.hud.aim("")
 		story.person("sister").gaze = story.player
+		_reach_out(false)
+		_hands.reveal(true)
 		if story.ambience != null:
 			story.ambience.heartbeat *= 0.4).reaching(2.6).holding(1.5)
 
@@ -107,6 +130,10 @@ func _offer_hand() -> void:
 func _hand_let_go() -> void:
 	story.drop_spot("hand")
 	story.hud.aim("")
+	# If the player waited, we discover the contact when Kiran does.
+	if not story.doings.held_hand:
+		_reach_out(false)
+		_hands.reveal(false)
 	await story.say(Text.SISTER["held" if story.doings.held_hand else "not_held"] + _sister_says())
 
 
@@ -119,9 +146,9 @@ func _sister_says() -> Array:
 	return lines
 
 
-func _sit(at: Vector3, towards: Vector3) -> void:
+func _sit(at: Vector3, towards: Vector3, pitch := 2.0) -> void:
 	var way := towards - at
-	story.player.place(at, rad_to_deg(atan2(-way.x, -way.z)), 2.0)
+	story.player.place(at, rad_to_deg(atan2(-way.x, -way.z)), pitch)
 	story.player.seat_eye = 0.66
 	story.player.can_move = false
 	story.player.can_look = true
@@ -162,8 +189,10 @@ func _quiet_door() -> void:
 	await _blink(func() -> void:
 		lane.neighbour_door.swing(false, 0.0)
 		story._bring(Places.SITTING_IN_ROOM)
+		add_child(FirstLight.new(true))
+		_prepare_hands(true)
 		_put_down_bundle()
-		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
+		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9), -2.0)
 		story.look_ahead())
 	var lines: Array = Text.SCENES["door_inside"]
 	await story.say(lines.slice(0, 3) + _about(IN_HANDS))
@@ -217,7 +246,7 @@ func _somebody_knocks() -> void:
 	await _blink(func() -> void:
 		lane.neighbour_door.swing(false, 0.0)
 		story._bring({"reader": Places.READER_INSIDE})
-		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9))
+		_sit(Places.CHILD_SEAT_IN_ROOM, Vector3(-9.0, 0, 4.9), -2.0)
 		story.look_ahead())
 	await story.say(lines.slice(2))
 
@@ -435,10 +464,15 @@ func _until_dawn() -> void:
 	await story.until(func() -> bool: return sat[0])
 	story.drop_spot("sit")
 	hud.aim("")
+	var reflected := FirstLight.new(false)
+	add_child(reflected)
+	reflected.visible = false
 	await _blink(func() -> void:
+		reflected.visible = true
+		_prepare_hands(false)
 		story._bring(Places.SITTING_STILL)
 		father.stand(Places.FATHER_BY_DOOR, -90.0)
-		_sit(Places.CHILD_SEAT_AT_HOME, Lane.HOME_DOOR)
+		_sit(Places.CHILD_SEAT_AT_HOME, Places.SITTING_STILL.mother[1], 2.8)
 		story.look_ahead())
 	hud.hint(Text.HINTS["wait"], 7.0)
 	var lines: Array = Text.SCENES["stay_night"]
@@ -458,6 +492,7 @@ func _until_dawn() -> void:
 	await story.wait(6.0)
 	await story.say(lines.slice(2, 3))
 	await _hand_let_go()
+	reflected.dawn()
 	story.stage.season.change("dawn", 18.0)
 	await story.wait(12.0)
 	if story.ambience != null:

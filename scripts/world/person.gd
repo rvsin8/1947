@@ -33,6 +33,9 @@ var performance := FamilyPerformance.new()
 
 var paper_reader := false
 var _arms: Arms
+## A reach from the lap. The seated girl presents her right hand.
+var hand_offer := 0.0
+var _offered: Arms.Arm
 var _holder: Node3D
 var _size := 1.0
 # Mouth corners, inner brow lift and brow tension, keyed before translation.
@@ -98,6 +101,7 @@ func wear(asset: String) -> void:
 		return
 	performance.reset()
 	figure = asset
+	hand_offer = 0.0
 	_arms = Arms.new() if paper_reader and figure=="reader" else null
 	_rest = Face.resting(asset)
 	if _holder != null:
@@ -213,6 +217,26 @@ func handle_block(at: Vector3, reach: float, lift := .0) -> void:
 	_arms.print_at(to_local(at)/_size,reach,lift)
 
 
+## Keep both the forearm and the fingertips on their arcs. At rest
+## use precisely the authored pose, including in a new game.
+func offer_hand(amount: float) -> void:
+	if figure != "girl":
+		return
+	hand_offer = amount
+	if _offered == null:
+		_offered = Arms.Arm.new(Vector3(-.112,.400,.032), Vector3(-.158,.241,.093), Vector3(-.026,.116,.228))
+		_offered.pole = Vector3(-0.62,-1.0,-0.12)
+		_offered.reach(Vector3(-.046,.365,.401))
+		# Turn the palm down without lifting the shoulder.
+		var axis := _offered.elbow.direction_to(_offered.hand)
+		_offered.lower = Quaternion(axis,1.94) * _offered.lower
+	var upper := Quaternion.IDENTITY.slerp(_offered.upper,amount)
+	var lower := Quaternion.IDENTITY.slerp(_offered.lower,amount)
+	for part in _parts:
+		part.set_instance_shader_parameter(&"arm_l", Vector4(upper.x,upper.y,upper.z,upper.w))
+		part.set_instance_shader_parameter(&"wrist_l", Vector4(lower.x,lower.y,lower.z,lower.w))
+
+
 func support(at: Vector3, weight: float) -> void:
 	if figure=="mother" and _arms!=null:
 		_arms.support(to_local(at)/_size,clampf(weight,.0,1.))
@@ -220,6 +244,8 @@ func support(at: Vector3, weight: float) -> void:
 
 func stand(at: Vector3, turn_deg: float) -> void:
 	performance.reset()
+	if hand_offer > 0.0:
+		offer_hand(0.0)
 	_iris = Vector2.ZERO
 	walking = false
 	_led = false

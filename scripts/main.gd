@@ -201,7 +201,9 @@ func _build_world() -> void:
 		frame_watch = _playing(FrameWatch.new(), "FrameWatch")
 		frame_watch.set_process(false)
 		frame_watch.made_lighter.connect(func() -> void:
-			if at == PLAY and hud.hint_text == "":
+			# An automatic adjustment is allowed during a conversation
+			# or an insert. Only give the tip during free movement.
+			if _wants_mouse() and player.can_move and not story.speaking and hud.hint_text.is_empty() and hud.prompt_text.is_empty():
 				hud.hint(Text.HINTS["lighter"], 9.0))
 		touch = TouchControls.new()
 		touch.name = "Touch"

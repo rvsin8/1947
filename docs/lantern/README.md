@@ -2,14 +2,14 @@
 
 ## Historical review, 29 December 2026
 
-[Evidence.csv](Evidence.csv) is a companion to the [project ledger](../../data/historical_claims.json). The first 138 rows follow the ledger’s IDs in order. Read each alongside the full claim, its date and the open question there. The final 13 rows describe this pass’s original staging. References in the retained earlier notes resolve in the [28 December evidence review](../1947-historical-evidence-2026-12-28.md). The new source column names only references used to inform the finding in this pass. A blank cell leaves the earlier question in place.
+[Evidence.csv](Evidence.csv) is a companion to the [project ledger](../../data/historical_claims.json). The first 138 rows follow the ledger’s IDs in order. Read each alongside the full claim, its date and the open question there. The final 14 rows describe this pass’s original staging. References in the retained earlier notes resolve in the [28 December evidence review](../1947-historical-evidence-2026-12-28.md). The new source column names only references used to inform the finding in this pass. A blank cell leaves the earlier question in place.
 
 | Original designation | Second reading |
 | --- | --- |
 | 54 sourced | 48 have support within the stated limits. Four have only partial support. Two were checked by calculation. |
 | 54 unverified | 22 have some relevant contextual evidence. One has a partial calculation. 31 remain open. All 54 still need their original qualifications. |
 | 30 fictional | Families, outcomes, timing and dialogue belong to this story. |
-| 13 additions | Treat the performances, sounds, lighting, architecture and landscape details as interpretations. |
+| 14 additions | Treat the performances, sounds, lighting, architecture and landscape details as interpretations. |
 
 An archive catalogue can establish a subject and a date. A memoir can tell us how one person remembers a home. Neither establishes what everyone wore, how people travelled on a particular night or who could have saved whom. The nineteenth-century district gazetteers are colonial accounts. Their categories, assumptions about households and descriptions of living conditions need particular care. OCR is fallible. Check the page images before quoting.
 

@@ -21,6 +21,7 @@ static var brightness := 1.0
 static var text_size := 1.0
 static var punjabi := 0
 static var steady_view := false
+static var tap_listen := false
 static var ink := false
 static var full_screen := false
 ## How much work the picture may make: 0 fine, 1 lighter, 2 lightest.
@@ -51,6 +52,7 @@ static func load_all() -> void:
 	invert_look = bool(file.get_value("view", "invert_look", invert_look))
 	view_angle = clampf(_number(file, "view", "view_angle", view_angle), 55.0, 85.0)
 	brightness = clampf(_number(file, "view", "brightness", brightness), 0.7, 1.6)
+	tap_listen = bool(file.get_value("controls", "tap_listen", false))
 	steady_view = bool(file.get_value("view", "steady_view", steady_view))
 	punjabi = clampi(int(_number(file, "text", "punjabi", punjabi)), 0, 3)
 	text_size = clampf(_number(file, "text", "text_size", text_size), 0.8, 1.6)
@@ -123,6 +125,7 @@ static func save_all() -> void:
 	file.set_value("view", "invert_look", invert_look)
 	file.set_value("view", "view_angle", view_angle)
 	file.set_value("view", "brightness", brightness)
+	file.set_value("controls", "tap_listen", tap_listen)
 	file.set_value("view", "steady_view", steady_view)
 	file.set_value("view", "ink", ink)
 	file.set_value("view", "full_screen", full_screen)

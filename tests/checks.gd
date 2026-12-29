@@ -719,21 +719,25 @@ func keeping() -> void:
 	t.same(main.story.seen, ["door"] as Array[String], "ways through the night that are remembered")
 	await end_game()
 	# Settings.
+	Settings.tap_listen = true
 	Settings.volume = 0.35
 	Settings.text_size = 1.3
 	Settings.picture = 1
 	Settings.save_all()
+	Settings.tap_listen = false
 	Settings.volume = 1.0
 	Settings.text_size = 1.0
 	Settings.picture = 0
 	Settings.load_all()
 	t.check(is_equal_approx(Settings.volume, 0.35) and is_equal_approx(Settings.text_size, 1.3) and Settings.picture == 1, "settings are kept")
+	t.check(Settings.tap_listen, "listening preference survives restart")
 	var wrong := ConfigFile.new()
 	wrong.set_value("sound", "volume", "loud")
 	wrong.set_value("view", "view_angle", 900.0)
 	wrong.set_value("view", "picture", -4)
 	wrong.save(Settings.path)
 	Settings.load_all()
+	t.check(not Settings.tap_listen, "older settings retain hold-to-listen")
 	t.check(is_equal_approx(Settings.volume, 0.35) and Settings.view_angle <= 85.0 and Settings.picture == 0, "settings that make no sense do no harm")
 	Settings.volume = 0.85
 	Settings.text_size = 1.0
@@ -1169,6 +1173,25 @@ func talk() -> void:
 	await robot.rest(55.0)
 	t.check(story.knots.parts("line_known") == 0 and story.knots.parts("station_road") == 0, "nothing is learned without holding E")
 	t.check(main.hud.prompt_text.contains("listen"), "but the game offers it: “%s”" % main.hud.prompt_text)
+	# An alternative to holding down E for an entire conversation.
+	Settings.tap_listen = true
+	await robot.rest(0.20)
+	t.same(main.hud.prompt_text, "E: listen", "a tap is offered")
+	await robot.tap(KEY_E)
+	await robot.rest(0.30)
+	t.check(t_shelter.listening and not story._use_down and main.hud.prompt_text == "E: stop listening", "a tap keeps listening after release")
+	await robot.tap(KEY_E)
+	await robot.rest(0.20)
+	t.check(not t_shelter.listening and story._listening_to == null, "another tap stops")
+	await robot.tap(KEY_E)
+	await robot.until(func() -> bool: return story.knots.parts("line_known") != 0, 75.0, "learning by tapping once")
+	main.player.place(Vector3(-6.4, Lane.GROUND, -9.5), 180.0)
+	await robot.rest(0.25)
+	t.check(story._listening_to == null and not t_shelter.listening, "leaving earshot cancels a tap")
+	main.player.place(Vector3(-7.5, Lane.GROUND, 1.5), 20.0)
+	await robot.rest(0.30)
+	t.check(not t_shelter.listening, "returning does not listen by itself")
+	Settings.tap_listen = false
 	# And with E held.
 	robot.press(KEY_E)
 	await robot.until(func() -> bool: return story.knots.parts("line_known") == Facts.ALL and story.knots.parts("station_road") == Facts.ALL, 110.0, "hearing it all from a hiding place")

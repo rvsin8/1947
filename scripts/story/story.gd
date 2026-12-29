@@ -4,6 +4,7 @@ extends Node
 ## who stands where, what is said, and what E does. Runs on the physics clock, so it is the same at
 ## any frame rate and can be played through without a window.
 
+const Settings := preload("res://scripts/core/settings.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Country := preload("res://scripts/world/country.gd")
 const Passage := preload("res://scripts/story/passage.gd")
@@ -100,6 +101,7 @@ var _answered: Array[String] = []
 ## What was already known of a knot when it was last shown.
 var _shown_with: Dictionary = {}
 var _use_down := false
+var _listening_to: Conversation
 var _use_fresh := false
 ## E went down in this step.
 var _use_now := false
@@ -457,6 +459,7 @@ func _air(b: String) -> void:
 
 
 func _clear() -> void:
+	_listening_to = null
 	for t in talks:
 		t.finish()
 		t.queue_free()
@@ -479,10 +482,14 @@ func _physics_process(delta: float) -> void:
 	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
 		_packing.advance(delta)
 	_since_knock += delta
-	var listens := _use_down and not speaking and not choosing() and _held_on == null
+	var can_listen := not speaking and not choosing() and _held_on == null
+	if not Settings.tap_listen or not can_listen or not player.can_look \
+			or not is_instance_valid(_listening_to) or not _listening_to.in_earshot(player):
+		_listening_to = null
 	var closest := 1.0 if absorbed else 0.0
 	for t in talks:
-		t.advance(delta, player, listens)
+		var listens := t == _listening_to if Settings.tap_listen else _use_down
+		t.advance(delta, player, can_listen and listens)
 		if t.listening:
 			closest = 1.0
 	player.attention = move_toward(player.attention, closest, delta * 2.6)
@@ -581,6 +588,7 @@ func _offer(delta: float) -> void:
 		_held_on = null
 		_offer_listening()
 		return
+	_listening_to = null
 	# Looking away or standing up lets go. Progress on one object
 	# never carries over to another, including a single-press action.
 	if best!=_held_on or (best.low and not player.crouching):
@@ -608,11 +616,21 @@ func _offer(delta: float) -> void:
 
 
 func _offer_listening() -> void:
+	if _listening_to != null:
+		if _use_now:
+			_listening_to = null
+		hud.prompt("E: stop listening" if _listening_to != null else "")
+		return
 	for t in talks:
 		if t.open or not t.in_earshot(player):
 			continue
 		if t.state == Conversation.TALKING:
-			hud.prompt("" if _use_down else "Hold E: listen")
+			if Settings.tap_listen:
+				if _use_now:
+					_listening_to = t
+				hud.prompt("E: stop listening" if _use_now else "E: listen")
+			else:
+				hud.prompt("" if _use_down else "Hold E: listen")
 			return
 	hud.prompt("")
 
@@ -809,6 +827,8 @@ func _talk(id: String) -> Dictionary:
 func stop_talk(id: String) -> void:
 	for t in talks.duplicate():
 		if t.title == id:
+			if _listening_to == t:
+				_listening_to = null
 			t.finish()
 			talks.erase(t)
 			t.queue_free()

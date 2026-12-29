@@ -8,6 +8,7 @@ const Eyelids := preload("res://scripts/core/eyelids.gd")
 const Facts := preload("res://scripts/story/facts.gd")
 const Lettering := preload("res://scripts/core/lettering.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Text := preload("res://scripts/story/script_text.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 
@@ -205,8 +206,15 @@ func remind() -> void:
 
 func hint(text: String, seconds := 9.0) -> void:
 	hint_text = text
-	_hint_label.text = Controls.words(text)
+	_say_hint()
 	_hint_left = seconds
+
+
+func _say_hint() -> void:
+	if Settings.tap_listen and hint_text == Text.HINTS["listen"]:
+		_hint_label.text = Controls.words("Press E to listen. Press again to stop.")
+	else:
+		_hint_label.text = Controls.words(hint_text)
 
 
 func drop_hint() -> void:
@@ -286,7 +294,7 @@ func _process(delta: float) -> void:
 	if _pad != Controls.pad:
 		_pad = Controls.pad
 		_make_room()
-		_hint_label.text = Controls.words(hint_text)
+		_say_hint()
 	_hint_left = maxf(_hint_left - delta, 0.0)
 	_hint.visible = _hint_left > 0.0
 	_hint.modulate.a = minf(_hint_left / FADE, 1.0)
@@ -338,5 +346,6 @@ func _centre(box: PanelContainer, y: float, bottom := INF) -> void:
 
 ## The caption size follows the settings.
 func refresh() -> void:
+	_say_hint()
 	_make_room()
 	captions.set_size_now(roundi(27 * Settings.text_size))

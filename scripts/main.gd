@@ -208,6 +208,7 @@ func _build_world() -> void:
 	intro = IntroDirector.new()
 	intro.stage = stage
 	intro.audio = audio
+	intro.sister = story.person("sister")
 	intro.finished.connect(func() -> void: _play("radio"))
 	_playing(intro, "IntroDirector")
 	intro.prepare()

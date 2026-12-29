@@ -14,6 +14,8 @@ const CaptionDisplay := preload("res://scripts/core/caption_display.gd")
 const ProceduralAudio := preload("res://scripts/audio/procedural_audio.gd")
 const PaintPost: Shader = preload("res://shaders/paint_post.gdshader")
 const Lettering := preload("res://scripts/core/lettering.gd")
+const Person := preload("res://scripts/world/person.gd")
+const Tea := preload("res://scripts/story/tea.gd")
 const Eyelids := preload("res://scripts/core/eyelids.gd")
 
 const TOTAL := 90.0
@@ -87,6 +89,11 @@ var audio: ProceduralAudio
 # The map lasts longer than the music. Let the paper fall quiet before Kiran speaks.
 const FOUR_KNOTS: AudioStream = preload("res://assets/music/four_knots.ogg")
 var _score: AudioStreamPlayer
+var _still_life: Tea
+var sister: Person
+var _glanced := false
+var _listening := false
+var _previous_gaze: Variant
 var _map_layer: CanvasLayer
 var _post_layer: CanvasLayer
 var _ui_layer: CanvasLayer
@@ -239,6 +246,8 @@ func skip() -> void:
 
 func _finish() -> void:
 	is_finished = true
+	if _still_life:
+		_still_life.hide()
 	if is_instance_valid(_score) and _score.playing:
 		var fade := _score.create_tween()
 		fade.tween_property(_score, "volume_linear", 0.0, 0.32)
@@ -340,6 +349,26 @@ func _apply_rooftops(t: float) -> void:
 
 
 func _apply_camera(t: float) -> void:
+	if t >= ROOFS_START and t < TOTAL and not _still_life:
+		_still_life = Tea.new()
+		_still_life.name = "BeforeTheFirstCustomer"
+		add_child(_still_life)
+		_still_life.lay_table([])
+	# The child has just had an idea. Her eyes leave the set for the first
+	# customer, then return to the radio as the view changes hands.
+	if is_instance_valid(sister):
+		if t >= 70.0 and t < 77.2:
+			if not _listening:
+				_previous_gaze = sister.gaze
+				_listening = true
+			sister.gaze = stage.radio_pos.lerp(Vector3(3.56, .36, .61), _seg(t, 73.32, 74.18))
+			if t >= 73.52 and not _glanced:
+				_glanced = true
+				sister.react(Vector3(.68, .18, 0), 2.2, .1)
+		elif _listening:
+			sister.gaze = _previous_gaze
+			sister.react(Vector3.ZERO, 0.0)
+			_listening = false
 	if t < ROOFS_START:
 		for i in MEMORIES.size():
 			var shot: Array = MEMORIES[i]
@@ -355,8 +384,23 @@ func _apply_camera(t: float) -> void:
 		_place_child_camera(t)
 		return
 	stage.sky_turn = 0.0
+	# Let the joke about charging for tea land on the three empty cups.
+	# A reverse angle finds their owner, listening to the radio, before
+	# the lids close and Kiran's own view takes over.
+	if t >= 72.15:
+		var hold := 0.5 if Settings.steady_view else _seg(t, 72.15, 77.2)
+		camera.position = Vector3(3.86, .50, -.13).lerp(Vector3(3.87, .529, .05), hold)
+		camera.look_at(Vector3(3.12, .506, .306))
+		camera.fov = 27.0
+		return
+	if t >= 69.35:
+		var lift := 0.5 if Settings.steady_view else _seg(t, 69.35, 72.15)
+		camera.position = Vector3(2.34,.31,1.09).lerp(Vector3(2.31,.225,1.02), lift)
+		camera.look_at(Tea.TRAY + Vector3(0,.059,0))
+		camera.fov = 32.0
+		return
 	if Settings.steady_view:
-		t = 61.5 if t < 69.7 else 75.2
+		t = 61.5
 	var last := COURT_KEYS.size() - 1
 	var i := 0
 	while i < last - 1 and t > COURT_KEYS[i + 1][0]:

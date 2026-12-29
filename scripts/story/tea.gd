@@ -116,6 +116,19 @@ func _give(cup: Node3D, to: String) -> void:
 	story.sounds.play("cup", cup.position)
 
 
+## The same three cups wait for Kiran in the opening and in play.
+func lay_table(served: Array) -> ShaderMaterial:
+	var plate := ShopTray.place(self, TRAY, served.size())
+	for i in 3:
+		var cup := tumbler(self, i)
+		if i < served.size():
+			cup.position = PLACES[served[i]]
+		else:
+			cup.position = TRAY + Vector3(0.091, 0.0057, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+		cups.append(cup)
+	return plate
+
+
 func play(s: Node) -> void:
 	story = s
 	# She turns away from the radio and makes a shop of the open yard.
@@ -123,14 +136,7 @@ func play(s: Node) -> void:
 	s.person("sister").gaze = s.player
 	s.person("father").turn_to(TRAY)
 	var d: RefCounted = s.doings
-	var plate := ShopTray.place(self,TRAY,d.tea.size())
-	for i in 3:
-		var cup := tumbler(self, i)
-		if i < d.tea.size():
-			cup.position = PLACES[d.tea[i]]
-		else:
-			cup.position = TRAY + Vector3(0.091, 0.0057, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
-		cups.append(cup)
+	var plate := lay_table(d.tea)
 	if d.tea.is_empty():
 		s.hud.aim("My sister wants me to play shop. She’s sitting by the radio.")
 		Mill.new().offer(s,s.stage.mill)

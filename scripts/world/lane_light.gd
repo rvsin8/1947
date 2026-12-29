@@ -33,6 +33,58 @@ var _sun := Vector3.ZERO
 var _from := Vector3.ZERO
 
 
+## WebGL cannot apply the full directional model. Carry just one channel
+## from the first (sky mean) volume. The neutral green channel is a proxy
+## for the strength of the sky, not an estimate of the colour of the sun.
+static func sky_mean(data: Data) -> PackedByteArray:
+	var n := data.size.x * data.size.y * data.size.z
+	if data.pictures.size() == n:
+		return data.pictures
+	var mean := PackedByteArray()
+	mean.resize(n)
+	for i in n:
+		mean[i] = data.pictures[4 * i + 1]
+	return mean
+
+
+static func save_sky(folder: String) -> bool:
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return false
+	var bake := load(FILE) as Data
+	if bake == null:
+		return false
+	var compact := Data.new()
+	compact.size = bake.size
+	compact.pictures = sky_mean(bake)
+	return ResourceSaver.save(compact, folder.path_join("lahore.res"), ResourceSaver.FLAG_COMPRESS) == OK
+
+
+## A single linear lookup for compatibility mode, at the original 50 cm
+## spacing. Keep the texture alive while the scene changes.
+static var _sky: ImageTexture3D
+
+
+static func bind_sky() -> void:
+	if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(FILE):
+		return
+	if _sky == null:
+		var bake := load(FILE) as Data
+		if bake == null:
+			return
+		var extent := bake.size
+		var values := sky_mean(bake)
+		var stride := extent.x * extent.y
+		var planes: Array[Image] = []
+		for z in extent.z:
+			planes.append(Image.create_from_data(extent.x, extent.y, false, Image.FORMAT_R8, values.slice(z * stride, (z + 1) * stride)))
+		var tex := ImageTexture3D.new()
+		if tex.create(Image.FORMAT_R8, extent.x, extent.y, extent.z, false, planes) != OK:
+			return
+		_sky = tex
+	RenderingServer.global_shader_parameter_set("lane_sky_mean", _sky)
+	RenderingServer.global_shader_parameter_set("lane_force", 1.0)
+
+
 static func wanted() -> bool:
 	return not Settings.on_opengl() and DisplayServer.get_name() != "headless" and ResourceLoader.exists(FILE)
 

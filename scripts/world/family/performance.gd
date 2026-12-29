@@ -10,6 +10,8 @@ var shoulders := Vector2.ZERO
 var crossing := false
 ## True while the head follows something, so that the face and not the crown points at it.
 var attending := false
+## Resolved once for this frame, including a doll being handed over.
+var focus: Variant = null
 
 var _target: Variant = null
 var _then: Node3D
@@ -33,6 +35,7 @@ func reset() -> void:
 	release()
 	crossing = false
 	attending = false
+	focus = null
 	seat_turn = 0.0
 	_acting = false
 	head = Vector2.ZERO
@@ -55,12 +58,15 @@ func _point(target: Variant) -> Variant:
 
 func advance(delta: float, eyes: Vector3, yaw: float, look: Vector2, gaze: Variant) -> void:
 	_left -= delta
-	if _target != null and (_left <= 0.0 or _point(_target) == null):
+	var at: Variant = _point(_target) if _left > 0.0 else null
+	if _target != null and at == null:
 		if is_instance_valid(_then):
 			cue(_then, 1.12)
+			at = _point(_target)
 		else:
 			release()
 	attending = false
+	focus = null
 	if not _acting:
 		head = look
 		if _target == null and seat_turn == 0.0:
@@ -68,12 +74,12 @@ func advance(delta: float, eyes: Vector3, yaw: float, look: Vector2, gaze: Varia
 		_acting = true
 	var aim := look
 	var body := Vector2.ZERO
-	var at: Variant = _point(_target)
 	if at == null and seat_turn != 0.0:
 		aim = Vector2(0.0, 0.10)
 		at = _point(gaze)
 	if at != null:
 		attending = true
+		focus = at
 		var way: Vector3 = at - eyes
 		var side := wrapf(atan2(way.x, way.z) - yaw - seat_turn, -PI, PI)
 		var down := -atan2(way.y, Vector2(way.x, way.z).length())

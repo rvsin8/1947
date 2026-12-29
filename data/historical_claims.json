@@ -1,5 +1,5 @@
 {
-  "about": "Evidence for the historical setting. SOURCED means the indicated document supports the bounded claim. Independent specialist review remains open. FICTION marks an invented recollection, not testimony.",
+  "about": "Evidence for the historical setting. SOURCED means the indicated reference supports the bounded claim or a stated calculation. UNVERIFIED includes partial comparisons whose dates, places or details differ. FICTION identifies original staging, design or dialogue. No entry indicates specialist approval.",
   "claims": [
     {
       "id": "caption_independence",
@@ -132,7 +132,7 @@
         "scripts/intro/map_painting.gd",
         "assets/textures/map/subcontinent.webp"
       ],
-      "to_check": "Schematic relief. Review residual lines near Kashmir and the frontiers, any later dams or lakes and the regional names on the far sheet against the 1940s Survey of India. The Gazetteer plates are earlier comparisons.",
+      "to_check": "The relief is an orientation aid. Its water bodies and frontier marks have no dated survey match here. Schematic relief. Review residual lines near Kashmir and the frontiers, any later dams or lakes and the regional names on the far sheet against the 1940s Survey of India. The Gazetteer plates are earlier comparisons.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -187,8 +187,8 @@
         "scripts/world/lahore_stage.gd",
         "scripts/intro/intro_director.gd"
       ],
-      "to_check": "The plate on the rooftops shot names it Lahore, July 1947, but that shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
-      "source": "",
+      "to_check": "Glover’s municipal plans show upper floors and rooftop rooms. Exposed beam ends and the plaster treatment still need a period comparison. The plate on the rooftops shot names it Lahore, July 1947, but that shot, and the streets built around the courtyard, follow a reference picture supplied for its look, not a documented place. Compare the shapes, materials and colours with period photographs of Lahore, which had many taller brick houses.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -200,8 +200,8 @@
         "scripts/core/asset_factory.gd",
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm the size, plaster, floor and doors are plausible for this family, and for the city of Lahore rather than a village.",
-      "source": "",
+      "to_check": "Qureshi’s historic courtyard examples include havelis. Scale and means matter when applying them to Kiran’s household. Confirm the size, plaster, floor and doors are plausible for this family, and for the city of Lahore rather than a village.",
+      "source": "Rabia Ahmed Qureshi, The Traditional Courtyard House of Lahore, Building Materials and Construction Techniques, https://files01.core.ac.uk/download/pdf/33355221.pdf#page=57",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -213,8 +213,8 @@
         "scripts/core/asset_factory.gd",
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm a set like this was plausible in a Lahore home, including how it was powered.",
-      "source": "",
+      "to_check": "Hayat recalls a small radio in Lahore. Chopra recalls a set packed on 14 August. Neither establishes this cabinet, power supply or niche. Confirm a set like this was plausible in a Lahore home, including how it was powered.",
+      "source": "Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence | Satish Chopra, Dawn, 13 August 2017, https://www.dawn.com/news/1351334",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -226,7 +226,7 @@
         "scripts/core/asset_factory.gd",
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Das recalls sprinkling the yard, moving bedsteads outside for summer, a cotton khes and brass utensils. The full combination remains conjectural. The checked cloth follows photographs of refugee families. The names are tracked in data/language_review.md.",
+      "to_check": "The individual furnishings have stronger evidence than the arrangement. Das recalls sprinkling the yard, moving bedsteads outside for summer, a cotton khes and brass utensils. The full combination remains conjectural. The checked cloth follows photographs of refugee families. The names are tracked in data/language_review.md.",
       "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -234,37 +234,37 @@
     {
       "id": "stage_smoke",
       "claim": "Several columns of smoke, two with visible flames, stand over Lahore in July 1947.",
-      "date": "1947-07",
+      "date": "1947-07-25",
       "used_in": [
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm there were fires in the city at that time and that the scene does not exaggerate them.",
-      "source": "",
+      "to_check": "Hayat remembers smoke around independence in August. June fires at Shah Almi also cannot date these plumes to 25 July. Treat the opening view as dramatized. Confirm there were fires in the city at that time and that the scene does not exaggerate them.",
+      "source": "Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence | Adnan Tariq, JRSP 58 (2), 2021, Shah Almi, https://pu.edu.pk/images/journal/history/PDF-FILES/9_58_2_21.pdf#page=2",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "stage_skyline",
-      "claim": "The distant tower on the skyline is generic: no real building, and nothing built after 1947.",
+      "claim": "The skyline tower was designed for this fictional view of Lahore.",
       "date": "1947",
       "used_in": [
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm nothing on the skyline reads as a real or later landmark.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "No specific monument was intended. The date of any buildings it might resemble remains an open visual question. Confirm nothing on the skyline reads as a real or later landmark.",
+      "source": "Original fictional staging for this story.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
       "id": "story_opening_time",
       "claim": "The story opens in Lahore in July 1947 at 5:45 PM, with the sun still well up.",
-      "date": "1947-07",
+      "date": "1947-07-25",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/world/season.gd"
       ],
-      "to_check": "Which standard time did Lahore keep that summer, and how high was the sun at that hour? The game puts it 36 degrees up.",
-      "source": "",
+      "to_check": "NOAA equations for 31.55° N, 74.34° E at UTC+05:30 give about 21° elevation at 17:45. The 36° key light is stylized. Check local timekeeping and the visibility of the sun that evening. The calculation assumes a clear horizon.",
+      "source": "NOAA, General Solar Position Calculations, https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF | IANA time zone database, Asia/Karachi, https://data.iana.org/time-zones/tzdb/asia",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -380,8 +380,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm gates and barriers in lanes, who put them up, and whether they were nailed or locked.",
-      "source": "",
+      "to_check": "Tariq describes iron gates and barricades at Shah Almi in June. The three nails at the dyers’ gate on 17 August are invented. Confirm gates and barriers in lanes, who put them up, and whether they were nailed or locked.",
+      "source": "Adnan Tariq, JRSP 58 (2), 2021, Shah Almi, https://pu.edu.pk/images/journal/history/PDF-FILES/9_58_2_21.pdf#page=2",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -393,8 +393,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm the hours of the curfew in these days, and whether it held for this road.",
-      "source": "",
+      "to_check": "Krishan recalled reaching the station around 18:00 on 13 August as curfew began. This does not establish opening hours for a particular road on later dates. Confirm the hours of the curfew in these days, and whether it held for this road.",
+      "source": "Ishtiaq Ahmed, Forced Migration and Ethnic Cleansing in Lahore, Yuvraj Krishan interview, pp. 48–51, https://sacw.info/partition/june2004IshtiaqAhmed.pdf#page=51",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -406,8 +406,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/seventeenth.gd"
       ],
-      "to_check": "Confirm that people gathered like this inside or beside the city, for how long, and who looked after them.",
-      "source": "",
+      "to_check": "Chaudhry records a stop on the route to Lahore on the way into Pakistan. The length of the stop and Kiran’s eastbound gathering remain open. Confirm that people gathered like this inside or beside the city, for how long, and who looked after them.",
+      "source": "F. E. Chaudhry, Citizens Archive of Pakistan, Refugees en route to Pakistan, https://artsandculture.google.com/asset/1947-partition-refugees-en-route-to-pakistan/awG12fS0Inp2bA | Princeton University Library, Refugees travelling by bullock cart in Lahore, item 120, https://digital-collections.princeton.edu/i/120-%7C-refugees-travelling-bullock/item/74bfe7f8-426a-4290-895c-2ab658a04837",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -445,8 +445,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "Confirm that there were such nights in the lanes of the city in March 1947.",
-      "source": "",
+      "to_check": "A contemporary press report describes curfew in Lahore. The lamp and barred door belong to the family’s story. Confirm that there were such nights in the lanes of the city in March 1947.",
+      "source": "Chronicle (Levin), More Riots in Lahore, p. 5, 6 March 1947, https://paperspast.natlib.govt.nz/newspapers/CHRONL19470306.2.22",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -458,8 +458,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "Confirm closures, curfews and patrols, and whether people on foot were stopped.",
-      "source": "",
+      "to_check": "Krishan recalls police turning people back under curfew during an earlier fire. The episode cannot establish a July military checkpoint near the railway. Confirm closures, curfews and patrols, and whether people on foot were stopped.",
+      "source": "Ishtiaq Ahmed, Forced Migration and Ethnic Cleansing in Lahore, Yuvraj Krishan interview, pp. 48–51, https://sacw.info/partition/june2004IshtiaqAhmed.pdf#page=51",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -473,21 +473,21 @@
         "scripts/world/season.gd",
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "Confirm the state of the city that evening. The game shows nobody being hurt and lets the danger be heard, not seen.",
-      "source": "",
+      "to_check": "Hayat recalls smoke and Chopra a departure that day. The sources do not establish simultaneous road closures at dusk throughout Lahore. Confirm the state of the city that evening. The game shows nobody being hurt and lets the danger be heard, not seen.",
+      "source": "Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence | Satish Chopra, Dawn, 13 August 2017, https://www.dawn.com/news/1351334 | Ilyas Chattha, Countdown to Chaos, 12–13 August, https://pu.edu.pk/images/journal/HistoryPStudies/PDF-FILES/8-v29_2_16.pdf#page=9",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "story_no_current",
-      "claim": "On the evening of 14 August 1947 this part of Lahore was without electricity.",
+      "claim": "The power fails in Kiran’s fictional lane on 14 August. The radio is dark.",
       "date": "1947-08-14",
       "used_in": [
         "scripts/world/lahore_stage.gd"
       ],
-      "to_check": "The radio stands dark that night. Invented for the scene; confirm that it is plausible.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "No local outage record is assumed. Check power supply and battery operation separately. Could this household have depended on mains electricity?",
+      "source": "Original fictional staging for this story. | Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -499,8 +499,8 @@
         "scripts/story/places.gd",
         "scripts/world/lane.gd"
       ],
-      "to_check": "Confirm that people gathered like this so early. The place is invented.",
-      "source": "",
+      "to_check": "The cart photograph establishes transport in Lahore. It does not establish a particular gathering at first light on 15 August. Confirm that people gathered like this so early. The place is invented.",
+      "source": "Princeton University Library, Refugees travelling by bullock cart in Lahore, item 120, https://digital-collections.princeton.edu/i/120-%7C-refugees-travelling-bullock/item/74bfe7f8-426a-4290-895c-2ab658a04837 | F. E. Chaudhry, Citizens Archive of Pakistan, Refugees en route to Pakistan, https://artsandculture.google.com/asset/1947-partition-refugees-en-route-to-pakistan/awG12fS0Inp2bA",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -511,8 +511,8 @@
       "used_in": [
         "scripts/story/script_text.gd"
       ],
-      "to_check": "Confirm the season of the fruit and when the rains came in 1947.",
-      "source": "",
+      "to_check": "Rao places July within the rainy season. Waiting can mean a gap between showers. Hameed recalls summer mangoes in Model Town. Neither gives the weather on 25 July 1947. Confirm the season of the fruit and when the rains came in 1947.",
+      "source": "P. R. Krishna Rao, The Climate of Lahore, 1942, https://pu.edu.pk/images/journal/geography/pdf/Punjab%20Geographical%20Review%201942%20Vol.%20I%20No.%201%262.pdf#page=5 | A. Hameed, Hindus, Sikhs and Muslims in pre-1947 Lahore, https://www.indiaofthepast.org/sites/indiaofthepast.org/files/pdf/ahameed/hindussikhsmuslims.pdf#page=1",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -525,8 +525,8 @@
         "scripts/world/lane.gd",
         "scripts/core/lane_shapes.gd"
       ],
-      "to_check": "Confirm the goods, whether either was rationed or short, and how such a shop looked. No price is named.",
-      "source": "",
+      "to_check": "Glover describes a raised shopfront platform and doors. The inventory, availability and hour of closing remain open. Confirm the goods, whether either was rationed or short, and how such a shop looked. No price is named.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -552,7 +552,7 @@
         "scripts/story/facts.gd",
         "scripts/core/lane_shapes.gd"
       ],
-      "to_check": "Confirm the job, its usual name and the lantern. His word for himself is not given in the game.",
+      "to_check": "A railway hand lamp is evidence for equipment. Private ownership and the walk home are separate questions. Confirm the job, its usual name and the lantern. His word for himself is not given in the game.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -566,8 +566,8 @@
         "scripts/world/lane.gd",
         "scripts/core/lane_shapes.gd"
       ],
-      "to_check": "Confirm for Lahore, and that indigo was among the dyes: the little sister says that it smells of blue.",
-      "source": "",
+      "to_check": "Scidmore’s 1902 account in Glover describes vats and cloth hung across a shopfront. It leaves vat material, indigo and a whole dyers’ street open. Confirm for Lahore, and that indigo was among the dyes: the little sister says that it smells of blue.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -579,8 +579,8 @@
         "scripts/story/script_text.gd",
         "scripts/world/lane.gd"
       ],
-      "to_check": "Confirm, and whether gates were put up or barred because of the unrest of 1947.",
-      "source": "",
+      "to_check": "The iron gates documented at Shah Almi are a comparison for access control only. A liftable timber bar needs separate evidence. Confirm, and whether gates were put up or barred because of the unrest of 1947.",
+      "source": "Adnan Tariq, JRSP 58 (2), 2021, Shah Almi, https://pu.edu.pk/images/journal/history/PDF-FILES/9_58_2_21.pdf#page=2",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -593,7 +593,7 @@
         "assets/handkerchief/flat.webp",
         "assets/handkerchief/tied.webp"
       ],
-      "to_check": "Confirm the custom and the look of the cloth. The game's main device rests on it.",
+      "to_check": "Kiran’s knots are a memory mechanic. No local period evidence here establishes a general practice of tying reminders alongside coins. Confirm the custom and the look of the cloth. The game's main device rests on it.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -614,15 +614,15 @@
     },
     {
       "id": "story_morning_sun",
-      "claim": "On 13 August 1947 the sun over Lahore stood about 12 degrees high in the east at seven o'clock and about 36 degrees high at ten to nine.",
+      "claim": "At 31.55° N, 74.34° E on 13 August 1947, assuming UTC+05:30, the estimated geometric solar elevation is about 12° at 07:00 and 36° at 08:50.",
       "date": "1947-08-13",
       "used_in": [
         "scripts/world/season.gd",
         "scripts/story/morning_text.gd"
       ],
-      "to_check": "Reckoned for this project with the usual solar equations for 31.55 N, 74.34 E and Indian Standard Time (UTC+5:30), not taken from a document. Confirm which time homes and the railway in Lahore kept that week. The yard, the wall and the child's bed are invented, and so is what Grandfather says about them.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "Calculated elevations at 07:00 and 08:50 are 12.4° and 35.7°. At the fictional 08:40 departure the estimate is 33.6°. The offset is a model assumption. Establish separately what households and the station actually displayed. The yard and Grandfather’s observations are fictional.",
+      "source": "NOAA, General Solar Position Calculations, https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF | IANA time zone database, Asia/Karachi, https://data.iana.org/time-zones/tzdb/asia",
+      "status": "SOURCED",
       "needs_review": true
     },
     {
@@ -633,8 +633,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/packing.gd"
       ],
-      "to_check": "The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
-      "source": "",
+      "to_check": "Chopra’s account of packing on 14 August cannot establish secrecy in other households four days earlier. The blankets are invented. Confirm that people hid that they were leaving, and that many had not yet decided four days before.",
+      "source": "Satish Chopra, Dawn, 13 August 2017, https://www.dawn.com/news/1351334",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -663,8 +663,8 @@
         "scripts/story/packing.gd",
         "scripts/core/keepsake_shapes.gd"
       ],
-      "to_check": "Confirm what a family in a Lahore lane would have had in writing about its house, and what offices asked for later.",
-      "source": "",
+      "to_check": "Parliament discussed verification of urban property claims in 1954. It cannot establish that every family carried deeds or that letters were required at the crossing. Confirm what a family in a Lahore lane would have had in writing about its house, and what offices asked for later.",
+      "source": "Lok Sabha, 23 February 1954, Displaced Persons (Claims), https://eparlib.sansad.in/bitstream/123456789/893853/1/01_VI_23-02-1954_p40_p77_PII.pdf#page=1",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -676,8 +676,8 @@
         "scripts/story/script_text.gd",
         "scripts/story/facts.gd"
       ],
-      "to_check": "The lampman and the carter say so. Confirm that roads were shut to people on foot, by whom, and at what hours. See also story_shut_roads.",
-      "source": "",
+      "to_check": "An evening curfew recollection on 13 August supports the risk of obstruction. The lampman and carter describe invented encounters. The lampman and the carter say so. Confirm that roads were shut to people on foot, by whom, and at what hours. See also story_shut_roads.",
+      "source": "Ishtiaq Ahmed, Forced Migration and Ethnic Cleansing in Lahore, Yuvraj Krishan interview, pp. 48–51, https://sacw.info/partition/june2004IshtiaqAhmed.pdf#page=51",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -688,22 +688,22 @@
       "used_in": [
         "scripts/story/script_text.gd"
       ],
-      "to_check": "Confirm the snack, and that it was not rationed that summer. No price is named, and the coin has no name either.",
-      "source": "",
+      "to_check": "Evidence that people bought sweets locally does not answer the availability or cost of roasted chickpeas. Confirm the snack, and that it was not rationed that summer. No price is named, and the coin has no name either.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "story_carts_for_people",
-      "claim": "Carters waited at the edge of the city on the night of 14 August 1947 and took people who came on foot.",
+      "claim": "A carter waits for walkers at the city’s edge on the night of 14 August in this story.",
       "date": "1947-08-14",
       "used_in": [
         "scripts/story/script_text.gd",
         "scripts/story/endings.gd"
       ],
-      "to_check": "Invented for the story. Confirm that it is plausible, and whether carters were paid for it.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The photograph documents bullock carts. Hiring terms and the particular offer to walkers remain speculative. Could walkers join a cart there, and would they pay?",
+      "source": "Original fictional staging for this story. | Princeton University Library, Refugees travelling by bullock cart in Lahore, item 120, https://digital-collections.princeton.edu/i/120-%7C-refugees-travelling-bullock/item/74bfe7f8-426a-4290-895c-2ab658a04837",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -735,8 +735,8 @@
         "scripts/world/lane.gd",
         "scripts/core/lane_shapes.gd"
       ],
-      "to_check": "Confirm the build of the cart against period photographs.",
-      "source": "",
+      "to_check": "The Princeton catalogue identifies a refugee bullock cart in Lahore. The wheel and side construction need independent visual comparison. Confirm the build of the cart against period photographs.",
+      "source": "Princeton University Library, Refugees travelling by bullock cart in Lahore, item 120, https://digital-collections.princeton.edu/i/120-%7C-refugees-travelling-bullock/item/74bfe7f8-426a-4290-895c-2ab658a04837",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -747,8 +747,8 @@
       "used_in": [
         "scripts/world/detail/fronts.gd"
       ],
-      "to_check": "Check doors, colours and bay windows against period photographs of ordinary lanes, not only of grand houses.",
-      "source": "",
+      "to_check": "Glover’s historic elevations support projecting bays. The hardware, paint colours and combination on a single frontage remain open. Check doors, colours and bay windows against period photographs of ordinary lanes, not only of grand houses.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -759,8 +759,8 @@
       "used_in": [
         "scripts/world/detail/fronts.gd"
       ],
-      "to_check": "Confirm that such a lane would have had wires, and what the poles looked like.",
-      "source": "",
+      "to_check": "Radio ownership cannot establish a local mains connection. A dated streetscape would be needed for pole design. Confirm that such a lane would have had wires, and what the poles looked like.",
+      "source": "Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -772,7 +772,7 @@
         "scripts/world/detail/furnish.gd",
         "scripts/world/detail/things.gd"
       ],
-      "to_check": "Confirm the type of pump and whether a home like this would have had one.",
+      "to_check": "The locality of the remembered pump matters. A comparison outside Lahore cannot establish this well and pump together. Confirm the type of pump and whether a home like this would have had one.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -785,7 +785,7 @@
         "scripts/world/detail/furnish.gd",
         "scripts/world/detail/things.gd"
       ],
-      "to_check": "Das recalls his sister teaching him to ride a full-size bicycle in Lahore. Brake type and prevalence remain unverified.",
+      "to_check": "Local riding is attested. The model of bicycle needs separate evidence. Das recalls his sister teaching him to ride a full-size bicycle in Lahore. Brake type and prevalence remain unverified.",
       "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -799,8 +799,8 @@
         "scripts/world/detail/things.gd",
         "scripts/world/detail/hand_mill.gd"
       ],
-      "to_check": "Check shapes and materials against museum pieces and photographs.",
-      "source": "",
+      "to_check": "Das recalls brass utensils. The rest of this kitchen arrangement needs a comparable household. Check shapes and materials against museum pieces and photographs.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -812,8 +812,8 @@
         "scripts/world/detail/furnish.gd",
         "scripts/world/detail/things.gd"
       ],
-      "to_check": "Check the goods, the jars and the form of the weights.",
-      "source": "",
+      "to_check": "Das recalls sweets and Glover describes displays. Neither verifies all the containers and weights. Check the goods, the jars and the form of the weights.",
+      "source": "Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945 | William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -825,8 +825,8 @@
         "scripts/world/detail/washing.gd",
         "scripts/world/detail/furnish.gd"
       ],
-      "to_check": "Check the dyes in use in 1947, when chemical dyes were common, and the patterns.",
-      "source": "",
+      "to_check": "Scidmore describes a printer beside a dyer. A visible colour cannot establish a natural dye or its use in 1947. Check the dyes in use in 1947, when chemical dyes were common, and the patterns.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -837,8 +837,8 @@
       "used_in": [
         "scripts/world/detail/animals.gd"
       ],
-      "to_check": "Confirm the breeds and whether goats and hens stood in lanes like this one.",
-      "source": "",
+      "to_check": "Bullock transport is attested. No inference about the full set of breeds or bird species follows. Confirm the breeds and whether goats and hens stood in lanes like this one.",
+      "source": "Princeton University Library, Refugees travelling by bullock cart in Lahore, item 120, https://digital-collections.princeton.edu/i/120-%7C-refugees-travelling-bullock/item/74bfe7f8-426a-4290-895c-2ab658a04837",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -849,8 +849,8 @@
       "used_in": [
         "scripts/world/detail/air.gd"
       ],
-      "to_check": "Confirm from accounts that ash and smoke reached streets that were not burning themselves.",
-      "source": "",
+      "to_check": "Smoke seen over roofs is distinct from ash falling in an unburnt street at a known hour. Confirm from accounts that ash and smoke reached streets that were not burning themselves.",
+      "source": "Aslam Hayat, Express Tribune, 1 February 2011, https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1497,8 +1497,8 @@
       "used_in": [
         "scripts/world/old_city/old_city.gd"
       ],
-      "to_check": "Read together with lahore_roof_sleep and lahore_street_fronts. Confirm heights for ordinary lanes in the 1940s against photographs.",
-      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "to_check": "Glover reproduces earlier house plans with rooftop rooms. They provide no 1947 distribution of storey heights. Read together with lahore_roof_sleep and lahore_street_fronts. Confirm heights for ordinary lanes in the 1940s against photographs.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65 | William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1509,8 +1509,8 @@
       "used_in": [
         "scripts/world/old_city/mason.gd"
       ],
-      "to_check": "The survey describes houses standing today. Confirm the colours, the turned bases and the brass finials. Red-brown ones are a choice of the game.",
-      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "to_check": "Earlier architectural evidence supports projections. The palette, finials and roof profiles need separate checks. The survey describes houses standing today. Confirm the colours, the turned bases and the brass finials. Red-brown ones are a choice of the game.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65 | William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1521,8 +1521,8 @@
       "used_in": [
         "scripts/world/old_city/old_city.gd"
       ],
-      "to_check": "Shops below and homes above are described. The planks, the carved beam and a cloth shop let into the back of a family's house are not.",
-      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
+      "to_check": "Glover describes shops with pivoting doors. The loose boards here are one possible fictional detail. Shops below and homes above are described. The planks, the carved beam and a cloth shop let into the back of a family's house are not.",
+      "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65 | William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1533,7 +1533,7 @@
       "used_in": [
         "scripts/world/old_city/mason.gd"
       ],
-      "to_check": "Two surveyed houses have them. The pattern used here is the project's own.",
+      "to_check": "Surviving grilles cannot date a specific pattern to the year of the story. Two surveyed houses have them. The pattern used here is the project's own.",
       "source": "\"Typology of traditional houses in Lohari Mandi Bazar\", Research Mosaic 5(3), https://www.researchmosaic.com/index.php/rm/article/download/134/65",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1545,8 +1545,8 @@
       "used_in": [
         "shaders/old_city/lahori_wall.gdshader"
       ],
-      "to_check": "Find a measured source for Lahore. Larger bricks had replaced them for new work by the early twentieth century.",
-      "source": "SikhiWiki, Nanak Shahi bricks, https://www.sikhiwiki.org/index.php/Nanak_shahi_Bricks (weak)",
+      "to_check": "Qureshi reports variation even within a building. Treat these dimensions as an art choice, never as a citywide standard. Find a measured source for Lahore. Larger bricks had replaced them for new work by the early twentieth century.",
+      "source": "SikhiWiki, Nanak Shahi bricks, https://www.sikhiwiki.org/index.php/Nanak_shahi_Bricks (weak) | Rabia Ahmed Qureshi, The Traditional Courtyard House of Lahore, Building Materials and Construction Techniques, https://files01.core.ac.uk/download/pdf/33355221.pdf#page=57",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1557,8 +1557,8 @@
       "used_in": [
         "shaders/old_city/brick_lane.gdshader"
       ],
-      "to_check": "Inferred from detail_kucha, which is about Amritsar in 1892–93. Other accounts speak of mud in Lahore's lanes.",
-      "source": "",
+      "to_check": "Glover’s 1892 drainage plan for Kucha Sar Basta and Qureshi’s account of brick paving do not establish the paving bond beside this drain. Inferred from detail_kucha, which is about Amritsar in 1892–93. Other accounts speak of mud in Lahore's lanes.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155 | Rabia Ahmed Qureshi, The Traditional Courtyard House of Lahore, Building Materials and Construction Techniques, https://files01.core.ac.uk/download/pdf/33355221.pdf#page=57",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1569,21 +1569,21 @@
       "used_in": [
         "scripts/world/old_city/mason.gd"
       ],
-      "to_check": "Only a caption about a wall elsewhere in Punjab supports painted lime. Ask somebody who knows naqqashi about subject, colour and place.",
+      "to_check": "Painted shopfronts are a weak comparison for floral decoration inside a street niche. Only a caption about a wall elsewhere in Punjab supports painted lime. Ask somebody who knows naqqashi about subject, colour and place.",
       "source": "",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "old_city_room_over_gate",
-      "claim": "A room was built over the gate at the end of a lane.",
+      "claim": "The artists placed a room over the gate at the end of this fictional lane.",
       "date": "1947",
       "used_in": [
         "scripts/world/old_city/old_city.gd"
       ],
-      "to_check": "Invented for this lane. Check whether covered gateways like this one were common in Lahore.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The gatehouse belongs to this invented street. Its prevalence is still unknown. Invented for this lane. Check whether covered gateways like this one were common in Lahore.",
+      "source": "Original fictional staging for this story.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -1593,8 +1593,8 @@
       "used_in": [
         "scripts/world/old_city/mason.gd"
       ],
-      "to_check": "lahore_street_fronts mentions ornamented awnings. Cloth from side to side, and the stripes, are choices of the game.",
-      "source": "",
+      "to_check": "Glover describes cloth lowered from a wooden awning. Stripes, sailcloth and the span across the street remain artistic choices. lahore_street_fronts mentions ornamented awnings. Cloth from side to side, and the stripes, are choices of the game.",
+      "source": "William J. Glover, Making Lahore Modern, ch. 4, https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1605,7 +1605,7 @@
       "used_in": [
         "assets/meshes/props/hand_fan.glb"
       ],
-      "to_check": "Age: the fans recorded by the furniture survey are mostly later than 1947. The embroidery is an original pattern and should be seen by an embroiderer.",
+      "to_check": "The later museum examples offer comparisons for construction only. Production date and household use need earlier evidence. Age: the fans recorded by the furniture survey are mostly later than 1947. The embroidery is an original pattern and should be seen by an embroiderer.",
       "source": "https://artsandculture.google.com/asset/pakkhi-fan/6AGANoc7GZFmKg; https://artsandculture.google.com/incognito/asset/pakkhi-fan/PQFGqTlZufutGg",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1629,7 +1629,7 @@
       "used_in": [
         "assets/meshes/props/low_stool.glb"
       ],
-      "to_check": "The webbing: cotton tape is assumed, the examples seen from kitchens are later and in nylon.",
+      "to_check": "Later stools with synthetic webbing cannot identify the fibres used by a Lahore household in 1947. The webbing: cotton tape is assumed, the examples seen from kitchens are later and in nylon.",
       "source": "https://artsandculture.google.com/asset/tQGVDOpn85kjUQ; https://artsandculture.google.com/asset/4wGdblHHaqj70w",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1653,8 +1653,8 @@
       "used_in": [
         "assets/meshes/props/school_bag.glb"
       ],
-      "to_check": "The cut of the bag, and stamped cotton as its cloth. The flower on it was drawn for this game.",
-      "source": "https://thepenpk.com/?p=41108",
+      "to_check": "A remembered school board establishes neither the form of the bag nor its printed fabric. The cut of the bag, and stamped cotton as its cloth. The flower on it was drawn for this game.",
+      "source": "https://thepenpk.com/?p=41108 | Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1665,8 +1665,8 @@
       "used_in": [
         "assets/meshes/props/tiffin.glb"
       ],
-      "to_check": "Whether a household like this one would have owned one in brass.",
-      "source": "https://museum-collection.hackney.gov.uk/object-2015-6",
+      "to_check": "Syracuse holds a three-container brass carrier from Jagadhri. Its broad twentieth-century dating cannot establish Lahore ownership before Partition. Whether a household like this one would have owned one in brass.",
+      "source": "https://museum-collection.hackney.gov.uk/object-2015-6 | Syracuse University Art Museum, 1967.409, https://onlinecollections.syr.edu/objects/9487/tiffin-carrier-with-three-containers",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1689,7 +1689,7 @@
       "used_in": [
         "assets/meshes/props/fire_buckets.glb"
       ],
-      "to_check": "The stand, and the English lettering. The source is a railway writer's page about another company's stations.",
+      "to_check": "Practice on a different railway cannot establish the location, contents or lettering of these buckets. The stand, and the English lettering. The source is a railway writer's page about another company's stations.",
       "source": "https://railwaysofraj.blogspot.com/2015/09/of-station-clocks-and-bells.html",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1701,7 +1701,7 @@
       "used_in": [
         "assets/meshes/props/handbell.glb"
       ],
-      "to_check": "The bell in the source, from Kasur and dated 1891, need not be a handbell. The game's text says handbell.",
+      "to_check": "The Kasur example cannot establish portability or how staff announced trains at Lahore. The bell in the source, from Kasur and dated 1891, need not be a handbell. The game's text says handbell.",
       "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_bell.jpg.html",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1713,7 +1713,7 @@
       "used_in": [
         "assets/meshes/props/lamp_rack.glb"
       ],
-      "to_check": "The rack itself, and its place on the platform, are invented. English lettering only: Urdu and Gurmukhi lines should be added by a reader of both (data/language_review.md).",
+      "to_check": "The inventory of railway artefacts cannot locate a rack on this platform in August 1947. The rack itself, and its place on the platform, are invented. English lettering only: Urdu and Gurmukhi lines should be added by a reader of both (data/language_review.md).",
       "source": "https://indianrailways.gov.in/railwayboard/uploads/directorate/Heritage/2024/8-%20%20NR-%20Artefacts%202024.pdf",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1725,8 +1725,8 @@
       "used_in": [
         "assets/meshes/props/parcel_crate.glb"
       ],
-      "to_check": "The wording is written for the game. 11 August 1947 was a Monday. Both times are the game's own and not a real timetable.",
-      "source": "https://canmore.org.uk/collection/1196622",
+      "to_check": "The caption identifies boxes of government papers at Lahore station on 10 August. Cord, markings and the packing of ordinary parcels are separate questions. The wording is written for the game. 11 August 1947 was a Monday. Both times are the game's own and not a real timetable.",
+      "source": "https://canmore.org.uk/collection/1196622 | The Friday Times, Lahore Railway Station (1947), photograph caption, https://www.thefridaytimes.com/15-Aug-2014/lahore-railway-station-1947",
       "status": "UNVERIFIED",
       "needs_review": true
     },
@@ -1737,21 +1737,21 @@
       "used_in": [
         "assets/meshes/props/tail_lamp.glb"
       ],
-      "to_check": "Size, the red front glass and the colour of the paint. The lamp in the source is dated 1903; this one is not a copy of it.",
+      "to_check": "A hand lamp cannot verify a tail lamp or a rule for signalling train completeness. Size, the red front glass and the colour of the paint. The lamp in the source is dated 1903; this one is not a copy of it.",
       "source": "https://irfca.org/gallery/Heritage/NWRHeritage/nwr_hand_lamp.jpg.html",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "prop_water_bucket",
-      "claim": "Invented for this scene.",
+      "claim": "The water bucket was invented for this scene.",
       "date": "1947",
       "used_in": [
         "assets/meshes/props/water_bucket.glb"
       ],
-      "to_check": "Nothing historical is claimed.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "The prop makes no historical claim. The asset manifest separately leaves its physical design unverified. Compare construction with dated examples if used to illustrate period practice.",
+      "source": "Original fictional staging for this story.",
+      "status": "FICTION",
       "needs_review": true
     },
     {
@@ -1764,7 +1764,7 @@
         "assets/cast/grandfather.glb",
         "assets/cast/sister.glb"
       ],
-      "to_check": "The gazetteer behind it is about Amritsar district in 1892-93. Ask whether a household near the Lahore railway would have worn pyjama or salwar instead.",
+      "to_check": "A district account from another generation cannot determine this family’s summer dress. The gazetteer behind it is about Amritsar district in 1892-93. Ask whether a household near the Lahore railway would have worn pyjama or salwar instead.",
       "source": "docs/cast/HISTORY.md, list 1; people_clothing in this file",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1777,7 +1777,7 @@
         "assets/cast/mother.glb",
         "assets/cast/sister.glb"
       ],
-      "to_check": "The V&A sample book is about 85 years older than the story, and mill prints were common by 1947. The sprig on Mother's kameez is invented.",
+      "to_check": "Earlier fabric samples establish techniques. They cannot identify the manufacture of these particular garments. The V&A sample book is about 85 years older than the story, and mill prints were common by 1947. The sprig on Mother's kameez is invented.",
       "source": "V&A O453384, https://collections.vam.ac.uk/item/O453384/",
       "status": "UNVERIFIED",
       "needs_review": true
@@ -1789,23 +1789,23 @@
       "used_in": [
         "assets/cast/grandfather.glb"
       ],
-      "to_check": "It is described as a protection against cold wind. Ask whether he would want it in that month. The border is invented.",
-      "source": "https://asiainch.org/craft/khes-weaving-in-punjab/",
+      "to_check": "Das recalls a cotton khes in the context of bedding. That is weak evidence for wearing one at an August dawn. It is described as a protection against cold wind. Ask whether he would want it in that month. The border is invented.",
+      "source": "https://asiainch.org/craft/khes-weaving-in-punjab/ | Mahen Das, My memories, Lahore 1937–1945, https://www.indiaofthepast.org/mahen-das/life-back-then/my-memories-lahore-1937-1945",
       "status": "UNVERIFIED",
       "needs_review": true
     },
     {
       "id": "cast_pagri",
-      "claim": "A plain wrapped pagri without peak, fan or hanging end tells nothing of its wearer's faith.",
+      "claim": "The artists chose a plain wrapped pagri without a peak, fan or hanging end. The game does not assign faith from that shape.",
       "date": "1947",
       "used_in": [
         "assets/cast/father.glb",
         "assets/cast/grandfather.glb",
         "assets/cast/reader.glb"
       ],
-      "to_check": "A decision of the game, so that nobody is judged by dress. Ask readers from each community whether they can tell all the same: that would be a fault.",
-      "source": "",
-      "status": "UNVERIFIED",
+      "to_check": "How a character reads a garment can differ from the artist’s intention. Do not generalize about what could be inferred or the danger of being identified. Compare with dated portraits across communities. Check how this particular design might be read.",
+      "source": "Original fictional staging for this story.",
+      "status": "FICTION",
       "needs_review": true
     }
   ]

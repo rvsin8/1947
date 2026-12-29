@@ -202,8 +202,16 @@ func restore(data: Dictionary) -> bool:
 	if not (at is String) or not (at in BEATS):
 		return false
 	knots.from_save(data.get("knots", {}))
+	# A mixed or damaged save can put a station fact into July's or
+	# Sunday's handkerchief. Those conversations have no reply for it.
+	# Preserve all other knots, including their original corners.
+	if BEATS.find(at) < BEATS.find("train"):
+		for id: String in Facts.OF_THE_MORNING:
+			knots.untie(knots.corner_of(id))
+			knots.heard.erase(id)
+			knots.ever.erase(id)
 	var said: Variant = data.get("told", "")
-	told = said if said is String and Facts.has(said) else ""
+	told = said if said is String and Text.TOLD.has(said) else ""
 	doings.from_save(data.get("doings", {}))
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))

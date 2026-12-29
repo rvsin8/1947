@@ -4,11 +4,27 @@
 // belongs to the hour and to the place the child looks from. docs/lane-light has the reckoning and its errors.
 //
 // Put LANE_LIGHT; as the last line of fragment(), or LANE_LIGHT_ON_RELIEF; where a NORMAL_MAP has been set.
-// OpenGL, and with it every browser, adds light in the values of the screen: there both do nothing.
+// The compatibility path has one scalar sample instead of six directional samples.
+// This modest tint follows the measured sky exposure down the lane, including
+// the sheltered shop fronts. Leave the eastern world and unbound previews alone.
 
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-#define LANE_LIGHT
-#define LANE_LIGHT_ON_RELIEF
+global uniform sampler3D lane_sky_mean : filter_linear, repeat_disable;
+global uniform float lane_force;
+vec3 sheltered(vec3 p, vec3 n) {
+	vec3 q = (p + 0.32*n - vec3(-16.0, -0.55, -28.0))/vec3(50.0,9.0,84.0);
+	vec3 edge = min(q,1.0-q) * vec3(50.0,9.0,84.0);
+	float amount = lane_force * smoothstep(0.0,1.6,min(edge.x,edge.z)) * smoothstep(0.0,1.0,edge.y);
+	if (amount <= 0.0) { return vec3(1.0); }
+	// Samples store the square root of radiance. Use a soft shoulder in
+	// display space to keep dark skin and cloth readable in covered rooms.
+	float sky = texture(lane_sky_mean,q).r;
+	float open = smoothstep(0.26,0.71,sky);
+	vec3 lift = mix(vec3(0.76,0.79,0.85),vec3(1.045,1.02,0.991),open);
+	return mix(vec3(1.0),lift,amount);
+}
+#define LANE_LIGHT ALBEDO *= sheltered((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, mat3(INV_VIEW_MATRIX) * NORMAL)
+#define LANE_LIGHT_ON_RELIEF LANE_LIGHT
 #else
 
 global uniform sampler3D lane_sky_mean : filter_linear, repeat_disable;

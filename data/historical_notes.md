@@ -24,10 +24,20 @@ The game distinguishes a newspaper, a rumour repeated in a lane and information 
 
 Kiran hopes to travel east on 13 August. Railway engineer Ali Ahmed Ismail Vohra remembered a journey in the opposite direction that day. Near Amritsar, Muslim families crowded aboard. Vohra recalled the heat after passengers were told to shut the shutters. His account follows one train west. Ilyas Chattha documents deadly violence at Lahore station that week. The fictional 8.40 departure and the freedom Kiran has to walk the platform give no measure of the safety or availability of travel.
 
+Yuvraj Krishan remembered arriving at Lahore station at six that evening, just as curfew was beginning. He was due in Jullandhar the next day. His train was late. His account cannot tell us which streets were open the next night. In Kiran’s story the carter trusts a letter from his cousin. The lampman walked the road himself. How old is each piece of news?
+
 * [Reports of the Bengal and Punjab Boundary Commissions, Government of India reprint, 1958](https://archive.org/details/dli.csl.1040). See the end of the Punjab report and its schedule.
 * [Indian Independence Act 1947, as enacted, sections 1–4](https://www.legislation.gov.uk/ukpga/Geo6/10-11/30/enacted). The Act fixes 15 August as the appointed day.
 * [Ali Ahmed Ismail Vohra, autobiography excerpt published by Saarah Ahmed-Feroze, *Remembering Partition*](https://www.partitionmemorial.co.uk/blogs/an-engineers-journey-on-the-last-safe-train-1947)
 * [Ilyas Chattha, *Countdown to Chaos*, discussion of 12–13 August](https://pu.edu.pk/images/journal/HistoryPStudies/PDF-FILES/8-v29_2_16.pdf#page=9)
+* [Ishtiaq Ahmed, *Forced Migration and Ethnic Cleansing in Lahore*, interview with Yuvraj Krishan, pp. 48–51](https://sacw.info/partition/june2004IshtiaqAhmed.pdf#page=51)
+
+### The radio and the smoke
+
+Aslam Hayat recalled a small radio in Lahore and columns of smoke above the rooftops around independence. Satish Chopra remembered a radio going into a horse-drawn tonga with two trunks and a sewing machine on 14 August. One family was listening. Another was packing. The set in Kiran’s wall belongs to a third, imagined family. The light and the pattern of smoke on 25 July are the artists’ choices. Those later memories cannot tell us what was visible from this roof that afternoon.
+
+* [Aslam Hayat, *A teenager’s memories of Independence*, Express Tribune](https://tribune.com.pk/article/4161/1947-a-teenager%E2%80%99s-memories-of-independence)
+* [Satish Chopra, *Lahore in Aug ’47, as etched on my mind*, Dawn](https://www.dawn.com/news/1351334)
 
 ### Two directions
 
@@ -56,11 +66,15 @@ A. Macfarquhar's account of Amritsar district, with a preface dated July 1947, d
 
 Two earlier accounts describe the city of Lahore. Syad Muhammad Latif writes about painted shop fronts and carved wooden balconies over narrow streets. G. C. Walker describes people sleeping on open roofs and the sound of grain being ground at daybreak. He also writes that few of the houses he describes have a front courtyard, and acknowledges how little European observers knew about life inside those houses. Kiran's yard belongs to her particular family.
 
+In 1902 a visitor, Eliza Scidmore, saw a Lahore dyer wringing out cloth and hanging it across the front of his shop. A printer worked next door. You can walk under the cloth in Kiran’s lane. Its span, the colours, the lifting bar and the three nails are inventions. The barriers Adnan Tariq describes in the narrow streets at Shah Almi in June 1947 were iron.
+
 The three places you can visit are based on descriptions from different dates. Repairs, access, sight lines and internal arrangements in 1947 are still under study. The streets linking them are invented. The distances and the hours of the journey are compressed. The engine takes its proportions from a broad-gauge passenger design. The departure time, the crew, the train itself and its passengers are fictional.
 
 * [*Punjab District Gazetteers, Amritsar District*, housing on pp. 70–71](https://archive.org/details/dli.csl.2859/page/n80/mode/1up) and [railways on p. 175](https://archive.org/details/dli.csl.2859/page/n185/mode/1up)
 * [G. C. Walker, *Gazetteer of the Lahore District*, 1893–94, revised edition, pp. 62–63](https://archive.org/details/in.gov.ignca.30664/page/n82/mode/2up)
 * [Syad Muhammad Latif, *Lahore*, 1892, pp. 113, 118, 130](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n160/mode/1up) and [p. 272, The streets of Lahore](https://archive.org/details/McGillLibrary-isl_lahore_DS486L3L31892-22490/page/n415/mode/1up)
+* [William J. Glover, *Making Lahore Modern*, chapter 4, bazaar shops and Scidmore’s account](https://apnaorg.com/books/english/making-lahore-modern/making-lahore-modern.pdf#page=155)
+* [Adnan Tariq, *Violence, Lahore and Partition of India*, JRSP, vol. 58, no. 2, 2021, discussion of Shah Almi](https://pu.edu.pk/images/journal/history/PDF-FILES/9_58_2_21.pdf#page=2)
 * [*Gazetteer of the Amritsar District*, 1892–93, chapter VI, p. 162](https://archive.org/details/in.ernet.dli.2015.105589)
 * [Engineering Standards Committee, *Second report of the Locomotive Committee on standard locomotives for Indian railways*, February 1907, plate 5](https://babel.hathitrust.org/cgi/ssd?id=osu.32435015707664;seq=23;num=5)
 

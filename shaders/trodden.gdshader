@@ -84,6 +84,18 @@ void fragment() {
 		green *= 0.52 + 0.6 * stalks + 0.33 * away;
 		c = mix(c, green, (1.0-COLOR.a) * (0.62+0.38*away) * smoothstep(0.1,0.47,near_field.b + away));
 	}
+	// The swept floor already carries the distance to its four walls.
+	// Darken the join in proportion to the part of the sky it cannot see.
+	// Three fixed rope beds interrupt the soft light too.
+	if (swept > 0.5 && max(abs(p.x),abs(p.y)) < 4.63) {
+		vec2 town = max(vec2(0.0),abs(p - vec2(-2.30,-1.6)) - vec2(0.79,0.31));
+		vec2 yard = max(vec2(0.0),abs(p - vec2(-2.4,0.75)) - vec2(0.79,0.31));
+		vec2 rug = p - vec2(2.58,-1.60);
+		vec2 bed = max(vec2(0.0),abs(vec2(dot(rug,vec2(0.574,-0.819)),dot(rug,vec2(0.819,0.574)))) - vec2(0.76,0.30));
+		float shade = 1.0 - smoothstep(0.0,0.55,sqrt(min(dot(bed,bed),min(dot(town,town),dot(yard,yard)))));
+		float foot = 1.0 - smoothstep(0.0,0.84,4.5-max(abs(p.x),abs(p.y)));
+		c *= mix(vec3(1.0),vec3(0.53,0.49,0.45),max(foot,shade));
+	}
 	ALBEDO = as_seen(c) * tint.rgb;
 	NORMAL_MAP = vec3(clamp(slope, vec2(-0.95), vec2(0.95)) * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;

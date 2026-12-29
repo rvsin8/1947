@@ -164,6 +164,10 @@ const NOTES := {
 
 var expression := Vector4.ZERO
 var gesture := Vector4.ZERO
+## A reaction at the neck, and the glance that precedes it. Both rigs
+## use the same score. Neither changes the story's direction of sight.
+var inclination := Vector2.ZERO
+var glance := Vector2.ZERO
 var note := ""
 var _look := Vector4.ZERO
 var _breath := 0.0
@@ -174,12 +178,21 @@ var _silent := false
 var _time := 0.0
 var _pause := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
+var _side := 1.0
+var _dart := Vector2.ZERO
+var _hold := 0.0
+var _attention := RandomNumberGenerator.new()
+var _down_at := -1.0
+var _shop := 0.0
 
 
 func for_role(who: String) -> void:
 	_rng.seed = hash(who)
 	_breath = _rng.randf_range(0.0, TAU)
 	_next = _rng.randf_range(1.2, 4.5)
+	_attention.seed = hash("eyes/" + who)
+	_side = -1.0 if _attention.randf() < 0.5 else 1.0
+	_hold = 0.0
 
 
 func dress(part: MeshInstance3D, who: String) -> void:
@@ -196,6 +209,21 @@ func dress(part: MeshInstance3D, who: String) -> void:
 ## punctuation. These motions do not claim to match a recorded voice.
 func say(words: String, seconds: float, playing := false) -> void:
 	_silent = false
+	# Sister gives away the trick with her eyes. Grandfather waits
+	# until the second sentence to admit he has seen their feet.
+	_down_at = -1.0
+	_shop = 0.0
+	match words:
+		"When I go down low, nobody sees me. Try it.":
+			_down_at = 0.10
+		"Look. When I go down low, nobody sees me.":
+			_down_at = 0.23
+		"I’ve no idea. Somebody’s left two pairs of feet here.":
+			_down_at = 0.46
+		"I did. I'm the shopkeeper. You're Billo. We've got three cups.":
+			_shop = 1.0
+		"Is the shop open?":
+			_shop = 0.56
 	note = NOTES.get(words, "")
 	if note.is_empty():
 		if words.ends_with("?"):
@@ -232,6 +260,43 @@ func release() -> void:
 	_time = _duration
 
 
+## Fit a single physical response inside a line, even on a short reply.
+## The listener takes a moment to understand before moving. In a painful
+## recognition the eyes drop first and find the other face again before
+## the chin comes up. A welcome gets a small answering nod instead.
+func _respond(delta: float, active: bool) -> void:
+	var head := Vector2.ZERO
+	var eyes := Vector2.ZERO
+	if active:
+		var t := _time / minf(_duration, 2.45) - (0.06 if _silent else 0.0)
+		var first := smoothstep(0.055, 0.125, t) * (1.0 - smoothstep(0.38, 0.49, t))
+		var follow := smoothstep(0.12, 0.32, t) * (1.0 - smoothstep(0.48, 0.78, t))
+		match note:
+			"ache", "confide":
+				var depth := 1.0 if note == "ache" else 0.58
+				eyes = Vector2(0.075 * _side, 0.16) * first * depth
+				head = Vector2(0.063 * _side, 0.135) * follow * depth
+			"remember":
+				eyes = Vector2(0.16 * _side, -0.06) * first
+				head = Vector2(0.094 * _side, -0.048) * follow
+			"welcome", "play":
+				var dip := smoothstep(0.1, 0.23, t) * (1.0 - smoothstep(0.23, 0.41, t))
+				head.y = 0.086 * dip - 0.036 * follow
+			"ask", "tease":
+				head = Vector2(-0.047 * _side, -0.073) * follow
+			"insist":
+				head.y = 0.076 * follow
+		if not _silent and _down_at >= 0.0:
+			var beat := _time / _duration - _down_at
+			eyes = Vector2.DOWN * 0.19 * smoothstep(0.0, 0.04, beat) * (1.0 - smoothstep(0.23, 0.3, beat))
+			head = Vector2.DOWN * 0.165 * smoothstep(0.04, 0.15, beat) * (1.0 - smoothstep(0.30, 0.44, beat))
+		elif not _silent and _shop > 0.0:
+			# The same chin lift when she asks to play again, smaller now.
+			head = Vector2(-0.072, -0.092) * _shop * follow
+	inclination = inclination.lerp(head, 1.0 - exp(-delta * 12.0))
+	glance = glance.lerp(eyes, 1.0 - exp(-delta * 26.0))
+
+
 func advance(delta: float) -> void:
 	_breath += delta
 	_next -= delta
@@ -241,6 +306,9 @@ func advance(delta: float) -> void:
 	var lid := smoothstep(0.0,0.064,-_next) * (1.0 - smoothstep(0.09,0.205,-_next))
 	_time += delta
 	var active := _time < _duration
+	_respond(delta, active)
+	# The upper lid follows as the gaze falls. A real blink still closes it.
+	lid = maxf(lid, 1.28 * glance.y)
 	var speaking := active and not _silent
 	var want: Vector4 = DIRECTION[note] if active else Vector4.ZERO
 	_look = _look.lerp(want, 1.0 - exp(-delta * (7.2 if speaking else (3.6 if active else 2.2))))
@@ -248,11 +316,20 @@ func advance(delta: float) -> void:
 	var nod := 0.0
 	if speaking:
 		var weight := smoothstep(0.1,0.26,_time) * smoothstep(0.23,0.52,_duration - _time)
+		# An intake at a phrase break, with the head coming to rest on
+		# the last words. Avoid a mechanical nod on every other syllable.
 		for t in _pause:
 			weight *= smoothstep(0.06,0.16,absf(t - _time))
+			nod -= 0.013 * (1.0 - smoothstep(0.0, 0.21, absf(t - _time)))
 		_beat += delta * (20.2 + 4.7 * sin(7.8 * _time + _breath))
 		lips = (0.54 + 0.40 * sin(_beat)) * (0.81 + 0.19 * sin(_time * 10.5)) * weight
-		nod = sin(_time * 5.6) * 0.022 * weight
-	var gaze := sin(_breath * 1.92) * 0.046 + 0.032 * tanh(5.0 * cos(_breath * 2.6))
+		nod += 0.016 * (1.0 - smoothstep(0.0, 0.33, absf(_duration - _time - 0.36)))
+		nod = clampf(nod, -0.019, 0.016) * smoothstep(0.0, 0.18, _time)
+	# Hold a fixation between small saccades. This clock is independent
+	# of blinking, so looking away never reschedules the next blink.
+	_hold -= delta
+	if _hold <= 0.0:
+		_hold = _attention.randf_range(0.55, 2.35)
+		_dart = Vector2(_attention.randf_range(-0.047, 0.047), _attention.randf_range(-0.022, 0.022))
 	expression = Vector4(lid, lips, _look.x, _look.y)
-	gesture = Vector4(_look.z + 0.012 * sin(_breath), _look.w + nod, gaze, 0.031 * cos(1.81 * _breath))
+	gesture = Vector4(_look.z + 0.012 * sin(_breath), _look.w + nod, _dart.x, _dart.y)

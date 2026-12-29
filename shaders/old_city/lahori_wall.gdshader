@@ -37,7 +37,9 @@ float chance(vec2 cell) {
 }
 
 void vertex() {
-	VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
+	if (steady < 1.0) {
+		VERTEX += wander(mix(MODEL_MATRIX[3].xyz + CUSTOM0.xyz, VERTEX, COLOR.a)) * (1.0 - steady);
+	}
 	at = VERTEX;
 	facing_up = NORMAL.y;
 	own = vec3(1.0);

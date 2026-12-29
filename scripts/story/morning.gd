@@ -531,10 +531,15 @@ func _chat(who: String, instead := "") -> void:
 ## The child is asked, or asks: puts the lines up and says the one that was chosen.
 func _choose(lines: Array) -> String:
 	var said: String = await story.ask(lines)
+	await _say_choice(lines, said)
+	return said
+
+
+func _say_choice(lines: Array, said: String) -> void:
 	for line: Array in lines:
 		if line[0] == said:
 			await story.say([["child", line[1]]], true)
-	return said
+			return
 
 
 ## The lampman and the shopkeeper have a good deal to talk about.
@@ -907,9 +912,15 @@ func _ask_with_whom(delta: float) -> void:
 	_aboard_alone += delta
 	if _aboard_alone < 4.0:
 		return
-	_asked_with = true
 	await _scene("woman_asks")
-	await _answer("woman_" + await _choose(Words.REPLIES["who_with"]))
+	# A pause or a focus change can save the game while the choices are
+	# still open. Only close this conversation once the child has replied.
+	var lines: Array = Words.REPLIES["who_with"]
+	var said: String = await story.ask(lines)
+	_asked_with = true
+	checkpoint()
+	await _say_choice(lines, said)
+	await _answer("woman_" + said)
 
 
 # ---------------------------------------------------------------- losing track of the time

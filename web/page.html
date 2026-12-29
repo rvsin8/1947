@@ -351,10 +351,12 @@ let campaignError = '';
 	const words = document.getElementById('words');
 	const again = document.getElementById('again');
 	let gone = false;
+	let waiting;
 
 	again.addEventListener('click', () => window.location.reload());
 
 	function trouble(text, canRetry = true) {
+		clearTimeout(waiting);
 		gone = true;
 		front.hidden = false;
 		front.style.opacity = 1;
@@ -364,11 +366,35 @@ let campaignError = '';
 		if (canRetry) again.focus();
 	}
 
-	// Called by the game as soon as there is something to see (scripts/main.gd).
+	// The last byte is only the end of the transfer. Show the game's own
+	// embroidery while the courtyard is built. The menu stays locked and
+	// a stall at any stage can still bring the retry control back.
+	function watchForStall() {
+		clearTimeout(waiting);
+		if (gone) return;
+		waiting = setTimeout(() => {
+			front.style.opacity = 1;
+			words.textContent = 'The courtyard is taking longer to open. You can wait or load again.';
+			again.hidden = false;
+		}, 40000);
+	}
+	window.courtyardFrames.stitch = function (done, total) {
+		if (gone) return;
+		watchForStall();
+		again.hidden = true;
+		front.style.opacity = 0;
+		// Leave status text available to screen readers during the handover.
+		const step = Math.floor(done * 4 / total) * 25;
+		const progress = 'Preparing the courtyard' + (step ? ' · ' + step + '%' : '…');
+		if (words.textContent !== progress) words.textContent = progress;
+	};
+
+	// Only the game can enable the completed menu (scripts/main.gd).
 	window.gameIsReady = function () {
 		if (gone) {
 			return;
 		}
+		clearTimeout(waiting);
 		gone = true;
 		again.hidden = true;
 		front.style.opacity = 0;
@@ -420,15 +446,7 @@ let campaignError = '';
 				if (message !== words.textContent) words.textContent = message;
 			}
 		},
-	}).then(() => {
-		// Keep a slow first draw recoverable. Only the game can dismiss the cover.
-		setTimeout(() => {
-			if (!gone) {
-				words.textContent = 'The first picture is taking longer to draw. You can wait or load again.';
-				again.hidden = false;
-			}
-		}, 40000);
-	}, (error) => {
+	}).then(watchForStall, (error) => {
 		console.error(error);
 		trouble(campaignError || 'The game could not be loaded. ' + (error && error.message ? error.message : ''));
 	});

@@ -84,6 +84,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if _closing:
 			return
+		# The previous stitch has had a frame to draw. Let the web page
+		# show the cover, but keep input locked until the menu is ready.
+		if _web_frames != null and i > 0:
+			_web_frames.stitch(i, pieces.size() + 1)
 		pieces[i].call()
 		cover.stitch(float(i+1)/(pieces.size()+1))
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE

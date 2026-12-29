@@ -1169,6 +1169,10 @@ func _first_customer() -> void:
 	main.player.place(Vector3(2.51, 0.0, 0.14), -45.9, 5.6)
 	await robot.rest(0.2)
 	t.same(main.hud.prompt_text, "Step closer to Mother", "a near miss is not a different customer")
+	main._pause()
+	var near_mother := SaveGame.read()
+	main._resume()
+	t.same(near_mother.get("counter", {}).get("step"), "serve", "pause keeps the invitation even before the first pour")
 	robot.press(KEY_E)
 	await robot.rest(0.75)
 	main.player.place(Vector3(2.50, 0.0, -0.22), -45.9, 5.6)
@@ -1189,6 +1193,40 @@ func _first_customer() -> void:
 	await robot.rest(0.4)
 	t.check(main.hud.hint_text == "" and main.hud._plate_age < 0.0, "the tutorial stays off on Continue")
 	t.same(main.story.doings.tea, ["mother"], "the served cup survives the reload")
+	t.check("How much?" in main.hud.spoken, "an interrupted first promise survives the pour")
+	await robot.until(func() -> bool: return "One story" in main.hud.spoken, 8.0, "the price of Mother's cup")
+	await _counter_saves(near_mother)
+
+
+func _counter_saves(first: Dictionary) -> void:
+	await _continue(first)
+	await robot.rest(1.2)
+	t.check(main.player.position.distance_to(Vector3(2.51, 0, 0.14)) < 0.03 and
+			main.hud.prompt_text == "Step closer to Mother", "same place, view and cup on Continue")
+	t.same(main.story.doings.tea.size(), 0, "no phantom payment for resuming the first cup")
+	var asking := first.duplicate(true)
+	asking.doings.tea = ["mother", "grandfather", "father"]
+	asking.counter.step = "question"
+	asking.counter.child[5] = true
+	await _continue(asking)
+	t.check(main.story.choosing() and main.player.crouching, "the unanswered tap and low point of view both return")
+	await plays.answer("three")
+	t.same(main.story.doings.tap, "three", "the shopkeeper heard the reply")
+	var kept_signal := SaveGame.read()
+	t.same(kept_signal.get("counter", {}).get("step"), "signal", "keep a signal interrupted before the last knock")
+	await _continue(kept_signal)
+	await robot.until(func() -> bool: return "even if it's dark" in main.hud.spoken, 10.0, "the sister hears the saved signal")
+	t.check(main.story.doings.tap == "three" and not main.story.choosing(), "never ask twice")
+	var previous := first.duplicate(true)
+	previous.erase("counter")
+	await _continue(previous)
+	t.check(main.hud.aim_text.contains("play shop"), "an older July save still starts at the invitation")
+	for invalid: Array in [[0,0,30,0,0,false], [-0.15,0,-3.55,0,0,false], [1,0,1,"left",0,true]]:
+		var broken := first.duplicate(true)
+		broken.counter = {"child": invalid, "step": [] if invalid[5] else "promise"}
+		await _continue(broken)
+		t.check(main.player.position.distance_to(Story.Places.CHILD.radio[0]) < 0.05 and
+				main.story.counter_step == "", "ignore an impossible spot or an unearned promise")
 
 
 func talk() -> void:

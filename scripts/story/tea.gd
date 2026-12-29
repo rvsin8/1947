@@ -129,6 +129,36 @@ func lay_table(served: Array) -> ShaderMaterial:
 	return plate
 
 
+## Only resume steps consistent with cups actually served. Earlier saves have
+## just the list of customers. Preserve their original behaviour.
+static func resume_step(mark: Variant, d: RefCounted) -> String:
+	if not mark is String:
+		return ""
+	if d.tap != "":
+		return "signal" if mark == "signal" else ""
+	if d.tea.is_empty():
+		return mark if mark in ["greeting", "serve"] else ""
+	if mark == "promise":
+		return "promise"
+	return "question" if mark == "question" and d.tea.size() == 3 else "serve"
+
+
+func _mark(step: String) -> void:
+	story.counter_step = step
+	story._keep()
+
+
+func _payment(served: Array) -> void:
+	var who: String = served.back()
+	if served.size() == 2:
+		await story.wait(0.12)
+		story.sounds.play("kara")
+		await story.say(RATTLE)
+	await story.say(FIRST[who] if served.size() == 1 else NEXT[who])
+	story.look_ahead()
+	_mark("serve")
+
+
 func play(s: Node) -> void:
 	story = s
 	# She turns away from the radio and makes a shop of the open yard.
@@ -137,7 +167,7 @@ func play(s: Node) -> void:
 	s.person("father").turn_to(TRAY)
 	var d: RefCounted = s.doings
 	var plate := lay_table(d.tea)
-	if d.tea.is_empty():
+	if d.tea.is_empty() and s.counter_step == "":
 		s.hud.aim("My sister wants me to play shop. She’s sitting by the radio.")
 		Mill.new().offer(s,s.stage.mill)
 		s.add_spot("shop_game", "play shop with my sister", s.person("sister"), func() -> void: _served = "sister").reaching(2.4)
@@ -145,8 +175,13 @@ func play(s: Node) -> void:
 		s.drop_spot("shop_game")
 		s.drop_spot("mill")
 		s.hud.at_the_counter()
+		_mark("greeting")
+	if s.counter_step == "greeting":
 		await s.say(OPEN)
 		s.look_ahead()
+		_mark("serve")
+	if s.counter_step == "promise":
+		await _payment(d.tea)
 	while d.tea.size() < 3:
 		var customers := []
 		_served = ""
@@ -168,22 +203,21 @@ func play(s: Node) -> void:
 		s.hud.aim("")
 		await _give(cup, _served)
 		d.tea.append(_served)
-		s._keep()
-		if d.tea.size()==2:
-			await s.wait(0.12)
-			s.sounds.play("kara")
-			await s.say(RATTLE)
-		await s.say(FIRST[_served] if d.tea.size() == 1 else NEXT[_served])
-		s.look_ahead()
+		_mark("promise")
+		await _payment(d.tea)
 	s.hud.aim("")
-	await s.say(CLOSE)
-	s.sounds.play("cup", TRAY)
-	await s.wait(0.6)
-	d.tap = await s.ask(REPLY)
-	s._keep()
+	if d.tap == "":
+		if s.counter_step != "question":
+			await s.say(CLOSE)
+			s.sounds.play("cup", TRAY)
+			await s.wait(0.6)
+			_mark("question")
+		d.tap = await s.ask(REPLY)
+		_mark("signal")
 	await taps(s, d.tap)
 	await s.say([["sister", "Now even if it's dark I'll know it's you."]])
 	s.look_ahead()
+	_mark("")
 	s.person("father").turn_to(Vector3(4.7, 0, -0.34))
 	s.person("sister").turn_to(Vector3(4.7, 0, -0.34))
 

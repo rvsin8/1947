@@ -65,6 +65,9 @@ var told := ""
 ## What the child has carried, passed on and answered.
 var doings := Doings.new()
 var shops := ShopHour.new()
+## Only the courtyard uses this small checkpoint. The afternoon has its own clock.
+var counter_step := ""
+var _courtyard_place: Array = []
 var _borrowing := false
 var _post := {}
 var _packed := {}
@@ -148,6 +151,11 @@ func person(role: String) -> Person:
 func _keep() -> void:
 	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate(), "mornings": mornings.duplicate()}
 	match beat:
+		"radio":
+			if is_instance_valid(player):
+				var here := player.snapshot()
+				here[3] = wrapf(here[3], -180.0, 180.0)
+				data["counter"] = {"child": here, "step": counter_step}
 		"errand_out","errand_back":
 			data["shops"] = shops.record(self)
 		"bundle":
@@ -170,6 +178,8 @@ func _keep() -> void:
 
 
 func checkpoint() -> void:
+	if beat == "radio":
+		_keep()
 	if beat in ["errand_out","errand_back"] and shops.live:
 		_keep()
 	if beat == "line" and is_instance_valid(_sunday):
@@ -218,6 +228,14 @@ func restore(data: Dictionary) -> bool:
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))
 	beat = at
+	_courtyard_place.clear()
+	counter_step = ""
+	if beat == "radio" and data.get("counter") is Dictionary:
+		var spot: Variant = data.counter.get("child")
+		if ShopHour.valid_spot(spot) and spot[5] is bool and absf(spot[1]) < 0.06 \
+				and maxf(absf(spot[0]), absf(spot[2])) < LahoreStage.COURT_HALF:
+			_courtyard_place = spot.duplicate()
+		counter_step = Tea.resume_step(data.counter.get("step"), doings)
 	if beat in ["errand_out","errand_back"]:
 		shops.read(data.get("shops"))
 	_packed = data.packing.duplicate(true) if beat=="bundle" and data.get("packing") is Dictionary else {}
@@ -396,6 +414,14 @@ func arrange(b: String) -> void:
 		_who_is_left(away)
 	var c: Array = Places.CHILD_BY_CARTS if away else Places.CHILD[b]
 	player.place(c[0], c[1], c[2])
+	if b == "radio" and not _courtyard_place.is_empty():
+		# Old builds, a damaged record or furniture moved between editions
+		# must never leave a child behind the closed door or inside a bed.
+		_courtyard_place[1] = 0.001
+		player.return_to(_courtyard_place)
+		if player.test_move(player.global_transform.translated(Vector3.UP * 0.01), Vector3.ZERO, null, 0.001, true):
+			player.place(c[0], c[1], c[2])
+		_courtyard_place.clear()
 	_air(b)
 
 
@@ -965,12 +991,12 @@ func _free() -> void:
 func _radio() -> String:
 	_free()
 	# A continued game may open directly on a question from the shopkeeper.
-	if doings.tea.is_empty() and doings.tap == "":
+	if counter_step == "" and doings.tea.is_empty() and doings.tap == "":
 		hud.plate(Text.PLATES["july"])
 		hint_once("walk", 12.0)
 	var tea := Tea.new()
 	add_child(tea)
-	if doings.tap == "":
+	if doings.tap == "" or counter_step == "signal":
 		await tea.play(self)
 	hud.aim(Text.AIMS["radio"])
 	_offer_chats("radio")

@@ -1,0 +1,5 @@
+date,local_time,latitude,longitude,utc_offset,calculated_geometric_elevation_deg,authored_look,authored_elevation_deg,authored_minus_calculated_deg,interpretation
+1947-07-25,17:45,31.55,74.34,+05:30,21.404729,july,36.0,14.595271,Art direction stylizes this light
+1947-08-13,07:00,31.55,74.34,+05:30,12.382526,first_sun,12.3,-0.082526,Calculated reference and authored look
+1947-08-13,08:40,31.55,74.34,+05:30,33.587426,,,,Fictional departure; no authored reference at this time
+1947-08-13,08:50,31.55,74.34,+05:30,35.713704,departure,35.6,-0.113704,Calculated reference and authored look

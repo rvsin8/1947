@@ -45,7 +45,30 @@ reckoned with a function that has no such case, and ten views round the same fac
 
 ## What it costs
 
-@@COST@@
+The same views at 1280 × 720 on Forward+, `7204fe8` against this tree. Main's two passes are in the right-hand figures too.
+
+| View | draws | | million triangles | | video memory, MB | |
+|---|---|---|---|---|---|---|
+| | before | now | before | now | before | now |
+| 1, the family | 1916 | 1935 | 6.08 | 6.70 | 681 | 671 |
+| 2, the door | 1060 | 1080 | 3.82 | 4.47 | 662 | 650 |
+| 4, the lane | 1649 | 1656 | 5.22 | 5.80 | 750 | 782 |
+| 5, the bazaar | 1059 | 1085 | 3.66 | 4.30 | 731 | 763 |
+| 7, packing | 1707 | 1732 | 5.51 | 6.20 | 742 | 677 |
+| 8, by the shelter | 1966 | 1995 | 6.58 | 7.17 | 899 | 949 |
+| 9, dusk | 2638 | 2568 | 11.93 | 12.73 | 870 | 804 |
+| 10, the carts | 1224 | 1221 | 4.40 | 4.99 | 870 | 764 |
+| 11, leaving Lahore | 1929 | 1797 | 8.25 | 6.94 | 976 | 975 |
+| 12, arrival | 1034 | 1163 | 5.02 | 3.64 | 780 | 889 |
+| 12, the square | 1116 | 1238 | 6.87 | 6.15 | 799 | 889 |
+| 12, the lane | 612 | 683 | 3.64 | 3.41 | 799 | 889 |
+
+About 0.6 million triangles more in Lahore, most of them in the far town, and some 100 MB more in Amritsar for its light and brick. One frame of the lane
+took a median of 4.28 s before and 4.58 s after the light and the far town (20 frames, software renderer, measured before the merge with `main`): 7 % more.
+What that is on a graphics card is not known.
+
+The browser's game file grew from 38.5 to 52.8 MB, chiefly by the compact cast, with its 400 pieces in Lahore unchanged; packed, the whole
+download is 60.5 MB.
 
 ## Not verified
 

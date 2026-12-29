@@ -21,12 +21,12 @@ FIELDS = ("Claim ID", "Ledger status", "Finding", "Limit",
           "Sources checked in this review", "In the project")
 COUNTS = Counter({
     ("SOURCED", "Bounded support"): 48,
-    ("SOURCED", "Partial"): 4,
+    ("SOURCED", "Partial"): 5,
     ("SOURCED", "Calculation"): 2,
     ("UNVERIFIED", "Context only"): 22,
     ("UNVERIFIED", "Partial"): 1,
     ("UNVERIFIED", "Open"): 31,
-    ("FICTION", "Fiction"): 30,
+    ("FICTION", "Fiction"): 33,
     ("ART DIRECTION", "Original staging"): 14,
 })
 SOLAR_CASES = (
@@ -53,7 +53,7 @@ def project_paths(value):
 
 
 def validate(claims, rows, earlier_notes, exists):
-    require(len(claims) == 138 and len(rows) == 152, "Lantern review scope changed")
+    require(len(claims) == 142 and len(rows) == 156, "Lantern review scope changed")
     ids = [row["Claim ID"] for row in rows]
     require(len(set(ids)) == len(ids), "Duplicate review ID")
     require(Counter((r["Ledger status"], r["Finding"]) for r in rows) == COUNTS,
@@ -73,7 +73,7 @@ def validate(claims, rows, earlier_notes, exists):
             u = urlsplit(source)
             require(u.scheme == "https" and bool(u.netloc) and not any(c.isspace() for c in source),
                     f"Invalid reference URL: {key}/{source}")
-        if i < 138:
+        if i < 142:
             claim = claims[i]
             require(key == claim["id"], f"Claim ID/order drift: {key}")
             require(row["Ledger status"] == claim["status"], f"Designation drift: {key}")
@@ -128,8 +128,8 @@ def exercise_mutations(claims, rows, earlier_notes, exists, solar, season):
     changed_claims = deepcopy(claims); changed_claims[0]["needs_review"] = False; mutations.append((changed_claims, rows))
     changed = deepcopy(rows); changed[0]["In the project"] = "wrong.gd"; mutations.append((claims, changed))
     changed = deepcopy(rows); changed[0]["Limit"] += " [UnknownLabel][]"; mutations.append((claims, changed))
-    changed = deepcopy(rows); changed[138]["In the project"] = "../escape"; mutations.append((claims, changed))
-    changed = deepcopy(rows); changed[138]["In the project"] = "missing-staging-source.gd"; mutations.append((claims, changed))
+    changed = deepcopy(rows); changed[142]["In the project"] = "../escape"; mutations.append((claims, changed))
+    changed = deepcopy(rows); changed[142]["In the project"] = "missing-staging-source.gd"; mutations.append((claims, changed))
     for c, r in mutations:
         reject(lambda: validate(c, r, earlier_notes, exists))
     changed_solar = deepcopy(solar)
@@ -152,7 +152,7 @@ def main():
     paths = validate(claims, rows, earlier_notes, exists)
     validate_solar(solar, season)
     corruptions = exercise_mutations(claims, rows, earlier_notes, exists, solar, season)
-    print(f"PASS: 138 claims, 14 staging rows, {paths} staging paths, 4 solar values, {corruptions} corruptions rejected.")
+    print(f"PASS: 142 claims, 14 staging rows, {paths} staging paths, 4 solar values, {corruptions} corruptions rejected.")
     print("All original review qualifications retained; human historical and artwork review remains open.")
 
 

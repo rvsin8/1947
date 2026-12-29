@@ -35,10 +35,13 @@ Rebuilding from that revision reproduced `reader`, `girl_up`, `mother` and
 `aunt` byte for byte. This verifies the edit and leaves the underlying
 source permissions open for the owner to review.
 
-The figures of Mother, Father, Grandfather, the little sister, the neighbour across the lane and the man with the
-newspaper that are now seen in the game (`assets/cast`) were made anew by Claude (Anthropic) from MakeHuman's CC0 bodies,
-face shapes and skeleton. No photograph, scan or likeness was used, the owner's photographs included. Every file that was
-read or made is listed with its SHA-256 in `docs/cast/PROVENANCE.md`. The older figures remain for everybody else.
+The browser and OpenGL editions use the older models described above for
+the whole cast. Their clothes and likenesses still need the provenance check.
+In other renderers the six principal roles use the separate models in
+`assets/cast`. The production notes credit Claude (Anthropic) and MakeHuman's
+CC0 bodies, face shapes and skeleton. The notes report no source photographs,
+scans or likenesses for those models. See `docs/cast/PROVENANCE.md` for the
+input and output hashes. The older models remain for the other roles.
 
 ## The old city, the small things and the light
 
@@ -61,8 +64,11 @@ working hands use vertex weights from `tools/printer_sleeves.py`.
 
 The original map credits identify [Natural Earth](https://www.naturalearthdata.com/)
 for public-domain coastlines, borders, rivers and lakes. The terrain source was
-Mapzen / Tilezen Terrain Tiles on AWS Open Data. Credits include NOAA for
-global ETOPO1 and the US Geological Survey for global GMTED2010 and SRTM.
+Mapzen / Tilezen Terrain Tiles on AWS Open Data. Global ETOPO1 terrain data
+from the U.S. National Oceanic and Atmospheric Administration. Global GMTED2010
+and SRTM terrain data courtesy of the U.S. Geological Survey. The precise tile
+list and versions are missing. Review the [terrain attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+against the original tile set before distribution.
 The animated water follows [Natural Earth 1:10m river centre lines](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_rivers_lake_centerlines.geojson)
 processed with `tools/river_courses.py`. The Jhelum, Chenab, Ravi, Beas and
 Sutlej give the region its name. The paper, ochre stain, compass and brush

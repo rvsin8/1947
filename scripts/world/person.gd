@@ -520,8 +520,11 @@ func _show_pose(delta := 0.0, at: Variant = null) -> void:
 	if _gait > 0.001:
 		_steps.pose(_stride)
 	var lifting := false
-	if _carrier != null and _holder.visible and _arms == null and delta > 0.0:
-		lifting = _carrier.lift(_carried, _size, delta)
+	if _carrier != null and _holder.visible and _arms == null:
+		if delta > 0.0:
+			lifting = _carrier.lift(_carried, _size, delta)
+		# The positive values hold Grandfather's hand on the stick.
+		step.w = -_carrier.shawl()
 	for part in _parts:
 		if _gait > 0.001:
 			part.set_instance_shader_parameter(&"plant_l",_steps.left)

@@ -24,15 +24,41 @@ func _check(ok: bool, label: String) -> void:
 
 
 func _run() -> void:
+	await _restore()
 	for role: String in ["father", "mother"]:
 		var luggage: Array = Household.LUGGAGE[role]
 		await _take(role, "bundle", luggage[0], luggage[1])
 		await _take(role, "bundle", Vector3(0, 1.07, 0.24), {"size": 0.16, "cloth": "madder" if role == "father" else "khes"})
 	await _take("father", "bundle", Vector3(0, 1.10, 0.27), {"size": 0.17, "cloth": "madder"})
+	# The September walk uses a larger load over one hip.
+	await _take("father", "bundle", Vector3(0.064, 1.09, 0.248), {"size": 0.207, "cloth": "madder"})
 	await _take("mother", "folded_blanket", Household.BLANKET_AT, {})
 	await _take("reader", "newspaper", Vector3(0, 1.02, 0.37), {"wide": 0.46, "tall": 0.33}, Vector3(24, 0, 0))
 	print(passed, " grip checks passed, ", failed, " failed")
 	quit(1 if failed else 0)
+
+
+## Enter partway through a journey. The first pose already carries the load.
+## A look or a new direction between physics steps must leave the shawl alone.
+func _restore() -> void:
+	var p := Person.new(ROLES.mother, "mother")
+	root.add_child(p)
+	p.be(true)
+	p.carry("bundle", Household.LUGGAGE.mother[0], Household.LUGGAGE.mother[1])
+	for i in 3:
+		await process_frame
+	var pose: Vector4 = p._parts[0].get_instance_shader_parameter(&"gait")
+	_check(pose.w == -1.0, "restore with the bundle already in her arms")
+	p._show_pose()
+	pose = p._parts[0].get_instance_shader_parameter(&"gait")
+	_check(pose.w == -1.0, "refreshing the pose does not close the shawl")
+	p.put_down("bundle")
+	for i in 13:
+		await process_frame
+	pose = p._parts[0].get_instance_shader_parameter(&"gait")
+	_check(pose.w > -1.0 and pose.w < 0.0, "the shawl settles gradually")
+	p.free()
+	await process_frame
 
 
 ## Independent of the target frames. Measure a distal finger bone against the prop's
@@ -135,8 +161,16 @@ func _painted(role: String, item: String, at: Vector3, params: Dictionary, label
 	for i in 10:
 		await process_frame
 	_check(p._carrier._bearing > 0.0 and p._carrier._bearing < 1.0, label + " gradual pickup")
+	var pose: Vector4 = p._parts[0].get_instance_shader_parameter(&"gait")
+	if role == "mother":
+		_check(pose.w < 0.0 and pose.w > -1.0, label + " the shawl opens with the arms")
+	else:
+		_check(pose.w == 0.0, label + " the shawl belongs to Mother")
 	for i in 35:
 		await process_frame
+	if role == "mother":
+		pose = p._parts[0].get_instance_shader_parameter(&"gait")
+		_check(pose.w == -1.0, label + " the shawl stays behind both elbows")
 	var cloth := TriangleMesh.new()
 	var faces := PackedVector3Array()
 	for part: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
@@ -149,6 +183,8 @@ func _painted(role: String, item: String, at: Vector3, params: Dictionary, label
 	p.put_down(item)
 	for i in 42:
 		await process_frame
+	pose = p._parts[0].get_instance_shader_parameter(&"gait")
+	_check(pose.w == 0.0, label + " the cloth settles")
 	for axis: String in ["arm_l", "arm_r", "wrist_l", "wrist_r"]:
 		var q: Vector4 = p._parts[0].get_instance_shader_parameter(axis)
 		_check(q == Vector4(0, 0, 0, 1), label + " releases " + axis)

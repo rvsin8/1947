@@ -57,6 +57,11 @@ func lift(carried: Dictionary, size: float, delta: float) -> bool:
 	return true
 
 
+## A continuous signal even after the elbow rotations have stopped changing.
+func shawl() -> float:
+	return 0.0 if _father else maxf(_bearing, 0.0)
+
+
 func _cup(arm: Arm, at: Vector3, pole: Vector3, roll: float) -> void:
 	arm.pole = pole
 	arm.reach(at)

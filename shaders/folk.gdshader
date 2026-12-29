@@ -18,7 +18,7 @@ uniform float dyed = 0.0;  // 1 for the clothes of a crowd: INSTANCE_CUSTOM.rgb 
 
 // Godot allows sixteen of these for each figure, and with the arms, the legs and the face all are taken.
 instance uniform vec4 look = vec4(0.0);  // The head: sideways and down, in radians. The shoulders: turn and lean.
-instance uniform vec4 gait = vec4(0.0);  // Walking: how much, and where in the stride. A laugh. 1 or 2: a hand on a stick, seated or standing.
+instance uniform vec4 gait = vec4(0.0);  // Walking: how much, and where in the stride. A laugh. A stick (1 seated, 2 standing) or the opening of Mother's shawl (0 to -1).
 
 varying float low;
 varying vec3 dye;
@@ -321,32 +321,49 @@ void vertex() {
 				(1.-smoothstep(-.09,.093,VERTEX.x))*smoothstep(.00,.22,VERTEX.z)*.56);
 		COLOR.g = mix(COLOR.g,max(.72,COLOR.g),outwards*open);
 	}
-	if (working && drape==2) {
-		// The corner of the dupatta slips behind the forearm.
-		float y = VERTEX.y + (printer==1 ? .0 : .07);
-		bool second = helping && UV.x>0.;
+	// Mother frees both forearms. The printers and Bimla can still move
+	// either end separately, even though Bimla shares the same mesh.
+	bool carrying = gait.w < 0.0;
+	if ((working || carrying) && drape == 2) {
+		float y = VERTEX.y + (printer == 1 ? 0.0 : 0.07);
+		bool second = (helping || carrying) && UV.x > 0.0;
+		float side = second ? 1.0 : -1.0;
 		vec4 arm = second ? arm_r : arm_l;
 		vec4 wrist = second ? wrist_r : wrist_l;
 		vec3 shoulder_at = second ? vec3(.169,1.296,.055) : vec3(-.169,1.293,.048);
 		vec3 bent = second ? vec3(.162,1.037,.111) : vec3(-.209,1.049,.094);
 		vec3 elbow = shoulder_at + swung(arm,bent-shoulder_at);
 		float raise = printer==1 ? smoothstep(1.063,1.284,elbow.y) : 0.;
-		float t = smoothstep(.41,.887,y)*(1.-smoothstep(1.128+.171*raise,1.371+.071*raise,y));
-		// The ends cross on the chest. Follow the selvedge as
-		// each forearm moves out from underneath its own side.
-		float side = second ? 1. : -1.;
-		t *= printer==1 ? smoothstep(.004,.09,max(length(arm.xyz),length(wrist.xyz))) : smoothstep(.01,.28,length(wrist.xyz));
-		t *= smoothstep(.093,.26,side*UV.x)*(1.-smoothstep(.23,.536,UV.y));
-		float a = 1.12+UV.y*3.84;
+		float at_head = smoothstep(1.128+.171*raise,1.371+.071*raise,y);
+		float unpinned = (1.-at_head)*smoothstep(.093,.26,side*UV.x);
+		float trim = 1.-smoothstep(.23,.536,UV.y);
 		float ripple = .008*sin(133.*UV.y+9.*y)+.006*cos(72.*UV.y-4.*y);
-		// Carry the outer edge over the moving elbow rather than
-		// opening a fixed slit at the height of the hand at rest.
-		float lift = 1.-smoothstep(.011,.27,abs(y-elbow.y));
-		float room = printer==1 ? clamp(abs(elbow.x)-.208,0.,.1)*lift : 0.;
-		vec2 around = vec2(side*sin(a)*(.364+ripple+room),.078+cos(a)*(.267+ripple));
-		float shoulder = smoothstep(1.12,1.215,y)*(1.-smoothstep(1.251,1.366,y));
-		around += vec2(side*.04,.021)*shoulder;
-		VERTEX.xz = mix(VERTEX.xz,around,t);
+		if (carrying) {
+			// Follow the two elbows independently. Below the waist the
+			// ends turn forwards again and the embroidered corners drop.
+			float low_end = 1.-smoothstep(.66,.969,y);
+			float hem = 1.-smoothstep(.325,.716,UV.y);
+			float amount = unpinned * mix(trim,hem,low_end) * smoothstep(.074,.42,y);
+			float outside = clamp(abs(elbow.x)+.107,.302,.435);
+			float upper = smoothstep(elbow.y-.028,1.350,y);
+			float radius = mix(.367,mix(outside,.332,upper),smoothstep(.52,elbow.y,y));
+			float arc = mix(1.08+3.66*UV.y,(second ? .456 : .556)+1.62*UV.y,low_end);
+			vec2 edge = vec2(side*sin(arc)*(radius+ripple),.076+cos(arc)*(.253+ripple));
+			// Swing the cloth clear of the kurta on the way out and back.
+			float opening = smoothstep(.0,.58,-gait.w);
+			vec2 move = (edge-VERTEX.xz)*amount;
+			VERTEX.xz += move*opening + side*vec2(-move.y,move.x)*1.76*opening*(1.-opening);
+			VERTEX.y -= .176*opening*amount*smoothstep(.68,1.15,side*UV.x)*(1.-smoothstep(.0,.47,UV.y));
+		} else {
+			float slip = printer==1 ? smoothstep(.004,.09,max(length(arm.xyz),length(wrist.xyz))) : smoothstep(.01,.28,length(wrist.xyz));
+			float a = 1.12+UV.y*3.84;
+			float lift = 1.-smoothstep(.011,.27,abs(y-elbow.y));
+			float room = printer==1 ? clamp(abs(elbow.x)-.208,0.,.1)*lift : 0.;
+			vec2 around = vec2(side*sin(a)*(.364+ripple+room),.078+cos(a)*(.267+ripple));
+			float shoulder = smoothstep(1.12,1.215,y)*(1.-smoothstep(1.251,1.366,y));
+			around += vec2(side*.04,.021)*shoulder;
+			VERTEX.xz = mix(VERTEX.xz,around,unpinned*slip*trim*smoothstep(.41,.887,y));
+		}
 	}
 	if (seated_child && COLOR.b < .999 && length(arm_r.xyz) > .0001) {
 		offered(VERTEX, NORMAL, TANGENT, 1. - COLOR.ba);

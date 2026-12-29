@@ -25,6 +25,7 @@ const BLUE: Array = ["lahori_lime", Color(0.250, 0.375, 0.440)]
 const LIME := Color(0.660, 0.590, 0.470)
 
 const BELOW := -1.35  ## The ground beyond the sidings lies lower than the platform.
+const ANNEX := 4.55  ## How high the wall at the end of the platform goes.
 
 
 ## The houses round the square, in place of the plain blocks that stood there. Their fronts keep to the old line.
@@ -35,13 +36,14 @@ static func rim(east: Node3D, cross: float) -> void:
 	# West: the square opens to the road, then three fronts, each a storey unlike the last.
 	_house(near, Mason.face(Vector3(-16.0, 0, -2.25), 90), 5.3, 6.4, [3.35, 2.75], {"skin": BRICK, "paint": SHESHAM, "bay": "jharokha", "ground": "shop", "dye": MADDER * 1.5, "room": -1.1})
 	_house(near, Mason.face(Vector3(-16.0, 0, -6.95), 90), 4.1, 6.0, [3.10, 2.60, 2.35], {"skin": WHITE, "paint": SHESHAM, "bay": "balcony", "ground": "door"})
-	# East: the long house of the grain merchant, and a narrow one that has gone up as far as it dared.
-	_house(near, Mason.face(Vector3(16.0, 0, 2.55), -90), 5.3, 6.2, [3.20, 2.55], {"skin": STRAW, "paint": SHESHAM, "bay": "", "ground": "shop", "dye": INDIGO * 1.6})
-	_house(near, Mason.face(Vector3(16.0, 0, -2.45), -90), 4.7, 6.2, [3.30, 2.70, 2.55], {"skin": DARK_BRICK, "paint": MADDER, "bay": "bukharcha", "ground": "door", "room": 0.8})
+	# East: where the platform ends, the body of the station's annex. Its louvred front is detail/arrival_windows.gd.
+	near.set_at(Mason.face(Vector3(16.0, 0, 0.0), -90), func() -> void:
+		near.storey(Mason.place(0, 0, 0), Vector3(10.4, ANNEX, 5.4), BRICK[0], BRICK[1]))
 	_house(near, Mason.face(Vector3(16.0, 0, -6.80), -90), 4.0, 5.8, [3.05, 2.50], {"skin": WHITE, "paint": SHESHAM, "bay": "", "ground": "door"})
 	near.hang(east, "RoundTheSquare")
 	# Behind the lane on either hand, only seen over its roofs.
 	for h: Array in [[-20.4, -12.4, 5.2, [3.3, 3.0, 2.6], BRICK, 90.0], [-20.8, -18.0, 5.8, [3.3, 2.8, 2.6, 2.3], DARK_BRICK, 90.0], [-20.2, -24.2, 5.6, [3.2, 2.9], EARTH_RED, 90.0], [-19.6, -30.6, 6.2, [3.3, 2.8, 2.5], WHITE, 90.0],
+			[22.4, 2.5, 5.2, [3.4, 3.0, 2.6], STRAW, -90.0], [22.0, -3.1, 5.6, [3.5, 2.9, 2.7, 2.3], DARK_BRICK, -90.0],
 			[20.2, -12.6, 5.4, [3.3, 2.7, 2.5], EARTH_RED, -90.0], [21.0, -18.6, 6.0, [3.4, 2.9], BRICK, -90.0], [20.4, -24.8, 5.4, [3.2, 2.8, 2.6, 2.2], BRICK, -90.0], [19.8, -31.0, 6.0, [3.1, 2.7], STRAW, -90.0]]:
 		_far_house(far, Mason.face(Vector3(h[0], 0, h[1]), h[5]), h[2], 6.0, h[3], h[4], SHESHAM)
 	# To the north the town goes on in two broken rows; to the south it stands beyond the rails, lower, with its back to them.

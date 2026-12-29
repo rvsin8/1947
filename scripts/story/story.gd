@@ -4,6 +4,7 @@ extends Node
 ## who stands where, what is said, and what E does. Runs on the physics clock, so it is the same at
 ## any frame rate and can be played through without a window.
 
+const Settings := preload("res://scripts/core/settings.gd")
 const Controls := preload("res://scripts/core/controls.gd")
 const Country := preload("res://scripts/world/country.gd")
 const Passage := preload("res://scripts/story/passage.gd")
@@ -16,6 +17,8 @@ const Facts := preload("res://scripts/story/facts.gd")
 const Handkerchief := preload("res://scripts/story/handkerchief.gd")
 const HandkerchiefView := preload("res://scripts/ui/handkerchief_view.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
+const BehindTheSheet := preload("res://scripts/world/detail/behind_the_sheet.gd")
+const CoinCorner := preload("res://scripts/world/family/coin_corner.gd")
 const LahoreStage := preload("res://scripts/world/lahore_stage.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const ShopHour := preload("res://scripts/story/shop_hour.gd")
@@ -66,6 +69,9 @@ var told := ""
 ## What the child has carried, passed on and answered.
 var doings := Doings.new()
 var shops := ShopHour.new()
+## Only the courtyard uses this small checkpoint. The afternoon has its own clock.
+var counter_step := ""
+var _courtyard_place: Array = []
 var _borrowing := false
 var _post := {}
 var _packed := {}
@@ -102,12 +108,15 @@ var _answered: Array[String] = []
 ## What was already known of a knot when it was last shown.
 var _shown_with: Dictionary = {}
 var _use_down := false
+var _listening_to: Conversation
+var _through_linen: BehindTheSheet
 var _use_fresh := false
 ## E went down in this step.
 var _use_now := false
 var _held := 0.0
 var _held_on: Spot
 var _chats: Dictionary = {}
+const KNOCK_WINDOW := 5.0
 var _knocks := 0
 var _since_knock := 99.0
 var _hinted: Array[String] = []
@@ -148,6 +157,11 @@ func person(role: String) -> Person:
 func _keep() -> void:
 	var data := {"beat": beat, "told": told, "knots": knots.to_save(), "doings": doings.to_save(), "seen": seen.duplicate(), "mornings": mornings.duplicate()}
 	match beat:
+		"radio":
+			if is_instance_valid(player):
+				var here := player.snapshot()
+				here[3] = wrapf(here[3], -180.0, 180.0)
+				data["counter"] = {"child": here, "step": counter_step}
 		"errand_out","errand_back":
 			data["shops"] = shops.record(self)
 		"bundle":
@@ -170,6 +184,8 @@ func _keep() -> void:
 
 
 func checkpoint() -> void:
+	if beat == "radio":
+		_keep()
 	if beat in ["errand_out","errand_back"] and shops.live:
 		_keep()
 	if beat == "line" and is_instance_valid(_sunday):
@@ -218,6 +234,14 @@ func restore(data: Dictionary) -> bool:
 	recall_endings(data.get("seen", []))
 	recall_mornings(data.get("mornings", []))
 	beat = at
+	_courtyard_place.clear()
+	counter_step = ""
+	if beat == "radio" and data.get("counter") is Dictionary:
+		var spot: Variant = data.counter.get("child")
+		if ShopHour.valid_spot(spot) and spot[5] is bool and absf(spot[1]) < 0.06 \
+				and maxf(absf(spot[0]), absf(spot[2])) < LahoreStage.COURT_HALF:
+			_courtyard_place = spot.duplicate()
+		counter_step = Tea.resume_step(data.counter.get("step"), doings)
 	if beat in ["errand_out","errand_back"]:
 		shops.read(data.get("shops"))
 	_packed = data.packing.duplicate(true) if beat=="bundle" and data.get("packing") is Dictionary else {}
@@ -396,6 +420,14 @@ func arrange(b: String) -> void:
 		_who_is_left(away)
 	var c: Array = Places.CHILD_BY_CARTS if away else Places.CHILD[b]
 	player.place(c[0], c[1], c[2])
+	if b == "radio" and not _courtyard_place.is_empty():
+		# Old builds, a damaged record or furniture moved between editions
+		# must never leave a child behind the closed door or inside a bed.
+		_courtyard_place[1] = 0.001
+		player.return_to(_courtyard_place)
+		if player.test_move(player.global_transform.translated(Vector3.UP * 0.01), Vector3.ZERO, null, 0.001, true):
+			player.place(c[0], c[1], c[2])
+		_courtyard_place.clear()
 	_air(b)
 
 
@@ -450,15 +482,18 @@ func _air(b: String) -> void:
 	ambience.heartbeat = 0.0
 	ambience.steam = 0.0
 	ambience.brush = 0.0
-	ambience.breeze = 0.5
-	ambience.city_hum = 0.45
-	ambience.radio = 0.40 if b in ["radio", "whisper", "handkerchief"] else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
+	ambience.courtyard = 0.0
+	var at_home := b in ["radio", "whisper", "handkerchief"]
+	ambience.breeze = 0.13 if at_home else 0.36
+	ambience.city_hum = 0.18 if at_home else 0.34
+	ambience.radio = 0.10 if at_home else (0.12 if b == "bundle" else (0.30 if b == "line" and way != "gate" else 0.0))
 	ambience.crickets = 0.35 if b == "tell" else (0.45 if b == "august" else 0.0)
 	ambience.unrest = 0.30 if b == "august" else 0.0
 	ambience.birds = 0.5 if b in ["bundle", "train", "line"] else 0.0
 
 
 func _clear() -> void:
+	_listening_to = null
 	for t in talks:
 		t.finish()
 		t.queue_free()
@@ -481,16 +516,26 @@ func _physics_process(delta: float) -> void:
 	if beat=="bundle" and is_instance_valid(_packing) and _packing.live:
 		_packing.advance(delta)
 	_since_knock += delta
-	var listens := _use_down and not speaking and not choosing() and _held_on == null
+	var can_listen := not speaking and not choosing() and _held_on == null
+	if not Settings.tap_listen or not can_listen or not player.can_look \
+			or not is_instance_valid(_listening_to) or not _listening_to.in_earshot(player):
+		_listening_to = null
 	var closest := 1.0 if absorbed else 0.0
 	for t in talks:
-		t.advance(delta, player, listens)
+		var listens := t == _listening_to if Settings.tap_listen else _use_down
+		t.advance(delta, player, can_listen and listens)
 		if t.listening:
 			closest = 1.0
 	player.attention = move_toward(player.attention, closest, delta * 2.6)
 	hud.attend(player.attention)
+	if _through_linen != null:
+		_through_linen.listen(player.eyes(), player.attention, delta)
 	if ambience != null:
-		ambience.duck = player.attention
+		ambience.duck = maxf(player.attention, 0.34 if speaking else 0.0)
+		if beat in ["radio", "whisper", "handkerchief"]:
+			ambience.courtyard = 1.0
+			var distance := stage.radio_pos.distance_to(player.eyes())
+			ambience.radio = lerpf(0.28, 0.053, smoothstep(0.85, 5.0, distance))
 	if family != null:
 		family.advance(player.global_position, delta)
 	_offer(delta)
@@ -590,15 +635,26 @@ func _offer(delta: float) -> void:
 		_held_on = null
 		_offer_listening()
 		return
+	_listening_to = null
+	if best.approach != "":
+		var offset := best.place() - player.eyes()
+		if Vector2(offset.x, offset.z).length() > best.reach:
+			_held = 0.0
+			_held_on = null
+			hud.prompt(best.approach)
+			return
 	# Looking away or standing up lets go. Progress on one object
 	# never carries over to another, including a single-press action.
 	if best!=_held_on or (best.low and not player.crouching):
 		_held = 0.0
 		_held_on = null
 	if best.low and not player.crouching:
-		hud.prompt(best.words + " (go down low first)")
+		hud.prompt("Ctrl or C: go low to " + best.words, -1.0, best.below_hands, best.id == "knock")
 		return
-	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + best.words, hold_progress(best), best.below_hands)
+	var action := best.words
+	if best.id == "knock":
+		action = "knock once more" if _knocks == 1 and _since_knock < KNOCK_WINDOW else "knock twice"
+	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + action, hold_progress(best), best.below_hands, best.id == "knock")
 	if best.hold <= 0.0:
 		if _use_now:
 			touched.emit(best)
@@ -619,11 +675,21 @@ func _offer(delta: float) -> void:
 
 
 func _offer_listening() -> void:
+	if _listening_to != null:
+		if _use_now:
+			_listening_to = null
+		hud.prompt("E: stop listening" if _listening_to != null else "")
+		return
 	for t in talks:
 		if t.open or not t.in_earshot(player):
 			continue
 		if t.state == Conversation.TALKING:
-			hud.prompt("" if _use_down else "Hold E: listen")
+			if Settings.tap_listen:
+				if _use_now:
+					_listening_to = t
+				hud.prompt("E: stop listening" if _use_now else "E: listen")
+			else:
+				hud.prompt("" if _use_down else "Hold E: listen")
 			return
 	hud.prompt("")
 
@@ -638,9 +704,16 @@ func _best_spot() -> Spot:
 			continue
 		var way := s.place() - from
 		var flat := Vector2(way.x, way.z).length()
-		if flat > s.reach or absf(way.y) > maxf(2.6,s.reach):
+		var outside := flat > s.reach
+		if outside and (s.approach.is_empty() or flat > s.reach + 1.6):
+			continue
+		if absf(way.y) > maxf(2.6,s.reach):
 			continue
 		var off := rad_to_deg(ahead.angle_to(way)) if way.length() > 0.01 else 0.0
+		# Aiming at Mother mustn't pour the first cup for Grandfather
+		# simply because he's closer. Only a deliberate look gets a hint.
+		if outside and off > 12.0:
+			continue
 		# Of somebody right beside the child, a shoulder in the corner of the eye is enough.
 		if off > (42.0 if flat > 0.55 else 75.0):
 			continue
@@ -820,6 +893,8 @@ func _talk(id: String) -> Dictionary:
 func stop_talk(id: String) -> void:
 	for t in talks.duplicate():
 		if t.title == id:
+			if _listening_to == t:
+				_listening_to = null
 			t.finish()
 			talks.erase(t)
 			t.queue_free()
@@ -935,11 +1010,13 @@ func _free() -> void:
 
 func _radio() -> String:
 	_free()
-	hud.plate(Text.PLATES["july"])
-	hint_once("walk", 12.0)
+	# A continued game may open directly on a question from the shopkeeper.
+	if counter_step == "" and doings.tea.is_empty() and doings.tap == "":
+		hud.plate(Text.PLATES["july"])
+		hint_once("walk", 12.0)
 	var tea := Tea.new()
 	add_child(tea)
-	if doings.tap == "":
+	if doings.tap == "" or counter_step == "signal":
 		await tea.play(self)
 	hud.aim(Text.AIMS["radio"])
 	_offer_chats("radio")
@@ -987,6 +1064,18 @@ func _whisper() -> String:
 	await wait(1.4)
 	hud.aim(Text.AIMS["whisper"])
 	var talk := start_talk("whisper")
+	_through_linen = BehindTheSheet.new()
+	add_child(_through_linen)
+	var neighbour := person("neighbour")
+	_through_linen.watch(stage.door_sheet, mother, neighbour)
+	var low := Lane.HOME_DOOR + Vector3(0, 0.57, 0)
+	talk.said.connect(func(who: String, words: String, duration: float, _clear_words: bool) -> void:
+		# She shows Mother how low. When the hinge comes up again,
+		# Mother is the one to look down. Neither gives the child away.
+		if who == "neighbour" and words == Text.TALKS.whisper.lines[2][1]:
+			neighbour.performance.cue(low, minf(duration, 2.05), 0.13, mother)
+		elif who == "neighbour" and words == Text.TALKS.whisper.lines[4][1]:
+			mother.performance.cue(low, 1.4, 0.08, neighbour))
 	var rounds := [0]
 	talk.ended.connect(func() -> void: rounds[0] += 1)
 	var done := func() -> bool:
@@ -996,6 +1085,8 @@ func _whisper() -> String:
 	await until(done, 170.0)
 	await wait(1.6)
 	stop_talk("whisper")
+	_through_linen.queue_free()
+	_through_linen = null
 	return "handkerchief"
 
 
@@ -1007,14 +1098,25 @@ func _handkerchief() -> String:
 		neighbour.walk(Places.NEIGHBOUR_HOME, 1.2)
 		_let_neighbour_in()
 	mother.turn_to(Vector3(0, 0, 2.2))
+	var light := CoinCorner.reflected_light(self)
 	hud.aim(Text.AIMS["handkerchief"])
 	var given := [false]
 	add_spot("give", "talk to Mother", mother, func() -> void: given[0] = true).reaching(2.3)
 	# Not through the washing: the child has to come round it.
 	await until(func() -> bool: return given[0] or (player.global_position.z > 2.3 and player.global_position.distance_to(mother.global_position) < 1.35))
 	drop_spot("give")
+	hud.aim("")
 	player.can_move = false
-	await say(Text.SCENES["give"], true)
+	var corner := CoinCorner.new(player.camera)
+	add_child(corner)
+	await say(Text.SCENES["give"], true, func(_who: String, words: String, seconds: float) -> void:
+		corner.next_line(seconds)
+		if words == Text.SCENES.give[0][1]:
+			var hands := player.eyes().lerp(mother.eyes(), 0.21) + Vector3.DOWN * 0.25
+			mother.performance.cue(hands, seconds * 0.67, 0.11, player))
+	corner.visible = false
+	corner.queue_free()
+	mother.performance.release()
 	sounds.play("coins")
 	knots.put_coins(0)
 	player.can_move = true
@@ -1028,6 +1130,7 @@ func _handkerchief() -> String:
 	await until(func() -> bool: return used[0], 60.0)
 	happened.disconnect(watch)
 	hud.drop_hint()
+	CoinCorner.let_go(light)
 	var aside: Array[Vector3] = [Vector3(-3.05, 0.0, 3.72)]
 	mother.walk(aside, 1.0)
 	await say(Text.SCENES["give_after"])
@@ -1050,6 +1153,7 @@ func _let_neighbour_in() -> void:
 
 
 func _errand_out() -> String:
+	_air("errand_out")
 	_free()
 	_bring(Places.LANE_IN_JULY)
 	hud.aim(Text.AIMS["errand_out"])
@@ -1199,6 +1303,7 @@ func _borrow(deliver: Spot) -> void:
 
 
 func _tell() -> String:
+	_air("tell")
 	_free()
 	hud.aim(Text.AIMS["tell"])
 	hud.hint(Text.HINTS["show"], 20.0)
@@ -1602,7 +1707,7 @@ func _open_home_door() -> void:
 ## Low, and twice.
 func _knock() -> void:
 	sounds.play("knock_low", Lane.NEIGHBOUR_DOOR + Vector3(0.1, 0.6, 0))
-	_knocks = _knocks + 1 if _since_knock < 5.0 else 1
+	_knocks = _knocks + 1 if _since_knock < KNOCK_WINDOW else 1
 	_since_knock = 0.0
 	if _knocks >= 2:
 		_knocks = 0

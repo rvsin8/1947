@@ -1,6 +1,7 @@
 extends Node3D
 ## A fictional pocket of Amritsar. Local coordinates run north from the
 ## sidings, through two archways and towards a quilt-makers' courtyard.
+const ArrivalWindows := preload("res://scripts/world/detail/arrival_windows.gd")
 const HandMill := preload("res://scripts/world/detail/hand_mill.gd")
 const Approach := preload("res://scripts/world/landmarks/rail_approach.gd")
 const Footbridge := preload("res://scripts/world/landmarks/footbridge.gd")
@@ -11,6 +12,8 @@ const Katra := preload("res://scripts/world/old_city/katra.gd")
 const Mason := preload("res://scripts/world/old_city/mason.gd")
 const Fabric := preload("res://scripts/world/old_city/fabric.gd")
 const Workroom := preload("res://scripts/world/detail/workroom.gd")
+const Player := preload("res://scripts/world/player.gd")
+const Unpacked := preload("res://scripts/world/detail/unpacked.gd")
 const TeaService := preload("res://scripts/world/detail/tea_service.gd")
 const Ground := preload("res://scripts/world/detail/ground.gd")
 const Factory := preload("res://scripts/core/asset_factory.gd")
@@ -35,6 +38,10 @@ const ARCH := Vector3(0, 0, -8)
 const BACK := Vector3(-10, 0, -8)
 const THIRD := Vector3(6, 0, -22)
 const COUNTER := Vector3(6, 0, -28.4)
+const STOVE := Vector3(3.02, 0.01, -27.33)
+const BICYCLE := Vector3(2.56, 0, -25.54)
+const WHEEL := Vector3(9.34, 0.02, -27.43)
+const TRUNK := Vector3(9.25, 0, -29.33)
 const BLUE := Color(0.040, 0.108, 0.181)
 const FIRE := Color(0.43, 0.065, 0.046)
 const HONEY := Color(0.68, 0.31, 0.066)
@@ -68,6 +75,7 @@ var _made_stitches := "-"
 var _street_gate: StaticBody3D
 var _rear_gate: StaticBody3D
 var _home_gate: StaticBody3D
+var _yard_solids: Dictionary[StaticBody3D, Vector2] = {}
 
 
 func build(rail: bool) -> void:
@@ -145,6 +153,7 @@ func _rim() -> void:
 		if side>0:
 			trees = trees.filter(func(t: Transform3D) -> bool: return absf(t.origin.x-Footbridge.CROSS)>8.)
 		add_child(Factory.create_grove({"tall":8.9, "seed":743}, trees))
+	ArrivalWindows.finish(k, Katra.ANNEX)
 	k.hang(self, "Earthwork")
 	Katra.rim(self, Footbridge.CROSS)
 
@@ -427,9 +436,18 @@ func _yard() -> void:
 	k.set_at(Craft.place(5.76,0.002,-28.18),func() -> void: Things.rug(k,Vector2(3.45,2.68),[BLUE,BLUE*1.3,BLUE,MILK,BLUE,BLUE,FIRE,HONEY,BLUE,BLUE,BLUE*1.2,MILK]))
 	_table(k,COUNTER,2.00,0.81,0.72)
 	k.set_at(Craft.place(5.46,0.727,-28.45),func() -> void: Things.plate(k,0.18))
-	k.set_at(Craft.place(3.02,0.01,-27.33),func() -> void: Things.stove(k,true))
-	k.set_at(Craft.place(2.56,0,-25.54,Vector3(0,68,0)),func() -> void: Things.bicycle(k))
-	k.set_at(Craft.place(9.34,0.02,-27.43),func() -> void: Things.spinning_wheel(k))
+	# Low, narrow footprints. A child can brush past the twigs without
+	# stepping into the fire and can still approach the mill from the east.
+	k.set_at(Transform3D(Basis.IDENTITY, STOVE), func() -> void: Things.stove(k, true))
+	_yard_solids[Solid.post(self, STOVE, 0.28, 0.305)] = Vector2(4.10, -27.32)
+	var angle := deg_to_rad(68.0)
+	var bike := Transform3D(Basis(Vector3.UP, angle), BICYCLE)
+	k.set_at(bike, func() -> void: Things.bicycle(k))
+	var frame := Solid.box(self, bike * Vector3(0, 0.44, -0.042), Vector3(1.73, 0.88, 0.20), angle)
+	_yard_solids[frame] = Vector2(3.38, -25.28)
+	k.set_at(Transform3D(Basis.IDENTITY, WHEEL), func() -> void: Things.spinning_wheel(k))
+	var wheel := Solid.box(self, WHEEL + Vector3(0.035, 0.20, 0.018), Vector3(1.02, 0.40, 0.29))
+	_yard_solids[wheel] = Vector2(8.43, -27.43)
 	k.set_at(Craft.place(8.46,0.018,-23.26),func() -> void: Things.shoes(k))
 	k.set_at(Craft.place(4.71,0.03,-21.5),func() -> void: Things.shoes(k))
 	k.hang(self,"TheBackRoom")
@@ -439,9 +457,38 @@ func _yard() -> void:
 	book.set_at(Craft.place(0,0,0,Vector3(0,-10,0),1.49),func() -> void: Things.ledger(book))
 	ledger = book.hang(self,"AccountBook")
 	ledger.position = COUNTER + Vector3(0,0.72,0.04)
-	_put("trunk",Vector3(9.25,0,-29.33),-46)
+	_put("trunk", TRUNK, -46)
+	var trunk := Solid.box(self, TRUNK + Vector3.UP * 0.377, Vector3(0.916, 0.754, 0.492), deg_to_rad(-46.0))
+	_yard_solids[trunk] = Vector2(8.51, -28.61)
 	_put("tree",Vector3(3.36,0,-30.1),31,{"tall":8.22,"seed":14})
 	Solid.post(self,Vector3(3.36,0,-30.1),0.33,3)
+
+
+func unpack(carried: Array[String]) -> void:
+	if has_node(^"Unpacked"):
+		return
+	Unpacked.lay_out(self, carried)
+	if "pot" in carried:
+		var pot := Solid.post(self, Unpacked.PLACES.pot[0], 0.114, 0.225)
+		_yard_solids[pot] = Vector2(4.10, -27.32)
+
+
+## A save from before the furniture stopped feet could be inside it.
+## Test against the actual solids, before the first physics tick. Allow
+## contact at the edge without moving a child leaning against the trunk.
+func safe_footing(flat: Vector2) -> Vector2:
+	var clearance := Player.RADIUS - 0.012
+	for body: StaticBody3D in _yard_solids:
+		var p := body.transform.inverse() * Vector3(flat.x, 0, flat.y)
+		var foot := Vector2(p.x, p.z)
+		var shape := (body.get_child(0) as CollisionShape3D).shape
+		if shape is CylinderShape3D and foot.length() < shape.radius + clearance:
+			return _yard_solids[body]
+		if shape is BoxShape3D:
+			var half := Vector2(shape.size.x, shape.size.z) * 0.5
+			if foot.distance_to(foot.clamp(-half, half)) < clearance:
+				return _yard_solids[body]
+	return flat
 
 
 ## The same ledger on the low table after the child has made a mark.

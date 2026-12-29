@@ -25,6 +25,12 @@ const BUTTONS: Array = [
 ## Where the thumb is expected, seen from the bottom left corner.
 const REST := Vector2(138.0, 142.0)
 const NOBODY := -1
+## A close shot still allows Pause and advancing the current line.
+var watch_only := false:
+	set(value):
+		if value and not watch_only:
+			let_go()
+		watch_only = value
 
 var game: Node  # main.gd
 
@@ -86,6 +92,8 @@ func _show_or_hide() -> void:
 
 ## The handkerchief is Mother's until she gives it.
 func is_offered(action: String) -> bool:
+	if watch_only:
+		return action == "pause" or (action == "use" and game.story.speaking)
 	return action != "handkerchief" or game.touch_cloth()
 
 
@@ -136,6 +144,8 @@ func _down(finger: int, at: Vector2) -> void:
 			_held[finger] = b[0]
 			_send(b[0], true)
 			return
+	if watch_only:
+		return
 	if at.x < _sheet.size.x * HALVES:
 		if _walker == NOBODY:
 			_walker = finger
@@ -201,11 +211,12 @@ func _send(action: String, pressed: bool) -> void:
 
 func _draw_all() -> void:
 	var g := Lettering.grow
-	var walking := _walker != NOBODY
-	var middle := _from if walking else Vector2(REST.x * g, _sheet.size.y - REST.y * g)
-	_ring(middle, REACH * g, Color(Lettering.CREAM, 0.40 if walking else 0.22), 0.16)
-	var knob := middle + (_thumb - _from).limit_length(HURRY_FROM * g) if walking else middle
-	_sheet.draw_circle(knob, 25.0 * g, Color(Lettering.CREAM, 0.42 if walking else 0.18), true, -1.0, true)
+	if not watch_only:
+		var walking := _walker != NOBODY
+		var middle := _from if walking else Vector2(REST.x * g, _sheet.size.y - REST.y * g)
+		_ring(middle, REACH * g, Color(Lettering.CREAM, 0.40 if walking else 0.22), 0.16)
+		var knob := middle + (_thumb - _from).limit_length(HURRY_FROM * g) if walking else middle
+		_sheet.draw_circle(knob, 25.0 * g, Color(Lettering.CREAM, 0.42 if walking else 0.18), true, -1.0, true)
 	for b: Array in BUTTONS:
 		if not is_offered(b[0]):
 			continue

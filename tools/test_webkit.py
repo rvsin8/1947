@@ -322,6 +322,7 @@ def main():
             error = js("document.querySelector('#words')?.textContent")
             require(not js("qa.errors.length") and "404" in error, "Unexpected loader failure")
             log("missing-part", text=error)
+            spin(0.35)  # Let WebKit paint the retry prompt before the screenshot.
             width, height = window.get_size()
             image = Gdk.pixbuf_get_from_window(window.get_window(), 0, 0, width, height)
             image.savev(str(out / "missing.png"), "png", [], [])

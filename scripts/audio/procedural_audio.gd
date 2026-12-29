@@ -1,7 +1,7 @@
 extends Node
 ## Procedural ambience via AudioStreamGenerator: breeze, city hum, radio static, brush on paper,
 ## steam, heartbeat, crickets, birds, a far-off noise, plus a master low-pass ("muffle") for walls and closed eyelids.
-## No recorded or imitated speech. Spoken lines are captions only.
+## A stereo courtyard carries through the opening cut. Spoken lines are captions only.
 ##
 ## In a browser nothing can work on the sound beside the picture, and each picture that comes late would
 ## tear a gap into it. There every part of the air is a loop, made beforehand from the same recipe by
@@ -17,6 +17,9 @@ const PARTS := {
 }
 
 # Targets are set by callers; levels glide toward them each frame.
+var courtyard := 0.0
+var _open_air := 0.0
+var _court: AudioStreamPlayer
 var breeze := 0.0
 var city_hum := 0.0
 var radio := 0.0
@@ -63,6 +66,11 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	_court = AudioStreamPlayer.new()
+	_court.name = "Parapet"
+	_court.stream = preload("res://assets/air/parapet.ogg")
+	_court.volume_linear = 0.0
+	add_child(_court)
 	_rng.seed = 1947
 	if ResourceLoader.exists(LOOPS % "breeze"):
 		_start_loops()
@@ -87,6 +95,8 @@ func _exit_tree() -> void:
 
 func quiet() -> void:
 	set_process(false)
+	if is_instance_valid(_court):
+		_court.stop()
 	for layer in _loops.values():
 		if is_instance_valid(layer):
 			layer.stop()
@@ -113,11 +123,15 @@ func _set_loops() -> void:
 	for part: String in _loops:
 		var p: AudioStreamPlayer = _loops[part]
 		var v: float = _lvl[part] * loud * lerpf(1.0, _dulled[part], _lvl["muffle"])
-		p.volume_linear = v
-		if v > 0.0005 and not p.playing:
-			p.play()
-		elif v < 0.0002 and p.playing:
-			p.stop()
+		_play_at(p, v)
+
+
+func _play_at(p: AudioStreamPlayer, level: float) -> void:
+	p.volume_linear = level
+	if level > 0.0005 and not p.playing:
+		p.play()
+	elif level < 0.0002 and p.playing:
+		p.stop()
 
 
 func is_ready() -> bool:
@@ -138,6 +152,9 @@ func _process(delta: float) -> void:
 	_lvl["duck"] = lerpf(_lvl["duck"], duck, k)
 	_lvl["muffle"] = lerpf(_lvl["muffle"], muffle, k)
 	_lvl["master"] = lerpf(_lvl["master"], master, k)
+	_open_air = lerpf(_open_air, courtyard, k)
+	var gain: float = _lvl.master * (1.0 - 0.62 * _lvl.duck) * (1.0 - 0.90 * _lvl.muffle)
+	_play_at(_court, gain * _open_air * 0.28)
 	if not _loops.is_empty():
 		_set_loops()
 	if _playback == null:
@@ -196,14 +213,15 @@ func _fill(frames: int) -> PackedVector2Array:
 		_static_lp += (n - _static_lp) * 0.45
 		var hiss := (_static_lp - _static_prev) * 0.5
 		_static_prev = _static_lp
-		if _rng.randf() < 0.0009:
+		# A worn contact, not a continuous rattle.
+		if _rng.randf() < 0.00016:
 			_crackle_env = _rng.randf_range(0.5, 1.0)
 		_crackle_env *= 0.9985
-		var crackle := n * _crackle_env * 0.7
+		var crackle := _static_lp * _crackle_env * 0.49
 		var wander := 520.0 + 260.0 * sin(_phase_t * 0.7) + 90.0 * sin(_phase_t * 3.1)
 		_tone_phase += TAU * wander * dt
 		var whistle := sin(_tone_phase) * 0.02 * maxf(0.0, sin(_phase_t * 0.45))
-		s += (hiss * 0.28 + crackle * 0.35 + whistle) * gr
+		s += (hiss * 0.20 + crackle * 0.26 + whistle) * gr
 
 		# Brush on paper: soft high-passed scratch.
 		_brush_lp += (n - _brush_lp) * 0.25

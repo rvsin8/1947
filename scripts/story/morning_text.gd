@@ -21,10 +21,11 @@ const AIMS := {
 	"aboard": "You are on the train. Stay by the door.",
 	"alone_aboard": "You are on the train. Nobody else is here.",
 	"get_off": "Father has got off. Get off too.",
-	"gone": "The train has gone.",
+	"wait_nearby": "Look for your family or wait on a bench.",
+	"find_family": "Look for Mother or Father.",
 	"clock": "Under the station clock. Stand there, and stand still.",
 	"lost": "The train has gone, and nobody I know is here.",
-	"father": "The train has gone. Father is still here somewhere.",
+	"father": "Father stayed behind. Look for him.",
 	"go_along": "They are leaving for the station. Go with them.",
 }
 

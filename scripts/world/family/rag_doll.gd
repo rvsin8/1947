@@ -5,7 +5,7 @@ extends RefCounted
 const AssetFactory := preload("res://scripts/core/asset_factory.gd")
 const MeshKit := preload("res://scripts/core/mesh_kit.gd")
 
-const IN_HAND := Vector3(0.19, -0.255, -0.56)
+const IN_HAND := Vector3(0.217, -0.151, -0.505)
 
 
 static func make() -> Node3D:

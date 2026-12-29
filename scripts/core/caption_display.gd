@@ -13,7 +13,8 @@ var font_size := 28
 var in_reader := false
 var reading := -1
 ## Gap between the box and the bottom edge, in parts of the height.
-var gap := 0.085
+const DEFAULT_GAP := 0.085
+var gap := DEFAULT_GAP
 ## How much of the width a line may take.
 var room := 0.86:
 	set(value):

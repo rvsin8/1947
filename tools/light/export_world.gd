@@ -22,10 +22,11 @@ var limits := AABB(Vector3(-75, -3, -75), Vector3(150, 40, 165))
 const OWN := {
 	"lahori_wall": Color(0.95, 0.95, 0.95), "brick_lane": Color(0.27, 0.19, 0.13), "trodden": Color(0.36, 0.27, 0.18),
 	"painted_wood": Color(0.88, 0.86, 0.84), "lattice": Color(0.6, 0.6, 0.6), "earth_wall": Color(0.45, 0.33, 0.21), "leaves": Color(0.10, 0.13, 0.05), "tuft": Color(0.10, 0.13, 0.05), "tree": Color(0.10, 0.13, 0.05),
+	"terrace_vine": Color(0.17, 0.15, 0.06),
 }
 
 ## Here the colour on a mesh's corners says how wet, worn or littered a place is; and for leaves OWN is the whole of it.
-const NOT_COLOURS := ["trodden", "brick_lane", "leaves", "tuft", "paving"]
+const NOT_COLOURS := ["trodden", "brick_lane", "leaves", "tuft", "paving", "terrace_vine"]
 
 var _corners := PackedFloat32Array()
 var _means := {}
@@ -160,7 +161,7 @@ func _albedo(m: Material) -> Color:
 	if m is ShaderMaterial:
 		var key := _name_of(m)
 		if key in ["haze_dome", "halo", "drift", "sun_shaft", "puff", "moths", "ink_outline", "birds", "thin_glass", "tin_flakes", "ash", "wake",
-				"folk", "beast", "print_cloth", "cotton_quilt", "light", "hair"]:
+				"folk", "beast", "print_cloth", "cotton_quilt", "light", "hair", "sun_dust", "milk_tea", "sole", "counter_focus", "small_hands", "egret"]:
 			c.a = 0.0
 		elif OWN.has(key):
 			c = OWN[key]
@@ -169,7 +170,7 @@ func _albedo(m: Material) -> Color:
 				c = Color(c.r * w.x, c.g * w.y, c.b * w.z)
 				if float(m.get_shader_parameter("brick_show") if m.get_shader_parameter("brick_show") != null else 0.4) > 1.0:
 					c = Color(c.r * 0.30, c.g * 0.15, c.b * 0.10)
-			if key in ["leaves", "tuft"]:
+			if key in ["leaves", "tuft", "terrace_vine"]:
 				c.a = 0.5
 		else:
 			c = _mean(m.get_shader_parameter("albedo_tex"))

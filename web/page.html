@@ -42,19 +42,33 @@ body { position: fixed; inset: 0; }
 }
 #front {
 	color: #17263f;
-	background: #eadcc1;
+	/* Wash over warm paper. The little crosshatch needs no network request. */
+	background-color: #f6e3be;
+	background-image:
+		radial-gradient(ellipse at center, #fff4d97d 8%, #fff3cf03 62%, #b57b3c26),
+		repeating-linear-gradient(99deg, #8e4f2507 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(8deg, #76552306 0 1px, transparent 1px 4px);
+	touch-action: pan-y;
+	overflow-y: auto;
+	justify-content: safe center;
 	transition: opacity 0.55s;
 	padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
 	         max(12px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
-#front h2 { color: #813c2c; }
+#front > * { flex-shrink: 0; }
+#sprig { width: min(280px, 58vw, 51vh); margin: 0 auto clamp(6px, 2vh, 20px); }
+#front h2 { color: #893925; }
 #again:focus-visible { outline: 3px solid #17263f; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { #front { transition: none; } }
-#front h1 { margin: 0; font-weight: 600; font-size: clamp(30px, 6.4vw, 68px); letter-spacing: 0.045em; color: #17263f; }
-#front h2 { margin: 6px 0 34px; font-weight: 400; font-size: clamp(16px, 2.4vw, 26px); letter-spacing: 0.06em; }
-#track { width: min(340px, 62vw); height: 3px; background: #c8b693; border-radius: 0; overflow: hidden; }
-#bar { width: 0; height: 100%; background: #824437; }
-#words { min-height: 1.4em; margin-top: 14px; font-size: 15px; color: #4a4035; max-width: 34em; line-height: 1.45; }
+#front h1 { margin: 0; font-weight: 600; font-size: clamp(28px, min(7.8vw, 11vh), 68px); letter-spacing: 0.065em; color: #17263f; }
+#front h2 { margin: 4px 0 clamp(17px, 5vh, 46px); font-weight: 400; font-size: clamp(19px, min(4vw, 6vh), 28px); letter-spacing: 0.045em; }
+#track { width: min(326px, 62vw); height: 4px; background: repeating-linear-gradient(110deg, #cbb188 0 6px, transparent 6px 9px); }
+#bar { width: 0; height: 100%; position: relative; background: repeating-linear-gradient(110deg, #943821 0 5px, #ac4c2b 5px 6px, transparent 6px 9px); }
+#bar::after { content: ""; position: absolute; right: -4px; top: -2px; width: 8px; height: 8px; transform: rotate(45deg); background: #973521; box-shadow: 0 0 0 2px #f6e3be; }
+@media (max-height: 310px) { #sprig { display: none; } }
+#words { min-height: 1.4em; margin-top: clamp(9px, 2vh, 18px); font-size: 16px; color: #513d31; max-width: min(32em, 100%); line-height: 1.45; overflow-wrap: anywhere; }
+#again { cursor: pointer; }
+#again:hover { background: #813c2c; }
 button {
 	margin-top: 18px;
 	padding: 12px 22px;
@@ -85,6 +99,31 @@ $GODOT_HEAD_INCLUDE
 <body>
 <canvas id="canvas" tabindex="0" aria-label="Punjab, 1947 game"></canvas>
 <div id="front" class="over">
+	<!-- Four petals in running stitches, like the mark beside Begin. -->
+	<svg id="sprig" viewBox="-150 -42 300 84" aria-hidden="true" focusable="false">
+		<defs>
+			<g id="thread">
+				<path fill="#9a3522" d="M0 -39L12 -27V-17L0 -6L-12 -17V-27Z"/>
+				<path fill="#c44c23" d="M0 -38L11 -27V-18L0 -7Z"/>
+				<path fill="none" stroke="#f6bc56" stroke-width="1.8" d="M-8 -25L0 -33L8 -25M-8 -19L0 -11L8 -19M0 -30V-14"/>
+				<path fill="#843324" d="M0 -28L5 -23L0 -18L-5 -23Z"/>
+				<path fill="#f7cd70" d="M0 -25L2 -23L0 -21L-2 -23Z"/>
+				<path fill="#263942" d="M15 -16V-24L24 -24V-15L16 -9Z"/>
+				<path fill="#be8426" d="M16 -15L21 -21L21 -17L16 -11Z"/>
+				<path fill="#94321d" d="M12 -12V-6L6 -6L6 -12Z"/>
+			</g>
+			<g id="threadend">
+				<path stroke="#974730" stroke-width="1.5" stroke-dasharray="5 4" d="M44 0H146"/>
+				<path fill="#243744" d="M53 0L59 -6L65 0L59 6ZM113 0L116 -3L119 0L116 3Z"/>
+				<path fill="#a53d24" d="M67 0L72 -5L77 0L72 5ZM91 0L95 -4L99 0L95 4Z"/>
+				<path fill="#d79934" d="M74 -6L78 -10L82 -6L78 -2ZM74 6L78 10L82 6L78 2ZM56 0L59 -3L62 0L59 3Z"/>
+			</g>
+		</defs>
+		<use href="#thread"/><use href="#thread" transform="rotate(90)"/>
+		<use href="#thread" transform="rotate(180)"/><use href="#thread" transform="rotate(270)"/>
+		<use href="#threadend"/><use href="#threadend" transform="rotate(180)"/>
+		<path fill="#243744" d="M0 -8L8 0L0 8L-8 0Z"/><path fill="#f8bc49" d="M0 -4L4 0L0 4L-4 0Z"/>
+	</svg>
 	<h1>PUNJAB, 1947</h1>
 	<h2>The Crossing</h2>
 	<div id="track"><div id="bar"></div></div>
@@ -209,6 +248,9 @@ window.courtyardFrames = (() => {
 		clear
 	};
 })();
+// Preserve what went wrong through Chromium's generic stream rejection.
+// The engine retries downloads itself. Only its final error opens the retry page.
+let campaignError = '';
 // The two large files lie on the server packed (tools/web_pack.gd) and are unpacked while they arrive.
 (function () {
 	const plain = window.fetch.bind(window);
@@ -218,6 +260,7 @@ window.courtyardFrames = (() => {
 	// whole compressed campaign in memory alongside the decompressed pack.
 	const campaignFiles = [];
 	function campaign(how) {
+		campaignError = '';
 		let index = 0, reader, pending;
 		const ahead = () => {
 			const url = new URL(campaignFiles[index++], document.baseURI);
@@ -230,7 +273,10 @@ window.courtyardFrames = (() => {
 					if (!reader) {
 						const {response, error} = await (pending || ahead());
 						if (error) throw error;
-						if (!response.ok || !response.body) throw new Error('Campaign download failed (' + response.status + ')');
+						if (!response.ok || !response.body) {
+							campaignError = 'Part ' + index + ' of the story failed to download (' + response.status + '). Check your connection and load again.';
+							throw new Error(campaignError);
+						}
 						reader = response.body.getReader();
 						pending = index < campaignFiles.length ? ahead() : null;
 					}
@@ -305,23 +351,50 @@ window.courtyardFrames = (() => {
 	const words = document.getElementById('words');
 	const again = document.getElementById('again');
 	let gone = false;
+	let waiting;
 
 	again.addEventListener('click', () => window.location.reload());
 
-	function trouble(text) {
+	function trouble(text, canRetry = true) {
+		clearTimeout(waiting);
 		gone = true;
 		front.hidden = false;
 		front.style.opacity = 1;
 		track.hidden = true;
 		words.textContent = text;
-		again.hidden = false;
+		again.hidden = !canRetry;
+		if (canRetry) again.focus();
 	}
 
-	// Called by the game as soon as there is something to see (scripts/main.gd).
+	// The last byte is only the end of the transfer. Show the game's own
+	// embroidery while the courtyard is built. The menu stays locked and
+	// a stall at any stage can still bring the retry control back.
+	function watchForStall() {
+		clearTimeout(waiting);
+		if (gone) return;
+		waiting = setTimeout(() => {
+			front.style.opacity = 1;
+			words.textContent = 'The courtyard is taking longer to open. You can wait or load again.';
+			again.hidden = false;
+		}, 40000);
+	}
+	window.courtyardFrames.stitch = function (done, total) {
+		if (gone) return;
+		watchForStall();
+		again.hidden = true;
+		front.style.opacity = 0;
+		// Leave status text available to screen readers during the handover.
+		const step = Math.floor(done * 4 / total) * 25;
+		const progress = 'Preparing the courtyard' + (step ? ' · ' + step + '%' : '…');
+		if (words.textContent !== progress) words.textContent = progress;
+	};
+
+	// Only the game can enable the completed menu (scripts/main.gd).
 	window.gameIsReady = function () {
 		if (gone) {
 			return;
 		}
+		clearTimeout(waiting);
 		gone = true;
 		again.hidden = true;
 		front.style.opacity = 0;
@@ -361,8 +434,7 @@ window.courtyardFrames = (() => {
 		missing.push('DecompressionStream');
 	}
 	if (missing.length > 0) {
-		trouble('This browser is too old for the game, or its 3D graphics are switched off. It lacks: ' + missing.join(', '));
-		again.hidden = true;
+		trouble('This browser is too old for the game, or its 3D graphics are switched off. It lacks: ' + missing.join(', '), false);
 		return;
 	}
 	new Engine(config).startGame({
@@ -370,20 +442,13 @@ window.courtyardFrames = (() => {
 			if (!gone && all > 0) {
 				const part = Math.min(now / all, 1);
 				bar.style.width = (part * 100).toFixed(1) + '%';
-				words.textContent = part < 1 ? 'Loading ' + Math.floor(part * 100) + '%' : 'Opening the courtyard…';
+				const message = part < 1 ? 'Loading ' + Math.floor(part * 100) + '%' : 'Opening the courtyard…';
+				if (message !== words.textContent) words.textContent = message;
 			}
 		},
-	}).then(() => {
-		// Keep a slow first draw recoverable. Only the game can dismiss the cover.
-		setTimeout(() => {
-			if (!gone) {
-				words.textContent = 'The first picture is taking longer to draw. You can wait or load again.';
-				again.hidden = false;
-			}
-		}, 40000);
-	}, (error) => {
+	}).then(watchForStall, (error) => {
 		console.error(error);
-		trouble('The game could not be loaded. ' + (error && error.message ? error.message : ''));
+		trouble(campaignError || 'The game could not be loaded. ' + (error && error.message ? error.message : ''));
 	});
 }());
 </script>

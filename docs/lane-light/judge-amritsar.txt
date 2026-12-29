@@ -1,57 +1,57 @@
 3000 points seen from 10 marks, 384 paths each
-sky  mean 0.3352  even light: rmse 0.1953
-  straight, 0.00 m off the wall: rmse 0.2133  bias -0.1728  half within 0.1697  95% within 0.3549  explains -19.3%
-  straight, 0.20 m off the wall: rmse 0.0787  bias -0.0493  half within 0.0542  95% within 0.1551  explains 83.7%
-  straight, 0.35 m off the wall: rmse 0.0523  bias -0.0142  half within 0.0307  95% within 0.0815  explains 92.8%
-  straight, 0.50 m off the wall: rmse 0.0839  bias +0.0140  half within 0.0409  95% within 0.1803  explains 81.5%
-  curved  , 0.00 m off the wall: rmse 0.2124  bias -0.1715  half within 0.1707  95% within 0.3512  explains -18.3%
-  curved  , 0.20 m off the wall: rmse 0.0716  bias -0.0330  half within 0.0268  95% within 0.1609  explains 86.5%
-  curved  , 0.35 m off the wall: rmse 0.0413  bias +0.0025  half within 0.0094  95% within 0.0773  explains 95.5%
-  curved  , 0.50 m off the wall: rmse 0.0743  bias +0.0295  half within 0.0195  95% within 0.1656  explains 85.5%
-sun  mean 0.0109  even light: rmse 0.0130
-  straight, 0.00 m off the wall: rmse 0.0108  bias -0.0050  half within 0.0035  95% within 0.0226  explains 30.2%
-  straight, 0.20 m off the wall: rmse 0.0071  bias -0.0021  half within 0.0022  95% within 0.0143  explains 70.0%
-  straight, 0.35 m off the wall: rmse 0.0061  bias -0.0008  half within 0.0019  95% within 0.0089  explains 78.1%
-  straight, 0.50 m off the wall: rmse 0.0076  bias +0.0002  half within 0.0023  95% within 0.0124  explains 65.8%
-  curved  , 0.00 m off the wall: rmse 0.0108  bias -0.0051  half within 0.0036  95% within 0.0224  explains 30.9%
-  curved  , 0.20 m off the wall: rmse 0.0065  bias -0.0019  half within 0.0019  95% within 0.0128  explains 75.0%
-  curved  , 0.35 m off the wall: rmse 0.0050  bias -0.0005  half within 0.0014  95% within 0.0065  explains 85.3%
-  curved  , 0.50 m off the wall: rmse 0.0069  bias +0.0005  half within 0.0016  95% within 0.0124  explains 71.8%
-sun  mean 0.0276  even light: rmse 0.0260
-  straight, 0.00 m off the wall: rmse 0.0232  bias -0.0137  half within 0.0077  95% within 0.0510  explains 20.7%
-  straight, 0.20 m off the wall: rmse 0.0136  bias -0.0055  half within 0.0051  95% within 0.0301  explains 72.8%
-  straight, 0.35 m off the wall: rmse 0.0088  bias -0.0005  half within 0.0040  95% within 0.0162  explains 88.6%
-  straight, 0.50 m off the wall: rmse 0.0147  bias +0.0035  half within 0.0053  95% within 0.0332  explains 68.1%
-  curved  , 0.00 m off the wall: rmse 0.0229  bias -0.0138  half within 0.0078  95% within 0.0501  explains 22.4%
-  curved  , 0.20 m off the wall: rmse 0.0127  bias -0.0046  half within 0.0031  95% within 0.0292  explains 76.3%
-  curved  , 0.35 m off the wall: rmse 0.0072  bias +0.0002  half within 0.0017  95% within 0.0120  explains 92.3%
-  curved  , 0.50 m off the wall: rmse 0.0137  bias +0.0039  half within 0.0026  95% within 0.0320  explains 72.1%
-sun  mean 0.0335  even light: rmse 0.0285
-  straight, 0.00 m off the wall: rmse 0.0262  bias -0.0152  half within 0.0092  95% within 0.0606  explains 15.9%
-  straight, 0.20 m off the wall: rmse 0.0160  bias -0.0059  half within 0.0063  95% within 0.0355  explains 68.8%
-  straight, 0.35 m off the wall: rmse 0.0120  bias -0.0012  half within 0.0051  95% within 0.0208  explains 82.2%
-  straight, 0.50 m off the wall: rmse 0.0174  bias +0.0025  half within 0.0071  95% within 0.0366  explains 62.7%
-  curved  , 0.00 m off the wall: rmse 0.0259  bias -0.0155  half within 0.0097  95% within 0.0596  explains 17.4%
-  curved  , 0.20 m off the wall: rmse 0.0147  bias -0.0047  half within 0.0036  95% within 0.0324  explains 73.6%
-  curved  , 0.35 m off the wall: rmse 0.0098  bias -0.0001  half within 0.0021  95% within 0.0168  explains 88.1%
-  curved  , 0.50 m off the wall: rmse 0.0161  bias +0.0033  half within 0.0033  95% within 0.0349  explains 68.3%
-sky 0  turned down                217 points, mean 0.0970: rmse 0.0173  bias +0.0034  explains 84.8%
-sky 0  upright, over 3.2 m        505 points, mean 0.3040: rmse 0.0634  bias +0.0015  explains 83.1%
-sky 0  upright, below             977 points, mean 0.2095: rmse 0.0341  bias +0.0008  explains 89.3%
-sky 0  level ground and roofs    1224 points, mean 0.5002: rmse 0.0330  bias +0.0028  explains 95.0%
-sky 0  slanting                    77 points, mean 0.1826: rmse 0.0842  bias +0.0224  explains 60.5%
-sun 1  turned down                217 points, mean 0.0256: rmse 0.0072  bias +0.0004  explains 86.6%
-sun 1  upright, over 3.2 m        505 points, mean 0.0121: rmse 0.0077  bias -0.0009  explains 72.3%
-sun 1  upright, below             977 points, mean 0.0123: rmse 0.0048  bias -0.0008  explains 87.8%
-sun 1  level ground and roofs    1224 points, mean 0.0069: rmse 0.0028  bias -0.0003  explains 81.6%
-sun 1  slanting                    77 points, mean 0.0092: rmse 0.0033  bias -0.0005  explains 87.6%
-sun 2  turned down                217 points, mean 0.0642: rmse 0.0100  bias +0.0017  explains 91.9%
-sun 2  upright, over 3.2 m        505 points, mean 0.0335: rmse 0.0059  bias +0.0003  explains 87.6%
-sun 2  upright, below             977 points, mean 0.0393: rmse 0.0090  bias -0.0004  explains 84.6%
-sun 2  level ground and roofs    1224 points, mean 0.0089: rmse 0.0035  bias +0.0004  explains 91.7%
-sun 2  slanting                    77 points, mean 0.0317: rmse 0.0165  bias -0.0013  explains 58.3%
-sun 3  turned down                217 points, mean 0.0726: rmse 0.0175  bias +0.0016  explains 74.8%
-sun 3  upright, over 3.2 m        505 points, mean 0.0370: rmse 0.0089  bias -0.0001  explains 76.5%
-sun 3  upright, below             977 points, mean 0.0483: rmse 0.0127  bias -0.0010  explains 79.5%
-sun 3  level ground and roofs    1224 points, mean 0.0136: rmse 0.0039  bias +0.0002  explains 87.7%
-sun 3  slanting                    77 points, mean 0.0281: rmse 0.0093  bias +0.0005  explains 85.7%
+sky  mean 0.3343  even light: rmse 0.1957
+  straight, 0.00 m off the wall: rmse 0.2129  bias -0.1718  half within 0.1677  95% within 0.3538  explains -18.3%
+  straight, 0.20 m off the wall: rmse 0.0779  bias -0.0480  half within 0.0528  95% within 0.1553  explains 84.1%
+  straight, 0.35 m off the wall: rmse 0.0529  bias -0.0142  half within 0.0318  95% within 0.0839  explains 92.7%
+  straight, 0.50 m off the wall: rmse 0.0800  bias +0.0115  half within 0.0399  95% within 0.1713  explains 83.3%
+  curved  , 0.00 m off the wall: rmse 0.2119  bias -0.1706  half within 0.1690  95% within 0.3505  explains -17.2%
+  curved  , 0.20 m off the wall: rmse 0.0700  bias -0.0313  half within 0.0262  95% within 0.1552  explains 87.2%
+  curved  , 0.35 m off the wall: rmse 0.0415  bias +0.0030  half within 0.0102  95% within 0.0770  explains 95.5%
+  curved  , 0.50 m off the wall: rmse 0.0708  bias +0.0275  half within 0.0185  95% within 0.1601  explains 86.9%
+sun  mean 0.0106  even light: rmse 0.0125
+  straight, 0.00 m off the wall: rmse 0.0100  bias -0.0046  half within 0.0036  95% within 0.0196  explains 35.4%
+  straight, 0.20 m off the wall: rmse 0.0071  bias -0.0019  half within 0.0021  95% within 0.0122  explains 67.7%
+  straight, 0.35 m off the wall: rmse 0.0070  bias -0.0007  half within 0.0018  95% within 0.0082  explains 68.0%
+  straight, 0.50 m off the wall: rmse 0.0091  bias +0.0003  half within 0.0022  95% within 0.0117  explains 46.8%
+  curved  , 0.00 m off the wall: rmse 0.0100  bias -0.0046  half within 0.0036  95% within 0.0189  explains 35.9%
+  curved  , 0.20 m off the wall: rmse 0.0066  bias -0.0016  half within 0.0017  95% within 0.0108  explains 72.1%
+  curved  , 0.35 m off the wall: rmse 0.0060  bias -0.0004  half within 0.0012  95% within 0.0060  explains 76.6%
+  curved  , 0.50 m off the wall: rmse 0.0080  bias +0.0004  half within 0.0015  95% within 0.0100  explains 59.1%
+sun  mean 0.0281  even light: rmse 0.0268
+  straight, 0.00 m off the wall: rmse 0.0238  bias -0.0136  half within 0.0077  95% within 0.0507  explains 21.4%
+  straight, 0.20 m off the wall: rmse 0.0139  bias -0.0055  half within 0.0051  95% within 0.0300  explains 73.0%
+  straight, 0.35 m off the wall: rmse 0.0093  bias -0.0007  half within 0.0039  95% within 0.0164  explains 88.1%
+  straight, 0.50 m off the wall: rmse 0.0146  bias +0.0029  half within 0.0053  95% within 0.0328  explains 70.5%
+  curved  , 0.00 m off the wall: rmse 0.0235  bias -0.0138  half within 0.0079  95% within 0.0494  explains 23.2%
+  curved  , 0.20 m off the wall: rmse 0.0131  bias -0.0046  half within 0.0030  95% within 0.0291  explains 76.2%
+  curved  , 0.35 m off the wall: rmse 0.0078  bias +0.0001  half within 0.0016  95% within 0.0125  explains 91.6%
+  curved  , 0.50 m off the wall: rmse 0.0136  bias +0.0034  half within 0.0025  95% within 0.0319  explains 74.2%
+sun  mean 0.0334  even light: rmse 0.0288
+  straight, 0.00 m off the wall: rmse 0.0258  bias -0.0148  half within 0.0088  95% within 0.0585  explains 19.8%
+  straight, 0.20 m off the wall: rmse 0.0160  bias -0.0058  half within 0.0062  95% within 0.0352  explains 69.1%
+  straight, 0.35 m off the wall: rmse 0.0124  bias -0.0013  half within 0.0048  95% within 0.0219  explains 81.5%
+  straight, 0.50 m off the wall: rmse 0.0171  bias +0.0023  half within 0.0065  95% within 0.0366  explains 64.9%
+  curved  , 0.00 m off the wall: rmse 0.0256  bias -0.0150  half within 0.0090  95% within 0.0572  explains 21.3%
+  curved  , 0.20 m off the wall: rmse 0.0148  bias -0.0047  half within 0.0035  95% within 0.0316  explains 73.7%
+  curved  , 0.35 m off the wall: rmse 0.0102  bias -0.0003  half within 0.0020  95% within 0.0164  explains 87.4%
+  curved  , 0.50 m off the wall: rmse 0.0157  bias +0.0029  half within 0.0029  95% within 0.0338  explains 70.4%
+sky 0  turned down                229 points, mean 0.0986: rmse 0.0196  bias +0.0037  explains 82.3%
+sky 0  upright, over 3.2 m        504 points, mean 0.2900: rmse 0.0708  bias +0.0053  explains 78.5%
+sky 0  upright, below             970 points, mean 0.2100: rmse 0.0334  bias +0.0005  explains 89.3%
+sky 0  level ground and roofs    1224 points, mean 0.5039: rmse 0.0282  bias +0.0028  explains 96.1%
+sky 0  slanting                    73 points, mean 0.1871: rmse 0.0826  bias +0.0202  explains 73.3%
+sun 1  turned down                229 points, mean 0.0246: rmse 0.0096  bias +0.0011  explains 74.0%
+sun 1  upright, over 3.2 m        504 points, mean 0.0111: rmse 0.0056  bias -0.0006  explains 79.0%
+sun 1  upright, below             970 points, mean 0.0120: rmse 0.0080  bias -0.0007  explains 68.9%
+sun 1  level ground and roofs    1224 points, mean 0.0067: rmse 0.0024  bias -0.0004  explains 75.9%
+sun 1  slanting                    73 points, mean 0.0104: rmse 0.0063  bias -0.0007  explains 81.0%
+sun 2  turned down                229 points, mean 0.0633: rmse 0.0116  bias +0.0015  explains 89.3%
+sun 2  upright, over 3.2 m        504 points, mean 0.0344: rmse 0.0093  bias -0.0004  explains 78.7%
+sun 2  upright, below             970 points, mean 0.0407: rmse 0.0098  bias -0.0005  explains 83.7%
+sun 2  level ground and roofs    1224 points, mean 0.0090: rmse 0.0027  bias +0.0003  explains 94.4%
+sun 2  slanting                    73 points, mean 0.0261: rmse 0.0090  bias +0.0022  explains 84.1%
+sun 3  turned down                229 points, mean 0.0743: rmse 0.0166  bias +0.0006  explains 77.8%
+sun 3  upright, over 3.2 m        504 points, mean 0.0362: rmse 0.0095  bias -0.0003  explains 74.5%
+sun 3  upright, below             970 points, mean 0.0482: rmse 0.0133  bias -0.0015  explains 77.2%
+sun 3  level ground and roofs    1224 points, mean 0.0131: rmse 0.0037  bias +0.0005  explains 85.7%
+sun 3  slanting                    73 points, mean 0.0294: rmse 0.0151  bias -0.0018  explains 71.2%

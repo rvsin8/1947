@@ -20,6 +20,12 @@ excluded from this build and reconciliation tree. The sky uses a shader.
 
 ## Human figures
 
+The two hands in `assets/meshes/at_night.glb` are original subdivision models.
+Codex authored their shapes, closed poses and nail markings for this production.
+Run `python tools/two_hands.py` with NumPy to regenerate the model. The sleeves
+use the game's existing cloth and dotted cotton. The hand geometry uses no
+body scan, photograph or imported figure.
+
 The inherited production notes identify the base bodies, facial targets and
 eyes as MakeHuman assets under CC0 1.0. The MakeHuman project publishes its
 [asset licence](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md).
@@ -46,10 +52,12 @@ It retains all original vertices, normals, texture coordinates and faces.
 Kiran’s hand and sleeve are built in the game from the same materials as
 the hand that holds the tumbler.
 
-All the people who are now seen in the game (`assets/cast`: 21 with a name, and the travellers put together from them) were made anew by Claude (Anthropic) from MakeHuman's CC0 bodies,
-face shapes and skeleton. No photograph, scan or likeness was used, the owner's photographs included. Every file that was
-read or made is listed with its SHA-256 in `docs/cast/PROVENANCE.md`. The older figures still measure eye heights, colliders and steps, and are
-no longer drawn.
+All the people who are now seen in the game (`assets/cast`: 21 with a name, and the travellers put together from them) were
+made anew by Claude (Anthropic) from MakeHuman's CC0 bodies, face shapes and skeleton. No photograph, scan or likeness was
+used, the owner's photographs included. Every file that was read or made is listed with its SHA-256 in
+`docs/cast/PROVENANCE.md`. The browser and OpenGL editions draw the compact files in `assets/cast/light`. The older figures
+described above stay in the project: the game measures eye heights, colliders and steps by them, and falls back on them if a
+new figure is missing. Their clothes and likenesses still need the provenance check.
 
 ## The old city, the small things and the light
 
@@ -73,8 +81,11 @@ working hands use vertex weights from `tools/printer_sleeves.py`.
 
 The original map credits identify [Natural Earth](https://www.naturalearthdata.com/)
 for public-domain coastlines, borders, rivers and lakes. The terrain source was
-Mapzen / Tilezen Terrain Tiles on AWS Open Data. Credits include NOAA for
-global ETOPO1 and the US Geological Survey for global GMTED2010 and SRTM.
+Mapzen / Tilezen Terrain Tiles on AWS Open Data. Global ETOPO1 terrain data
+from the U.S. National Oceanic and Atmospheric Administration. Global GMTED2010
+and SRTM terrain data courtesy of the U.S. Geological Survey. The precise tile
+list and versions are missing. Review the [terrain attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+against the original tile set before distribution.
 The animated water follows [Natural Earth 1:10m river centre lines](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_rivers_lake_centerlines.geojson)
 processed with `tools/river_courses.py`. The Jhelum, Chenab, Ravi, Beas and
 Sutlej give the region its name. The paper, ochre stain, compass and brush
@@ -92,6 +103,18 @@ The Punjabi text is a draft for review by native readers of both scripts.
 Engine noise, footsteps, household sounds, bells, ambience and nonlexical
 vocal sound are synthesized by the project. Words are conveyed through
 captions. There are no licensed songs, archival recordings or impersonations.
+
+“Four Knots” (`music/four_knots.ogg`) is an original 22-second instrumental cue
+generated with OpenAI Sound for this project on 26 December 2026. No reference audio,
+sample pack or voice was supplied. Encoded to Vorbis from the original WAV. Retain the
+generation record and check the account’s applicable terms before external distribution.
+No public-domain or exclusive-rights claim is made.
+
+“On the Parapet” (`air/parapet.ogg`) is a 31.68-second stereo loop of birds,
+air and distant activity, edited from a 42-second ambience generated with
+OpenAI Sound for this project on 29 December 2026. No external samples supplied.
+The sound is an interpretation, not a location or archival recording. Preserve
+the generation record and review the same account terms before distribution.
 
 ## Engine
 

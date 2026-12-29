@@ -8,6 +8,7 @@ uniform sampler2D weave_normal : filter_linear_mipmap_anisotropic, repeat_enable
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float steady = 0.0;
 uniform bool tray = false;
+uniform bool folded = false;
 varying vec2 apron;
 #include "seen.gdshaderinc"
 
@@ -70,6 +71,9 @@ void fragment() {
 	vec3 cloth_color = dye*mix(coarse*1.76,vec3(1.0),field*0.58);
 	if (tray) {
 		cloth_color *= 0.31 + 0.69 * smoothstep(0.17,0.227,length(apron));
+	}
+	if (folded) {
+		cloth_color *= mix(vec3(0.34,0.34,0.49),vec3(1.47,1.32,1.2),COLOR.a);
 	}
 	ALBEDO = as_seen(cloth_color);
 	ROUGHNESS = mix(0.97,0.56,field);

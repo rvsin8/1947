@@ -62,7 +62,7 @@ static func _courtyard(parent: Node3D, stage: Node3D) -> void:
 	kit.set_at(west * Transform3D(Basis.IDENTITY, Vector3(1.55, 1.42, 0.0)), func() -> void: _shelf(kit, 1.25))
 	kit.set_at(west * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, PI), Vector3(-0.35, 1.42, 0.035)), func() -> void: Things.winnowing_tray(kit))
 	kit.rod("timber", west * Vector3(-0.35, 1.64, -0.02), west * Vector3(-0.35, 1.66, 0.09), 0.011)
-	kit.set_at(west * Transform3D(Basis.IDENTITY, Vector3(-1.42, 1.62, 0.02)), func() -> void: Things.on_peg(kit, Color(0.42, 0.37, 0.28), 0.62, 0.92))
+	kit.set_at(west * Transform3D(Basis.IDENTITY, Vector3(-1.42, 1.62, 0.02)), func() -> void: Things.on_peg(kit, Things.MADDER, 0.62, 0.92, "folded_end"))
 	# What the little sister has drawn, and what she has left lying.
 	Marks.on_wall(parent, "chalk_house", west, Vector2(-0.62, 0.62), Vector2(0.78, 0.58), 0.80)
 	_put(kit, Vector3(0.32, 0.035, 3.86), 24.0, func() -> void: Things.clay_bullock(kit), 1.15)

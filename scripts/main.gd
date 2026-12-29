@@ -41,7 +41,7 @@ var touch: TouchControls
 var _cover_layer: CanvasLayer
 var _mouse_held := false
 var _mouse_missing := 0.0
-var _hint_before := ""
+var _mouse_tip_shown := false
 var _corner_seen := 0.0
 var _closing := false
 var _intro_held_for_rotation := false
@@ -84,6 +84,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if _closing:
 			return
+		# The previous stitch has had a frame to draw. Let the web page
+		# show the cover, but keep input locked until the menu is ready.
+		if _web_frames != null and i > 0:
+			_web_frames.stitch(i, pieces.size() + 1)
 		pieces[i].call()
 		cover.stitch(float(i+1)/(pieces.size()+1))
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -197,7 +201,9 @@ func _build_world() -> void:
 		frame_watch = _playing(FrameWatch.new(), "FrameWatch")
 		frame_watch.set_process(false)
 		frame_watch.made_lighter.connect(func() -> void:
-			if at == PLAY and hud.hint_text == "":
+			# An automatic adjustment is allowed during a conversation
+			# or an insert. Only give the tip during free movement.
+			if _wants_mouse() and player.can_move and not story.speaking and hud.hint_text.is_empty() and hud.prompt_text.is_empty():
 				hud.hint(Text.HINTS["lighter"], 9.0))
 		touch = TouchControls.new()
 		touch.name = "Touch"
@@ -208,6 +214,7 @@ func _build_world() -> void:
 	intro = IntroDirector.new()
 	intro.stage = stage
 	intro.audio = audio
+	intro.sister = story.person("sister")
 	intro.finished.connect(func() -> void: _play("radio"))
 	_playing(intro, "IntroDirector")
 	intro.prepare()
@@ -321,6 +328,7 @@ func _visit() -> void:
 
 
 func touch_active() -> bool:
+	touch.watch_only = hud != null and hud.at_counter
 	return _wants_mouse()
 
 
@@ -369,6 +377,7 @@ func _process(delta: float) -> void:
 	if not Controls.in_browser or Controls.pad != "" or Controls.hand_held() or not _wants_mouse():
 		_mouse_held = false
 		_mouse_missing = 0.0
+		_mouse_tip_shown = false
 		return
 	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if _mouse_held and not held:
@@ -377,13 +386,14 @@ func _process(delta: float) -> void:
 		return
 	_mouse_held = held
 	_mouse_missing = 0.0 if held else _mouse_missing + delta
-	if _mouse_missing > 0.6:
-		if hud.hint_text != Text.HINTS["click"]:
-			_hint_before = hud.hint_text
-		hud.hint(Text.HINTS["click"], 0.8)
-	elif held and _hint_before != "":
-		hud.hint(_hint_before)
-		_hint_before = ""
+	if held:
+		if _mouse_tip_shown and hud.hint_text == Text.HINTS["click"]:
+			hud.drop_hint()
+		_mouse_tip_shown = false
+	elif _mouse_missing > 0.6 and not _mouse_tip_shown and hud.hint_text.is_empty() and not story.speaking:
+		# Keep the line free for the family. A keyboard player never has to click.
+		_mouse_tip_shown = true
+		hud.hint(Text.HINTS["click"], 4.0)
 
 
 func _pause() -> void:

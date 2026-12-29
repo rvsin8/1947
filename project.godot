@@ -42,6 +42,10 @@ brightness={
 "type": "float",
 "value": 1.0
 }
+daylight={
+"type": "float",
+"value": 0.0
+}
 lost_darks={
 "type": "float",
 "value": 0.0

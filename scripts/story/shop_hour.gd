@@ -151,7 +151,9 @@ func _show_day(s: Node) -> void:
 		var progress := smoothstep(0,SHUT,elapsed)
 		s.stage.season.between("july_lane","july_late",progress)
 		if s.ambience!=null:
-			s.ambience.radio = .28 * (1.0-progress)
+			var distance: float = s.stage.radio_pos.distance_to(s.player.eyes())
+			s.ambience.radio = .23 * (1.0-progress) * (1.0-smoothstep(1.0,9.0,distance))
+			s.ambience.courtyard = (1.0-progress) * (1.0-smoothstep(3.0,13.0,distance))
 			s.ambience.crickets = .24*progress
 			s.ambience.birds = .31*(1.0-progress)
 		_last_light = elapsed

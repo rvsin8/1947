@@ -84,34 +84,34 @@ best possible single value would leave. Everything is in `judge.txt`; `losses.tx
 
 | Skylight in Lahore | rmse | explains | average error |
 |---|---|---|---|
-| One even light, at its best level | 0.178 | 0 % | |
-| Mean and direction, curved, as on 28 December | 0.070 | 84.5 % | +0.028 |
-| **The same, fitted (used)** | **0.048** | **92.7 %** | **+0.003** |
+| One even light, at its best level | 0.173 | 0 % | |
+| Mean and direction, curved, as on 28 December | 0.072 | 82.8 % | +0.029 |
+| **The same, fitted (used)** | **0.050** | **91.8 %** | **+0.004** |
 
-Half of all points are within 0.013 of a mean of 0.264, 95 in 100 within 0.10.
+Half of all points are within 0.013 of a mean of 0.260, 95 in 100 within 0.10. (Before the vines were hung over the family's roof it was 0.048 and 92.7 %:
+their leaves count as half open, and rays are scattered in them.)
 
 | Where | before the fit | | fitted | |
 |---|---|---|---|---|
-| Floors | 90 % | +0.002 | 91 % | −0.005 |
-| Walls below 1 m | 83 % | +0.022 | 92 % | +0.003 |
-| Walls above 1 m | 65 % | +0.040 | 86 % | +0.004 |
-| Walls above 3.2 m | 40 % | +0.058 | 76 % | +0.004 |
-| **Undersides** (beds, eaves) | 37 % | +0.022 | **64 %** | +0.014 |
+| Floors and roofs | 89 % | +0.003 | 90 % | −0.002 |
+| Walls below 3.2 m | 73 % | +0.028 | 90 % | +0.004 |
+| Walls above 3.2 m | 37 % | +0.060 | 73 % | +0.004 |
+| **Undersides** (beds, eaves) | 42 % | +0.024 | **50 %** | +0.015 |
 
 Undersides are still the worst of it, and still a little too light. On 28 December this table gave them 0 %; the walls have changed since,
 and the first column is that method on today's walls.
 
 | Sunlight off the walls | before the fit | fitted |
 |---|---|---|
-| July, 5:45 | 81 % | 88 % |
-| Sunday morning | 47 % | 59 % |
-| 13 August, first sun | 59 % | 79 % |
-| 13 August, departure | 59 % | 67 % |
-| Noon | 62 % | 80 % |
-| Dawn | 56 % | 67 % |
+| July, 5:45 | 83 % | 89 % |
+| Sunday morning | 57 % | 73 % |
+| 13 August, first sun | 62 % | 76 % |
+| 13 August, departure | 57 % | 69 % |
+| Noon | 65 % | 79 % |
+| Dawn | 67 % | 78 % |
 
-**Amritsar** (3,000 points from ten marks in the square, the lane and the yard, `judge-amritsar.txt`): one even light 0.195, fitted 0.041, which
-explains 95.5 %. Walls over 3.2 m went from 45 to 83 %, undersides from 44 to 85 %.
+**Amritsar** (3,000 points from ten marks in the square, the lane and the yard, `judge-amritsar.txt`): one even light 0.196, fitted 0.042, which
+explains 95.5 %. Walls over 3.2 m went from 45 to 79 %, undersides from 58 to 82 %.
 
 What the choices cost:
 

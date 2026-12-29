@@ -21,6 +21,7 @@ static var brightness := 1.0
 static var text_size := 1.0
 static var punjabi := 0
 static var steady_view := false
+static var tap_listen := false
 static var ink := false
 static var full_screen := false
 ## How much work the picture may make: 0 fine, 1 lighter, 2 lightest.
@@ -30,10 +31,15 @@ static var picture_chosen := false
 ## How many steps the game has gone beyond the lightest picture by itself: the world is then drawn
 ## with still fewer points.
 static var extra := 0
+## A temporary allowance measured from completed desktop browser frames.
+## Re-test each session. Do not write a fast computer's result into a save.
+static var web_detail := 0
+const CANVAS_WIDTHS: Array[float] = [640.0, 960.0, 1280.0]
 static var path := PATH
 
 
 static func load_all() -> void:
+	web_detail = 0
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		picture = _fitting_picture()
@@ -46,6 +52,7 @@ static func load_all() -> void:
 	invert_look = bool(file.get_value("view", "invert_look", invert_look))
 	view_angle = clampf(_number(file, "view", "view_angle", view_angle), 55.0, 85.0)
 	brightness = clampf(_number(file, "view", "brightness", brightness), 0.7, 1.6)
+	tap_listen = bool(file.get_value("controls", "tap_listen", false))
 	steady_view = bool(file.get_value("view", "steady_view", steady_view))
 	punjabi = clampi(int(_number(file, "text", "punjabi", punjabi)), 0, 3)
 	text_size = clampf(_number(file, "text", "text_size", text_size), 0.8, 1.6)
@@ -118,6 +125,7 @@ static func save_all() -> void:
 	file.set_value("view", "invert_look", invert_look)
 	file.set_value("view", "view_angle", view_angle)
 	file.set_value("view", "brightness", brightness)
+	file.set_value("controls", "tap_listen", tap_listen)
 	file.set_value("view", "steady_view", steady_view)
 	file.set_value("view", "ink", ink)
 	file.set_value("view", "full_screen", full_screen)
@@ -165,9 +173,12 @@ static func apply(window: Window) -> void:
 ## Preserve the first-frame budget on phones. Choosing a finer picture
 ## should sharpen the world too, even on a high-density display.
 static func web_scale(size: Vector2i, share: float) -> float:
-	var budget := 640.0
+	var budget := CANVAS_WIDTHS[web_detail]
 	if picture_chosen:
-		budget = [1280.0, 960.0, 640.0][picture]
+		budget = CANVAS_WIDTHS[LIGHTEST - picture]
+	elif extra > 0:
+		# Even on a large display the safety step must actually reduce pixels.
+		budget = maxf(416.0, 640.0 - 112.0 * extra)
 	return minf(share, budget / maxi(maxi(size.x, size.y), 1))
 
 
@@ -175,6 +186,8 @@ static func web_scale(size: Vector2i, share: float) -> float:
 static func apply_render_scale(window: Window) -> void:
 	var scale_3d := SHARES[_share()]
 	if Controls.in_browser:
+		if web_detail > 0 and not picture_chosen and extra == 0:
+			scale_3d = 1.0
 		scale_3d = web_scale(window.size, scale_3d)
 	window.scaling_3d_scale = scale_3d
 

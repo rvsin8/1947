@@ -13,6 +13,7 @@ const Terrace := preload("res://scripts/world/detail/terrace.gd")
 const Lane := preload("res://scripts/world/lane.gd")
 const Season := preload("res://scripts/world/season.gd")
 const Washing := preload("res://scripts/world/detail/washing.gd")
+const TerraceVine := preload("res://scripts/world/detail/terrace_vine.gd")
 const CourtFinish := preload("res://scripts/world/detail/court_finish.gd")
 const Dress := preload("res://scripts/world/detail/dress.gd")
 const OldCity := preload("res://scripts/world/old_city/old_city.gd")
@@ -68,6 +69,8 @@ const STREETS: Array = [
 var mill: HandMill
 var sun: DirectionalLight3D
 var environment: Environment
+var _branches: ShaderMaterial
+var door_sheet: MeshInstance3D
 var radio_light: OmniLight3D
 var radio_pos := Vector3(4.64, 1.24, -0.8)
 var lane: Lane
@@ -143,6 +146,10 @@ func _finish() -> void:
 	if Gather.wanted():
 		_join_what_stands_still()
 		_index_court()
+		# Evaluate after the player and every story camera have moved, even
+		# on the first frame of a cut. Never expose a blank doorway for a frame.
+		RenderingServer.frame_pre_draw.connect(_before_drawing)
+	_branches = TerraceVine.new(1369).plant(self)
 
 
 ## Doors, bars, lamps and the like stay as they are: the stage and the lane keep them at hand.
@@ -163,6 +170,9 @@ func _sort_the_linen() -> void:
 			line.remove_child(cloth)
 			cloth.transform = line.transform * cloth.transform
 			everyday.add_child(cloth, true)
+			var sheet := cloth as MeshInstance3D
+			if sheet.mesh.get_aabb().get_center().x < 0.0:
+				door_sheet = sheet
 	blanket = Node3D.new()
 	blanket.name = "Blanket"
 	for bed: Node3D in july.get_parent().get_children():
@@ -210,9 +220,9 @@ func set_month(is_august: bool, solid := true) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _hidden_from_court.is_empty():
-		_court_view(get_viewport().get_camera_3d())
 	_flicker_t += delta
+	if _branches and not Settings.steady_view:
+		_branches.set_shader_parameter("breeze", _flicker_t)
 	smoke_clock += delta
 	_dome.set_shader_parameter("clock", smoke_clock)
 	_threshold.visible = season.look == "august"
@@ -471,6 +481,7 @@ func _build_far_town(town: Node3D) -> void:
 			crowd.material_override = part.material_override
 			crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			town.add_child(crowd)
+			_skyline.append(crowd)
 		pattern.free()
 		holder.free()
 	var groves: Array[Array] = [[], []]
@@ -481,7 +492,9 @@ func _build_far_town(town: Node3D) -> void:
 			continue
 		groves[i % FAR_TREES.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(turn) * far, -0.12, sin(turn) * far)))
 	for k in FAR_TREES.size():
-		town.add_child(AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null)))
+		var grove := AssetFactory.create_grove(FAR_TREES[k], Array(groves[k], TYPE_TRANSFORM3D, &"", null))
+		town.add_child(grove)
+		_skyline.append(grove)
 
 
 ## The court has a single way out, on the west. Below the eaves and
@@ -491,6 +504,10 @@ func _build_far_town(town: Node3D) -> void:
 ## The browser shadow map ends at eighteen metres.
 var _hidden_from_court: Array[MeshInstance3D] = []
 var _inside := false
+var _roadside: Array[Node3D] = []
+var _skyline: Array[Node3D] = []
+var _road_out := false
+var _sky_out := false
 
 
 static func behind_house(bounds: AABB) -> bool:
@@ -516,6 +533,36 @@ func _index_court() -> void:
 	for part: MeshInstance3D in parts:
 		if part.visible and part.mesh and behind_house(part.global_transform * part.get_aabb()):
 			_hidden_from_court.append(part)
+	# These batches lie outside, below every wall. Other batches,
+	# including Fronts, also contain visible parts of this house.
+	for group: String in ["lane_floor", "drain", "drain_water", "LaneThings"]:
+		var batch := get_node_or_null("Detail/" + group) as Node3D
+		if batch and batch.visible:
+			_roadside.append(batch)
+
+
+func _before_drawing() -> void:
+	if is_inside_tree() and is_visible_in_tree():
+		_court_view(get_viewport().get_camera_3d())
+
+
+## Test the farthest corner of the west opening against the eye plane.
+## Works for a wide phone, any pitch and any FOV, including a sudden turn.
+static func facing_in(eye: Vector3, forward: Vector3) -> bool:
+	var gate := Vector3(-4.65, 1.25, 3.0)
+	return (gate - eye).dot(forward) + forward.abs().dot(Vector3(0.29, 1.56, 1.26)) < -0.05
+
+
+## The far town begins beyond 34 metres (60 to the north), before the
+## width of a house. Even a point eight metres high on its nearest edge
+## must fall below the four parapets from this eye. Allow for the roofs,
+## their overhangs and the sway of the distant groves.
+static func below_roofs(eye: Vector3) -> bool:
+	var rise := 8.0 - eye.y
+	return eye.y + rise * (4.6 + eye.x) / (30.0 + eye.x) < 2.64 \
+		and eye.y + rise * (4.6 - eye.x) / (30.0 - eye.x) < 3.48 \
+		and eye.y + rise * (4.6 + eye.z) / (52.0 + eye.z) < 3.22 \
+		and eye.y + rise * (4.6 - eye.z) / (27.0 - eye.z) < 3.32
 
 
 func _court_view(camera: Camera3D) -> void:
@@ -524,3 +571,13 @@ func _court_view(camera: Camera3D) -> void:
 		_inside = inside
 		for part in _hidden_from_court:
 			part.visible = not inside
+	var road_out := inside and facing_in(camera.global_position, -camera.global_basis.z)
+	if road_out != _road_out:
+		_road_out = road_out
+		for batch in _roadside:
+			batch.visible = not road_out
+	var sky_out := road_out and below_roofs(camera.global_position)
+	if sky_out != _sky_out:
+		_sky_out = sky_out
+		for batch in _skyline:
+			batch.visible = not sky_out

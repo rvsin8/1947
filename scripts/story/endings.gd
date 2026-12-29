@@ -3,6 +3,8 @@ extends Node
 ## dyers' lane behind a lamp, and at home in the dark until first light. No one is hurt, and no way
 ## is better than another.
 
+const FirstLight := preload("res://scripts/world/family/first_light.gd")
+const LittleHands := preload("res://scripts/world/family/little_hands.gd")
 const Handclasp := preload("res://scripts/world/family/handclasp.gd")
 const Spot := preload("res://scripts/story/spot.gd")
 const Journey := preload("res://scripts/story/journey.gd")
@@ -30,6 +32,7 @@ var open_pages: EndingPages
 ## Things from the bundle that have already had their moment.
 var _spoken_of: Array[String] = []
 var _clasp: Handclasp
+var _hands: LittleHands
 var _hand: Spot
 var _reflected: OmniLight3D
 var _noise_from := 0.3
@@ -110,6 +113,7 @@ func _offer_hand() -> void:
 		story.drop_spot("hand")
 		story.hud.aim("")
 		story.person("sister").gaze = story.player
+		_hands.reveal(true)
 		if story.ambience != null:
 			story.ambience.heartbeat *= 0.4).reaching(2.6).holding(1.5)
 	_hand.below_hands = true
@@ -126,6 +130,12 @@ func _hand_let_go() -> void:
 		_clasp.let_go()
 	story.drop_spot("hand")
 	story.hud.aim("")
+	# The grip stays in the room. Only cut in if the child is still watching.
+	if not story.doings.held_hand:
+		if story.player.camera.is_position_in_frustum(story.person("sister").eyes()):
+			_hands.reveal(false)
+		else:
+			_hands.queue_free()
 	await story.say(Text.SISTER["held" if story.doings.held_hand else "not_held"] + _sister_says())
 
 
@@ -154,6 +164,10 @@ func _sit(at: Vector3, towards: Vector3, again := false) -> void:
 		_reflected.light_specular = 0.22
 		_reflected.omni_range = 1.85
 		_reflected.omni_attenuation = 1.0
+	if not again:
+		# Prepare the close-up behind closed eyelids, never on the input frame.
+		_hands = LittleHands.new(story.player.camera, at == Places.CHILD_SEAT_IN_ROOM)
+		add_child(_hands)
 	story.player.seat_eye = 0.66
 	story.player.can_move = false
 	story.player.can_look = true
@@ -466,9 +480,13 @@ func _until_dawn() -> void:
 	story.add_spot("sit", "sit down", Places.GRANDFATHERS_PLACE, func() -> void: sat[0] = true).reaching(2.4)
 	await story.until(func() -> bool: return sat[0])
 	story.drop_spot("sit")
+	var reflected := FirstLight.new()
+	reflected.visible = false
+	add_child(reflected)
 	hud.aim("")
 	await _blink(func() -> void:
 		story._bring(Places.SITTING_STILL)
+		reflected.visible = true
 		father.stand(Places.FATHER_BY_DOOR, -90.0)
 		_sit(Places.CHILD_SEAT_AT_HOME, Lane.HOME_DOOR)
 		story.look_ahead())
@@ -490,6 +508,7 @@ func _until_dawn() -> void:
 	await story.wait(6.0)
 	await story.say(lines.slice(2, 3))
 	await _hand_let_go()
+	reflected.dawn()
 	story.stage.season.change("dawn", 18.0)
 	await story.wait(12.0)
 	if story.ambience != null:

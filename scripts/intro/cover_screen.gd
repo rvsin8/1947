@@ -39,6 +39,12 @@ var _first: Button
 var _begin: Button
 var _morning: Button
 var _notes: Button
+var _places: Button
+var _armed: Button
+var _credits_open := false
+const REPLACE := "Replace save?"
+var _directions := {}
+var _labels := {}
 var _black: ColorRect
 var _chosen: Signal
 var _seconds := 0.0
@@ -101,7 +107,9 @@ func _build_menu() -> void:
 		_first = _begin
 	_morning = MenuKit.button(Text.PARTS["train"], func() -> void: _on_begin(_morning, morning))
 	list.add_child(_morning)
-	list.add_child(MenuKit.button("Places of refuge", func() -> void: _leave(places)))
+	_places = MenuKit.button("Places of refuge", func() -> void: _leave(places))
+	list.add_child(_places)
+	_directions = {_begin: "Full story · July", _morning: "Skip to 13 August", _places: "Separate visit"}
 	list.add_child(MenuKit.button("Settings", _open_settings))
 	_notes = MenuKit.button("Story notes",_open_notes)
 	list.add_child(_notes)
@@ -164,11 +172,27 @@ func _embroider() -> void:
 
 
 func _ink(item: Button) -> void:
-	item.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	item.custom_minimum_size.x = 280
+	var route := item in _directions
+	item.alignment = HORIZONTAL_ALIGNMENT_LEFT if route else HORIZONTAL_ALIGNMENT_CENTER
+	item.custom_minimum_size.x = roundf(420.0 * Lettering.grow)
+	item.focus_entered.connect(func() -> void:
+		if _armed != item:
+			_disarm())
+	if route:
+		# Keep the route on the same line, with a fixed hit area even when confirming.
+		var label := Lettering.label(_directions[item], Lettering.sans(545), 19, Color("7d3528"))
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.offset_right = -24.0
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		item.add_child(label)
+		item.accessibility_description = label.text
+		_labels[item] = label
+	# Four small lozenges meet in the centre, like the corners of a sewn flower.
+	item.draw.connect(_mark.bind(item))
 	var primary := item == _first
 	var deep := can_continue or unreadable
-	item.add_theme_font_override("font", Lettering.serif(610, 0) if primary else Lettering.sans(510))
+	item.add_theme_font_override("font", Lettering.serif(625 if primary else 540, 0) if primary or route else Lettering.sans(540))
 	# Leave space for the title and the chapter under Continue at large type.
 	var height := mini(Lettering.grown(43), 50 if deep else 57)
 	item.custom_minimum_size.y = height
@@ -178,19 +202,33 @@ func _ink(item: Button) -> void:
 		var colour := "font_color" if state == "normal" else "font_" + state + "_color"
 		item.add_theme_color_override(colour, Color("17263f"))
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color.TRANSPARENT if state == "normal" else Color("f5e1bdc8")
+		style.bg_color = Color.TRANSPARENT if state == "normal" else Color("ffedcaba")
 		style.border_color = Color("853e31")
 		if state != "normal":
-			style.border_width_left = 4
-			style.border_width_bottom = 2
+			style.border_width_bottom = 1
+			style.border_width_top = 1
 		# The last native control can fall across the engine on a short screen.
 		if state == "normal" and item.text == "Quit" and deep and Lettering.grow > 1.25:
 			style.bg_color = Color("ffebc2c4")
 			style.set_corner_radius_all(5)
 		style.set_content_margin_all(4 if deep and Lettering.grow>1.25 else 5)
-		style.content_margin_left = 16
-		style.content_margin_right = 16
+		style.content_margin_left = 44 if route else 34
+		style.content_margin_right = 22 if route else 34
 		item.add_theme_stylebox_override(state, style)
+
+
+func _mark(item: Button) -> void:
+	if not item.has_focus():
+		return
+	var origin := Vector2(20.0, roundf(item.size.y * .5))
+	var madder := Color("853e31")
+	var gold := Color("b67425")
+	for i in 4:
+		var axis := Vector2.RIGHT.rotated(PI * .5 * i)
+		var side := axis.orthogonal() * 3.25
+		var stem := origin + 5.5 * axis
+		item.draw_colored_polygon(PackedVector2Array([origin, stem + side, origin + axis * 11.0, stem - side]), madder if i % 2 else gold)
+	item.draw_circle(origin, 2.15, madder)
 
 
 func _place_menu() -> void:
@@ -223,13 +261,20 @@ func _leave(way: Signal) -> void:
 	_chosen = way
 
 
-## A kept story is only written over when this is chosen twice.
+## A second press must be on the same route. Moving away or cancelling disarms it.
+func _disarm() -> void:
+	if _armed:
+		_labels[_armed].text = _directions[_armed]
+		_armed.accessibility_description = _directions[_armed]
+		_armed = null
+
+
 func _on_begin(line: Button, way: Signal) -> void:
-	const SURE := "Begin anew? The kept story goes."
-	if (can_continue or unreadable) and line.text != SURE:
-		_begin.text = "Begin"
-		_morning.text = Text.PARTS["train"]
-		line.text = SURE
+	if (can_continue or unreadable) and _armed != line:
+		_disarm()
+		_armed = line
+		_labels[line].text = REPLACE
+		line.accessibility_description = REPLACE
 		return
 	_leave(way)
 
@@ -251,6 +296,7 @@ func _open_notes() -> void:
 
 
 func _open_credits() -> void:
+	_credits_open = true
 	var panel := MenuKit.panel(24)
 	var list := MenuKit.column(3)
 	panel.add_child(list)
@@ -265,6 +311,7 @@ func _open_credits() -> void:
 
 ## Leaving the full-screen margin in place would block taps on the cover.
 func _close_side() -> void:
+	_credits_open = false
 	_side.queue_free()
 	_side = null
 	_show_menu(true)
@@ -282,7 +329,7 @@ func _open(panel: Control) -> void:
 	_place_side()
 
 
-## Beside the boy and under the title, never over them. If something else lies in this corner, a low
+## Beside Kiran and under the title, never over them. If something else lies in this corner, a low
 ## panel stands above it and a high one to its left.
 func _place_side() -> void:
 	var panel := _side.get_child(0) as Control
@@ -293,12 +340,12 @@ func _place_side() -> void:
 
 
 func _show_menu(on: bool) -> void:
+	_disarm()
 	_corner.visible = on
 	if on:
 		_first.grab_focus()
 
 
-## A line of text in a dark box, in one of the bottom corners.
 func _process(delta: float) -> void:
 	if _loading>=0.0:
 		_frame()
@@ -319,6 +366,13 @@ func _process(delta: float) -> void:
 
 ## Without the mouse, the keys start with the first line again if the mark was lost.
 func _unhandled_input(event: InputEvent) -> void:
+	if not leaving and event.is_action_pressed("ui_cancel") and (_credits_open or _armed):
+		get_viewport().set_input_as_handled()
+		if _credits_open:
+			_close_side()
+		else:
+			_disarm()
+		return
 	if not leaving and _corner.visible and event.is_pressed() and get_viewport().gui_get_focus_owner() == null:
 		if event.is_action("ui_accept") or event.is_action("ui_up") or event.is_action("ui_down"):
 			_first.grab_focus()

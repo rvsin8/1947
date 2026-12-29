@@ -3,6 +3,7 @@ extends RefCounted
 ## Only the mouse is replaced, by turning the child's eyes, because there is no mouse without a window.
 
 const Captions := preload("res://scripts/core/caption_display.gd")
+const Controls := preload("res://scripts/core/controls.gd")
 const Reply := preload("res://scripts/ui/reply_view.gd")
 const Solid := preload("res://scripts/world/solid.gd")
 
@@ -114,6 +115,19 @@ func tap(key: Key) -> void:
 	release(key)
 	await step()
 	await step()
+
+
+## The web page reserves Ctrl. Use the actual toggle there and the
+## hold binding on desktop. Repeated calls should never stand the child
+## up just as she reaches the person she came to listen to.
+func go_low(down: bool) -> void:
+	if Controls.in_browser:
+		if main.player.crouching != down:
+			await tap(KEY_C)
+	elif down:
+		press(KEY_CTRL)
+	else:
+		release(KEY_CTRL)
 
 
 func _send(key: Key, down: bool) -> void:
@@ -251,7 +265,7 @@ func use(id: String, limit := 12.0) -> bool:
 		face(spot.place())
 		await step()
 		await step()
-		if main.hud.prompt_text.contains(spot.words):
+		if main.hud.prompt_text.contains(spot.words) and (not spot.low or main.player.crouching):
 			press(KEY_E)
 			await rest(spot.hold + 0.2 if spot.hold > 0.0 else 0.05)
 			release(KEY_E)

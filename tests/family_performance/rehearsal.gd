@@ -282,12 +282,21 @@ func _cuts() -> void:
 	var start := doll.position
 	pack._hold("doll")
 	await r.rest(0.15)
+	var grip: Node3D = pack._grip
+	check(grip._hand.visible and m.hud._doll, "keep the seam clear of the line")
+	check(grip._lower.global_basis.y.length() < 0.27 and grip._upper.global_basis.y.length() < 0.27,
+			"picking up a distant doll does not stretch the arms")
 	pack._put_back()
 	await r.rest(0.55)
-	check(doll.position == start and doll.get_parent() == pack, "mid-lift reversal cancels the tween")
+	check(doll.position == start and doll.get_parent() == pack, "mid-lift reversal returns the keepsake")
+	check(not grip._hand.visible and not grip.is_processing() and not m.hud._doll,
+			"wrist and sleeve leave the doll once it reaches the floor")
 	sister.wear("girl_up")
 	check(sister.performance.seat_turn == 0.0 and sister.performance._target == null, "swap clears the seated pose")
-	pack._hold("doll")
+	pack._hold("doll", true)
+	await r.rest(0.15)
+	check(grip._hand.visible and grip == pack._grip and grip.transform == Transform3D.IDENTITY,
+			"restoring a held doll leaves just one sleeve, with the seam already in sight")
 	await test.jump("radio")
-	check(not is_instance_valid(doll), "held doll cleared across chapters")
+	check(not is_instance_valid(doll) and not m.hud._doll, "held doll cleared across chapters")
 	await test.end_game()

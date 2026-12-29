@@ -1,7 +1,7 @@
 extends Node
-## Takes the picture down a step if this computer cannot keep up with it. Not once the player has
-## chosen a picture.
+## Measure only submitted frames. A player's explicit choice always wins.
 
+const Controls := preload("res://scripts/core/controls.gd")
 const Settings := preload("res://scripts/core/settings.gd")
 
 signal made_lighter
@@ -20,6 +20,9 @@ var _slow := 0.0
 var _last := 0
 var _since := 0
 var _pictures := 0
+var _fast := 0.0
+var _over_budget := 0.0
+var _ceiling := Settings.CANVAS_WIDTHS.size() - 1
 
 
 func _process(_delta: float) -> void:
@@ -32,6 +35,8 @@ func _process(_delta: float) -> void:
 		_since = now
 		_pictures = 0
 		_slow = 0.0
+		_fast = 0.0
+		_over_budget = 0.0
 		return
 	# The browser still polls input while its previous GPU fence is pending.
 	# Those updates never reach the screen.
@@ -40,13 +45,38 @@ func _process(_delta: float) -> void:
 	var seconds := (now - _since) / 1e6
 	if seconds < 1.0:
 		return
-	if weigh(seconds, _pictures):
+	if Controls.in_browser and not Controls.hand_held() and fit_canvas(seconds, _pictures, get_window().size):
+		Settings.apply_render_scale(get_window())
+	elif weigh(seconds, _pictures):
 		Settings.go_lighter()
 		Settings.apply(get_window())
 		Settings.save_all()
 		made_lighter.emit()
 	_since = now
 	_pictures = 0
+
+
+## On fast desktops take the picture up one step at a time. Fall back
+## promptly and never retry a failed size in the same play session.
+func fit_canvas(seconds: float, pictures: int, size: Vector2i) -> bool:
+	if Settings.picture_chosen or Settings.extra > 0 or _settling > 0.0:
+		return false
+	var fps := pictures / seconds
+	var can_gain := Settings.web_detail < _ceiling and maxi(size.x, size.y) > Settings.CANVAS_WIDTHS[Settings.web_detail]
+	_fast = _fast + seconds if can_gain and fps >= 46.0 else 0.0
+	_over_budget = _over_budget + seconds if Settings.web_detail > 0 and fps < 29.0 else 0.0
+	if _over_budget >= 2.0:
+		Settings.web_detail -= 1
+		_ceiling = Settings.web_detail
+	elif _fast >= 3.0:
+		Settings.web_detail += 1
+	else:
+		return false
+	_fast = 0.0
+	_over_budget = 0.0
+	_slow = 0.0
+	_settling = 1.0
+	return true
 
 
 ## One more measurement. True if it is time for a lighter picture.

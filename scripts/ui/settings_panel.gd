@@ -11,8 +11,11 @@ signal changed
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", MenuKit.frame(22))
-	var list := MenuKit.column(5)
+	# Leave both lower corners and the Back button clear at 145% phone
+	# lettering without shrinking any of the controls.
+	var small := Lettering.grow > 1.20
+	add_theme_stylebox_override("panel", MenuKit.frame(12 if small else 22))
+	var list := MenuKit.column(3 if small else 5)
 	add_child(list)
 	list.add_child(MenuKit.title("Settings"))
 	list.add_child(MenuKit.slider("Sound", 0.0, 1.0, 0.05, Settings.volume, func(v: float) -> void: _change("volume", v)))
@@ -31,10 +34,13 @@ func _ready() -> void:
 	ticks.add_child(MenuKit.toggle("Invert vertical look", Settings.invert_look, func(on: bool) -> void: _change("invert_look", on)))
 	ticks.add_child(MenuKit.toggle("Reduce motion", Settings.steady_view, func(on: bool) -> void: _change("steady_view", on)))
 	ticks.add_child(MenuKit.toggle("Ink outline" if Controls.touching() else "Ink outline (F8)", Settings.ink, func(on: bool) -> void: _change("ink", on)))
+	ticks.add_child(MenuKit.toggle("Tap to listen", Settings.tap_listen, func(on: bool) -> void: _change("tap_listen", on)))
+	var back := MenuKit.button("Back", close)
 	if Controls.can_fill_screen():
 		ticks.add_child(MenuKit.toggle("Full screen", Settings.full_screen, func(on: bool) -> void: _change("full_screen", on)))
-	var back := MenuKit.button("Back", close)
-	list.add_child(back)
+		ticks.add_child(back)
+	else:
+		list.add_child(back)
 	back.grab_focus()
 
 
@@ -54,6 +60,8 @@ func _change(what: String, value: Variant) -> void:
 			Settings.text_size = value
 		"invert_look":
 			Settings.invert_look = value
+		"tap_listen":
+			Settings.tap_listen = value
 		"steady_view":
 			Settings.steady_view = value
 		"ink":

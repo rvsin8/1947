@@ -15,6 +15,20 @@ uniform float sway : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D plate : filter_linear_mipmap, repeat_disable;
 uniform bool trailing_bird = false;
 
+// Kiran can hear better here than she can see. The two moving profiles
+// are the alpha channel of a small orthographic view at the lane door.
+uniform float near_voice = 0.0;
+uniform sampler2D visitors : filter_linear, repeat_disable;
+
+float shade(vec2 p, vec2 r) {
+	float v = texture(visitors, p).a * 2.0;
+	v += texture(visitors, p + vec2( r.x, 0.0)).a;
+	v += texture(visitors, p + vec2(-r.x, 0.0)).a;
+	v += texture(visitors, p + vec2(0.0,  r.y)).a;
+	v += texture(visitors, p + vec2(0.0, -r.y)).a;
+	return v / 6.0;
+}
+
 varying vec3 at;
 
 #include "wander.gdshaderinc"
@@ -77,4 +91,27 @@ void fragment() {
 	SPECULAR = 0.1;
 	BACKLIGHT = c * vec3(0.95, 0.85, 0.72);
 	LANE_LIGHT_ON_RELIEF;
+	if (near_voice > 0.0) {
+		vec2 p = at.xy - vec2(-3.33, 1.00);
+		p += (at.z - 2.15) * vec2(0.18, 0.15) + (marks.bg - 0.5) * 0.003;
+		vec2 scale = 1.0 / vec2(2.65, 1.06);
+		// Lay one impression on each half of the cloth. Mother stands
+		// nearer to Kiran, on the fold that fills more of her view.
+		vec2 left = vec2(0.86, 0.0) + (p - vec2(0.176, -0.027)) / 0.46;
+		vec2 right = vec2(-0.86, 0.0) + (p - vec2(-0.226, 0.008)) / 0.63;
+		vec2 mother = vec2(0.5) - scale * left;
+		vec2 neighbour = vec2(0.5) - scale * right;
+		vec2 soft = scale * (0.008 + 0.009 * blotch);
+		float a = shade(mother, soft) * smoothstep(-0.22, -0.12, p.x);
+		float b = shade(neighbour, soft) * (1.0 - smoothstep(0.14, 0.24, p.x));
+		float figures = max(a, b);
+		float glow = (1.0 - smoothstep(0.28, 0.78, length(p * vec2(0.96, 1.0)))) * near_voice;
+		vec3 light = mix(vec3(0.83, 0.405, 0.16), vec3(0.057, 0.030, 0.061), figures);
+		// Thin flecks along the sunward edge of a fold.
+		float spill = max(shade(mother - soft * vec2(0.6, 2.3), soft) * step(-0.16, p.x),
+			shade(neighbour - soft * vec2(0.6, 2.3), soft) * step(p.x, 0.2));
+		light += vec3(0.41, 0.17, 0.024) * max(0.0, figures - spill) * marks.b;
+		EMISSION = as_seen(light * weave * (0.86 + 0.70 * blotch)) * glow;
+		ALBEDO *= 1.0 - 0.47 * glow;
+	}
 }

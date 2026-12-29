@@ -640,12 +640,13 @@ func _offer(delta: float) -> void:
 		_held = 0.0
 		_held_on = null
 	if best.low and not player.crouching:
-		hud.prompt("Ctrl or C: go low to " + best.words)
+		hud.prompt("Ctrl or C: go low to " + best.words, -1.0, best.id == "knock")
 		return
 	var action := best.words
 	if best.id == "knock":
 		action = "knock once more" if _knocks == 1 and _since_knock < KNOCK_WINDOW else "knock twice"
-	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + action, clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0)
+	var progress := clampf(_held / best.hold, 0.0, 1.0) if best.hold > 0.0 else -1.0
+	hud.prompt(("Hold E: " if best.hold > 0.0 else "E: ") + action, progress, best.id == "knock")
 	if best.hold <= 0.0:
 		if _use_now:
 			best.act.call()

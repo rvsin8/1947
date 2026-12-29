@@ -51,6 +51,7 @@ var _hint_left := 0.0
 var _heard_left := 0.0
 var _plate_age := -1.0
 var _hold := 0.0
+var _knocking := false
 var _attention := 0.0
 var _shade := -1.0
 var _laid: Dictionary = {}
@@ -249,7 +250,8 @@ func at_the_counter() -> void:
 
 
 ## What E does here. `hold` 0..1 shows how far a held key has got; below 0, it is only pressed.
-func prompt(text: String, hold := -1.0) -> void:
+func prompt(text: String, hold := -1.0, at_door := false) -> void:
+	_knocking = at_door
 	_hold = hold
 	if text != prompt_text:
 		prompt_text = text
@@ -327,15 +329,17 @@ func _process(delta: float) -> void:
 		_make_room()
 		_say_hint()
 	_hint_left = maxf(_hint_left - delta, 0.0)
-	_hint.visible = _hint_left > 0.0
+	# At her door the next action replaces both directions. Keep the
+	# remaining time on the hint so a child who turns away can find it.
+	_hint.visible = _hint_left > 0.0 and not (_knocking and hint_text == Text.HINTS.knock)
 	_hint.modulate.a = minf(_hint_left / FADE, 1.0)
-	if not _hint.visible:
+	if _hint_left <= 0.0:
 		hint_text = ""
 	_centre(_hint, 96.0)
 
 	_prompt.visible = prompt_text != ""
 	_dot.visible = _prompt.visible and not hands_busy
-	_aim_box.visible = aim_text!="" and not hands_busy
+	_aim_box.visible = aim_text != "" and not hands_busy and not (_knocking and aim_text == Text.AIMS.path_door)
 	_centre(_prompt, _screen.size.y * (.845 if hands_busy else .65), captions.free_height() - 10.0)
 	_bar.visible = _prompt.visible and _hold >= 0.0
 	_bar.size = Vector2(maxf(_prompt.size.x - 12.0, 0.0) * clampf(_hold, 0.0, 1.0), 3.0)

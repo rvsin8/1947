@@ -56,7 +56,7 @@ const TITLE_END := 88.0
 const CAPTIONS: Array = [
 	[2.2, 8.6, "independence", "", "In 1947 British rule in India is ending."],
 	[9.3, 17.2, "plan", "", "3 June. A plan for partition is announced. Two countries will emerge, India and Pakistan."],
-	[18.6, 26.8, "punjab", "", "Punjab will be divided. The final boundary has yet to be published."],
+	[18.6, 26.8, "punjab", "", "23 June. Assembly votes settle the division of Punjab. The boundary is still undecided."],
 	[29.3, 34.6, "count", "Kiran", "I could have drawn our lane with my eyes shut."],
 	[35.4, 40.6, "wash", "Kiran", "On washing days it was narrower by two sheets."],
 	[41.3, 46.2, "shop", "Kiran", "At the bend you could smell the shop before you saw it."],

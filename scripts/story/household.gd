@@ -168,8 +168,17 @@ func aboard(role: String) -> bool:
 	return doing[role] in ["holds", "aboard", "enters"]
 
 
+## Father steps out to wait for Kiran. The doorway is still open for the
+## last 1.6 seconds after he tells Mother to keep their places.
+func _follow_last_boarder() -> void:
+	if doing["father"] == "stays" and aboard("mother") and child_aboard():
+		begin("father", "enters")
+
+
 ## The train moves: whoever still had a foot on the platform is inside now.
 func finish_entering() -> void:
+	# Continue at departure also comes here, without another tick of the clock.
+	_follow_last_boarder()
 	for role: String in ["father", "mother", "sister", "grandfather"]:
 		if doing[role] == "enters":
 			var w: Walker = walkers[role]
@@ -383,6 +392,8 @@ func _father() -> void:
 			elif sees("father", 25.0, 120.0) and now - _called > 0.7:
 				_called = now
 				said.emit("father", "hurry")
+		"stays":
+			_follow_last_boarder()
 		"looks_on":
 			if near("father", 3.2) or sees("father", 13.0):
 				met = true

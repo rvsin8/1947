@@ -87,7 +87,29 @@ With Playwright and Chromium installed, the phone-layout check walks into the co
 python3 tools/test_web_courtyard.py http://127.0.0.1:8000/ --captures build/courtyard
 ```
 
+## Campaign and browser regression tests
+
+After import, run the campaign in isolated profiles. Use one or two jobs on a shared machine. The report requires all named objectives, each chapter transition, both paths out of the train chapter, four kinds of missed departure, nine routes back to the cover and two complete journeys. The reply test covers each menu choice through both touch and a controller. The save matrix also reopens 1,080 combinations of arrival route, slate, arch and journal entry. It tests individual cases and does not enumerate every order in which a player can act.
+
+```sh
+python3 tools/campaign.py --out build/campaign --jobs 2
+godot --headless --fixed-fps 60 --script res://tests/reply_matrix.gd
+godot --headless --fixed-fps 60 --script res://tests/kept_memories.gd
+```
+
+For chapter stills, run [the capture script](tests/campaign_camera.gd) with a display, a writable absolute CAPTURE_DIR and a clean profile. Use the same fixed timestep. The game keeps simulating between samples. Clip timing measures simulated time, so use [matched frames](tools/matched_frames.gd) separately to profile rendering.
+
+On a host with a per-file size limit, split the compressed pack into a fresh directory after web_pack.gd. Keep every applicable third-party notice alongside the export. The WebKit checks require GTK 3, WebKitGTK 4.1, PyGObject, an unobscured display and WebGL 2. Each run uses a new browser profile. The phone check uses synthetic touch and viewport changes. It cannot measure hardware performance or certify Safari on an iPhone.
+
+```sh
+python3 tools/split_web.py build/web build/split
+python3 tools/test_webkit.py build/split --mode desktop --captures build/desktop
+python3 tools/test_webkit.py build/split --mode phone --interrupt-transfer --captures build/phone
+```
+
 ## Historical and production notes
+
+* [Story audit](docs/1947-story-audit-2026-12-28.md) describes the evidence for the changes to the family story and its journal.
 
 * [The setting and its sources](data/historical_notes.md) explains the dates, the geography and the distinction between historical accounts and the family's story.
 * [Historical claims](data/historical_claims.json) records the evidence, where a detail appears and questions for independent review. [Places of refuge](docs/punjab-landmarks.md) describes the three architectural studies.

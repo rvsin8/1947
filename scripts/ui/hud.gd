@@ -152,6 +152,7 @@ func _make_room() -> void:
 	captions.offset_left = taken.x
 	captions.offset_right = -taken.y
 	captions.room = 0.98 if Controls.touching() else 0.86
+	_write_prompt()
 	_heard.offset_right = -16.0 - (84.0 * Lettering.grow if Controls.touching() else 0.0)
 
 
@@ -217,7 +218,18 @@ func prompt(text: String, hold := -1.0) -> void:
 	_hold = hold
 	if text != prompt_text:
 		prompt_text = text
-		_prompt_label.text = Controls.words(text)
+		_write_prompt()
+
+
+## A long instruction must leave the same space for both thumbs as a caption.
+func _write_prompt() -> void:
+	var words := Controls.words(prompt_text)
+	if Controls.touching() and not words.is_empty():
+		var padding := _prompt.get_theme_stylebox("panel").get_minimum_size().x
+		var width := _screen.size.x + captions.offset_right - captions.offset_left - padding - 4.0
+		words = CaptionDisplay.broken_lines(words, _prompt_label.get_theme_font("font"), _prompt_label.get_theme_font_size("font_size"), width)
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.text = words
 
 
 ## Something was heard: its name, and which of its three parts are known.
@@ -275,7 +287,6 @@ func _process(delta: float) -> void:
 		_pad = Controls.pad
 		_make_room()
 		_hint_label.text = Controls.words(hint_text)
-		_prompt_label.text = Controls.words(prompt_text)
 	_hint_left = maxf(_hint_left - delta, 0.0)
 	_hint.visible = _hint_left > 0.0
 	_hint.modulate.a = minf(_hint_left / FADE, 1.0)
@@ -312,12 +323,17 @@ func _process(delta: float) -> void:
 
 ## Lays a box out anew only when its words or the window have changed: this is costly.
 func _centre(box: PanelContainer, y: float, bottom := INF) -> void:
-	var now := [(box.get_child(0) as Label).text, _screen.size, y, bottom]
+	var taken := TouchControls.taken() if box == _prompt and Controls.touching() else Vector2.ZERO
+	var now := [(box.get_child(0) as Label).text, _screen.size, y, bottom, taken]
 	if _laid.get(box) == now:
 		return
 	_laid[box] = now
 	box.reset_size()
-	box.position = Vector2((_screen.size.x - box.size.x) * 0.5, minf(y, bottom - box.size.y)).round()
+	var x := (_screen.size.x - box.size.x) * 0.5
+	if taken != Vector2.ZERO:
+		x = clampf(x, taken.x, _screen.size.x - taken.y - box.size.x)
+		bottom = minf(bottom, _screen.size.y - 8.0)
+	box.position = Vector2(x, minf(y, bottom - box.size.y)).round()
 
 
 ## The caption size follows the settings.

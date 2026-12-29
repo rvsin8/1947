@@ -29,8 +29,10 @@ func print_on(index: int, size: Vector2, base: float) -> void:
 		1: _news()
 		2: _wireless()
 		3: _clock()
-		4: _key()
-		5: _measure()
+		4: _shutter()
+		5: _bundle()
+		6: _key()
+		7: _measure()
 	page.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -170,6 +172,53 @@ func _clock() -> void:
 	arc(1.,-11.,116.,116.,2.9,Color(HONEY,.5),3.8,5.2)
 	for n in 13:
 		arc(-5.,-11.+.44*n,123.,123.,1.3,Color(LEAD,.39),.64,2.49)
+
+
+func _shutter() -> void:
+	# A sliver of daylight below the louvres. This is a motif, not a carriage plan.
+	_shadow(2.,124.,120.)
+	_cut(-129.,-128.,258.,242.,TEAL)
+	_cut(-114.,-115.,228.,214.,SHADE)
+	_cut(-105.,-107.,210.,195.,LEAD)
+	for i in 11:
+		var y := -103.+14.5*i
+		_cut(-101.,y,202.,12.,SIENNA)
+		line(-99.,y+1.,98.,y+1.,1.8,HONEY)
+		line(-81.,y+6.,pen.randf_range(6.,87.),y+6.,1.2,Color(HONEY,.43))
+	_cut(-103.,56.,206.,15.,SIENNA)
+	_cut(-26.,52.,52.,10.,HONEY)
+	_cut(-101.,75.,202.,11.,FIBRE)
+	for s: float in [-1.,1.]:
+		for y: float in [-120.,92.]:
+			_oval(Vector2(s*120.,y),4.,4.,HONEY)
+	_cut(-135.,104.,270.,13.,HONEY)
+
+
+func _bundle() -> void:
+	_shadow(-2.,100.,122.)
+	# Two ends of a checked cloth, pulled tight above the bundle.
+	_ink([Vector2(-127.,62.),Vector2(-119.,-6.),Vector2(-85.,-42.),
+			Vector2(7.,-76.),Vector2(111.,-23.),Vector2(135.,45.),
+			Vector2(115.,87.),Vector2(-70.,103.)],SIENNA)
+	for i in 7:
+		var x := -85.+28.*i
+		line(.41*x,-47.+absf(x)*.22,x,90.-x*.08,4.,HONEY)
+		line(.41*x+5.,-47.+absf(x)*.22,x+5.,90.-x*.08,1.2,FIBRE)
+	for i in 7:
+		var y := 9.+11.*i
+		line(-108.,y+8.,113.,y-8.,2.3,Color(FIBRE,.71))
+	_ink([Vector2(-104.,-33.),Vector2(-9.,-65.),Vector2(34.,-42.),
+			Vector2(-52.,30.),Vector2(-111.,-6.)],BLUE)
+	for i in 7:
+		line(-93.+8.*i,-26.+5.*i,-16.+6.*i,-54.+2.*i,1.4,Color(FIBRE,.64))
+	_ink([Vector2(-8.,-55.),Vector2(-70.,-88.),Vector2(-74.,-133.),
+			Vector2(-20.,-115.),Vector2(7.,-71.)],HONEY)
+	_ink([Vector2(8.,-56.),Vector2(23.,-109.),Vector2(90.,-132.),
+			Vector2(61.,-82.)],TEAL)
+	line(6.,-61.,73.,-114.,2.4,FIBRE)
+	line(-4.,-63.,-59.,-116.,2.4,SIENNA)
+	_oval(Vector2(3.,-61.),27.,18.,SIENNA)
+	arc(9.,-60.,17.,19.,3.,HONEY,1.79,4.58)
 
 
 func _key() -> void:

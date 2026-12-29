@@ -16,7 +16,7 @@ parser.add_argument("pack", type=Path)
 parser.add_argument("groups", nargs="+")
 parser.add_argument("--sample", type=Path)
 parser.add_argument("--resolution", default="1280x720")
-parser.add_argument("--renderer", default="gl_compatibility")
+parser.add_argument("--renderer", help="Use gl_compatibility when testing the Web pack, including headless")
 args = parser.parse_args()
 with TemporaryDirectory(prefix="crossing-pack-") as directory:
     tmp = Path(directory)
@@ -26,9 +26,11 @@ with TemporaryDirectory(prefix="crossing-pack-") as directory:
     if args.sample:
         args.sample.mkdir(exist_ok=True, parents=True)
         env["CROSSING_VIEWS"] = str(args.sample.resolve())
-        options += ["--disable-render-loop", "--resolution", args.resolution, "--rendering-method", args.renderer]
+        options += ["--disable-render-loop", "--resolution", args.resolution, "--rendering-method", args.renderer or "gl_compatibility"]
     else:
         options += ["--headless"]
+        if args.renderer:
+            options += ["--rendering-method", args.renderer]
     for source in ROOT.joinpath("tests").glob("*.gd"):
         text = source.read_text().replace("res://tests/", tmp.as_posix()+"/")
         if args.sample and source.name == "robot.gd":

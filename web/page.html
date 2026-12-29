@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <title>$GODOT_PROJECT_NAME</title>
-<meta name="description" content="Lahore, summer 1947. A child of eleven listens, remembers, and helps the family through one night.">
+<meta name="description" content="Lahore, summer 1947. At eleven, Kiran must decide what to carry from Lahore and what to tell her family on the journey to Amritsar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
 <meta name="theme-color" content="#0b0706">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,7 +66,16 @@ button {
 	border-radius: 2px;
 }
 [hidden] { display: none !important; }
-#turn { display: none; font-size: 20px; line-height: 1.5; }
+#turn {
+	display: none;
+	font-size: 20px;
+	line-height: 1.5;
+	padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+	         max(18px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+@media (orientation: portrait) and (max-width: 600px) {
+	.phone #turn { display: flex; }
+}
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
 	#turn { display: flex; }
 }
@@ -82,9 +91,31 @@ $GODOT_HEAD_INCLUDE
 	<div id="words" role="status">Opening the game…</div>
 	<button id="again" hidden>Load again</button>
 </div>
-<div id="turn" class="over">Please turn your phone<br>on its side.</div>
+<div id="turn" class="over" role="status">Please turn your phone<br>on its side.</div>
 <noscript><div class="over">This game needs JavaScript.</div></noscript>
 <script>
+// Godot presents a complete, separately retained framebuffer. On WebKit,
+// preserving the previous canvas as well can alias its next framebuffer blit.
+(function () {
+    const ua = navigator.userAgent;
+    if (!ua.includes('AppleWebKit/') || /Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua)) return;
+    const canvas = document.getElementById('canvas');
+    const context = canvas.getContext;
+    canvas.getContext = function (type, attributes) {
+        if (type !== 'webgl2' || !attributes?.renderViaOffscreenBackBuffer ||
+            !attributes.explicitSwapControl || !attributes.preserveDrawingBuffer) {
+            return context.apply(this, arguments);
+        }
+        const gl = context.call(this, type, {...attributes, preserveDrawingBuffer: false});
+        if (gl) delete canvas.getContext;
+        return gl;
+    };
+}());
+// A connected pointing device can change the primary pointer while the
+// phone and its touch controls remain the same size.
+if (navigator.maxTouchPoints > 0 || /iPhone|iPod|Android/i.test(navigator.userAgent)) {
+	document.documentElement.classList.add('phone');
+}
 // A telephone has more pixels than the eye can tell apart. Two for each of the page's own are enough,
 // and far less work.
 (function () {
@@ -139,6 +170,18 @@ $GODOT_HEAD_INCLUDE
 // Keep at most one 3D frame outstanding. A slow WebGL driver can otherwise
 // accumulate whole frames while compiling the courtyard's materials.
 window.courtyardFrames = (() => {
+	// Canvas resize notifications and CSS orientation updates need not arrive
+	// in the same frame. Remember even a brief turn until the engine sees it.
+	const turn = document.getElementById('turn');
+	let covered = false;
+	let pendingTurn = false;
+	function measureTurn() {
+		covered = turn.offsetHeight > 0;
+		pendingTurn ||= covered;
+	}
+	window.addEventListener('resize', measureTurn);
+	new ResizeObserver(measureTurn).observe(turn);
+	measureTurn();
 	let gl = null;
 	let fence = null;
 	function clear() {
@@ -146,6 +189,11 @@ window.courtyardFrames = (() => {
 		fence = null;
 	}
 	return {
+		phoneCover() {
+			const result = covered || pendingTurn;
+			pendingTurn = false;
+			return result;
+		},
 		submitted() {
 			gl ||= document.getElementById('canvas').getContext('webgl2');
 			if (!gl || gl.isContextLost() || fence) return;
@@ -165,11 +213,54 @@ window.courtyardFrames = (() => {
 (function () {
 	const plain = window.fetch.bind(window);
 	const kinds = { wasm: 'application/wasm', pck: 'application/octet-stream' };
+	// A split host substitutes its content-addressed list at packaging time.
+	// Start exactly one part ahead. Consume in order and never concatenate the
+	// whole compressed campaign in memory alongside the decompressed pack.
+	const campaignFiles = [];
+	function campaign(how) {
+		let index = 0, reader, pending;
+		const ahead = () => {
+			const url = new URL(campaignFiles[index++], document.baseURI);
+			// Handle an early rejection even if the previous part is still draining.
+			return plain(url, how).then(response => ({response}), error => ({error}));
+		};
+		const stream = new ReadableStream({
+			async pull(controller) {
+				while (reader || pending || index < campaignFiles.length) {
+					if (!reader) {
+						const {response, error} = await (pending || ahead());
+						if (error) throw error;
+						if (!response.ok || !response.body) throw new Error('Campaign download failed (' + response.status + ')');
+						reader = response.body.getReader();
+						pending = index < campaignFiles.length ? ahead() : null;
+					}
+					const {done, value} = await reader.read();
+					if (!done) {
+						controller.enqueue(value);
+						return;
+					}
+					reader.releaseLock();
+					reader = null;
+				}
+				controller.close();
+			},
+			async cancel(reason) {
+				await reader?.cancel(reason);
+				if (pending) await (await pending).response?.body?.cancel(reason);
+			}
+		});
+		return new Response(stream.pipeThrough(new DecompressionStream('gzip')), {
+			headers: {'Content-Type': kinds.pck}
+		});
+	}
 	window.fetch = function (what, how) {
 		const name = typeof what === 'string' ? what.split('?')[0] : '';
 		const kind = kinds[name.split('.').pop()];
 		if (!kind) {
 			return plain(what, how);
+		}
+		if (campaignFiles.length && name.split('/').pop() === 'index.pck') {
+			return Promise.resolve(campaign(how));
 		}
 		return plain(what + '.gz', how).then(async (got) => {
 			if (!got.ok) {
@@ -258,7 +349,7 @@ window.courtyardFrames = (() => {
 	};
 
 	document.getElementById('canvas').addEventListener('webglcontextlost', () => {
-		trouble('The browser has let go of the picture. The story is kept at the beginning of each part.');
+		trouble('The browser lost the picture. Reload to resume from the last saved checkpoint.');
 	});
 
 	if (typeof Engine === 'undefined') {

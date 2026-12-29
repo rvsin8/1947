@@ -5,6 +5,7 @@ const Table := preload("res://scripts/world/detail/printing_table.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Byway := preload("res://scripts/world/landmarks/byway.gd")
 const Settings := preload("res://scripts/core/settings.gd")
+const Controls := preload("res://scripts/core/controls.gd")
 const Clock := preload("res://scripts/world/town_clock.gd")
 const Text := preload("script_text.gd")
 const NAMES := ["shanti","farida"]
@@ -333,7 +334,11 @@ func offer(dt: float) -> void:
 	var side := "over the first bird" if overlap else ("on the left" if across<.5 else "on the right")
 	s.hud.prompt("E: print "+side+"   ·   Move sideways to place it or back to put it down")
 	if age>.1:
-		if Input.is_action_pressed("move_back"):
+		# A sideways swipe can drift down a little. Only a deliberate pull puts the block down.
+		var back := Input.is_action_pressed("move_back")
+		if Controls.touching():
+			back = Input.get_action_strength("move_back") > .7 and absf(slide) < .5
+		if back:
 			_done(false)
 		elif s._use_now:
 			phase = "press"

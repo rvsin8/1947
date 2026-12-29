@@ -44,7 +44,7 @@ const EyeFocus := preload("res://scripts/world/eye_focus.gd")
 const Craft := preload("res://scripts/world/detail/craft.gd")
 const Looks := preload("res://scripts/world/detail/looks.gd")
 
-const GROUPS: Array[String] = ["linkage", "clearance", "platform", "watch_engine", "practice", "footing", "leather", "company", "passage_clock", "country_bowls", "quilt_reply", "passage_words", "country_reload", "country_walk", "country_rail", "mixing", "waters", "words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "evening_shawl", "hand_mill", "mill_morning", "mill_return", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "packed_house", "train_resume", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
+const GROUPS: Array[String] = ["linkage", "clearance", "platform", "watch_engine", "practice", "footing", "leather", "company", "passage_clock", "country_bowls", "quilt_reply", "passage_words", "country_reload", "country_walk", "country_rail", "mixing", "waters", "words", "knots", "hearing_parts", "cloth_layout", "keeping", "book", "ledger", "service", "handwork", "finale", "wrist", "seeking", "dye", "last_hank", "door_signal", "september", "late_father", "over_the_train", "two_bridges", "wrong_bridge", "evening_shawl", "hand_mill", "mill_morning", "mill_return", "rub_first", "rub_last", "rub_touch", "rub_account", "east", "east_late", "east_secret", "east_reload", "world", "radio", "talk", "menus", "story_notes", "recent_lines", "spoken_choices", "pad", "touch", "shapes", "corner", "shutter", "borrow", "return_lane", "paper_hands", "small_type", "in_margin", "half_told", "ladder", "last_rung", "operator", "exchange", "supper", "july", "silent", "packed_house", "train_resume", "train_last_call", "spoken_hours", "walk_west", "walk_fort", "two_birds", "last_print", "birds_apart", "print_by_touch", "train_alone", "train_four", "train_five", "train_two", "train_found", "train_pair",
 		"door", "gate", "dawn", "late_door", "late_gate", "late_stay",
 		"turned_door", "turned_dawn", "hurried_gate", "doings", "sunday", "cloth_again", "where_we_left", "thread", "window", "heights", "steady_heights", "knock", "asked_gate", "hand", "card", "card_carts", "card_dry", "under_the_tin", "wild_july", "wild_sunday", "wild_line", "wild_august"]
 
@@ -839,6 +839,15 @@ func _lighter() -> void:
 	Settings.picture_chosen = true
 	t.same(after.call(5, 60), 0, "a picture that the player has chosen")
 	Settings.picture_chosen = false
+	for viewport: Vector2i in [Vector2i(1688,780), Vector2i(780,1688)]:
+		t.near(Settings.web_scale(viewport, 1.0) * 1688, 640.0, 0.01, "same initial WebGL budget on rotation")
+		Settings.picture_chosen = true
+		for level in 3:
+			Settings.picture = level
+			t.near(Settings.web_scale(viewport, 1.0) * 1688, 1280.0 - level * 320.0, 0.01, "explicit web quality")
+		Settings.picture_chosen = false
+	Settings.picture = 0
+	t.same(Settings.web_scale(Vector2i(480,320), 0.8), 0.8, "small canvas is never upscaled")
 	watch.free()
 
 
@@ -1356,11 +1365,27 @@ func touch() -> void:
 	await start_game()
 	await robot.rest(2.0)
 	var fingers: TouchControls = main.touch
+	# A full-screen wrapper left by either panel would intercept the next tap.
+	for title: String in ["Settings", "Credits"]:
+		await robot.touch_on(_button_called(title))
+		await robot.rest(.2)
+		if not t.check(not main.cover._corner.visible, "a tap opens " + title):
+			return
+		await robot.touch_on(_button_called("Back"))
+		await robot.rest(.2)
+		t.check(main.cover._corner.visible, "a tap closes " + title)
 	await robot.touch_on(_button_called("Begin"))
 	await robot.until(func() -> bool: return main.at == INTRO, 5.0, "the intro")
 	await robot.rest(0.5)
 	t.check(Controls.touching(), "a finger was noticed")
 	t.same(main.intro._skip_hint.text, "Tap here: skip", "the intro says")
+	var clock_before_turn: float = main.intro.clock
+	main._set_phone_cover(true)
+	await robot.rest(0.25)
+	t.same(main.intro.clock, clock_before_turn, "the film waits behind the rotation message")
+	main._set_phone_cover(false)
+	await robot.rest(0.25)
+	t.check(main.intro.clock > clock_before_turn, "the film continues when the screen is visible")
 	await robot.touch_on(main.intro._skip_hint)
 	await robot.until(func() -> bool: return main.at == PLAY, 5.0, "the story")
 	await robot.rest(0.5)
@@ -1401,6 +1426,19 @@ func touch() -> void:
 	robot.finger(2, _touch_button("use"), false)
 	await robot.rest(0.1)
 	t.check(not Input.is_action_pressed("use"), "and let go")
+	# Turning the phone over should release both fingers, keep a checkpoint
+	# and leave the game paused until the player is ready to continue.
+	robot.finger(0, Vector2(210, 520), true)
+	robot.slide(0, Vector2(210, 520), Vector2(210, 440))
+	await robot.rest(0.1)
+	main._set_phone_cover(true)
+	await robot.rest(0.2)
+	t.check(main.pause != null and t.paused and not Input.is_action_pressed("move_forward"), "portrait pauses play and lifts the thumb")
+	main._set_phone_cover(false)
+	t.check(main.pause != null and t.paused, "a visible screen still waits for Go on")
+	robot.finger(0, Vector2(210, 440), false)
+	await robot.touch_on(_button_called("Go on"))
+	await robot.rest(0.2)
 	# A menu under a thumb that still walks.
 	robot.finger(0, Vector2(210, 520), true)
 	robot.slide(0, Vector2(210, 520), Vector2(210, 440))
@@ -1408,6 +1446,9 @@ func touch() -> void:
 	await robot.rest(0.2)
 	t.check(main.pause != null and not fingers.shown(), "“Pause” pauses, and the buttons go")
 	t.check(not Input.is_action_pressed("move_forward"), "nobody walks on behind the menu")
+	main._set_phone_cover(true)
+	main._set_phone_cover(false)
+	t.check(main.pause != null and t.paused, "a manual pause survives rotation")
 	robot.finger(0, Vector2(210, 440), false)
 	await robot.touch_on(_button_called("Go on"))
 	await robot.rest(0.2)
@@ -1763,6 +1804,17 @@ func _one_shape(name: String, grow: float, taken := Vector2.ZERO) -> void:
 			t.check(all.grow(-wide).has_point(at) and (taken == Vector2.ZERO or at.distance_to(at.clamp(sign.position, sign.end)) >= wide), "the button “%s” at %s lies free, %s" % [one[1], at, name])
 			for other: Array in TouchControls.BUTTONS:
 				t.check(other == one or at.distance_to(main.touch.middle_of(other)) > wide + other[4] * grow, "and not on “%s”" % other[1])
+		# Both fine-handling prompts must remain between the two thumbs.
+		var edges := TouchControls.taken()
+		for busy: bool in [true, false]:
+			main.hud.hands_busy = busy
+			main.hud.prompt("E: rub three lines  ·  Up or down to slide  ·  Sideways to leave" if busy else
+				"E: print over the first bird   ·   Move sideways to place it or back to put it down")
+			main.hud._process(.01)
+			var prompt: Rect2 = main.hud._prompt.get_global_rect()
+			t.check(prompt.position.x >= floorf(edges.x) and prompt.end.x <= ceilf(all.end.x - edges.y)
+				and all.encloses(prompt), "the whole instruction fits between the thumbs, " + name)
+		main.hud.prompt("")
 	# A long line right after a short one gets its place at once.
 	var captions: CaptionDisplay = main.hud.captions
 	var old_script := Settings.punjabi
@@ -2877,6 +2929,53 @@ func train_resume() -> void:
 	t.check(m.clock.minute >= 520.0, "the station clock has not gone back")
 	await plays.beat("august", 170.0)
 	t.same(main.story.doings.missed, "nobody", "this family never learned the new time")
+
+
+## Father has stepped out beside the door to wait for Kiran. At 8:39.8
+## he calls to Mother, but the child can still step inside until 8:40.
+func train_last_call() -> void:
+	const Family := Story.Morning.Household
+	var clock := Family.TownClock.new()
+	var train := Family.Train.new()
+	var child := Player.new()
+	t.root.add_child(child)
+	var people := {}
+	for role in Family.ROLES:
+		people[role] = Person.new(role)
+		t.root.add_child(people[role])
+	var expected := {"late":"four", "with elder":"five", "resume":"four", "wait":"two", "alone":"alone"}
+	for scenario: String in expected:
+		clock.minute = Family.DOORS_SHUT
+		train.standing = true
+		child.position = Ways.at("our_door")
+		people.father.position = Family.BY_DOOR
+		var home := Family.new(clock, people, child, train)
+		home.doing.father = "door"
+		home.doing.mother = "aboard"
+		home.doing.sister = "aboard"
+		home.doing.grandfather = "aboard" if scenario == "with elder" else "sits"
+		home.tick(0.0)
+		t.same(home.doing.father, "stays", "Father waits on the platform")
+		if scenario == "alone":
+			home.doing.father = "down"
+			home.doing.mother = "stands"
+			home.doing.sister = "stands"
+		if scenario != "wait":
+			child.position = Family.Train.door(Family.Train.OURS, 1) + Vector3(0, 0, 0.3)
+		clock.minute = Family.Train.LEAVES - 0.05
+		if scenario != "resume":
+			home.tick(0.0)
+			if scenario in ["late", "with elder"]:
+				t.same(home.doing.father, "enters", "Father follows as soon as Kiran boards")
+		clock.minute = Family.Train.LEAVES
+		home.finish_entering()
+		t.same(home.outcome(), expected[scenario], "who leaves at the whistle, " + scenario)
+		if expected[scenario] in ["four", "five"]:
+			t.check(home.aboard("father") and people.father.position == Family.INSIDE.father[0], "Father is in the carriage when counted")
+	for actor: Person in people.values():
+		actor.free()
+	child.free()
+	train.free()
 
 
 func train_alone() -> void:
@@ -5074,7 +5173,8 @@ func print_by_touch() -> void:
 		Settings.steady_view = old
 		return
 	var here: Vector2 = t.root.get_visible_rect().size*Vector2(.16,.62)
-	var along := here+Vector2(-83.,0.)
+	# A mostly horizontal swipe with a little downward drift is still a slide.
+	var along := here+Vector2(-83.,9.)
 	robot.finger(0,here,true)
 	robot.slide(0,here,along)
 	await robot.rest(.41)

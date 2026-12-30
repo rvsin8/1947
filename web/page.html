@@ -260,7 +260,7 @@ let showDownloadError;
 	const engineFiles = [];
 	const stop = new AbortController();
 	const attempts = 3;
-	const timeout = 20000;
+	const timeout = 60000;
 
 	// Do not pass unchecked bytes into gzip: a retry must replace just this part.
 	async function download(part, how, signal) {

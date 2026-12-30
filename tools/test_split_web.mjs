@@ -38,7 +38,7 @@ function loader(fetchPart, html = page, crypto = webcrypto) {
 	const block = html.slice(html.indexOf("let campaignError = ''"), html.indexOf('</script>', html.indexOf("let campaignError = ''")));
 	const window = {fetch: (url, opts) => fetchPart(new URL(url, 'https://game.test/').pathname.split('/').pop(), opts)};
 	const messages = [];
-	const timers = (fn, ms) => setTimeout(fn, ms === 20000 ? 100 : 1);
+	const timers = (fn, ms) => setTimeout(fn, ms === 60000 ? 100 : 1);
 	const start = new Function('window', 'document', 'setTimeout', 'crypto', 'globalThis', 'display',
 		block + '\nshowDownloadError = display;');
 	start(window, {baseURI: 'https://game.test/'}, timers, crypto, {crypto}, text => messages.push(text));

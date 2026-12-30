@@ -2,13 +2,17 @@
 
 ![Kiran carrying her mother’s knotted handkerchief above the fields](assets/cover/knot.png)
 
-In your little sister’s shop the biggest cup is always yours. A few weeks later, you have room for three things from home. What will she remember you took?
+A first-person historical adventure about Kiran Kaur (Billo), eleven, travelling from Lahore toward Amritsar during the 1947 Partition. Listen to conversations, keep clues in a knotted handkerchief, choose what to carry and find a way to reach safety.
 
-You are Kiran Kaur, eleven, called Billo at home. From a courtyard in Lahore you can follow a conversation across a roof, print a bird on a scrap of cloth or try to find out which clock to believe. A conversation you stay for can cost you a place on a train. People will set out without you. Their lives continue on the roads and in Amritsar.
+![Family scene in the Godot build](docs/crossing-dec28/pairs/family_in_play.jpg)
 
-This branch contains a playable first-person story in Godot 4.8. The family, their conversations, the timetable and the routes are fictional. The story concerns persecution, bereavement, separation and forced migration during Partition. It includes fires, threatening sounds and references to violence. **Story notes** on the cover and in the pause menu gives historical context without advancing the story.
+*Recorded December 28, 2026 in a software-rendered build; not a new hardware performance test. [Visual integration record](docs/crossing-dec28/HANDOFF.md).*
 
-The [public browser build](https://rvsin8-punjab-1947.netlify.app/) may be an earlier revision. The instructions below run this source tree. On a phone, turn the screen sideways.
+Built in Godot 4.8 with GDScript and Jolt; keyboard, controller and touch controls; branching journeys, automatic saves and English/Punjabi captions.
+
+The family, conversations, timetable and routes are fictional. The story includes persecution, bereavement, separation and forced migration, threatening sounds and fires. **Story notes** provides historical context without advancing the story. [Historical evidence](data/historical_notes.md) and [claims register](data/historical_claims.json) distinguish sourced facts from fiction.
+
+[Play the existing browser build](https://rvsin8-punjab-1947.netlify.app/) (may be an earlier revision; use landscape on phones). [The Indigo Cloth](chapters/README.md) is a separate review project, not a replacement for this campaign.
 
 ## Start in Lahore
 

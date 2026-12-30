@@ -53,7 +53,7 @@ Listen from a little way off. People may stop talking when they notice you. A co
 
 ## Check a build
 
-Use the same Godot editor version for import, tests and export. These short checks cover the menus, captions, clock, railway geometry and save path.
+Use the same Godot editor version for import, tests and export. These short checks cover the menus, captions, clock, railway geometry and save path. On macOS, an editor installed as an application may not provide the `godot` shell command. Use `/Applications/Godot.app/Contents/MacOS/Godot` directly, and pass that executable to `python3 tools/check_landmarks.py --godot /Applications/Godot.app/Contents/MacOS/Godot`. [Latest bounded Mac verification](docs/maintenance-dec30.md) records the exact source and remaining release gates.
 
 ```sh
 godot --headless --fixed-fps 60 --script res://tests/run_tests.gd -- menus story_notes recent_lines spoken_hours clearance country_reload

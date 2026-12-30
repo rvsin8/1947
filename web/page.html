@@ -42,19 +42,33 @@ body { position: fixed; inset: 0; }
 }
 #front {
 	color: #17263f;
-	background: #eadcc1;
+	/* Wash over warm paper. The little crosshatch needs no network request. */
+	background-color: #f6e3be;
+	background-image:
+		radial-gradient(ellipse at center, #fff4d97d 8%, #fff3cf03 62%, #b57b3c26),
+		repeating-linear-gradient(99deg, #8e4f2507 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(8deg, #76552306 0 1px, transparent 1px 4px);
+	touch-action: pan-y;
+	overflow-y: auto;
+	justify-content: safe center;
 	transition: opacity 0.55s;
 	padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
 	         max(12px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
-#front h2 { color: #813c2c; }
+#front > * { flex-shrink: 0; }
+#sprig { width: min(280px, 58vw, 51vh); margin: 0 auto clamp(6px, 2vh, 20px); }
+#front h2 { color: #893925; }
 #again:focus-visible { outline: 3px solid #17263f; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { #front { transition: none; } }
-#front h1 { margin: 0; font-weight: 600; font-size: clamp(30px, 6.4vw, 68px); letter-spacing: 0.045em; color: #17263f; }
-#front h2 { margin: 6px 0 34px; font-weight: 400; font-size: clamp(16px, 2.4vw, 26px); letter-spacing: 0.06em; }
-#track { width: min(340px, 62vw); height: 3px; background: #c8b693; border-radius: 0; overflow: hidden; }
-#bar { width: 0; height: 100%; background: #824437; }
-#words { min-height: 1.4em; margin-top: 14px; font-size: 15px; color: #4a4035; max-width: 34em; line-height: 1.45; }
+#front h1 { margin: 0; font-weight: 600; font-size: clamp(28px, min(7.8vw, 11vh), 68px); letter-spacing: 0.065em; color: #17263f; }
+#front h2 { margin: 4px 0 clamp(17px, 5vh, 46px); font-weight: 400; font-size: clamp(19px, min(4vw, 6vh), 28px); letter-spacing: 0.045em; }
+#track { width: min(326px, 62vw); height: 4px; background: repeating-linear-gradient(110deg, #cbb188 0 6px, transparent 6px 9px); }
+#bar { width: 0; height: 100%; position: relative; background: repeating-linear-gradient(110deg, #943821 0 5px, #ac4c2b 5px 6px, transparent 6px 9px); }
+#bar::after { content: ""; position: absolute; right: -4px; top: -2px; width: 8px; height: 8px; transform: rotate(45deg); background: #973521; box-shadow: 0 0 0 2px #f6e3be; }
+@media (max-height: 310px) { #sprig { display: none; } }
+#words { min-height: 1.4em; margin-top: clamp(9px, 2vh, 18px); font-size: 16px; color: #513d31; max-width: min(32em, 100%); line-height: 1.45; overflow-wrap: anywhere; }
+#again { cursor: pointer; }
+#again:hover { background: #813c2c; }
 button {
 	margin-top: 18px;
 	padding: 12px 22px;
@@ -85,6 +99,31 @@ $GODOT_HEAD_INCLUDE
 <body>
 <canvas id="canvas" tabindex="0" aria-label="Punjab, 1947 game"></canvas>
 <div id="front" class="over">
+	<!-- Four petals in running stitches, like the mark beside Begin. -->
+	<svg id="sprig" viewBox="-150 -42 300 84" aria-hidden="true" focusable="false">
+		<defs>
+			<g id="thread">
+				<path fill="#9a3522" d="M0 -39L12 -27V-17L0 -6L-12 -17V-27Z"/>
+				<path fill="#c44c23" d="M0 -38L11 -27V-18L0 -7Z"/>
+				<path fill="none" stroke="#f6bc56" stroke-width="1.8" d="M-8 -25L0 -33L8 -25M-8 -19L0 -11L8 -19M0 -30V-14"/>
+				<path fill="#843324" d="M0 -28L5 -23L0 -18L-5 -23Z"/>
+				<path fill="#f7cd70" d="M0 -25L2 -23L0 -21L-2 -23Z"/>
+				<path fill="#263942" d="M15 -16V-24L24 -24V-15L16 -9Z"/>
+				<path fill="#be8426" d="M16 -15L21 -21L21 -17L16 -11Z"/>
+				<path fill="#94321d" d="M12 -12V-6L6 -6L6 -12Z"/>
+			</g>
+			<g id="threadend">
+				<path stroke="#974730" stroke-width="1.5" stroke-dasharray="5 4" d="M44 0H146"/>
+				<path fill="#243744" d="M53 0L59 -6L65 0L59 6ZM113 0L116 -3L119 0L116 3Z"/>
+				<path fill="#a53d24" d="M67 0L72 -5L77 0L72 5ZM91 0L95 -4L99 0L95 4Z"/>
+				<path fill="#d79934" d="M74 -6L78 -10L82 -6L78 -2ZM74 6L78 10L82 6L78 2ZM56 0L59 -3L62 0L59 3Z"/>
+			</g>
+		</defs>
+		<use href="#thread"/><use href="#thread" transform="rotate(90)"/>
+		<use href="#thread" transform="rotate(180)"/><use href="#thread" transform="rotate(270)"/>
+		<use href="#threadend"/><use href="#threadend" transform="rotate(180)"/>
+		<path fill="#243744" d="M0 -8L8 0L0 8L-8 0Z"/><path fill="#f8bc49" d="M0 -4L4 0L0 4L-4 0Z"/>
+	</svg>
 	<h1>PUNJAB, 1947</h1>
 	<h2>The Crossing</h2>
 	<div id="track"><div id="bar"></div></div>
@@ -209,58 +248,126 @@ window.courtyardFrames = (() => {
 		clear
 	};
 })();
-// The two large files lie on the server packed (tools/web_pack.gd) and are unpacked while they arrive.
+// Godot can lose the underlying stream error during WebAssembly compilation.
+// Surface it directly, even when the engine never settles its start promise.
+let campaignError = '';
+let showDownloadError;
 (function () {
 	const plain = window.fetch.bind(window);
 	const kinds = { wasm: 'application/wasm', pck: 'application/octet-stream' };
-	// A split host substitutes its content-addressed list at packaging time.
-	// Start exactly one part ahead. Consume in order and never concatenate the
-	// whole compressed campaign in memory alongside the decompressed pack.
+	// tools/split_web.py replaces both declarations only for a split export.
 	const campaignFiles = [];
-	function campaign(how) {
-		let index = 0, reader, pending;
-		const ahead = () => {
-			const url = new URL(campaignFiles[index++], document.baseURI);
-			// Handle an early rejection even if the previous part is still draining.
-			return plain(url, how).then(response => ({response}), error => ({error}));
-		};
+	const engineFiles = [];
+	const stop = new AbortController();
+	const attempts = 3;
+	const timeout = 20000;
+
+	// Do not pass unchecked bytes into gzip: a retry must replace just this part.
+	async function download(part, how, signal) {
+		const legacy = typeof part === 'string';
+		const url = new URL(legacy ? part : part.name, document.baseURI);
+		for (let attempt = 0; attempt < attempts; attempt++) {
+			if (signal.aborted) throw signal.reason;
+			const request = new AbortController();
+			const abort = () => request.abort();
+			signal.addEventListener('abort', abort, {once: true});
+			const timer = setTimeout(abort, timeout);
+			let permanent = false;
+			try {
+				const options = {...how, signal: request.signal};
+				if (attempt) options.cache = 'reload';
+				const response = await plain(url, options);
+				if (!response.ok || !response.body) {
+					permanent = response.status === 404 || response.status === 403;
+					throw new Error('HTTP ' + response.status);
+				}
+				const bytes = new Uint8Array(await response.arrayBuffer());
+				if (signal.aborted) throw signal.reason;
+				if (!legacy) {
+					if (bytes.length !== part.size) throw new Error('Incomplete download');
+					const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+					const hex = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+					if (hex !== part.sha256) throw new Error('Checksum mismatch');
+				}
+				return bytes;
+			} catch (error) {
+				if (signal.aborted) throw signal.reason;
+				if (permanent || attempt + 1 === attempts) {
+					throw request.signal.aborted ? new Error('Download timed out') : error;
+				}
+			} finally {
+				clearTimeout(timer);
+				signal.removeEventListener('abort', abort);
+				request.abort();
+			}
+			await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+		}
+	}
+
+	function split(files, type, how) {
+		const transfer = new AbortController();
+		const abort = () => transfer.abort();
+		const external = how?.signal;
+		stop.signal.addEventListener('abort', abort, {once: true});
+		external?.addEventListener('abort', abort, {once: true});
+		if (stop.signal.aborted || external?.aborted) abort();
+		function cleanup() {
+			stop.signal.removeEventListener('abort', abort);
+			external?.removeEventListener('abort', abort);
+		}
+		// At most one part ahead. Await in order, including a failed prefetch.
+		let index = 0, pending;
+		const next = () => download(files[index], how, transfer.signal)
+			.then(bytes => ({bytes}), error => ({error}));
 		const stream = new ReadableStream({
 			async pull(controller) {
-				while (reader || pending || index < campaignFiles.length) {
-					if (!reader) {
-						const {response, error} = await (pending || ahead());
-						if (error) throw error;
-						if (!response.ok || !response.body) throw new Error('Campaign download failed (' + response.status + ')');
-						reader = response.body.getReader();
-						pending = index < campaignFiles.length ? ahead() : null;
-					}
-					const {done, value} = await reader.read();
-					if (!done) {
-						controller.enqueue(value);
-						return;
-					}
-					reader.releaseLock();
-					reader = null;
+				if (index === files.length) {
+					cleanup();
+					controller.close();
+					return;
 				}
-				controller.close();
+				const outcome = await (pending || next());
+				if (transfer.signal.aborted) {
+					cleanup();
+					throw transfer.signal.reason;
+				}
+				if ('error' in outcome) {
+					const asset = type === 'wasm' ? 'engine' : 'story';
+					campaignError = 'Could not download ' + asset + ' part ' + (index + 1) +
+						' of ' + files.length + ' (' + outcome.error.message + '). Check your connection and load again.';
+					cleanup();
+					stop.abort();
+					showDownloadError?.(campaignError);
+					throw new Error(campaignError);
+				}
+				index++;
+				pending = index < files.length ? next() : null;
+				controller.enqueue(outcome.bytes);
 			},
-			async cancel(reason) {
-				await reader?.cancel(reason);
-				if (pending) await (await pending).response?.body?.cancel(reason);
-			}
+			cancel() { abort(); cleanup(); }
 		});
+		// One gzip stream spans the ordered part boundaries.
 		return new Response(stream.pipeThrough(new DecompressionStream('gzip')), {
-			headers: {'Content-Type': kinds.pck}
+			headers: {'Content-Type': kinds[type]}
 		});
 	}
 	window.fetch = function (what, how) {
-		const name = typeof what === 'string' ? what.split('?')[0] : '';
-		const kind = kinds[name.split('.').pop()];
+		const name = typeof what === 'string' ? what.split(/[?#]/)[0] : '';
+		const type = name.split('.').pop();
+		const kind = kinds[type];
 		if (!kind) {
 			return plain(what, how);
 		}
-		if (campaignFiles.length && name.split('/').pop() === 'index.pck') {
-			return Promise.resolve(campaign(how));
+		const files = type === 'wasm' ? engineFiles : campaignFiles;
+		if (files.length && name.split('/').pop() === 'index.' + type) {
+			if (stop.signal.aborted) return Promise.reject(new Error(campaignError));
+			if (typeof files[0] !== 'string' && !globalThis.crypto?.subtle) {
+				campaignError = 'Please open the game over HTTPS or on localhost to verify the download.';
+				stop.abort();
+				showDownloadError?.(campaignError);
+				return Promise.reject(new Error(campaignError));
+			}
+			return Promise.resolve(split(files, type, how));
 		}
 		return plain(what + '.gz', how).then(async (got) => {
 			if (!got.ok) {
@@ -305,23 +412,52 @@ window.courtyardFrames = (() => {
 	const words = document.getElementById('words');
 	const again = document.getElementById('again');
 	let gone = false;
+	let waiting;
 
 	again.addEventListener('click', () => window.location.reload());
 
-	function trouble(text) {
+	function trouble(text, canRetry = true) {
+		clearTimeout(waiting);
 		gone = true;
 		front.hidden = false;
 		front.style.opacity = 1;
 		track.hidden = true;
 		words.textContent = text;
-		again.hidden = false;
+		again.hidden = !canRetry;
+		if (canRetry) again.focus();
 	}
 
-	// Called by the game as soon as there is something to see (scripts/main.gd).
+	showDownloadError = trouble;
+
+	// The last byte is only the end of the transfer. Show the game's own
+	// embroidery while the courtyard is built. The menu stays locked and
+	// a stall at any stage can still bring the retry control back.
+	function watchForStall() {
+		clearTimeout(waiting);
+		if (gone) return;
+		waiting = setTimeout(() => {
+			front.style.opacity = 1;
+			words.textContent = 'The courtyard is taking longer to open. You can wait or load again.';
+			again.hidden = false;
+		}, 40000);
+	}
+	window.courtyardFrames.stitch = function (done, total) {
+		if (gone) return;
+		watchForStall();
+		again.hidden = true;
+		front.style.opacity = 0;
+		// Leave status text available to screen readers during the handover.
+		const step = Math.floor(done * 4 / total) * 25;
+		const progress = 'Preparing the courtyard' + (step ? ' · ' + step + '%' : '…');
+		if (words.textContent !== progress) words.textContent = progress;
+	};
+
+	// Only the game can enable the completed menu (scripts/main.gd).
 	window.gameIsReady = function () {
 		if (gone) {
 			return;
 		}
+		clearTimeout(waiting);
 		gone = true;
 		again.hidden = true;
 		front.style.opacity = 0;
@@ -361,8 +497,7 @@ window.courtyardFrames = (() => {
 		missing.push('DecompressionStream');
 	}
 	if (missing.length > 0) {
-		trouble('This browser is too old for the game, or its 3D graphics are switched off. It lacks: ' + missing.join(', '));
-		again.hidden = true;
+		trouble('This browser is too old for the game, or its 3D graphics are switched off. It lacks: ' + missing.join(', '), false);
 		return;
 	}
 	new Engine(config).startGame({
@@ -370,20 +505,13 @@ window.courtyardFrames = (() => {
 			if (!gone && all > 0) {
 				const part = Math.min(now / all, 1);
 				bar.style.width = (part * 100).toFixed(1) + '%';
-				words.textContent = part < 1 ? 'Loading ' + Math.floor(part * 100) + '%' : 'Opening the courtyard…';
+				const message = part < 1 ? 'Loading ' + Math.floor(part * 100) + '%' : 'Opening the courtyard…';
+				if (message !== words.textContent) words.textContent = message;
 			}
 		},
-	}).then(() => {
-		// Keep a slow first draw recoverable. Only the game can dismiss the cover.
-		setTimeout(() => {
-			if (!gone) {
-				words.textContent = 'The first picture is taking longer to draw. You can wait or load again.';
-				again.hidden = false;
-			}
-		}, 40000);
-	}, (error) => {
+	}).then(watchForStall, (error) => {
 		console.error(error);
-		trouble('The game could not be loaded. ' + (error && error.message ? error.message : ''));
+		trouble(campaignError || 'The game could not be loaded. ' + (error && error.message ? error.message : ''));
 	});
 }());
 </script>

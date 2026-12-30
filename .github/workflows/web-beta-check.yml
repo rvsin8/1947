@@ -1,0 +1,45 @@
+name: Verify the 1947 web release
+on:
+  push:
+    branches: [fix/1947-beta-transfer]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise downloads and error recovery
+        run: node --test tools/test_split_web.mjs
+      - name: Set up the release editor
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 2 -o editor.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q editor.zip
+          echo '282e94c68452b889e85f8ce42bc08ddc3bab8fce0633c567ddd4856c02e1942a  Godot_v4.8-stable_linux.x86_64' | sha256sum -c
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Import and export the optimized web campaign
+        run: |
+          godot --version
+          godot --headless --import > "$RUNNER_TEMP/import.log"
+          godot --headless --script res://tools/web_copy.gd -- "$RUNNER_TEMP/optimized"
+          godot --headless --path "$RUNNER_TEMP/optimized" --import > "$RUNNER_TEMP/web-import.log"
+          godot --headless --path "$RUNNER_TEMP/optimized" --export-pack Web "$RUNNER_TEMP/index.pck" > "$RUNNER_TEMP/export.log"
+          cd "$RUNNER_TEMP"
+          test "$(stat -c %s index.pck)" -gt 30000000
+          sha256sum index.pck
+          gzip -n -6 index.pck
+          gzip -t index.pck.gz
+      - name: Save the tested campaign for packaging
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-campaign
+          path: ${{ runner.temp }}/index.pck.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

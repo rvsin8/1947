@@ -1,4 +1,4 @@
-"""Prepare a split static Godot export. Use after web_pack.gd, in a fresh output directory."""
+"""Prepare a split Godot 4.8 export after web_pack.gd, in a fresh output directory."""
 from pathlib import Path
 import hashlib
 import json
@@ -6,35 +6,47 @@ import shutil
 import sys
 
 
+PART_SIZE = 1024 * 1024
+ARCHIVES = {"campaign": "index.pck.gz", "engine": "index.wasm.gz"}
+
+
 def split(origin, out):
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError("Use an empty directory to avoid mixing campaigns")
-    for path in origin.iterdir():
-        if path.is_file() and path.name not in ("index.pck.gz", "index.html"):
-            shutil.copyfile(path, out / path.name)
+
+    page = (origin / "index.html").read_text(encoding="utf-8")
+    for label, archive in ARCHIVES.items():
+        if page.count(f"const {label}Files = [];") != 1:
+            raise ValueError("Unexpected web template: missing or repeated " + label + " manifest")
+        if not (origin / archive).stat().st_size:
+            raise ValueError("Empty archive: " + archive)
+
     # In the pinned 4.8 template a failed reader rejects a detached promise.
-    # Return that promise to ReadableStream so the engine retries and the
-    # page can offer Reload. Do not silently edit an unfamiliar runtime.
-    loader = out / "index.js"
-    original = loader.read_text()
+    # Return that promise to ReadableStream so the engine can report a failure.
+    loader = (origin / "index.js").read_text(encoding="utf-8")
     needle = "onloadprogress(reader, controller).then(function () {"
-    if original.count(needle) != 1:
+    if loader.count(needle) != 1:
         raise ValueError("Review the progress reader in this Godot runtime")
-    if "return " + needle not in original:
-        loader.write_text(original.replace(needle, "return " + needle))
-    chunks = []
-    with (origin / "index.pck.gz").open("rb") as pack:
-        while data := pack.read(8 * 1024 * 1024):
-            digest = hashlib.sha256(data).hexdigest()[:16]
-            name = f"campaign-{len(chunks):02d}-{digest}.bin"
-            (out / name).write_bytes(data)
-            chunks.append(name)
-    page = (origin / "index.html").read_text()
-    needle = "const campaignFiles = [];"
-    if page.count(needle) != 1 or not chunks:
-        raise ValueError("Unexpected campaign pack or web template")
-    (out / "index.html").write_text(page.replace(needle, "const campaignFiles = " + json.dumps(chunks) + ";"))
+    if "return " + needle not in loader:
+        loader = loader.replace(needle, "return " + needle)
+
+    for path in origin.iterdir():
+        if path.is_file() and path.name not in (*ARCHIVES.values(), "index.html", "index.js"):
+            shutil.copyfile(path, out / path.name)
+    (out / "index.js").write_text(loader, encoding="utf-8")
+
+    for label, archive in ARCHIVES.items():
+        chunks = []
+        with (origin / archive).open("rb") as stream:
+            while data := stream.read(PART_SIZE):
+                digest = hashlib.sha256(data).hexdigest()
+                name = f"{label}-{len(chunks):02d}-{digest[:16]}.bin"
+                (out / name).write_bytes(data)
+                chunks.append({"name": name, "size": len(data), "sha256": digest})
+        marker = f"const {label}Files = "
+        page = page.replace(marker + "[];", marker + json.dumps(chunks, separators=(",", ":")) + ";")
+    (out / "index.html").write_text(page, encoding="utf-8")
 
 
 if __name__ == "__main__":
